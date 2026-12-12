@@ -11,7 +11,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
   - Carros em pixel art com sombreamento, lanternas de freio e 5 quadros de inclinação nas curvas.
   - Objetos de cenário em pixel art.
   - Céu em degradê pontilhado, serras em camadas com paralaxe e linha de bordo contínua na estrada.
-- Na tela dividida, o mini-mapa fica no canto esquerdo.
+- Mini-mapa com etiquetas: J1/J2 nos jogadores e 1º no líder (quando não é um jogador); na tela dividida ele fica no canto esquerdo.
 
 ## [1.0.1] - 2026-12-12 — Correção
 
