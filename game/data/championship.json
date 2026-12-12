@@ -82,6 +82,28 @@
 					"night",
 					1
 				]
+			],
+			"weather": [
+				[
+					"clear",
+					5
+				],
+				[
+					"cloudy",
+					2
+				],
+				[
+					"rain",
+					2
+				],
+				[
+					"fog",
+					1
+				],
+				[
+					"night",
+					1
+				]
 			]
 		},
 		"green_hills": {
@@ -409,6 +431,24 @@
 					"night",
 					2
 				]
+			],
+			"weather": [
+				[
+					"clear",
+					6
+				],
+				[
+					"cloudy",
+					1
+				],
+				[
+					"storm",
+					1
+				],
+				[
+					"night",
+					2
+				]
 			]
 		},
 		"desert": {
@@ -453,6 +493,16 @@
 					"night",
 					2
 				]
+			],
+			"weather": [
+				[
+					"clear",
+					7
+				],
+				[
+					"night",
+					2
+				]
 			]
 		},
 		"desert_city": {
@@ -484,6 +534,20 @@
 				[
 					"neon",
 					1
+				]
+			],
+			"weather": [
+				[
+					"clear",
+					5
+				],
+				[
+					"cloudy",
+					1
+				],
+				[
+					"night",
+					3
 				]
 			],
 			"weather": [
@@ -574,6 +638,20 @@
 				],
 				[
 					"pagoda",
+					1
+				]
+			],
+			"weather": [
+				[
+					"night",
+					5
+				],
+				[
+					"rain",
+					2
+				],
+				[
+					"clear",
 					1
 				]
 			],
