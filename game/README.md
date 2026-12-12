@@ -17,5 +17,6 @@ Estrutura descrita em [`docs/06-arquitetura.md`](../docs/06-arquitetura.md).
 | Virar | ← → | analógico esquerdo / direcional |
 | Nitro | Espaço ou C | B |
 | Marcha +/− (modo manual) | S / A | RB / LB |
+| Alternar automático/manual (teste) | T | — |
 
 As ações são registradas em código por `scripts/input/input_setup.gd` (autoload `InputSetup`).
