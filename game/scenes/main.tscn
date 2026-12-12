@@ -1,0 +1,14 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
+
+[node name="Main" type="Node2D"]
+script = ExtResource("1_main")
+
+[node name="Title" type="Label" parent="."]
+offset_right = 320.0
+offset_bottom = 224.0
+text = "SHIFT MAX
+v0.1.0"
+horizontal_alignment = 1
+vertical_alignment = 1
