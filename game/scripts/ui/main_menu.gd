@@ -15,8 +15,9 @@ const ACCENT := Color("ffb000")
 const SHADE := Color(0.03, 0.05, 0.12, 0.72)
 const MAIN_OPTIONS: Array[String] = ["CAMPEONATO", "CORRIDA RÁPIDA", "OPÇÕES", "SAIR"]
 const QUICK_ROWS := 5  ## Jogadores, pista, clima, continuar, voltar.
-## Música, efeitos, câmbio J1/J2, vibração, tela cheia, controles J1/J2, voltar.
-const OPTION_ROWS := 9
+## Música, efeitos, câmbio J1/J2, vibração, tela cheia, efeitos de tela,
+## controles J1/J2, voltar.
+const OPTION_ROWS := 10
 const ACTION_NAMES := {
 	"accelerate": "Acelerar",
 	"brake": "Frear",
@@ -194,8 +195,8 @@ func _cars_input(event: InputEvent) -> void:
 func _options_confirm() -> void:
 	if selected == OPTION_ROWS - 1:
 		_options_back()
-	elif selected == 6 or selected == 7:
-		controls_player = selected - 5
+	elif selected == 7 or selected == 8:
+		controls_player = selected - 6
 		controls_col = 0
 		_go(Screen.CONTROLS)
 	else:
@@ -215,7 +216,7 @@ func _controls_confirm() -> void:
 
 func _controls_back() -> void:
 	Settings.save()
-	_go(Screen.OPTIONS, 5 + controls_player)
+	_go(Screen.OPTIONS, 6 + controls_player)
 
 
 ## Grava a tecla (coluna teclado) ou o botão (coluna controle) apertado.
@@ -260,6 +261,8 @@ func _options_change_by(d: int) -> void:
 			Settings.rumble = not Settings.rumble
 		5:
 			Settings.fullscreen = not Settings.fullscreen
+		6:
+			Settings.screen_fx = wrapi(Settings.screen_fx + d, 0, 3)
 	Settings.apply()
 
 
@@ -390,6 +393,7 @@ func _draw_options(size: Vector2) -> void:
 		["Câmbio J2", "MANUAL" if Settings.manual_gearbox[1] else "AUTOMÁTICO"],
 		["Vibração", "LIGADA" if Settings.rumble else "DESLIGADA"],
 		["Tela cheia", "SIM" if Settings.fullscreen else "NÃO"],
+		["Efeitos de tela", ScreenFx.NAMES[Settings.screen_fx]],
 		["Controles J1", "configurar"],
 		["Controles J2", "configurar"],
 		["VOLTAR"],
