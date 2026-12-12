@@ -51,40 +51,56 @@ func tick(delta: float) -> void:
 
 func draw(ci: CanvasItem, size: Vector2, title: String) -> void:
 	var car := Cars.get_car(car_id())
-	_center(ci, Vector2(size.x / 2, 18), title, 10, DIM)
-	var name_color := ACCENT if row == 0 else TEXT
-	_center(ci, Vector2(size.x / 2, 36), "<  %s  >" % String(car.name).to_upper(), 14, name_color)
+	_center(ci, Vector2(size.x / 2, 14), title, 8, DIM)
+	# Vitrine do carro: moldura com piso e holofote.
+	var stage := Rect2(40, 24, size.x - 80, 92)
+	UiKit.panel(ci, stage)
+	ci.draw_rect(Rect2(stage.position.x, stage.end.y - 22, stage.size.x, 22), Color("1a2347"))
+	for i in 6:
+		ci.draw_rect(
+			Rect2(stage.position.x, stage.end.y - 22 + i * 4, stage.size.x, 1), Color("232f5c")
+		)
 	var bob := roundf(sin(_time * 3.0) * 1.0)
 	CarSprite.draw(
-		ci, size.x / 2, 98 + bob, 1.3, Cars.color_of(car_id(), alt_color), sin(_time) * 0.3
+		ci,
+		size.x / 2,
+		stage.end.y - 8 + bob,
+		1.3,
+		Cars.color_of(car_id(), alt_color),
+		sin(_time) * 0.3
 	)
-	_center(ci, Vector2(size.x / 2, 116), String(car.description), 8, DIM)
-	var y := 132.0
+	var plate := UiKit.plate(ci, Vector2(size.x / 2, 30), String(car.name).to_upper(), 8)
+	if row == 0:
+		var pulse := 1.0 if fmod(_time, 0.6) < 0.3 else 0.0
+		_center(ci, Vector2(plate.position.x - 10 - pulse, 34), "<", 8, ACCENT)
+		_center(ci, Vector2(plate.end.x + 10 + pulse, 34), ">", 8, ACCENT)
+	_center(ci, Vector2(size.x / 2, 130), String(car.description), 8, TEXT)
+	var y := 146.0
 	for stat in STATS:
 		var value := float(car.get(stat[1], 1.0))
-		_text(ci, Vector2(70, y), stat[0], 8, TEXT)
-		ci.draw_rect(Rect2(150, y - 7, 100, 6), BAR_BG)
-		# 0,8 a 1,2 vira 0 a 100%.
+		_text(ci, Vector2(64, y), String(stat[0]).to_upper(), 8, ACCENT)
+		var bar := Rect2(150, y - 7, 104, 7)
+		ci.draw_rect(bar.grow(1), UiKit.INK)
+		ci.draw_rect(bar, UiKit.BAR_BOTTOM)
+		# 0,8 a 1,2 vira 0 a 100%; segmentos de 4 px como num medidor.
 		var fill := clampf((value - 0.8) / 0.4, 0.05, 1.0)
-		ci.draw_rect(Rect2(150, y - 7, 100 * fill, 6), ACCENT)
-		y += 13
-	var gear_color := ACCENT if row == 1 else TEXT
+		var segs := roundi(fill * 26)
+		for k in segs:
+			ci.draw_rect(
+				Rect2(bar.position.x + k * 4, bar.position.y + 1, 3, 5),
+				ACCENT.lerp(Color("ff6a1a"), k / 26.0)
+			)
+		y += 12
 	var gear := "MANUAL" if manual else "AUTOMÁTICO"
-	_center(ci, Vector2(size.x / 2, 182), "CÂMBIO: <  %s  >" % gear, 10, gear_color)
-	_center(ci, Vector2(size.x / 2, size.y - 8), "←→ troca   ↑↓ linha   START confirma", 7, DIM)
+	UiKit.bar(ci, Rect2(size.x / 2 - 70, 186, 140, 13), "CÂMBIO: %s" % gear, row == 1, _time)
+	_center(ci, Vector2(size.x / 2, size.y - 6), "←→ troca   ↑↓ linha   START confirma", 8, DIM)
 
 
 static func _text(ci: CanvasItem, pos: Vector2, text: String, font_size: int, color: Color) -> void:
-	ci.draw_string(
-		ThemeDB.fallback_font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color
-	)
+	PixelFont.draw_outlined(ci, pos, text, font_size, color)
 
 
 static func _center(
 	ci: CanvasItem, pos: Vector2, text: String, font_size: int, color: Color
 ) -> void:
-	var font := ThemeDB.fallback_font
-	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
-	ci.draw_string(
-		font, pos - Vector2(w / 2, 0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color
-	)
+	PixelFont.draw_outlined(ci, pos, text, font_size, color, 0)
