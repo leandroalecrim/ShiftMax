@@ -29,8 +29,8 @@ ROOT = Path(__file__).resolve().parents[2] / "game"
 OUT = ROOT / "assets/sprites/car_rear.png"
 META = ROOT / "data/car_sprites.json"
 
-FW, FH = 120, 64  # quadro em 1x
-ANCHOR = (60, 60)  # centro da base (pneus traseiros) dentro do quadro
+FW, FH = 176, 70  # quadro em 1x (folga para os ângulos de curva)
+ANCHOR = (88, 60)  # centro da base (pneus traseiros) dentro do quadro
 BASE_WIDTH = 80.0  # largura da traseira, em pixels, na escala 1
 SS = 4  # superamostragem
 YAWS = [-30, -20, -10, 0, 10, 20, 30]  # graus; positivo = frente para a direita
@@ -436,6 +436,11 @@ def downsample(color, filled):
             # Lanternas e detalhes pequenos ganham peso para não sumirem.
             best = max(counts, key=lambda c: counts[c] * (1.6 if c in (L1, L2, L3) else 1.0))
             out[y][x] = best
+    # Nada pode encostar na borda: o carro sairia cortado no jogo.
+    for y in range(FH):
+        for x in range(FW):
+            if out[y][x] is not None and (x < 2 or y < 2 or x >= FW - 2 or y >= FH - 2):
+                raise SystemExit(f"carro encosta na borda do quadro em ({x}, {y}): aumente FW/FH")
     # Contorno escuro de 1 px por fora.
     res = [row[:] for row in out]
     for y in range(FH):
