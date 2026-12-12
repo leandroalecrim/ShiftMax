@@ -15,6 +15,9 @@ var lap := 0  ## 0 = ainda atrás da linha de largada; 1 = primeira volta.
 var finished := false
 var finish_time := 0.0
 var braking := false  ## Último comando de freio (luz de freio).
+var lap_start_time := 0.0
+var last_lap_time := 0.0
+var best_lap_time := 0.0  ## 0 = ainda sem volta completa.
 var _last_z := 0.0
 
 
@@ -49,3 +52,18 @@ func track_laps(track_length: float) -> bool:
 		lap -= 1  # Recuou sobre a linha (ex.: batida logo depois dela).
 	_last_z = now
 	return crossed
+
+
+## Registra a passagem pela linha no instante [param clock]. A primeira
+## passagem (saindo do grid) só marca o início da volta 1.
+func record_lap(clock: float) -> void:
+	if lap >= 2:
+		last_lap_time = clock - lap_start_time
+		if best_lap_time == 0.0 or last_lap_time < best_lap_time:
+			best_lap_time = last_lap_time
+	lap_start_time = clock
+
+
+## Tempo da volta atual.
+func current_lap_time(clock: float) -> float:
+	return maxf(clock - lap_start_time, 0.0)

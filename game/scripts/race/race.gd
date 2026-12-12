@@ -12,6 +12,7 @@ const GRID_COLUMNS: Array[float] = [-0.4, 0.4]
 const CAR_LENGTH := 3.0 * Track.SEGMENT_LENGTH
 const BUMP_SPEED_KEEP := 0.9  ## Quem bate por trás fica com 90% da velocidade do outro.
 const BUMP_PUSH := 0.06
+const BUMP_DAMAGE := 0.02
 const RUBBER_BAND := 0.03  ## Ajuste máximo de potência da IA pela distância ao jogador.
 const RUBBER_BAND_RANGE := 40.0 * Track.SEGMENT_LENGTH
 
@@ -117,7 +118,9 @@ func update(dt: float, player_inputs: Dictionary) -> void:
 		r.car.update(dt, input, track, r.offset)
 	_resolve_car_collisions(length)
 	for r in racers:
-		if r.track_laps(length) and r.lap > laps and not r.finished:
+		if r.track_laps(length):
+			r.record_lap(clock)
+		if r.lap > laps and not r.finished:
 			r.finished = true
 			r.finish_time = clock
 			finish_order.append(r)
@@ -187,3 +190,4 @@ func _resolve_car_collisions(length: float) -> void:
 				a.car.speed = b.car.speed * BUMP_SPEED_KEEP
 				a.car.x += BUMP_PUSH * (1.0 if dx >= 0.0 else -1.0)
 				a.car.crashed = true
+				a.car.add_damage(BUMP_DAMAGE)

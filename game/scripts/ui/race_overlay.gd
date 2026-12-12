@@ -29,6 +29,10 @@ func _draw() -> void:
 	_text(font, Vector2(6, 62), "%d/%d" % [pos, total], 14, ACCENT)
 	var lap := clampi(_player.lap, 1, _race.laps)
 	_text(font, Vector2(6, 76), "VOLTA %d/%d" % [lap, _race.laps], 8, TEXT)
+	_text(font, Vector2(6, 88), format_time(_player.current_lap_time(_race.clock)), 8, TEXT)
+	if _player.best_lap_time > 0.0:
+		_text(font, Vector2(6, 98), "MELHOR " + format_time(_player.best_lap_time), 7, ACCENT)
+	_text(font, Vector2(size.x - 70, 58), "TOTAL " + format_time(_race.clock), 7, TEXT)
 
 	if _race.state == Race.State.COUNTDOWN:
 		var n := ceili(_race.countdown)
