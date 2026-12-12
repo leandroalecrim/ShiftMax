@@ -210,8 +210,9 @@ func _garage_confirm() -> void:
 
 
 func _draw() -> void:
-	var size := get_viewport_rect().size
-	UiKit.background(self, size, _time)
+	var full := get_viewport_rect().size
+	UiKit.background(self, full, _time)
+	var size := UiKit.begin_content(self, full)
 	match screen:
 		Screen.SLOTS:
 			_draw_slots(size)
@@ -229,6 +230,7 @@ func _draw() -> void:
 			_draw_region_end(size)
 		Screen.CHAMPION:
 			_draw_champion(size)
+	UiKit.end_content(self)
 
 
 func _draw_slots(size: Vector2) -> void:

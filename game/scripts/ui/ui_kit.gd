@@ -4,6 +4,7 @@ extends RefCounted
 ## padrão, molduras, botões em barra, placas de nome, ícones e logotipo.
 ## Tudo é desenhado direto num [CanvasItem], na resolução de 320x224.
 
+const CONTENT_MAX_W := 400.0  ## Largura máxima dos menus em telas largas.
 const LOGO_PATH := "res://assets/ui/logo.png"
 const PATTERN_PATH := "res://assets/ui/pattern.png"
 const ICONS_PATH := "res://assets/ui/icons.png"
@@ -45,6 +46,19 @@ static func background(ci: CanvasItem, size: Vector2, time: float) -> void:
 			ci.draw_texture(tile, Vector2(x, y).floor())
 			x += step.x
 		y += step.y
+
+
+## Começa o conteúdo de um menu: ele foi desenhado para 320x224 e fica
+## centrado na tela, com largura de no máximo [constant CONTENT_MAX_W]
+## (telas largas) e altura base (telas altas). Devolve o tamanho útil.
+static func begin_content(ci: CanvasItem, screen: Vector2) -> Vector2:
+	var content := Vector2(minf(screen.x, CONTENT_MAX_W), Display.BASE.y)
+	ci.draw_set_transform(Display.center_offset(screen, content))
+	return content
+
+
+static func end_content(ci: CanvasItem) -> void:
+	ci.draw_set_transform_matrix(Transform2D.IDENTITY)
 
 
 ## Logotipo centrado em [param center_x], topo em [param top]; [param half]

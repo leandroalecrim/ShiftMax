@@ -17,7 +17,7 @@ const MAIN_OPTIONS: Array[String] = ["CAMPEONATO", "CORRIDA RÁPIDA", "OPÇÕES"
 const QUICK_ROWS := 5  ## Jogadores, pista, clima, continuar, voltar.
 ## Música, efeitos, câmbio J1/J2, vibração, tela cheia, efeitos de tela,
 ## controles J1/J2, voltar.
-const OPTION_ROWS := 10
+const OPTION_ROWS := 11
 const ACTION_NAMES := {
 	"accelerate": "Acelerar",
 	"brake": "Frear",
@@ -195,8 +195,8 @@ func _cars_input(event: InputEvent) -> void:
 func _options_confirm() -> void:
 	if selected == OPTION_ROWS - 1:
 		_options_back()
-	elif selected == 7 or selected == 8:
-		controls_player = selected - 6
+	elif selected == 8 or selected == 9:
+		controls_player = selected - 7
 		controls_col = 0
 		_go(Screen.CONTROLS)
 	else:
@@ -216,7 +216,7 @@ func _controls_confirm() -> void:
 
 func _controls_back() -> void:
 	Settings.save()
-	_go(Screen.OPTIONS, 6 + controls_player)
+	_go(Screen.OPTIONS, 7 + controls_player)
 
 
 ## Grava a tecla (coluna teclado) ou o botão (coluna controle) apertado.
@@ -263,6 +263,8 @@ func _options_change_by(d: int) -> void:
 			Settings.fullscreen = not Settings.fullscreen
 		6:
 			Settings.screen_fx = wrapi(Settings.screen_fx + d, 0, 3)
+		7:
+			Settings.screen_format = wrapi(Settings.screen_format + d, 0, 3)
 	Settings.apply()
 
 
@@ -270,9 +272,12 @@ func _options_change_by(d: int) -> void:
 
 
 func _draw() -> void:
-	var size := get_viewport_rect().size
-	if screen != Screen.TITLE:
-		UiKit.background(self, size, _time)
+	var full := get_viewport_rect().size
+	if screen == Screen.TITLE:
+		_draw_title_back(full)
+	else:
+		UiKit.background(self, full, _time)
+	var size := UiKit.begin_content(self, full)
 	match screen:
 		Screen.TITLE:
 			_draw_title(size)
@@ -288,11 +293,14 @@ func _draw() -> void:
 			_draw_options(size)
 		Screen.CONTROLS:
 			_draw_controls(size)
+	UiKit.end_content(self)
+	if screen == Screen.TITLE:
+		var version := "v%s" % ProjectSettings.get_setting("application/config/version", "")
+		PixelFont.draw_outlined(self, Vector2(full.x - 5, full.y - 4), version, 8, UiKit.DIM, 1)
 
 
-## Tela "pressione start": fundo escuro com linhas de velocidade, logotipo
-## entrando da esquerda e créditos.
-func _draw_title(size: Vector2) -> void:
+## Fundo da tela "pressione start": escuro, com linhas de velocidade.
+func _draw_title_back(size: Vector2) -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color("05070f"))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 77
@@ -303,6 +311,10 @@ func _draw_title(size: Vector2) -> void:
 		var x := fposmod(rng.randf() * size.x * 2 - _time * speed, size.x + length) - length
 		var c := Color("1d3f8f") if i % 3 else Color("7a2a12")
 		draw_rect(Rect2(floorf(x), y, floorf(length), 1), c)
+
+
+## Tela "pressione start": logotipo entrando da esquerda e créditos.
+func _draw_title(size: Vector2) -> void:
 	var t := clampf(_title_time / 0.7, 0.0, 1.0)
 	var ease_out := 1.0 - pow(1.0 - t, 3.0)
 	var logo_x := lerpf(-size.x, size.x / 2, ease_out)
@@ -316,8 +328,6 @@ func _draw_title(size: Vector2) -> void:
 	]
 	for i in credits.size():
 		_center(Vector2(size.x / 2, 194 + i * 11), credits[i], 8, Color("5f8fe8"))
-	var version := "v%s" % ProjectSettings.get_setting("application/config/version", "")
-	PixelFont.draw_outlined(self, Vector2(size.x - 5, size.y - 4), version, 8, UiKit.DIM, 1)
 
 
 ## Lista de botões em barra, centrada.
@@ -331,7 +341,7 @@ func _draw_list(size: Vector2, items: Array, top: float) -> void:
 ## botões em barra abaixo dela.
 func _draw_rows(size: Vector2, rows: Array, top: float, title := "") -> void:
 	var fields := rows.filter(func(r: Array) -> bool: return r.size() > 1)
-	var row_h := 15.0
+	var row_h := 14.0 if fields.size() > 9 else 15.0
 	var box := Rect2(28, top, size.x - 56, fields.size() * row_h + 10)
 	UiKit.panel(self, box, title)
 	var y := box.position.y + 6
@@ -394,6 +404,7 @@ func _draw_options(size: Vector2) -> void:
 		["Vibração", "LIGADA" if Settings.rumble else "DESLIGADA"],
 		["Tela cheia", "SIM" if Settings.fullscreen else "NÃO"],
 		["Efeitos de tela", ScreenFx.NAMES[Settings.screen_fx]],
+		["Formato de tela", Display.NAMES[Settings.screen_format]],
 		["Controles J1", "configurar"],
 		["Controles J2", "configurar"],
 		["VOLTAR"],

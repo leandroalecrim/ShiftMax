@@ -2,8 +2,8 @@ class_name PlayerView
 extends SubViewportContainer
 ## Visão de um jogador: estrada, carro e HUD numa SubViewport própria.
 ##
-## Na tela cheia ocupa 320×224; na tela dividida, 320×111 com o horizonte mais
-## alto e menos segmentos desenhados.
+## Ocupa a tela inteira (tamanho em [code]Display[/code]) ou metade dela na
+## tela dividida, com o horizonte mais alto e menos segmentos desenhados.
 
 const SKY_SPEED := 0.001
 const SPLIT_HORIZON := 0.36
@@ -22,6 +22,8 @@ var mini_map: MiniMap
 var weather_fx: WeatherOverlay
 var engine_sound: EngineSound
 var _sky_offset := 0.0
+var _viewport: SubViewport
+var _split := false
 var _was_crashed := false
 var _period_changes := false
 
@@ -36,6 +38,7 @@ func setup(p_race: Race, p_racer: Racer, number: int, view_size: Vector2i) -> vo
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	var viewport := SubViewport.new()
+	_viewport = viewport
 	viewport.size = view_size
 	viewport.canvas_item_default_texture_filter = (
 		Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
@@ -43,6 +46,7 @@ func setup(p_race: Race, p_racer: Racer, number: int, view_size: Vector2i) -> vo
 	add_child(viewport)
 
 	var split := view_size.y < 200
+	_split = split
 	road = RoadRenderer.new()
 	if split:
 		road.horizon_ratio = SPLIT_HORIZON
@@ -74,10 +78,21 @@ func setup(p_race: Race, p_racer: Racer, number: int, view_size: Vector2i) -> vo
 	var map_size := MAP_SIZE_SPLIT if split else MAP_SIZE
 	mini_map.map_size = Vector2(map_size, map_size)
 	mini_map.size = mini_map.map_size
-	# Canto inferior esquerdo: o direito é do conta-giros.
-	mini_map.position = Vector2(4, view_size.y - map_size - (4 if split else 8))
 	layer.add_child(mini_map)
 	mini_map.set_track(race.track)
+	resize(view_size)
+
+
+## Ajusta a visão a um novo tamanho (janela redimensionada, celular girado).
+func resize(view_size: Vector2i) -> void:
+	size = view_size
+	_viewport.size = view_size
+	for control in [hud, overlay]:
+		control.size = view_size
+	# Canto inferior esquerdo: o direito é do conta-giros.
+	mini_map.position = Vector2(4, view_size.y - mini_map.map_size.y - (4 if _split else 8))
+	car_view.car_scale = road.player_car_scale()
+	racer.offset = road.player_distance()
 
 
 ## Troca as cores do tema ([param theme_palette]), aplica o clima e o
