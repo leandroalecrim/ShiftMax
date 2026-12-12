@@ -84,7 +84,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if capturing:
 		_capture(event)
-		get_viewport().set_input_as_handled()
+		_mark_handled()
 		return
 	Audio.menu_sound(event)
 	match screen:
@@ -106,7 +106,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			if not _list_input(event, rows, _controls_confirm, _controls_back):
 				if _dir(event) != 0:
 					controls_col = 1 - controls_col
-	get_viewport().set_input_as_handled()
+	_mark_handled()
 
 
 ## Navegação comum de listas. Devolve true se tratou o evento.
@@ -423,3 +423,9 @@ func _center(pos: Vector2, text: String, font_size: int, color: Color) -> void:
 	draw_string(
 		font, pos - Vector2(w / 2, 0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color
 	)
+
+
+## A cena pode ter saído da árvore (troca de cena) durante o tratamento.
+func _mark_handled() -> void:
+	if is_inside_tree():
+		get_viewport().set_input_as_handled()

@@ -124,7 +124,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		else:
 			Audio.play("menu_ok")
 			_pause.open(not Session.in_championship())
-		get_viewport().set_input_as_handled()
+		_mark_handled()
 	elif event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F3:
 		_perf_label.visible = not _perf_label.visible
 	elif _key(event, KEY_F4) and not Session.in_championship():
@@ -209,3 +209,9 @@ func _physics_process(delta: float) -> void:
 	last_update_ms = (Time.get_ticks_usec() - started) / 1000.0
 	if _perf_label.visible:
 		_perf_label.text = "%d FPS  %.1f ms" % [Engine.get_frames_per_second(), last_update_ms]
+
+
+## A cena pode ter saído da árvore (troca de cena) durante o tratamento.
+func _mark_handled() -> void:
+	if is_inside_tree():
+		get_viewport().set_input_as_handled()
