@@ -2,6 +2,22 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.8.0] - 2026-12-12 — M5 Ambientação
+
+### Adicionado
+- Sete climas: sol, nublado, chuva, tempestade, neve, neblina e noite, com neblina pela distância, partículas, raios, estrelas e faróis (#57).
+- Pneus de seco e de chuva; a aderência depende do pneu e do clima (#57).
+- Previsão do tempo e escolha de pneu antes de cada corrida do campeonato (#57).
+- Tela de título com estrada animada, menu principal e opções (música, efeitos, câmbio por jogador, vibração, tela cheia) (#58).
+- Corrida rápida com escolha de jogadores, pista (as 64 do campeonato ou o circuito de teste) e clima (#58).
+- Três carros com perfis diferentes e escolha de câmbio automático ou manual (#58).
+- Música e efeitos sonoros originais, sintetizados por `tools/audio/make_audio.py` (#59).
+- Objetos de cenário por região: celeiro, moinho, pirâmide, pagode e letreiros de neon (#60).
+
+### Alterado
+- A IA leva a aderência em conta nas curvas e nas frenagens (#57).
+- A seleção provisória de modo virou o menu principal (#58).
+
 ## [0.5.0] - 2026-12-12 — M4 Volta ao mundo
 
 ### Adicionado
