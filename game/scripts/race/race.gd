@@ -43,7 +43,8 @@ func add_player(name: String, color: Color, offset: float) -> Racer:
 
 
 ## Adiciona rivais a partir de `data/rivals.json` (até [param count]).
-func add_rivals_from_file(path: String, count: int, seed_value := 0) -> void:
+## [param power_scale] deixa todos mais fortes (dificuldade da região).
+func add_rivals_from_file(path: String, count: int, seed_value := 0, power_scale := 1.0) -> void:
 	var data = JSON.parse_string(FileAccess.get_file_as_string(path))
 	if typeof(data) != TYPE_DICTIONARY:
 		push_error("Lista de rivais inválida: %s" % path)
@@ -55,7 +56,7 @@ func add_rivals_from_file(path: String, count: int, seed_value := 0) -> void:
 		add_rival(
 			str(entry.name),
 			Color(str(entry.color)),
-			float(entry.power),
+			float(entry.power) * power_scale,
 			float(entry.skill),
 			float(entry.aggression),
 			seed_value + i

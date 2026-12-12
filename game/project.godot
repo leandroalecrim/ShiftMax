@@ -19,6 +19,7 @@ config/features=PackedStringArray("4.6", "GL Compatibility")
 [autoload]
 
 InputSetup="*res://scripts/input/input_setup.gd"
+Session="*res://scripts/championship/session.gd"
 
 [display]
 
