@@ -1,0 +1,38 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/race/race_scene.gd" id="1_race"]
+[ext_resource type="Script" path="res://scripts/road/road_renderer.gd" id="2_road"]
+[ext_resource type="Script" path="res://scripts/car/car_view.gd" id="3_car"]
+[ext_resource type="Script" path="res://scripts/ui/race_hud.gd" id="4_hud"]
+[ext_resource type="Script" path="res://scripts/ui/race_overlay.gd" id="5_overlay"]
+
+[node name="Race" type="Node2D"]
+script = ExtResource("1_race")
+
+[node name="Road" type="Node2D" parent="."]
+script = ExtResource("2_road")
+
+[node name="CarView" type="Node2D" parent="."]
+script = ExtResource("3_car")
+
+[node name="Hud" type="CanvasLayer" parent="."]
+
+[node name="RaceHud" type="Control" parent="Hud"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("4_hud")
+
+[node name="RaceOverlay" type="Control" parent="Hud"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("5_overlay")

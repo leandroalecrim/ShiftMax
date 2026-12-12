@@ -1,0 +1,189 @@
+class_name Race
+extends RefCounted
+## Regras de uma corrida: grid, contagem regressiva, voltas, colisões entre
+## carros e classificação. Lógica pura (sem desenho), testável.
+
+enum State { COUNTDOWN, RUNNING, FINISHED }
+
+const COUNTDOWN_TIME := 3.0
+const GRID_FIRST := -2.0 * Track.SEGMENT_LENGTH  ## Pole position, atrás da linha.
+const GRID_ROW_GAP := 4.0 * Track.SEGMENT_LENGTH
+const GRID_COLUMNS: Array[float] = [-0.4, 0.4]
+const CAR_LENGTH := 3.0 * Track.SEGMENT_LENGTH
+const BUMP_SPEED_KEEP := 0.9  ## Quem bate por trás fica com 90% da velocidade do outro.
+const BUMP_PUSH := 0.06
+const RUBBER_BAND := 0.03  ## Ajuste máximo de potência da IA pela distância ao jogador.
+const RUBBER_BAND_RANGE := 40.0 * Track.SEGMENT_LENGTH
+
+var track: Track
+var laps := 3
+var racers: Array[Racer] = []
+var state := State.COUNTDOWN
+var countdown := COUNTDOWN_TIME
+var clock := 0.0  ## Tempo de prova desde a largada.
+var finish_order: Array[Racer] = []
+var _base_power := {}
+
+
+func _init(race_track: Track, race_laps := -1) -> void:
+	track = race_track
+	laps = race_laps if race_laps > 0 else track.laps
+
+
+## Adiciona o jogador. Deve ser chamado antes de [method add_rivals_from_file].
+func add_player(name: String, color: Color, offset: float) -> Racer:
+	var r := Racer.new()
+	r.name = name
+	r.color = color
+	r.is_player = true
+	r.offset = offset
+	racers.append(r)
+	return r
+
+
+## Adiciona rivais a partir de `data/rivals.json` (até [param count]).
+func add_rivals_from_file(path: String, count: int, seed_value := 0) -> void:
+	var data = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if typeof(data) != TYPE_DICTIONARY:
+		push_error("Lista de rivais inválida: %s" % path)
+		return
+	var i := 0
+	for entry in data.get("rivals", []):
+		if i >= count:
+			break
+		add_rival(
+			str(entry.name),
+			Color(str(entry.color)),
+			float(entry.power),
+			float(entry.skill),
+			float(entry.aggression),
+			seed_value + i
+		)
+		i += 1
+
+
+func add_rival(
+	name: String, color: Color, power: float, skill: float, aggression: float, seed_value := 0
+) -> Racer:
+	var r := Racer.new()
+	r.name = name
+	r.color = color
+	r.car.power = power
+	r.ai = RivalAI.new(skill, aggression, seed_value)
+	_base_power[r] = power
+	racers.append(r)
+	return r
+
+
+## Monta o grid: rivais na ordem em que foram adicionados, jogadores no fim.
+func setup_grid() -> void:
+	var order: Array[Racer] = []
+	for r in racers:
+		if not r.is_player:
+			order.append(r)
+	for r in racers:
+		if r.is_player:
+			order.append(r)
+	var length := track.length()
+	for i in order.size():
+		var row := i / GRID_COLUMNS.size()
+		var col := i % GRID_COLUMNS.size()
+		var dist := GRID_FIRST - row * GRID_ROW_GAP - col * GRID_ROW_GAP / 2.0  # Grid escalonado.
+		order[i].place(dist, GRID_COLUMNS[col], length)
+		if order[i].ai:
+			order[i].ai.target_x = GRID_COLUMNS[col]
+
+
+## Avança a corrida. [param player_inputs] mapeia cada jogador ao seu [CarInput].
+func update(dt: float, player_inputs: Dictionary) -> void:
+	if state == State.COUNTDOWN:
+		countdown -= dt
+		if countdown <= 0.0:
+			state = State.RUNNING
+		for r in racers:
+			r.car.update(dt, CarInput.new(), track, r.offset)
+		return
+
+	clock += dt
+	var length := track.length()
+	_apply_rubber_band()
+	for r in racers:
+		var input: CarInput
+		if r.ai:
+			input = r.ai.think(r, racers, track, dt)
+		else:
+			input = player_inputs.get(r, CarInput.new())
+		r.braking = input.brake > 0.0
+		r.car.update(dt, input, track, r.offset)
+	_resolve_car_collisions(length)
+	for r in racers:
+		if r.track_laps(length) and r.lap > laps and not r.finished:
+			r.finished = true
+			r.finish_time = clock
+			finish_order.append(r)
+			if r.is_player:
+				r.ai = RivalAI.new(0.9, 0.0)  # Piloto automático na volta de desaceleração.
+				r.ai.target_x = r.car.x
+	if _all_players_finished():
+		state = State.FINISHED
+
+
+## Classificação atual: quem terminou (pela ordem de chegada) e depois os
+## demais pela distância percorrida.
+func standings() -> Array[Racer]:
+	var length := track.length()
+	var running: Array[Racer] = []
+	for r in racers:
+		if not r.finished:
+			running.append(r)
+	running.sort_custom(func(a, b): return a.distance(length) > b.distance(length))
+	var result: Array[Racer] = finish_order.duplicate()
+	result.append_array(running)
+	return result
+
+
+## Posição (1 = líder) de um competidor.
+func position_of(racer: Racer) -> int:
+	return standings().find(racer) + 1
+
+
+func _all_players_finished() -> bool:
+	for r in racers:
+		if r.is_player and not r.finished:
+			return false
+	return true
+
+
+## Ajusta a potência da IA conforme a distância ao jogador mais avançado.
+func _apply_rubber_band() -> void:
+	var length := track.length()
+	var leader_player := -INF
+	for r in racers:
+		if r.is_player:
+			leader_player = maxf(leader_player, r.distance(length))
+	if leader_player == -INF:
+		return
+	for r in racers:
+		if r.ai == null or r.is_player:
+			continue
+		var gap: float = (leader_player - r.distance(length)) / RUBBER_BAND_RANGE
+		r.car.power = _base_power[r] * (1.0 + RUBBER_BAND * clampf(gap, -1.0, 1.0))
+
+
+## Carro que encosta na traseira de outro perde velocidade e é empurrado
+## para o lado.
+func _resolve_car_collisions(length: float) -> void:
+	for a in racers:
+		for b in racers:
+			if a == b:
+				continue
+			var gap := b.distance(length) - a.distance(length)
+			if gap <= 0.0 or gap > CAR_LENGTH:
+				continue
+			var dx := a.car.x - b.car.x
+			if absf(dx) >= CarPhysics.CAR_WIDTH:
+				continue
+			if a.car.speed > b.car.speed:
+				a.car.speed = b.car.speed * BUMP_SPEED_KEEP
+				a.car.x += BUMP_PUSH * (1.0 if dx >= 0.0 else -1.0)
+				a.car.crashed = true

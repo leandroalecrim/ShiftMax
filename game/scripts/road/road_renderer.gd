@@ -30,6 +30,7 @@ var _position := 0.0
 var _camera_x := 0.0
 var _sky_offset := 0.0
 var _projected: Array[Dictionary] = []
+var _cars_by_segment := {}
 
 
 ## Distância fixa entre a câmera e o carro do jogador (unidades de mundo).
@@ -40,11 +41,22 @@ func player_distance() -> float:
 ## Atualiza a câmera. [param position] é a posição da câmera na pista,
 ## [param player_x] a posição lateral do jogador (±1 = bordas) e
 ## [param sky_offset] o deslocamento horizontal do fundo (paralaxe).
-func update_view(track: Track, position_z: float, player_x: float, sky_offset: float) -> void:
+##
+## [param cars] lista outros carros a desenhar, cada um um Dictionary com
+## `z` (posição na pista), `x`, `color`, `braking` e `lean`.
+func update_view(
+	track: Track, position_z: float, player_x: float, sky_offset: float, cars: Array = []
+) -> void:
 	_track = track
 	_position = position_z
 	_camera_x = player_x * Track.ROAD_WIDTH
 	_sky_offset = sky_offset
+	_cars_by_segment.clear()
+	for car in cars:
+		var index: int = track.find_segment(car.z).index
+		if not _cars_by_segment.has(index):
+			_cars_by_segment[index] = []
+		_cars_by_segment[index].append(car)
 	_project()
 	queue_redraw()
 
@@ -195,10 +207,12 @@ func _quad(bl: float, y1: float, br: float, tr: float, y2: float, tl: float, col
 
 func _draw_scenery(item: Dictionary, size: Vector2) -> void:
 	var seg: Dictionary = item.seg
-	if seg.scenery.is_empty():
-		return
 	var p1: Dictionary = item.p1
 	if p1.depth <= camera_depth:
+		return
+	if _cars_by_segment.has(seg.index):
+		_draw_cars(item, _cars_by_segment[seg.index], size)
+	if seg.scenery.is_empty():
 		return
 	var px_per_unit: float = p1.scale * size.x / 2.0
 	for obj in seg.scenery:
@@ -208,3 +222,22 @@ func _draw_scenery(item: Dictionary, size: Vector2) -> void:
 		if bottom > item.clip + 1.0:
 			continue
 		SceneryCatalog.draw(self, obj.type, center_x, bottom, px_per_unit)
+
+
+## Desenha carros de um segmento, interpolando entre as bordas projetadas.
+func _draw_cars(item: Dictionary, cars: Array, size: Vector2) -> void:
+	var p1: Dictionary = item.p1
+	var p2: Dictionary = item.p2
+	var bottom_clip: float = item.clip
+	for car in cars:
+		var t: float = fposmod(car.z, Track.SEGMENT_LENGTH) / Track.SEGMENT_LENGTH
+		var scale: float = lerpf(p1.scale, p2.scale, t)
+		var px_per_unit := scale * size.x / 2.0
+		var cx: float = lerpf(p1.x, p2.x, t) + px_per_unit * car.x * Track.ROAD_WIDTH
+		var by: float = lerpf(p1.y, p2.y, t)
+		if by > bottom_clip + 1.0:
+			continue
+		var sprite_scale := (
+			CarPhysics.CAR_WIDTH * Track.ROAD_WIDTH * px_per_unit / CarSprite.BASE_WIDTH
+		)
+		CarSprite.draw(self, cx, by, sprite_scale, car.color, car.lean, car.braking)
