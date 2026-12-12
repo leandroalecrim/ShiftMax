@@ -1,0 +1,110 @@
+class_name PlayerView
+extends SubViewportContainer
+## Visão de um jogador: estrada, carro e HUD numa SubViewport própria.
+##
+## Na tela cheia ocupa 320×224; na tela dividida, 320×111 com o horizonte mais
+## alto e menos segmentos desenhados.
+
+const SKY_SPEED := 0.001
+const SPLIT_HORIZON := 0.36
+const SPLIT_DRAW_DISTANCE := 150
+const MAP_SIZE := 56.0
+const MAP_SIZE_SPLIT := 44.0
+
+var player_number := 1
+var racer: Racer
+var race: Race
+var road: RoadRenderer
+var car_view: CarView
+var hud: RaceHud
+var overlay: RaceOverlay
+var mini_map: MiniMap
+var _sky_offset := 0.0
+var _was_crashed := false
+
+
+## Monta a visão para [param view_size] pixels.
+func setup(p_race: Race, p_racer: Racer, number: int, view_size: Vector2i) -> void:
+	race = p_race
+	racer = p_racer
+	player_number = number
+	stretch = true
+	size = view_size
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	var viewport := SubViewport.new()
+	viewport.size = view_size
+	viewport.canvas_item_default_texture_filter = (
+		Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
+	)
+	add_child(viewport)
+
+	var split := view_size.y < 200
+	road = RoadRenderer.new()
+	if split:
+		road.horizon_ratio = SPLIT_HORIZON
+		road.draw_distance = SPLIT_DRAW_DISTANCE
+	viewport.add_child(road)
+	racer.offset = road.player_distance()
+
+	car_view = CarView.new()
+	car_view.color = racer.color
+	viewport.add_child(car_view)
+	car_view.car_scale = road.player_car_scale()
+
+	var layer := CanvasLayer.new()
+	viewport.add_child(layer)
+	hud = RaceHud.new()
+	overlay = RaceOverlay.new()
+	for control in [hud, overlay]:
+		control.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		control.size = view_size
+		layer.add_child(control)
+	mini_map = MiniMap.new()
+	var map_size := MAP_SIZE_SPLIT if split else MAP_SIZE
+	mini_map.map_size = Vector2(map_size, map_size)
+	mini_map.size = mini_map.map_size
+	if split:
+		mini_map.position = Vector2(view_size.x - map_size - 4, view_size.y - map_size - 4)
+	else:
+		mini_map.position = Vector2(4, view_size.y - map_size - 8)
+	layer.add_child(mini_map)
+	mini_map.set_track(race.track)
+
+
+## Atualiza o desenho depois de [method Race.update].
+func refresh(delta: float) -> void:
+	var track := race.track
+	var car := racer.car
+	var seg := track.find_segment(car.position + racer.offset)
+	_sky_offset += SKY_SPEED * seg.curve * car.speed_percent()
+	road.update_view(track, car.position, car.x, _sky_offset, _other_cars())
+	car_view.update_from(car, racer.braking, delta)
+	hud.update_from(car, CarPhysics.DEFAULT_NITRO_CHARGES)
+	overlay.update_from(race, racer)
+	var length := track.length()
+	mini_map.update_cars(race.racers.map(func(r): return {"z": r.z(length), "player": r == racer}))
+	if car.crashed and not _was_crashed:
+		InputSetup.rumble(player_number, 0.4 + 0.6 * car.speed_percent(), 0.2)
+	_was_crashed = car.crashed
+
+
+func _other_cars() -> Array:
+	var cars := []
+	var length := race.track.length()
+	for r in race.racers:
+		if r == racer:
+			continue
+		(
+			cars
+			. append(
+				{
+					"z": r.z(length),
+					"x": r.car.x,
+					"color": r.color,
+					"braking": r.braking,
+					"lean": r.car.steer,
+				}
+			)
+		)
+	return cars

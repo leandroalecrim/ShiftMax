@@ -6,7 +6,8 @@ extends Node2D
 ## acontece em [method _draw]. A técnica projeta as bordas de cada segmento em
 ## faixas horizontais e acumula a curvatura para "entortar" a estrada.
 
-const DRAW_DISTANCE := 200  ## Segmentos desenhados à frente.
+const DRAW_DISTANCE := 200  ## Segmentos desenhados à frente (tela cheia).
+const BASE_ASPECT := 320.0 / 224.0  ## Proporção da tela cheia, mantida na tela dividida.
 const CAMERA_HEIGHT := 1000.0
 const FIELD_OF_VIEW := 100.0  ## Graus.
 
@@ -24,6 +25,10 @@ const LANE := Color("f2f2f2")
 
 ## Distância da câmera até o plano de projeção (derivada do campo de visão).
 var camera_depth := 1.0 / tan(deg_to_rad(FIELD_OF_VIEW / 2.0))
+## Altura do horizonte como fração da tela (0,5 na tela cheia; menor na
+## tela dividida, para mostrar mais estrada numa faixa baixa).
+var horizon_ratio := 0.5
+var draw_distance := DRAW_DISTANCE
 
 var _track: Track
 var _position := 0.0
@@ -31,6 +36,18 @@ var _camera_x := 0.0
 var _sky_offset := 0.0
 var _projected: Array[Dictionary] = []
 var _cars_by_segment := {}
+
+
+## Pixels por unidade projetada no eixo vertical: do horizonte à base da tela.
+func _scale_y(size: Vector2) -> float:
+	return size.y * (1.0 - horizon_ratio)
+
+
+## Escala do [CarSprite] do jogador para a largura bater com a dos rivais.
+func player_car_scale() -> float:
+	var size := get_viewport_rect().size
+	var px_per_unit := (camera_depth / player_distance()) * _scale_y(size) * BASE_ASPECT
+	return CarPhysics.CAR_WIDTH * Track.ROAD_WIDTH * px_per_unit / CarSprite.BASE_WIDTH
 
 
 ## Distância fixa entre a câmera e o carro do jogador (unidades de mundo).
@@ -75,7 +92,7 @@ func _project() -> void:
 	var dx: float = -(base.curve * base_percent)
 	var count := _track.segments.size()
 
-	for n in DRAW_DISTANCE:
+	for n in draw_distance:
 		var seg: Dictionary = _track.segments[(base.index + n) % count]
 		var looped: bool = seg.index < base.index
 		var cam_z := _position - (track_length if looped else 0.0)
@@ -101,11 +118,13 @@ func _project_point(
 	var depth := world_z - cam_z
 	var scale := camera_depth / maxf(depth, 0.001)
 	var half_w := size.x / 2.0
-	var half_h := size.y / 2.0
+	var horizon := size.y * horizon_ratio
+	var scale_y := _scale_y(size)
+	var scale_x := scale_y * BASE_ASPECT
 	return {
-		"x": roundf(half_w + scale * -cam_x * half_w),
-		"y": roundf(half_h - scale * (world_y - cam_y) * half_h),
-		"w": roundf(scale * Track.ROAD_WIDTH * half_w),
+		"x": roundf(half_w + scale * -cam_x * scale_x),
+		"y": roundf(horizon - scale * (world_y - cam_y) * scale_y),
+		"w": roundf(scale * Track.ROAD_WIDTH * scale_x),
 		"scale": scale,
 		"depth": depth,
 	}
@@ -127,16 +146,17 @@ func _draw() -> void:
 
 func _draw_sky(size: Vector2) -> void:
 	var bands := 12
-	var band_h := size.y / 2.0 / bands
+	var horizon := size.y * horizon_ratio
+	var band_h := horizon / bands
 	for i in bands:
 		var color := SKY_TOP.lerp(SKY_HORIZON, i / float(bands - 1))
 		draw_rect(Rect2(0, i * band_h, size.x, band_h + 1), color)
 	# Abaixo do horizonte fica o chão distante (visível ao descer de um morro).
-	draw_rect(Rect2(0, size.y / 2.0, size.x, size.y / 2.0), GRASS_DARK)
+	draw_rect(Rect2(0, horizon, size.x, size.y - horizon), GRASS_DARK)
 
 
 func _draw_hills(size: Vector2) -> void:
-	var horizon := size.y / 2.0
+	var horizon := size.y * horizon_ratio
 	_draw_hill_layer(size, horizon, 26.0, 0.5, 0.045, HILLS_FAR)
 	_draw_hill_layer(size, horizon, 16.0, 1.0, 0.08, HILLS_NEAR)
 
@@ -214,7 +234,7 @@ func _draw_scenery(item: Dictionary, size: Vector2) -> void:
 		_draw_cars(item, _cars_by_segment[seg.index], size)
 	if seg.scenery.is_empty():
 		return
-	var px_per_unit: float = p1.scale * size.x / 2.0
+	var px_per_unit: float = p1.scale * _scale_y(size) * BASE_ASPECT
 	for obj in seg.scenery:
 		var center_x: float = p1.x + px_per_unit * obj.offset * Track.ROAD_WIDTH
 		var bottom: float = p1.y
@@ -232,7 +252,7 @@ func _draw_cars(item: Dictionary, cars: Array, size: Vector2) -> void:
 	for car in cars:
 		var t: float = fposmod(car.z, Track.SEGMENT_LENGTH) / Track.SEGMENT_LENGTH
 		var scale: float = lerpf(p1.scale, p2.scale, t)
-		var px_per_unit := scale * size.x / 2.0
+		var px_per_unit := scale * _scale_y(size) * BASE_ASPECT
 		var cx: float = lerpf(p1.x, p2.x, t) + px_per_unit * car.x * Track.ROAD_WIDTH
 		var by: float = lerpf(p1.y, p2.y, t)
 		if by > bottom_clip + 1.0:
