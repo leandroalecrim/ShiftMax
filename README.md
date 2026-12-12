@@ -25,6 +25,6 @@ As mecânicas são inspiradas nos clássicos de corrida dos consoles 16-bit (ref
 
 ## Status
 
-**v0.4.0** (M3 – Duelo no sofá concluído): corrida contra rivais em 1 ou 2 jogadores com tela dividida e controles de Xbox/PlayStation. Próximo marco: **M4 – Volta ao mundo**.
+**v0.5.0** (M4 – Volta ao mundo concluído): campeonato com 16 regiões e 4 corridas em cada, oficina de upgrades e checkpoints com salvamento automático, além da corrida rápida em 1 ou 2 jogadores. Próximo marco: **M5 – Ambientação** (clima, pneus de chuva, música e efeitos).
 
-![Shift Max v0.4.0](docs/img/m3-tela-dividida.png)
+![Shift Max v0.5.0](docs/img/m4-regiao.png)

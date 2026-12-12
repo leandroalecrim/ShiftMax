@@ -2,6 +2,25 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.5.0] - 2026-12-12 — M4 Volta ao mundo
+
+### Adicionado
+- Campeonato com 16 regiões e 4 corridas em cada, com tema visual próprio por região (#53).
+- Traçados gerados por semente: sempre a mesma pista para a mesma corrida (#53).
+- Pontos e prêmios por posição; classificação para a próxima região no top 5 (#53).
+- Oficina com 6 upgrades (motor, câmbio, pneus de seco, pneus de chuva, nitro e carroceria) e reparo pago do dano (#53, #54).
+- Checkpoints no lugar de senhas: salvamento automático em 3 slots no início de cada região e após cada corrida; quem não se classifica volta ao início da região (#53).
+- Telas do campeonato: slots, região, oficina, resultado, classificação, fim de região e campeão (#54).
+- Novos cenários: palmeira, cacto, pinheiro com neve e poste de luz (#53).
+
+### Alterado
+- Rivais ficam mais fortes a cada região (#53).
+- HUD mostra as cargas de nitro conforme o upgrade (#54).
+- A CI reprova testes com erro de script e abre a cena do campeonato no smoke test (#53, #54).
+
+### Corrigido
+- No menu, a seta para cima confirmava a opção; agora confirma com Enter, Start ou A (#54).
+
 ## [0.4.0] - 2026-12-12 — M3 Duelo no sofá
 
 ### Adicionado
