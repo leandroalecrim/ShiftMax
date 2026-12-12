@@ -1,0 +1,37 @@
+# Como contribuir
+
+## Modelo de branches (GitFlow)
+
+| Branch | Origem | Destino (merge) | Uso |
+|---|---|---|---|
+| `main` | — | — | Somente versões lançadas. Cada merge recebe tag `vX.Y.Z`. |
+| `develop` | `main` | — | Integração contínua do próximo marco. Branch padrão do repositório. |
+| `feature/<id>-<descricao>` | `develop` | `develop` | Nova funcionalidade. Ex.: `feature/E2-01-estrada-reta` |
+| `release/vX.Y.Z` | `develop` | `main` e `develop` | Estabilização de um marco (só correções). |
+| `hotfix/vX.Y.Z` | `main` | `main` e `develop` | Correção urgente numa versão lançada. |
+| `docs/<descricao>` | `develop` | `develop` | Só documentação (opcional; pode ser `feature/`). |
+
+### Regras
+- Ninguém faz commit direto em `main` ou `develop`: tudo entra por Pull Request.
+- PRs para `develop` usam *squash merge*; `release/*` e `hotfix/*` para `main` usam *merge commit* (preserva o histórico) e recebem tag.
+- Apague a branch depois do merge.
+
+## Commits (Conventional Commits)
+```
+<tipo>(escopo opcional): resumo no imperativo
+
+feat(road): adiciona curvas por segmento
+fix(car): corrige derrapagem com nitro em curva
+docs: atualiza backlog do M2
+```
+Tipos: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`, `perf`, `ci`, `art`, `audio`.
+
+## Versionamento
+SemVer. Cada marco gera uma versão menor (`v0.2.0`, `v0.3.0`...); `v1.0.0` é o lançamento (ver `docs/04-marcos.md`).
+
+## Issues
+- Use os templates (história ou bug).
+- Rótulos: épico (`E1`…`E8`), marco (`M0`…`M6`), prioridade (`P0`/`P1`/`P2`), tipo (`feat`/`bug`/`docs`/`art`/`audio`).
+
+## Originalidade
+Leia `docs/05-referencia-e-originalidade.md` antes de contribuir com arte, áudio ou pistas.

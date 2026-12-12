@@ -1,0 +1,21 @@
+# Godot
+.godot/
+*.import
+export.cfg
+export_credentials.cfg
+*.translation
+/build/
+/exports/
+
+# Sistema / editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Proteção: ROMs e material de referência nunca entram no repositório
+referencia/
+*.bin
+*.gen
+*.smd
+*.zip
