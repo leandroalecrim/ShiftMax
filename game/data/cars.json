@@ -3,6 +3,7 @@
 	"cars": [
 		{
 			"id": "vento",
+			"model": "gt",
 			"name": "Vento GT",
 			"description": "Equilibrado. Bom para começar.",
 			"color": "1e9bd7",
@@ -13,6 +14,7 @@
 		},
 		{
 			"id": "trovao",
+			"model": "muscle",
 			"name": "Trovão V8",
 			"description": "Mais veloz nas retas, demora a embalar.",
 			"color": "d7263d",
@@ -23,6 +25,7 @@
 		},
 		{
 			"id": "faisca",
+			"model": "wedge",
 			"name": "Faísca R",
 			"description": "Arranca forte e segura nas curvas.",
 			"color": "f4c430",

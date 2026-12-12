@@ -63,6 +63,11 @@ func add_rivals_from_file(path: String, count: int, seed_value := 0, power_scale
 			float(entry.aggression),
 			seed_value + i
 		)
+		# Rivais alternam os modelos de carro (variedade na pista).
+		var model_id := str(entry.get("model", ""))
+		racers[-1].model = (
+			CarSprite.model_index(model_id) if model_id != "" else i % CarSprite.model_count()
+		)
 		i += 1
 
 

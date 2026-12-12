@@ -61,6 +61,10 @@ var _look_to := {}
 
 ## Troca cores da paleta. [param overrides] mapeia nomes de [constant DEFAULT_PALETTE]
 ## para cores em hexadecimal (ex.: `{"grass_light": "e3c27a"}`).
+func _ready() -> void:
+	CarSprite.use_material(self)
+
+
 func set_palette(overrides: Dictionary) -> void:
 	palette = DEFAULT_PALETTE.duplicate()
 	for key in overrides:
@@ -294,7 +298,9 @@ func _draw_sky(size: Vector2) -> void:
 	_ensure_backdrop(size, horizon)
 	draw_texture(_backdrop.sky, Vector2.ZERO)
 	if _crossfading():
-		draw_texture(_backdrop_to.sky, Vector2.ZERO, Color(1, 1, 1, time_blend))
+		draw_texture(
+			_backdrop_to.sky, Vector2.ZERO, Color(1, 1, 1, CarSprite.safe_alpha(time_blend))
+		)
 	if stars:
 		_draw_stars(size, horizon)
 	# Abaixo do horizonte fica o chão distante (visível ao descer de um morro).
@@ -372,7 +378,7 @@ func _draw_hills(size: Vector2) -> void:
 	Backdrop.draw_layer(self, _backdrop.far, horizon, shift * 0.5, size.x)
 	Backdrop.draw_layer(self, _backdrop.near, horizon, shift, size.x)
 	if _crossfading():
-		var mix := Color(1, 1, 1, time_blend)
+		var mix := Color(1, 1, 1, CarSprite.safe_alpha(time_blend))
 		Backdrop.draw_layer(self, _backdrop_to.far, horizon, shift * 0.5, size.x, mix)
 		Backdrop.draw_layer(self, _backdrop_to.near, horizon, shift, size.x, mix)
 
@@ -484,6 +490,12 @@ func _draw_cars(item: Dictionary, cars: Array, size: Vector2) -> void:
 		var sprite_scale := (
 			CarPhysics.CAR_WIDTH * Track.ROAD_WIDTH * px_per_unit / CarSprite.BASE_WIDTH
 		)
-		CarSprite.draw(self, cx, by, sprite_scale, car.color, car.lean, car.braking)
+		# Carros dos lados da tela aparecem um pouco de lado (perspectiva).
+		var view_lean := clampf((cx - size.x / 2.0) / (size.x / 2.0), -1.0, 1.0) * 0.35
+		var lean := clampf(car.lean + view_lean, -1.0, 1.0)
+		var model: int = car.get("model", 0)
+		CarSprite.draw(self, cx, by, sprite_scale, car.color, lean, car.braking, -1.0, model)
 		if night_level > 0.05:
-			CarSprite.draw_tail_glow(self, cx, by, sprite_scale, night_level, car.braking)
+			CarSprite.draw_tail_glow(
+				self, cx, by, sprite_scale, night_level, car.braking, model, lean
+			)

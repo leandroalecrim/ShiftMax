@@ -7,6 +7,8 @@ const SMOKE := Color(0.35, 0.35, 0.35, 0.6)
 const SMOKE_FROM := 0.5  ## Dano a partir do qual sai fumaça.
 
 var color := PLAYER_COLOR
+## Modelo do carro (linha da folha de sprites; veja [method CarSprite.model_index]).
+var model := 0
 ## Escala do desenho; use [method RoadRenderer.player_car_scale] para bater com
 ## a largura dos rivais na mesma distância.
 var car_scale := 1.1
@@ -35,6 +37,10 @@ var _emit_clock := 0.0
 var _spark_cooldown := 0.0
 
 
+func _ready() -> void:
+	CarSprite.use_material(self)
+
+
 ## Atualiza a animação a partir do estado da física.
 func update_from(car: CarPhysics, braking: bool, delta: float) -> void:
 	_time += delta
@@ -60,7 +66,7 @@ func _emit(car: CarPhysics, braking: bool, delta: float) -> void:
 	var size := get_viewport_rect().size if is_inside_tree() else Vector2(320, 224)
 	var k := car_scale
 	var base := Vector2(roundf(size.x / 2.0), size.y - 6.0 * k + _bounce)
-	var tires := [base + Vector2(-30, -2) * k, base + Vector2(30, -2) * k]
+	var tires := [base + Vector2(-36, -2) * k, base + Vector2(36, -2) * k]
 	var pct := car.speed_percent()
 	var accelerating := car.speed > _last_speed + 0.5
 	var p := particles
@@ -128,10 +134,11 @@ func _emit(car: CarPhysics, braking: bool, delta: float) -> void:
 		# Chama do nitro: bolas de fogo que abrem nos escapamentos (vêm na
 		# direção da câmera, então crescem em vez de escorrer).
 		if car.is_nitro_active():
+			var pipes := CarSprite.points("exhausts", model, _steer)
 			for i in 4:
-				var ex := -17.0 if i % 2 == 0 else 16.0
+				var ex: Vector2 = pipes[i % pipes.size()] if not pipes.is_empty() else Vector2.ZERO
 				p.emit(
-					base + Vector2(ex + p.randf_range(-1, 1), -9) * k,
+					base + (ex + Vector2(p.randf_range(-1, 1), 0)) * k,
 					Vector2(p.randf_range(-30, 30), p.randf_range(-25, 15)) * k,
 					p.randf_range(0.08, 0.16),
 					3.0 * k,
@@ -174,7 +181,8 @@ func _draw() -> void:
 		color,
 		_steer,
 		_braking,
-		flame
+		flame,
+		model
 	)
 	Tint.reset()
 	if night_level > 0.05:
@@ -184,7 +192,9 @@ func _draw() -> void:
 			size.y - 6.0 * car_scale + _bounce,
 			car_scale,
 			night_level,
-			_braking
+			_braking,
+			model,
+			_steer
 		)
 	if _damage >= SMOKE_FROM:
 		_draw_smoke(size)

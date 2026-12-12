@@ -67,7 +67,10 @@ func draw(ci: CanvasItem, size: Vector2, title: String) -> void:
 		stage.end.y - 8 + bob,
 		1.3,
 		Cars.color_of(car_id(), alt_color),
-		sin(_time) * 0.3
+		sin(_time * 0.8) * 0.9,
+		false,
+		-1.0,
+		Cars.model_of(car_id())
 	)
 	var plate := UiKit.plate(ci, Vector2(size.x / 2, 30), String(car.name).to_upper(), 8)
 	if row == 0:

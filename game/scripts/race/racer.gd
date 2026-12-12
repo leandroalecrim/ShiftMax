@@ -7,6 +7,8 @@ extends RefCounted
 
 var name := ""
 var color := Color.WHITE
+## Modelo do carro no desenho (linha da folha de sprites).
+var model := 0
 var is_player := false
 var car := CarPhysics.new()
 var ai: RivalAI  ## null para jogadores.
