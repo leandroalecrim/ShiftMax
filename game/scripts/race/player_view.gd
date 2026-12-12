@@ -23,6 +23,7 @@ var weather_fx: WeatherOverlay
 var engine_sound: EngineSound
 var _sky_offset := 0.0
 var _was_crashed := false
+var _period_changes := false
 
 
 ## Monta a visão para [param view_size] pixels.
@@ -78,24 +79,46 @@ func setup(p_race: Race, p_racer: Racer, number: int, view_size: Vector2i) -> vo
 	mini_map.set_track(race.track)
 
 
-## Troca as cores do tema ([param theme_palette]) e aplica o clima.
-func set_look(theme_palette: Dictionary, weather: Dictionary) -> void:
-	road.set_palette(theme_palette)
-	road.apply_weather(weather)
+## Troca as cores do tema ([param theme_palette]), aplica o clima e o
+## período do dia ([param period], com `from` e `to`; veja [DayTime]).
+func set_look(theme_palette: Dictionary, weather: Dictionary, period := {}) -> void:
+	road.set_look(theme_palette, weather, period)
 	weather_fx.setup(String(weather.get("particles", "")), player_number)
-	car_view.dim_color = road.fog_color
-	car_view.dim_amount = road.sprite_dim * 0.5
-	car_view.headlights = bool(weather.get("headlights", false))
 	var fx := String(weather.get("particles", ""))
 	car_view.wet = fx in ["rain", "storm"]
 	car_view.snow = fx == "snow"
 	car_view.dust_color = road.palette.grass_dark.lerp(Color("b89a6a"), 0.6)
+	_period_changes = period.get("to", period.get("from")) != period.get("from")
+	_apply_light()
+
+
+## Atualiza escurecimento do carro e faróis com o visual atual da estrada.
+func _apply_light() -> void:
+	car_view.dim_color = road.fog_color
+	car_view.dim_amount = road.sprite_dim * 0.5
+	car_view.light_level = road.headlight_level()
+	car_view.headlights = car_view.light_level > 0.02
+	car_view.night_level = road.night_level
+
+
+## Avança a transição de período na última volta.
+func _update_time_of_day() -> void:
+	if not _period_changes:
+		return
+	var length := race.track.length()
+	var t := DayTime.blend(racer.distance(length), race.laps, length)
+	# Passos de 1/256: imperceptíveis, sem recalcular a cada quadro à toa.
+	t = roundf(t * 256.0) / 256.0
+	if t != road.time_blend:
+		road.set_time_blend(t)
+		_apply_light()
 
 
 ## Atualiza o desenho depois de [method Race.update].
 func refresh(delta: float) -> void:
 	var track := race.track
 	var car := racer.car
+	_update_time_of_day()
 	var seg := track.find_segment(car.position + racer.offset)
 	_sky_offset += SKY_SPEED * seg.curve * car.speed_percent()
 	road.update_view(track, car.position, car.x, _sky_offset, _other_cars())

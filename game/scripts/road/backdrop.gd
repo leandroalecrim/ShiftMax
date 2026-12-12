@@ -33,12 +33,17 @@ func build(
 
 ## Desenha uma camada repetida, com a base em [param base_y].
 static func draw_layer(
-	ci: CanvasItem, tex: Texture2D, base_y: float, shift: float, width: float
+	ci: CanvasItem,
+	tex: Texture2D,
+	base_y: float,
+	shift: float,
+	width: float,
+	modulate := Color.WHITE
 ) -> void:
 	var x := -fposmod(shift, TILE_W)
 	var y := roundf(base_y - tex.get_height())
 	while x < width:
-		ci.draw_texture(tex, Vector2(roundf(x), y))
+		ci.draw_texture(tex, Vector2(roundf(x), y), modulate)
 		x += TILE_W
 
 

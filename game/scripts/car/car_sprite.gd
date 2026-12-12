@@ -65,6 +65,23 @@ static func draw(
 		ci.draw_texture_rect_region(_silhouette_texture(), dest, src, fog)
 
 
+## Brilho das lanternas à noite ([param level] de 0 a 1), por cima do carro
+## já escurecido. Mais forte quando o carro freia.
+static func draw_tail_glow(
+	ci: CanvasItem, cx: float, by: float, scale: float, level: float, braking := false
+) -> void:
+	var s := scale
+	if s * BASE_WIDTH < 4.0:
+		return
+	var alpha := (0.55 if braking else 0.3) * level
+	var core := Color(1.0, 0.25, 0.15, alpha)
+	var halo := Color(1.0, 0.2, 0.1, alpha * 0.4)
+	for side in [-1.0, 1.0]:
+		var light := Rect2(cx + side * 20.0 * s - 9.0 * s, by - 25.0 * s, 18.0 * s, 4.0 * s)
+		ci.draw_rect(light.grow(maxf(1.0, 3.0 * s)), halo)
+		ci.draw_rect(light, core)
+
+
 ## Folha de quadros já pintada com a cor da carroceria (com cache).
 static func texture_for(body: Color, braking: bool) -> ImageTexture:
 	var key := "%s%d" % [body.to_html(false), int(braking)]

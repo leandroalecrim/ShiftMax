@@ -7,6 +7,10 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 ### Adicionado
 - Partículas na corrida (M7): fumaça de pneu na arrancada, na freada forte e nas curvas fechadas; poeira fora da pista na cor do chão; spray de água na chuva e de neve na neve; faíscas nas batidas; chama do nitro em bolas de fogo nos escapamentos.
 
+- Hora do dia (M7): cada corrida larga de manhã, de dia, à tarde ou à noite, com céu, neblina e luz próprios. Em cerca de 40% das corridas a luz muda bem devagar ao longo da última volta para o período seguinte (manhã → dia → tarde → noite → manhã).
+  - À noite os postes acendem um cone de luz, as lanternas dos carros brilham e os faróis acendem aos poucos no fim da tarde.
+  - Chuva, neblina e neve continuam com o céu do clima, só com a luz do período.
+  - A tela pré-corrida do campeonato mostra o horário (ex.: "Tarde → Noite").
 - Efeitos de tela opcionais em Opções > Efeitos de tela (M7):
   - SUAVE: brilho nas luzes (faróis, nitro, lanternas) e vinheta.
   - CRT: linhas de varredura finas, máscara de fósforo, brilho e vinheta.
