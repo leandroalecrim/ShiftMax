@@ -9,6 +9,9 @@ var sfx_volume := 0.8
 var manual_gearbox: Array[bool] = [false, false]  ## Por jogador.
 var rumble := true
 var fullscreen := false
+## Teclas e botões trocados: {"1": {ação: código}, "2": {...}}.
+var key_bindings := {"1": {}, "2": {}}
+var pad_bindings := {"1": {}, "2": {}}
 
 
 func _ready() -> void:
@@ -33,6 +36,21 @@ func from_dict(d: Dictionary) -> void:
 		manual_gearbox[i] = bool(gears[i])
 	rumble = bool(d.get("rumble", rumble))
 	fullscreen = bool(d.get("fullscreen", fullscreen))
+	key_bindings = _bindings(d.get("key_bindings", {}))
+	pad_bindings = _bindings(d.get("pad_bindings", {}))
+
+
+static func _bindings(raw: Variant) -> Dictionary:
+	var out := {"1": {}, "2": {}}
+	if typeof(raw) != TYPE_DICTIONARY:
+		return out
+	for player in out:
+		var actions: Variant = raw.get(player, {})
+		if typeof(actions) != TYPE_DICTIONARY:
+			continue
+		for action in actions:
+			out[player][action] = int(actions[action])
+	return out
 
 
 func to_dict() -> Dictionary:
@@ -42,7 +60,22 @@ func to_dict() -> Dictionary:
 		"manual_gearbox": manual_gearbox.duplicate(),
 		"rumble": rumble,
 		"fullscreen": fullscreen,
+		"key_bindings": key_bindings.duplicate(true),
+		"pad_bindings": pad_bindings.duplicate(true),
 	}
+
+
+## Troca a tecla ([param is_pad] falso) ou o botão de uma ação.
+func bind(player: int, action: String, code: int, is_pad: bool) -> void:
+	var table := pad_bindings if is_pad else key_bindings
+	table[str(player)][action] = code
+	apply()
+
+
+func reset_bindings(player: int) -> void:
+	key_bindings[str(player)] = {}
+	pad_bindings[str(player)] = {}
+	apply()
 
 
 func save() -> void:
@@ -56,6 +89,10 @@ func apply() -> void:
 	_set_bus_volume("Music", music_volume)
 	_set_bus_volume("SFX", sfx_volume)
 	InputSetup.rumble_enabled = rumble
+	for player in [1, 2]:
+		InputSetup.key_overrides[player] = key_bindings[str(player)].duplicate()
+		InputSetup.pad_overrides[player] = pad_bindings[str(player)].duplicate()
+	InputSetup.configure(InputSetup.player_count)
 	if DisplayServer.get_name() == "headless":
 		return
 	var mode := (

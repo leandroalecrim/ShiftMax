@@ -5,7 +5,7 @@ extends Control
 ## Cima/baixo escolhe, esquerda/direita muda valores, Enter/Start/A confirma e
 ## Esc/B volta.
 
-enum Screen { TITLE, MAIN, QUICK, CARS, OPTIONS }
+enum Screen { TITLE, MAIN, QUICK, CARS, OPTIONS, CONTROLS }
 
 const RACE := "res://scenes/race.tscn"
 const CHAMPIONSHIP := "res://scenes/championship.tscn"
@@ -16,13 +16,26 @@ const SHADE := Color(0.03, 0.05, 0.12, 0.72)
 const LOGO_SHADOW := Color("c2410c")
 const MAIN_OPTIONS: Array[String] = ["CAMPEONATO", "CORRIDA RÁPIDA", "OPÇÕES", "SAIR"]
 const QUICK_ROWS := 5  ## Jogadores, pista, clima, continuar, voltar.
-const OPTION_ROWS := 7  ## Música, efeitos, câmbio J1, câmbio J2, vibração, tela cheia, voltar.
+## Música, efeitos, câmbio J1/J2, vibração, tela cheia, controles J1/J2, voltar.
+const OPTION_ROWS := 9
+const ACTION_NAMES := {
+	"accelerate": "Acelerar",
+	"brake": "Frear",
+	"left": "Esquerda",
+	"right": "Direita",
+	"nitro": "Nitro",
+	"gear_up": "Marcha +",
+	"gear_down": "Marcha -",
+}
 const BG_SPEED := 9000.0
 
 var screen := Screen.TITLE
 var selected := 0
 var pickers: Array[CarPicker] = []
 var picking := 0  ## Jogador escolhendo o carro (índice).
+var controls_player := 1
+var controls_col := 0  ## 0 = teclado, 1 = controle.
+var capturing := false  ## Esperando a nova tecla ou botão.
 var _time := 0.0
 var _road: RoadRenderer
 var _track: Track
@@ -69,6 +82,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if not event.is_pressed() or event.is_echo():
 		return
+	if capturing:
+		_capture(event)
+		get_viewport().set_input_as_handled()
+		return
 	Audio.menu_sound(event)
 	match screen:
 		Screen.TITLE:
@@ -84,6 +101,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		Screen.OPTIONS:
 			if not _list_input(event, OPTION_ROWS, _options_confirm, _options_back):
 				_options_change(event)
+		Screen.CONTROLS:
+			var rows := InputSetup.ACTIONS.size() + 2
+			if not _list_input(event, rows, _controls_confirm, _controls_back):
+				if _dir(event) != 0:
+					controls_col = 1 - controls_col
 	get_viewport().set_input_as_handled()
 
 
@@ -188,8 +210,46 @@ func _cars_input(event: InputEvent) -> void:
 func _options_confirm() -> void:
 	if selected == OPTION_ROWS - 1:
 		_options_back()
+	elif selected == 6 or selected == 7:
+		controls_player = selected - 5
+		controls_col = 0
+		_go(Screen.CONTROLS)
 	else:
 		_options_change_by(1)
+
+
+func _controls_confirm() -> void:
+	var actions := InputSetup.ACTIONS
+	if selected < actions.size():
+		capturing = true
+	elif selected == actions.size():
+		Settings.reset_bindings(controls_player)
+		Settings.save()
+	else:
+		_controls_back()
+
+
+func _controls_back() -> void:
+	Settings.save()
+	_go(Screen.OPTIONS, 5 + controls_player)
+
+
+## Grava a tecla (coluna teclado) ou o botão (coluna controle) apertado.
+## Esc cancela.
+func _capture(event: InputEvent) -> void:
+	if event is InputEventKey and event.physical_keycode == KEY_ESCAPE:
+		capturing = false
+		Audio.play("menu_back")
+		return
+	var action: String = InputSetup.ACTIONS[selected]
+	if controls_col == 0 and event is InputEventKey:
+		Settings.bind(controls_player, action, int(event.physical_keycode), false)
+	elif controls_col == 1 and event is InputEventJoypadButton:
+		Settings.bind(controls_player, action, event.button_index, true)
+	else:
+		return
+	capturing = false
+	Audio.play("menu_ok")
 
 
 func _options_back() -> void:
@@ -239,6 +299,8 @@ func _draw() -> void:
 			pickers[picking].draw(self, size, title)
 		Screen.OPTIONS:
 			_draw_options(size)
+		Screen.CONTROLS:
+			_draw_controls(size)
 
 
 func _draw_title(size: Vector2) -> void:
@@ -308,9 +370,47 @@ func _draw_options(size: Vector2) -> void:
 		["Câmbio J2", "MANUAL" if Settings.manual_gearbox[1] else "AUTOMÁTICO"],
 		["Vibração", "LIGADA" if Settings.rumble else "DESLIGADA"],
 		["Tela cheia", "SIM" if Settings.fullscreen else "NÃO"],
+		["Controles J1", "configurar"],
+		["Controles J2", "configurar"],
 		["VOLTAR"],
 	]
-	_draw_rows(size, rows, 56)
+	_draw_rows(size, rows, 50)
+
+
+func _draw_controls(size: Vector2) -> void:
+	_center(Vector2(size.x / 2, 20), "CONTROLES - JOGADOR %d" % controls_player, 12, ACCENT)
+	var cols := [150.0, 240.0]
+	_text(Vector2(cols[0], 38), "TECLADO", 8, ACCENT if controls_col == 0 else DIM)
+	_text(Vector2(cols[1], 38), "CONTROLE", 8, ACCENT if controls_col == 1 else DIM)
+	var actions := InputSetup.ACTIONS
+	for i in actions.size():
+		var y := 54.0 + i * 15
+		var sel := i == selected
+		var action: String = actions[i]
+		_text(Vector2(30, y), ACTION_NAMES[action], 9, ACCENT if sel else TEXT)
+		var values := [
+			InputSetup.key_label(controls_player, action),
+			InputSetup.pad_label(controls_player, action),
+		]
+		for c in 2:
+			var active := sel and c == controls_col
+			var label: String = values[c]
+			if active and capturing:
+				label = "aperte..."
+				if fmod(_time, 0.6) > 0.3:
+					label = ""
+			_text(Vector2(cols[c], y), label, 8, ACCENT if active else DIM)
+	var y2 := 54.0 + actions.size() * 15 + 6
+	var reset_sel := selected == actions.size()
+	_center(Vector2(size.x / 2, y2), "RESTAURAR PADRÃO", 9, ACCENT if reset_sel else DIM)
+	var back_sel := selected == actions.size() + 1
+	_center(Vector2(size.x / 2, y2 + 15), "VOLTAR", 9, ACCENT if back_sel else DIM)
+	var hint := (
+		"Aperte a nova tecla ou botão (Esc cancela)"
+		if capturing
+		else "←→ teclado/controle   START troca"
+	)
+	_center(Vector2(size.x / 2, size.y - 6), hint, 7, DIM)
 
 
 func _text(pos: Vector2, text: String, font_size: int, color: Color) -> void:

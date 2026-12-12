@@ -64,3 +64,17 @@ func test_quick_race_lists_test_track_and_all_championship_races() -> void:
 	session.quick_weather = "fog"
 	assert_eq(session.quick_resolve_weather(), "fog")
 	session.free()
+
+
+func test_settings_keep_bindings() -> void:
+	var settings = SettingsScript.new()
+	settings.key_bindings["1"]["nitro"] = KEY_N
+	settings.pad_bindings["2"]["brake"] = JOY_BUTTON_Y
+	var other = SettingsScript.new()
+	other.from_dict(JSON.parse_string(JSON.stringify(settings.to_dict())))
+	assert_eq(other.key_bindings["1"]["nitro"], KEY_N)
+	assert_eq(other.pad_bindings["2"]["brake"], JOY_BUTTON_Y)
+	other.from_dict({"key_bindings": "lixo"})
+	assert_true(other.key_bindings["1"].is_empty(), "dado inválido vira padrão")
+	settings.free()
+	other.free()
