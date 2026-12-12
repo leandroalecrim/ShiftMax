@@ -112,3 +112,25 @@ func test_rivals_load_from_file() -> void:
 	race.add_rivals_from_file("res://data/rivals.json", 19)
 	assert_eq(race.racers.size(), 19)
 	assert_true(race.racers[0].ai != null)
+
+
+func test_two_players_race_until_both_finish() -> void:
+	var race := Race.new(_track(150), 1)
+	var p1 := race.add_player("J1", Color.BLUE, 840.0)
+	var p2 := race.add_player("J2", Color.GREEN, 840.0)
+	race.setup_grid()
+	assert_eq(race.position_of(p2), 2, "jogador 2 larga atrás do 1")
+	var slow := CarInput.new()
+	slow.accelerate = 0.5
+	var finished_first := false
+	for i in int(120.0 / DT):
+		race.update(DT, {p1: _full(), p2: slow})
+		if p1.finished and not p2.finished:
+			finished_first = true
+			assert_eq(race.state, Race.State.RUNNING, "espera o jogador 2")
+		if race.state == Race.State.FINISHED:
+			break
+	assert_true(finished_first)
+	assert_true(p2.finished)
+	assert_eq(race.state, Race.State.FINISHED)
+	assert_eq(race.standings()[0], p1)
