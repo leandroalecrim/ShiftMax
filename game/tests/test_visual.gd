@@ -29,3 +29,11 @@ func test_carro_troca_cores_marcador() -> void:
 			if c.a > 0.0 and (Color8(c.r8, c.g8, c.b8) in CarSprite.BODY_MARKS):
 				markers += 1
 	assert_eq(markers, 0, "cor-marcador sobrou no carro")
+
+
+func test_icones_de_pecas_e_climas() -> void:
+	for entry: Dictionary in Upgrades.load_file().categories:
+		assert_true(UiKit.has_icon(String(entry.id)), "sem ícone: " + String(entry.id))
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Weather.DEFAULT_PATH))
+	for id: String in data.weathers:
+		assert_true(UiKit.has_icon("w_" + id), "sem ícone de clima: " + id)

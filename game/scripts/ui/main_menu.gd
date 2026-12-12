@@ -13,7 +13,6 @@ const TEXT := Color("ffffff")
 const DIM := Color(1, 1, 1, 0.6)
 const ACCENT := Color("ffb000")
 const SHADE := Color(0.03, 0.05, 0.12, 0.72)
-const LOGO_SHADOW := Color("c2410c")
 const MAIN_OPTIONS: Array[String] = ["CAMPEONATO", "CORRIDA RÁPIDA", "OPÇÕES", "SAIR"]
 const QUICK_ROWS := 5  ## Jogadores, pista, clima, continuar, voltar.
 ## Música, efeitos, câmbio J1/J2, vibração, tela cheia, controles J1/J2, voltar.
@@ -285,13 +284,13 @@ func _options_change_by(d: int) -> void:
 func _draw() -> void:
 	var size := get_viewport_rect().size
 	if screen != Screen.TITLE:
-		draw_rect(Rect2(Vector2.ZERO, size), SHADE)
+		UiKit.background(self, size, _time)
 	match screen:
 		Screen.TITLE:
 			_draw_title(size)
 		Screen.MAIN:
-			_draw_logo(size, 44, 26)
-			_draw_list(size, _main_options(), 100)
+			UiKit.logo(self, size.x / 2, 24)
+			_draw_list(size, _main_options(), 84)
 		Screen.QUICK:
 			_draw_quick(size)
 		Screen.CARS:
@@ -304,43 +303,57 @@ func _draw() -> void:
 
 
 func _draw_title(size: Vector2) -> void:
-	draw_rect(Rect2(0, 0, size.x, 92), Color(SHADE, 0.35))
-	_draw_logo(size, 62, 40)
-	_center(Vector2(size.x / 2, 82), "CORRIDA ARCADE PELO MUNDO", 8, TEXT)
+	draw_rect(Rect2(0, 0, size.x, 96), Color(SHADE, 0.45))
+	UiKit.logo(self, size.x / 2, 28)
+	PixelFont.draw_outlined(self, Vector2(size.x / 2, 84), "CORRIDA ARCADE PELO MUNDO", 8, TEXT, 0)
 	if fmod(_time, 1.0) < 0.65:
-		_center(Vector2(size.x / 2, 150), "PRESSIONE START", 12, ACCENT)
+		UiKit.bold(self, Vector2(size.x / 2, 156), "PRESSIONE START", 16, ACCENT, 0)
 	var version := "v%s" % ProjectSettings.get_setting("application/config/version", "")
-	_text(Vector2(4, size.y - 4), version, 7, DIM)
+	PixelFont.draw_outlined(self, Vector2(5, size.y - 5), version, 8, DIM)
 
 
-func _draw_logo(size: Vector2, y: float, font_size: int) -> void:
-	var tilt := Vector2(2, 2)
-	_center(Vector2(size.x / 2, y) + tilt, "SHIFT MAX", font_size, LOGO_SHADOW)
-	_center(Vector2(size.x / 2, y), "SHIFT MAX", font_size, ACCENT)
-
-
+## Lista de botões em barra, centrada.
 func _draw_list(size: Vector2, items: Array, top: float) -> void:
 	for i in items.size():
-		var sel := i == selected
-		var label: String = ("> %s <" if sel else "%s") % items[i]
-		_center(Vector2(size.x / 2, top + i * 18), label, 12, ACCENT if sel else DIM)
+		var rect := Rect2(size.x / 2 - 100, top + i * 26, 200, 18)
+		UiKit.bar(self, rect, items[i], i == selected, _time)
 
 
-func _draw_rows(size: Vector2, rows: Array, top: float) -> void:
+## Linhas "rótulo: valor" dentro de uma moldura; linhas de um item só viram
+## botões em barra abaixo dela.
+func _draw_rows(size: Vector2, rows: Array, top: float, title := "") -> void:
+	var fields := rows.filter(func(r: Array) -> bool: return r.size() > 1)
+	var row_h := 15.0
+	var box := Rect2(28, top, size.x - 56, fields.size() * row_h + 10)
+	UiKit.panel(self, box, title)
+	var y := box.position.y + 6
+	var buttons_top := box.end.y + 12
+	var b := 0
 	for i in rows.size():
-		var sel := i == selected
 		var row: Array = rows[i]
-		var color := ACCENT if sel else TEXT
+		var sel := i == selected
 		if row.size() == 1:
-			_center(Vector2(size.x / 2, top + i * 17 + 6), row[0], 10, ACCENT if sel else DIM)
+			var rect := Rect2(size.x / 2 - 60, buttons_top + b * 20, 120, 14)
+			UiKit.bar(self, rect, row[0], sel, _time)
+			b += 1
 			continue
-		_text(Vector2(40, top + i * 17), row[0], 9, color)
-		var value: String = ("<  %s  >" if sel else "%s") % row[1]
-		_text(Vector2(140, top + i * 17), value, 9, color)
+		if sel:
+			draw_rect(
+				Rect2(box.position.x + 2, y, box.size.x - 4, row_h - 2), Color(UiKit.BAR_TOP, 0.55)
+			)
+			draw_rect(Rect2(box.position.x + 2, y, 2, row_h - 2), UiKit.SELECT)
+		var label_color := TEXT if sel else UiKit.DIM
+		PixelFont.draw_outlined(self, Vector2(box.position.x + 10, y + 10), row[0], 8, label_color)
+		var value: String = ("◂ %s ▸" if sel else "%s") % row[1]
+		value = value.replace("◂", "<").replace("▸", ">")
+		PixelFont.draw_outlined(
+			self, Vector2(box.end.x - 10, y + 10), value, 8, ACCENT if sel else TEXT, 1
+		)
+		y += row_h
 
 
 func _draw_quick(size: Vector2) -> void:
-	_center(Vector2(size.x / 2, 26), "CORRIDA RÁPIDA", 16, ACCENT)
+	UiKit.logo(self, size.x / 2, 6, true)
 	var weather := (
 		"Aleatório"
 		if Session.quick_weather == "random"
@@ -353,16 +366,18 @@ func _draw_quick(size: Vector2) -> void:
 		["CONTINUAR"],
 		["VOLTAR"],
 	]
-	_draw_rows(size, rows, 60)
-	var y := 160.0
+	_draw_rows(size, rows, 40, "CORRIDA RÁPIDA")
+	var y := 168.0
 	for player in range(1, Session.quick_players + 1):
 		var device: String = InputSetup.device_label(player)
-		_center(Vector2(size.x / 2, y), "J%d: %s" % [player, device], 8, DIM)
+		PixelFont.draw_outlined(
+			self, Vector2(size.x / 2, y), "J%d: %s" % [player, device], 8, DIM, 0
+		)
 		y += 12
 
 
 func _draw_options(size: Vector2) -> void:
-	_center(Vector2(size.x / 2, 26), "OPÇÕES", 16, ACCENT)
+	UiKit.logo(self, size.x / 2, 6, true)
 	var rows := [
 		["Música", "%d%%" % roundi(Settings.music_volume * 100)],
 		["Efeitos", "%d%%" % roundi(Settings.sfx_volume * 100)],
@@ -374,20 +389,28 @@ func _draw_options(size: Vector2) -> void:
 		["Controles J2", "configurar"],
 		["VOLTAR"],
 	]
-	_draw_rows(size, rows, 50)
+	_draw_rows(size, rows, 38, "OPÇÕES")
 
 
 func _draw_controls(size: Vector2) -> void:
-	_center(Vector2(size.x / 2, 20), "CONTROLES - JOGADOR %d" % controls_player, 12, ACCENT)
-	var cols := [150.0, 240.0]
-	_text(Vector2(cols[0], 38), "TECLADO", 8, ACCENT if controls_col == 0 else DIM)
-	_text(Vector2(cols[1], 38), "CONTROLE", 8, ACCENT if controls_col == 1 else DIM)
+	UiKit.logo(self, size.x / 2, 4, true)
 	var actions := InputSetup.ACTIONS
+	var box := Rect2(14, 34, size.x - 28, actions.size() * 14 + 22)
+	UiKit.panel(self, box, "CONTROLES - JOGADOR %d" % controls_player)
+	var cols := [96.0, 206.0]
+	var head_y := box.position.y + 14
+	_text(Vector2(cols[0], head_y), "TECLADO", 8, ACCENT if controls_col == 0 else UiKit.DIM)
+	_text(Vector2(cols[1], head_y), "CONTROLE", 8, ACCENT if controls_col == 1 else UiKit.DIM)
 	for i in actions.size():
-		var y := 54.0 + i * 15
+		var y := head_y + 14 + i * 14
 		var sel := i == selected
 		var action: String = actions[i]
-		_text(Vector2(30, y), ACTION_NAMES[action], 9, ACCENT if sel else TEXT)
+		if sel:
+			draw_rect(
+				Rect2(box.position.x + 2, y - 10, box.size.x - 4, 13), Color(UiKit.BAR_TOP, 0.55)
+			)
+			draw_rect(Rect2(box.position.x + 2, y - 10, 2, 13), UiKit.SELECT)
+		_text(Vector2(box.position.x + 10, y), ACTION_NAMES[action], 8, TEXT if sel else UiKit.DIM)
 		var values := [
 			InputSetup.key_label(controls_player, action),
 			InputSetup.pad_label(controls_player, action),
@@ -399,30 +422,36 @@ func _draw_controls(size: Vector2) -> void:
 				label = "aperte..."
 				if fmod(_time, 0.6) > 0.3:
 					label = ""
-			_text(Vector2(cols[c], y), label, 8, ACCENT if active else DIM)
-	var y2 := 54.0 + actions.size() * 15 + 6
-	var reset_sel := selected == actions.size()
-	_center(Vector2(size.x / 2, y2), "RESTAURAR PADRÃO", 9, ACCENT if reset_sel else DIM)
-	var back_sel := selected == actions.size() + 1
-	_center(Vector2(size.x / 2, y2 + 15), "VOLTAR", 9, ACCENT if back_sel else DIM)
+			_text(Vector2(cols[c], y), label, 8, ACCENT if active else TEXT)
+	var y2 := box.end.y + 10
+	UiKit.bar(
+		self,
+		Rect2(size.x / 2 - 70, y2, 140, 13),
+		"RESTAURAR PADRÃO",
+		selected == actions.size(),
+		_time
+	)
+	UiKit.bar(
+		self,
+		Rect2(size.x / 2 - 70, y2 + 19, 140, 13),
+		"VOLTAR",
+		selected == actions.size() + 1,
+		_time
+	)
 	var hint := (
 		"Aperte a nova tecla ou botão (Esc cancela)"
 		if capturing
 		else "←→ teclado/controle   START troca"
 	)
-	_center(Vector2(size.x / 2, size.y - 6), hint, 7, DIM)
+	_center(Vector2(size.x / 2, size.y - 6), hint, 8, UiKit.DIM)
 
 
 func _text(pos: Vector2, text: String, font_size: int, color: Color) -> void:
-	draw_string(ThemeDB.fallback_font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)
+	PixelFont.draw_outlined(self, pos, text, font_size, color)
 
 
 func _center(pos: Vector2, text: String, font_size: int, color: Color) -> void:
-	var font := ThemeDB.fallback_font
-	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
-	draw_string(
-		font, pos - Vector2(w / 2, 0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color
-	)
+	PixelFont.draw_outlined(self, pos, text, font_size, color, 0)
 
 
 ## A cena pode ter saído da árvore (troca de cena) durante o tratamento.
