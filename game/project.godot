@@ -16,6 +16,10 @@ config/version="0.1.0"
 run/main_scene="res://scenes/test_drive.tscn"
 config/features=PackedStringArray("4.6", "GL Compatibility")
 
+[autoload]
+
+InputSetup="*res://scripts/input/input_setup.gd"
+
 [display]
 
 window/size/viewport_width=320
