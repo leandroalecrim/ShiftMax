@@ -33,6 +33,13 @@ var camera_depth := 1.0 / tan(deg_to_rad(FIELD_OF_VIEW / 2.0))
 var horizon_ratio := 0.5
 var draw_distance := DRAW_DISTANCE
 var palette := DEFAULT_PALETTE.duplicate()
+## Neblina pela distância: 1 - exp(-densidade × d²), com d de 0 a 1 até o fim
+## do desenho. Também faz a escuridão da noite (neblina preta).
+var fog_color := Color("a8dcf2")
+var fog_density := 0.0
+var stars := false
+## Escurecimento mínimo de cenário e carros (noite, tempestade).
+var sprite_dim := 0.0
 
 var _track: Track
 var _position := 0.0
@@ -49,6 +56,38 @@ func set_palette(overrides: Dictionary) -> void:
 	for key in overrides:
 		if palette.has(key):
 			palette[key] = Color(str(overrides[key]))
+
+
+## Aplica um clima de `data/weather.json` sobre a paleta atual. Chame depois
+## de [method set_palette].
+func apply_weather(weather: Dictionary) -> void:
+	var tint: Dictionary = weather.get("tint", {})
+	sprite_dim = float(tint.get("amount", 0.0))
+	if not tint.is_empty():
+		var tint_color := Color(str(tint.color))
+		for key in palette:
+			if key != "lane":
+				palette[key] = palette[key].lerp(tint_color, float(tint.amount))
+	var overrides: Dictionary = weather.get("palette", {})
+	for key in overrides:
+		if palette.has(key):
+			palette[key] = Color(str(overrides[key]))
+	var fog: Dictionary = weather.get("fog", {})
+	fog_density = float(fog.get("density", 0.0))
+	fog_color = Color(str(fog.color)) if fog.has("color") else palette.sky_horizon
+	stars = bool(weather.get("stars", false))
+
+
+## Quanto da neblina cobre o segmento [param n] (0 a 1).
+func fog_amount(n: int) -> float:
+	if fog_density <= 0.0:
+		return 0.0
+	var d := float(n) / float(draw_distance)
+	return 1.0 - exp(-fog_density * d * d)
+
+
+func _fogged(c: Color, amount: float) -> Color:
+	return c.lerp(fog_color, amount) if amount > 0.0 else c
 
 
 ## Pixels por unidade projetada no eixo vertical: do horizonte à base da tela.
@@ -149,12 +188,15 @@ func _draw() -> void:
 	_draw_hills(size)
 	if _projected.is_empty():
 		return
-	for item in _projected:
-		if item.visible:
-			_draw_segment(item, size)
+	for i in _projected.size():
+		if _projected[i].visible:
+			_draw_segment(_projected[i], size, fog_amount(i))
 	# Cenário de trás para a frente para sobrepor corretamente.
+	Tint.color = fog_color
 	for i in range(_projected.size() - 1, 0, -1):
+		Tint.amount = maxf(fog_amount(i), sprite_dim)
 		_draw_scenery(_projected[i], size)
+	Tint.reset()
 
 
 func _draw_sky(size: Vector2) -> void:
@@ -164,14 +206,33 @@ func _draw_sky(size: Vector2) -> void:
 	for i in bands:
 		var color: Color = palette.sky_top.lerp(palette.sky_horizon, i / float(bands - 1))
 		draw_rect(Rect2(0, i * band_h, size.x, band_h + 1), color)
+	if stars:
+		_draw_stars(size, horizon)
 	# Abaixo do horizonte fica o chão distante (visível ao descer de um morro).
-	draw_rect(Rect2(0, horizon, size.x, size.y - horizon), palette.grass_dark)
+	draw_rect(Rect2(0, horizon, size.x, size.y - horizon), _fogged(palette.grass_dark, _far_fog()))
+
+
+## Neblina no fim do desenho (morros e chão distante).
+func _far_fog() -> float:
+	return fog_amount(draw_distance)
+
+
+func _draw_stars(size: Vector2, horizon: float) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4242
+	var shift := _sky_offset * 0.2 * size.x
+	for i in 60:
+		var sx := fposmod(rng.randf() * size.x * 2.0 - shift, size.x)
+		var sy := rng.randf() * horizon * 0.85
+		var c := Color(1, 1, 1, rng.randf_range(0.3, 0.9))
+		draw_rect(Rect2(floorf(sx), floorf(sy), 1, 1), c)
 
 
 func _draw_hills(size: Vector2) -> void:
 	var horizon := size.y * horizon_ratio
-	_draw_hill_layer(size, horizon, 26.0, 0.5, 0.045, palette.hills_far)
-	_draw_hill_layer(size, horizon, 16.0, 1.0, 0.08, palette.hills_near)
+	var far := _far_fog()
+	_draw_hill_layer(size, horizon, 26.0, 0.5, 0.045, _fogged(palette.hills_far, far * 0.85))
+	_draw_hill_layer(size, horizon, 16.0, 1.0, 0.08, _fogged(palette.hills_near, far * 0.7))
 
 
 ## Camada de morros em senoides sobrepostas; [param parallax] multiplica o
@@ -191,7 +252,7 @@ func _draw_hill_layer(
 	draw_colored_polygon(points, color)
 
 
-func _draw_segment(item: Dictionary, size: Vector2) -> void:
+func _draw_segment(item: Dictionary, size: Vector2, fog := 0.0) -> void:
 	var seg: Dictionary = item.seg
 	var p1: Dictionary = item.p1
 	var p2: Dictionary = item.p2
@@ -199,12 +260,13 @@ func _draw_segment(item: Dictionary, size: Vector2) -> void:
 	var lanes := _track.lanes
 
 	draw_rect(
-		Rect2(0, p2.y, size.x, p1.y - p2.y), palette.grass_dark if dark else palette.grass_light
+		Rect2(0, p2.y, size.x, p1.y - p2.y),
+		_fogged(palette.grass_dark if dark else palette.grass_light, fog)
 	)
 
 	var r1: float = p1.w / maxf(6.0, 2.0 * lanes)
 	var r2: float = p2.w / maxf(6.0, 2.0 * lanes)
-	var rumble: Color = palette.rumble_dark if dark else palette.rumble_light
+	var rumble: Color = _fogged(palette.rumble_dark if dark else palette.rumble_light, fog)
 	_quad(p1.x - p1.w - r1, p1.y, p1.x - p1.w, p2.x - p2.w, p2.y, p2.x - p2.w - r2, rumble)
 	_quad(p1.x + p1.w, p1.y, p1.x + p1.w + r1, p2.x + p2.w + r2, p2.y, p2.x + p2.w, rumble)
 	_quad(
@@ -214,7 +276,7 @@ func _draw_segment(item: Dictionary, size: Vector2) -> void:
 		p2.x + p2.w,
 		p2.y,
 		p2.x - p2.w,
-		palette.road_dark if dark else palette.road_light
+		_fogged(palette.road_dark if dark else palette.road_light, fog)
 	)
 
 	if not dark and lanes > 1:
@@ -232,7 +294,7 @@ func _draw_segment(item: Dictionary, size: Vector2) -> void:
 				lx2 + l2 / 2.0,
 				p2.y,
 				lx2 - l2 / 2.0,
-				palette.lane
+				_fogged(palette.lane, fog)
 			)
 			lx1 += lane_w1
 			lx2 += lane_w2

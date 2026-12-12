@@ -6,10 +6,10 @@ extends Control
 ## Esc/B volta. Todo o estado fica em `Session.career`; esta tela só mostra e
 ## chama as regras.
 
-enum Screen { SLOTS, HUB, GARAGE, RESULT, STANDINGS, REGION_END, CHAMPION }
+enum Screen { SLOTS, CAR, HUB, GARAGE, RESULT, STANDINGS, REGION_END, CHAMPION }
 
 const RACE := "res://scenes/race.tscn"
-const MODE_SELECT := "res://scenes/mode_select.tscn"
+const MAIN_MENU := "res://scenes/main_menu.tscn"
 const BG := Color("14213d")
 const PANEL := Color(0, 0, 0, 0.35)
 const TEXT := Color("ffffff")
@@ -17,7 +17,7 @@ const DIM := Color(1, 1, 1, 0.55)
 const ACCENT := Color("ffb000")
 const GOOD := Color("7ee081")
 const BAD := Color("ff6b6b")
-const HUB_OPTIONS: Array[String] = ["CORRER", "OFICINA", "SAIR"]
+const HUB_OPTIONS: Array[String] = ["CORRER", "PNEUS", "OFICINA", "SAIR"]
 
 var screen := Screen.SLOTS
 var selected := 0
@@ -25,10 +25,13 @@ var slot_new_game := false  ## No slot com save: false = continuar, true = novo.
 var region_qualified := false
 var region_place := 0
 var region_name := ""
+var picker: CarPicker
+var _new_slot := 0
 
 
 func _ready() -> void:
 	InputSetup.configure(1)
+	Audio.play_music("title")
 	if not Session.in_championship():
 		_go(Screen.SLOTS)
 	elif not Session.last_result.is_empty():
@@ -64,7 +67,19 @@ func _close_region() -> void:
 	_go(Screen.REGION_END)
 
 
+func _process(delta: float) -> void:
+	if screen == Screen.CAR:
+		picker.tick(delta)
+		queue_redraw()
+
+
 func _unhandled_input(event: InputEvent) -> void:
+	if event.is_pressed() and not event.is_echo():
+		Audio.menu_sound(event)
+	if screen == Screen.CAR:
+		_car_input(event)
+		get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed("ui_accept") or event.is_action_pressed("ui_start"):
 		_confirm()
 	elif event.is_action_pressed("ui_cancel"):
@@ -77,6 +92,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		if screen == Screen.SLOTS and selected < CareerState.SLOT_COUNT:
 			slot_new_game = not slot_new_game
 			queue_redraw()
+		elif screen == Screen.HUB and selected == 1:
+			_toggle_tires()
 	else:
 		return
 	get_viewport().set_input_as_handled()
@@ -106,15 +123,18 @@ func _confirm() -> void:
 				Session.continue_career(selected)
 				_go_hub_or_region_end()
 			else:
-				Session.start_career(selected)
-				_go(Screen.HUB)
+				_new_slot = selected
+				picker = CarPicker.new(1, Cars.DEFAULT_ID, Settings.manual_gearbox[0])
+				_go(Screen.CAR)
 		Screen.HUB:
 			match selected:
 				0:
 					get_tree().change_scene_to_file(RACE)
 				1:
-					_go(Screen.GARAGE)
+					_toggle_tires()
 				2:
+					_go(Screen.GARAGE)
+				3:
 					_back()
 		Screen.GARAGE:
 			_garage_confirm()
@@ -133,23 +153,44 @@ func _back() -> void:
 	match screen:
 		Screen.GARAGE:
 			_go(Screen.HUB)
-			selected = 1
+			selected = 2
 		Screen.SLOTS, Screen.HUB:
 			_exit_to_menu()
 
 
+func _car_input(event: InputEvent) -> void:
+	match picker.handle(event):
+		"done":
+			Settings.manual_gearbox[0] = picker.manual
+			Settings.save()
+			Session.start_career(_new_slot, picker.car_id())
+			_go(Screen.HUB)
+		"back":
+			_go(Screen.SLOTS)
+			selected = _new_slot
+		_:
+			queue_redraw()
+
+
+func _toggle_tires() -> void:
+	Session.rain_tires = not Session.rain_tires
+	queue_redraw()
+
+
 func _exit_to_menu() -> void:
 	Session.quit_career()
-	get_tree().change_scene_to_file(MODE_SELECT)
+	get_tree().change_scene_to_file(MAIN_MENU)
 
 
 func _garage_confirm() -> void:
 	var c := Session.career
 	var cats := Session.catalog.categories
 	if selected < cats.size():
-		c.buy_upgrade(Session.catalog, String(cats[selected].id))
+		if c.buy_upgrade(Session.catalog, String(cats[selected].id)):
+			Audio.play("coin")
 	elif selected == cats.size():
-		c.repair(Session.championship)
+		if c.repair(Session.championship) > 0:
+			Audio.play("coin")
 	else:
 		_back()
 		return
@@ -166,6 +207,8 @@ func _draw() -> void:
 	match screen:
 		Screen.SLOTS:
 			_draw_slots(size)
+		Screen.CAR:
+			picker.draw(self, size, "NOVO CAMPEONATO - ESCOLHA O CARRO")
 		Screen.HUB:
 			_draw_hub(size)
 		Screen.GARAGE:
@@ -247,12 +290,57 @@ func _draw_hub(size: Vector2) -> void:
 		var place := c.player_region_place()
 		_text(Vector2(194, 114), "%d. %s" % [place, c.player_name], 8, ACCENT)
 		_text(Vector2(size.x - 28, 114), str(c.points.get(c.player_name, 0)), 8, ACCENT)
-	var top := champ.qualify_position()
-	_center(Vector2(size.x / 2, 134), "Termine a região entre os %d primeiros" % top, 8, DIM)
+	var weather := Session.current_weather()
+	var forecast := "PREVISÃO: %s" % Weather.display_name(weather).to_upper()
+	_weather_icon(Vector2(size.x / 2 - 68, 127), weather)
+	_text(Vector2(size.x / 2 - 48, 134), forecast, 10, TEXT)
 	for i in HUB_OPTIONS.size():
 		var sel := i == selected
-		var label := ("> %s <" if sel else "%s") % HUB_OPTIONS[i]
-		_center(Vector2(size.x / 2, 158 + i * 16), label, 11, ACCENT if sel else DIM)
+		var option := HUB_OPTIONS[i]
+		if i == 1:
+			option = "PNEUS: %s" % ("CHUVA" if Session.rain_tires else "SECO")
+		var label := ("> %s <" if sel else "%s") % option
+		_center(Vector2(size.x / 2, 152 + i * 15), label, 11, ACCENT if sel else DIM)
+	var top := champ.qualify_position()
+	_center(Vector2(size.x / 2, size.y - 4), "Termine a região entre os %d primeiros" % top, 7, DIM)
+
+
+## Ícone de 14×10 px do clima, com canto superior esquerdo em [param at].
+func _weather_icon(at: Vector2, id: String) -> void:
+	var sun := Color("ffd23f")
+	var cloud := Color("c9d1d9")
+	match id:
+		"clear":
+			draw_circle(at + Vector2(7, 5), 4.5, sun)
+		"night":
+			draw_circle(at + Vector2(7, 5), 4.5, Color("f2f0d0"))
+			draw_circle(at + Vector2(9, 3.5), 4.0, BG)
+		"fog":
+			for k in 3:
+				draw_rect(Rect2(at.x + k, at.y + 1 + k * 3.5, 13 - k, 1.5), cloud)
+		_:
+			if id == "cloudy":
+				draw_circle(at + Vector2(10, 3), 3.0, sun)
+			draw_circle(at + Vector2(5, 5), 3.5, cloud)
+			draw_circle(at + Vector2(9, 4), 4.0, cloud)
+			draw_rect(Rect2(at.x + 2, at.y + 5, 11, 3.5), cloud)
+			if id == "rain" or id == "storm":
+				for k in 3:
+					var x := at.x + 4 + k * 3
+					draw_line(Vector2(x, at.y + 10), Vector2(x - 1, at.y + 13), Color("7fb2ff"))
+			if id == "storm":
+				var bolt := PackedVector2Array(
+					[
+						at + Vector2(8, 8),
+						at + Vector2(6, 12),
+						at + Vector2(8, 12),
+						at + Vector2(7, 15)
+					]
+				)
+				draw_polyline(bolt, sun, 1.0)
+			if id == "snow":
+				for k in 3:
+					draw_rect(Rect2(at.x + 3 + k * 3.5, at.y + 11 + (k % 2), 1.5, 1.5), Color.WHITE)
 
 
 func _draw_garage(size: Vector2) -> void:

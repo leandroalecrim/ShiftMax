@@ -41,13 +41,22 @@ var armor := 0.0  ## 0 a 1: reduz o dano recebido (upgrade de carroceria, M4).
 var accel_mult := 1.0  ## Upgrade de câmbio.
 var grip := 1.0  ## Aderência no seco (upgrade de pneus): divide a força centrífuga.
 var wet_grip := 1.0  ## Aderência na chuva/neve (pneus de chuva).
-var wet := false  ## Pista molhada (clima, M5).
+var rain_tires := false  ## Pneus de chuva montados (escolha antes da corrida).
+var surface_dry := 1.0  ## Aderência do piso com pneus de seco (depende do clima).
+var surface_rain := 0.88  ## Aderência do piso com pneus de chuva.
 var nitro_capacity := DEFAULT_NITRO_CHARGES  ## Cargas por corrida (upgrade de nitro).
 
 
-## Aderência atual conforme a pista estar seca ou molhada.
+## Aderência atual: pneu montado × piso do clima.
 func current_grip() -> float:
-	return wet_grip * 0.75 if wet else grip
+	return wet_grip * surface_rain if rain_tires else grip * surface_dry
+
+
+## Ajusta o piso ao clima ([param weather] de `data/weather.json`).
+func set_weather(weather: Dictionary) -> void:
+	var g: Dictionary = weather.get("grip", {})
+	surface_dry = float(g.get("dry", 1.0))
+	surface_rain = float(g.get("rain", 0.88))
 
 
 ## Prepara o carro para uma nova corrida: reabastece o nitro.
@@ -104,7 +113,8 @@ func update(dt: float, input: CarInput, track: Track, player_z: float) -> void:
 	gearbox.update(dt, speed, top_speed, input.gear_up, input.gear_down)
 	var gear_top := gearbox.gear_top_speed(top_speed)
 	if input.brake > 0.0:
-		speed += BRAKING * input.brake * dt
+		# Pouca aderência também alonga a frenagem.
+		speed += BRAKING * input.brake * clampf(current_grip(), 0.6, 1.0) * dt
 	elif speed > gear_top:
 		# Fim do nitro ou marcha reduzida: perde velocidade sem tranco.
 		speed = maxf(gear_top, speed + DECEL * dt)

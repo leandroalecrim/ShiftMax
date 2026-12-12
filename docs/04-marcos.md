@@ -8,9 +8,9 @@ Cada marco termina com uma **release** na `main` (tag SemVer) e uma build jogáv
 | **M1** | Estrada que anda | Pista de teste com curvas e morros; carro controlável com nitro; 60 FPS | `v0.2.0` |
 | **M2** | Primeira corrida | 1 pista completa com rivais de IA, voltas, chegada, HUD | `v0.3.0` |
 | **M3** | Duelo no sofá | Tela dividida 2P estável | `v0.4.0` |
-| **M4** | Volta ao mundo | Campeonato com 2 países (8 pistas), pontos, prêmios, oficina, save | `v0.5.0` |
-| **M5** | Ambientação | Clima, temas por país, música e efeitos originais; 8 países | `v0.8.0` |
-| **M6** | Lançamento | Menus completos, balanceamento, builds Windows/Linux/Web | `v1.0.0` |
+| **M4** | Volta ao mundo | Campeonato com 16 regiões × 4 pistas, pontos, prêmios, oficina, checkpoints | `v0.5.0` |
+| **M5** | Ambientação | Clima e pneus, temas por região, música e efeitos originais, título, menus, opções e escolha de carro | `v0.8.0` |
+| **M6** | Lançamento | Balanceamento, polimento, builds Windows/Linux/Web | `v1.0.0` |
 
 ## Ordem e dependências
 ```

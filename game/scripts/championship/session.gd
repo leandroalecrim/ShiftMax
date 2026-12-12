@@ -8,6 +8,14 @@ var championship: Championship
 var catalog: Upgrades
 var career: CareerState  ## null na corrida rápida.
 var last_result := {}  ## {place, points, prize} da última corrida do campeonato.
+var rain_tires := false  ## Pneu escolhido para a próxima corrida.
+
+## Corrida rápida: jogadores, pista (0 = circuito de teste; depois as 64 do
+## campeonato), clima ("random" sorteia) e carro de cada jogador.
+var quick_players := 1
+var quick_track := 0
+var quick_weather := "random"
+var quick_cars: Array[String] = [Cars.DEFAULT_ID, "faisca"]
 
 
 func _ready() -> void:
@@ -19,8 +27,8 @@ func in_championship() -> bool:
 	return career != null
 
 
-func start_career(slot: int) -> void:
-	career = CareerState.new_career(championship, slot)
+func start_career(slot: int, car_id := Cars.DEFAULT_ID) -> void:
+	career = CareerState.new_career(championship, slot, car_id)
 	career.save()
 
 
@@ -46,6 +54,10 @@ func current_track() -> Track:
 	return championship.build_track(career.region_index, career.race_index)
 
 
+func current_weather() -> String:
+	return championship.weather_for(career.region_index, career.race_index)
+
+
 func current_palette() -> Dictionary:
 	return championship.theme_for(career.region_index).get("palette", {})
 
@@ -65,3 +77,50 @@ func close_region() -> bool:
 	var advanced := career.finish_region(championship)
 	career.save()
 	return advanced
+
+
+# --- Corrida rápida ---------------------------------------------------------
+
+
+func quick_track_count() -> int:
+	return 1 + championship.region_count() * championship.races_per_region()
+
+
+## [região, corrida] da pista [param index] da corrida rápida; [-1, -1] = teste.
+func quick_track_ref(index: int) -> Array[int]:
+	if index <= 0:
+		return [-1, -1]
+	var per := championship.races_per_region()
+	return [(index - 1) / per, (index - 1) % per]
+
+
+func quick_track_label(index: int) -> String:
+	var ref := quick_track_ref(index)
+	if ref[0] < 0:
+		return "Circuito de Teste"
+	var region: String = championship.region(ref[0]).name
+	return "%s - %s" % [region, championship.race(ref[0], ref[1]).name]
+
+
+func quick_build_track() -> Track:
+	var ref := quick_track_ref(quick_track)
+	if ref[0] < 0:
+		return Track.load_json("res://data/tracks/teste.json")
+	return championship.build_track(ref[0], ref[1])
+
+
+func quick_palette() -> Dictionary:
+	var ref := quick_track_ref(quick_track)
+	return {} if ref[0] < 0 else championship.theme_for(ref[0]).get("palette", {})
+
+
+## Clima da corrida rápida; "random" sorteia pelos pesos do tema (ou entre
+## todos, no circuito de teste).
+func quick_resolve_weather() -> String:
+	if quick_weather != "random":
+		return quick_weather
+	var ref := quick_track_ref(quick_track)
+	if ref[0] >= 0:
+		return Weather.pick(championship.theme_for(ref[0]).get("weather", []), randi())
+	var ids := Weather.ids()
+	return ids[randi() % ids.size()]

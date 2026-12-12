@@ -1,0 +1,318 @@
+extends Control
+## Tela de título e menus: campeonato, corrida rápida (pista, clima,
+## jogadores, carros) e opções. Uma estrada animada roda ao fundo.
+##
+## Cima/baixo escolhe, esquerda/direita muda valores, Enter/Start/A confirma e
+## Esc/B volta.
+
+enum Screen { TITLE, MAIN, QUICK, CARS, OPTIONS }
+
+const RACE := "res://scenes/race.tscn"
+const CHAMPIONSHIP := "res://scenes/championship.tscn"
+const TEXT := Color("ffffff")
+const DIM := Color(1, 1, 1, 0.6)
+const ACCENT := Color("ffb000")
+const SHADE := Color(0.03, 0.05, 0.12, 0.72)
+const LOGO_SHADOW := Color("c2410c")
+const MAIN_OPTIONS: Array[String] = ["CAMPEONATO", "CORRIDA RÁPIDA", "OPÇÕES", "SAIR"]
+const QUICK_ROWS := 5  ## Jogadores, pista, clima, continuar, voltar.
+const OPTION_ROWS := 7  ## Música, efeitos, câmbio J1, câmbio J2, vibração, tela cheia, voltar.
+const BG_SPEED := 9000.0
+
+var screen := Screen.TITLE
+var selected := 0
+var pickers: Array[CarPicker] = []
+var picking := 0  ## Jogador escolhendo o carro (índice).
+var _time := 0.0
+var _road: RoadRenderer
+var _track: Track
+var _z := 0.0
+
+
+func _ready() -> void:
+	Session.quit_career()
+	InputSetup.devices_changed.connect(queue_redraw)
+	Audio.play_music("title")
+	_setup_background()
+
+
+func _setup_background() -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = -1
+	add_child(layer)
+	_road = RoadRenderer.new()
+	layer.add_child(_road)
+	_track = Session.championship.build_track(5, 1)
+	_road.set_palette(Session.championship.theme_for(5).get("palette", {}))
+	_road.apply_weather(Weather.get_weather("clear"))
+
+
+func _process(delta: float) -> void:
+	_time += delta
+	_z = fposmod(_z + BG_SPEED * delta, _track.length())
+	var seg := _track.find_segment(_z)
+	_road.update_view(_track, _z, sin(_time * 0.4) * 0.5, _time * 0.02 + seg.curve * 0.0)
+	if screen == Screen.CARS:
+		pickers[picking].tick(delta)
+	queue_redraw()
+
+
+func _go(next: Screen, row := 0) -> void:
+	screen = next
+	selected = row
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not (
+		event is InputEventKey or event is InputEventJoypadButton or event is InputEventJoypadMotion
+	):
+		return
+	if not event.is_pressed() or event.is_echo():
+		return
+	Audio.menu_sound(event)
+	match screen:
+		Screen.TITLE:
+			if event.is_action_pressed("ui_accept") or event.is_action_pressed("ui_start"):
+				_go(Screen.MAIN)
+		Screen.MAIN:
+			_list_input(event, MAIN_OPTIONS.size(), _main_confirm, func(): _go(Screen.TITLE))
+		Screen.QUICK:
+			if not _list_input(event, QUICK_ROWS, _quick_confirm, func(): _go(Screen.MAIN, 1)):
+				_quick_change(event)
+		Screen.CARS:
+			_cars_input(event)
+		Screen.OPTIONS:
+			if not _list_input(event, OPTION_ROWS, _options_confirm, _options_back):
+				_options_change(event)
+	get_viewport().set_input_as_handled()
+
+
+## Navegação comum de listas. Devolve true se tratou o evento.
+func _list_input(event: InputEvent, count: int, confirm: Callable, back: Callable) -> bool:
+	if event.is_action_pressed("ui_accept") or event.is_action_pressed("ui_start"):
+		confirm.call()
+	elif event.is_action_pressed("ui_cancel"):
+		back.call()
+	elif event.is_action_pressed("ui_up"):
+		selected = wrapi(selected - 1, 0, count)
+	elif event.is_action_pressed("ui_down"):
+		selected = wrapi(selected + 1, 0, count)
+	else:
+		return false
+	return true
+
+
+func _dir(event: InputEvent) -> int:
+	if event.is_action_pressed("ui_left"):
+		return -1
+	if event.is_action_pressed("ui_right"):
+		return 1
+	return 0
+
+
+func _main_confirm() -> void:
+	match selected:
+		0:
+			InputSetup.configure(1)
+			get_tree().change_scene_to_file(CHAMPIONSHIP)
+		1:
+			_go(Screen.QUICK)
+		2:
+			_go(Screen.OPTIONS)
+		3:
+			get_tree().quit()
+
+
+func _quick_confirm() -> void:
+	if selected == 3:
+		InputSetup.configure(Session.quick_players)
+		pickers.clear()
+		for i in Session.quick_players:
+			var picker := CarPicker.new(i + 1, Session.quick_cars[i], Settings.manual_gearbox[i])
+			pickers.append(picker)
+		picking = 0
+		_go(Screen.CARS)
+	elif selected == 4:
+		_go(Screen.MAIN, 1)
+	else:
+		_quick_change_by(1)
+
+
+func _quick_change(event: InputEvent) -> void:
+	var d := _dir(event)
+	if d != 0:
+		_quick_change_by(d)
+
+
+func _quick_change_by(d: int) -> void:
+	match selected:
+		0:
+			Session.quick_players = 2 if Session.quick_players == 1 else 1
+			InputSetup.configure(Session.quick_players)
+		1:
+			Session.quick_track = wrapi(Session.quick_track + d, 0, Session.quick_track_count())
+		2:
+			var ids: Array[String] = ["random"]
+			ids.append_array(Weather.ids())
+			Session.quick_weather = ids[wrapi(ids.find(Session.quick_weather) + d, 0, ids.size())]
+
+
+func _cars_input(event: InputEvent) -> void:
+	var picker := pickers[picking]
+	picker.alt_color = picking == 1 and picker.car_id() == pickers[0].car_id()
+	match picker.handle(event):
+		"done":
+			Session.quick_cars[picking] = picker.car_id()
+			Settings.manual_gearbox[picking] = picker.manual
+			picking += 1
+			if picking >= pickers.size():
+				Settings.save()
+				get_tree().change_scene_to_file(RACE)
+		"back":
+			if picking == 0:
+				_go(Screen.QUICK, 3)
+			else:
+				picking -= 1
+	if picking < pickers.size():
+		var current := pickers[picking]
+		current.alt_color = picking == 1 and current.car_id() == pickers[0].car_id()
+
+
+func _options_confirm() -> void:
+	if selected == OPTION_ROWS - 1:
+		_options_back()
+	else:
+		_options_change_by(1)
+
+
+func _options_back() -> void:
+	Settings.save()
+	_go(Screen.MAIN, 2)
+
+
+func _options_change(event: InputEvent) -> void:
+	var d := _dir(event)
+	if d != 0:
+		_options_change_by(d)
+
+
+func _options_change_by(d: int) -> void:
+	match selected:
+		0:
+			Settings.music_volume = clampf(snappedf(Settings.music_volume + d * 0.1, 0.1), 0.0, 1.0)
+		1:
+			Settings.sfx_volume = clampf(snappedf(Settings.sfx_volume + d * 0.1, 0.1), 0.0, 1.0)
+		2, 3:
+			var i := selected - 2
+			Settings.manual_gearbox[i] = not Settings.manual_gearbox[i]
+		4:
+			Settings.rumble = not Settings.rumble
+		5:
+			Settings.fullscreen = not Settings.fullscreen
+	Settings.apply()
+
+
+# --- Desenho ---------------------------------------------------------------
+
+
+func _draw() -> void:
+	var size := get_viewport_rect().size
+	if screen != Screen.TITLE:
+		draw_rect(Rect2(Vector2.ZERO, size), SHADE)
+	match screen:
+		Screen.TITLE:
+			_draw_title(size)
+		Screen.MAIN:
+			_draw_logo(size, 44, 26)
+			_draw_list(size, MAIN_OPTIONS, 100)
+		Screen.QUICK:
+			_draw_quick(size)
+		Screen.CARS:
+			var title := "JOGADOR %d - ESCOLHA O CARRO" % (picking + 1)
+			pickers[picking].draw(self, size, title)
+		Screen.OPTIONS:
+			_draw_options(size)
+
+
+func _draw_title(size: Vector2) -> void:
+	draw_rect(Rect2(0, 0, size.x, 92), Color(SHADE, 0.35))
+	_draw_logo(size, 62, 40)
+	_center(Vector2(size.x / 2, 82), "CORRIDA ARCADE PELO MUNDO", 8, TEXT)
+	if fmod(_time, 1.0) < 0.65:
+		_center(Vector2(size.x / 2, 150), "PRESSIONE START", 12, ACCENT)
+	var version := "v%s" % ProjectSettings.get_setting("application/config/version", "")
+	_text(Vector2(4, size.y - 4), version, 7, DIM)
+
+
+func _draw_logo(size: Vector2, y: float, font_size: int) -> void:
+	var tilt := Vector2(2, 2)
+	_center(Vector2(size.x / 2, y) + tilt, "SHIFT MAX", font_size, LOGO_SHADOW)
+	_center(Vector2(size.x / 2, y), "SHIFT MAX", font_size, ACCENT)
+
+
+func _draw_list(size: Vector2, items: Array, top: float) -> void:
+	for i in items.size():
+		var sel := i == selected
+		var label: String = ("> %s <" if sel else "%s") % items[i]
+		_center(Vector2(size.x / 2, top + i * 18), label, 12, ACCENT if sel else DIM)
+
+
+func _draw_rows(size: Vector2, rows: Array, top: float) -> void:
+	for i in rows.size():
+		var sel := i == selected
+		var row: Array = rows[i]
+		var color := ACCENT if sel else TEXT
+		if row.size() == 1:
+			_center(Vector2(size.x / 2, top + i * 17 + 6), row[0], 10, ACCENT if sel else DIM)
+			continue
+		_text(Vector2(40, top + i * 17), row[0], 9, color)
+		var value: String = ("<  %s  >" if sel else "%s") % row[1]
+		_text(Vector2(140, top + i * 17), value, 9, color)
+
+
+func _draw_quick(size: Vector2) -> void:
+	_center(Vector2(size.x / 2, 26), "CORRIDA RÁPIDA", 16, ACCENT)
+	var weather := (
+		"Aleatório"
+		if Session.quick_weather == "random"
+		else Weather.display_name(Session.quick_weather)
+	)
+	var rows := [
+		["Jogadores", str(Session.quick_players)],
+		["Pista", Session.quick_track_label(Session.quick_track)],
+		["Clima", weather],
+		["CONTINUAR"],
+		["VOLTAR"],
+	]
+	_draw_rows(size, rows, 60)
+	var y := 160.0
+	for player in range(1, Session.quick_players + 1):
+		var device: String = InputSetup.device_label(player)
+		_center(Vector2(size.x / 2, y), "J%d: %s" % [player, device], 8, DIM)
+		y += 12
+
+
+func _draw_options(size: Vector2) -> void:
+	_center(Vector2(size.x / 2, 26), "OPÇÕES", 16, ACCENT)
+	var rows := [
+		["Música", "%d%%" % roundi(Settings.music_volume * 100)],
+		["Efeitos", "%d%%" % roundi(Settings.sfx_volume * 100)],
+		["Câmbio J1", "MANUAL" if Settings.manual_gearbox[0] else "AUTOMÁTICO"],
+		["Câmbio J2", "MANUAL" if Settings.manual_gearbox[1] else "AUTOMÁTICO"],
+		["Vibração", "LIGADA" if Settings.rumble else "DESLIGADA"],
+		["Tela cheia", "SIM" if Settings.fullscreen else "NÃO"],
+		["VOLTAR"],
+	]
+	_draw_rows(size, rows, 56)
+
+
+func _text(pos: Vector2, text: String, font_size: int, color: Color) -> void:
+	draw_string(ThemeDB.fallback_font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)
+
+
+func _center(pos: Vector2, text: String, font_size: int, color: Color) -> void:
+	var font := ThemeDB.fallback_font
+	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+	draw_string(
+		font, pos - Vector2(w / 2, 0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color
+	)

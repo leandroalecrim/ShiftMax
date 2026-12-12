@@ -12,14 +12,16 @@ config_version=5
 
 config/name="Shift Max"
 config/description="Jogo de corrida arcade pseudo-3D original."
-config/version="0.5.0"
-run/main_scene="res://scenes/mode_select.tscn"
+config/version="0.8.0"
+run/main_scene="res://scenes/main_menu.tscn"
 config/features=PackedStringArray("4.6", "GL Compatibility")
 
 [autoload]
 
 InputSetup="*res://scripts/input/input_setup.gd"
 Session="*res://scripts/championship/session.gd"
+Settings="*res://scripts/ui/settings.gd"
+Audio="*res://scripts/audio/audio.gd"
 
 [display]
 

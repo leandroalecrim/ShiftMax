@@ -5,17 +5,16 @@ extends Node2D
 ## O número de jogadores vem de `InputSetup.player_count` (definido na tela de
 ## seleção). Na corrida rápida, Start/Enter recomeça ao fim; no campeonato,
 ## registra o resultado e volta para a tela do campeonato. Esc sai; T alterna o
-## câmbio do jogador 1 e F3 mostra FPS e custo por quadro (atalhos de teste).
+## câmbio do jogador 1, F3 mostra FPS e custo por quadro e F4 troca o clima
+## da corrida rápida (atalhos de teste).
 
-const TRACK_PATH := "res://data/tracks/teste.json"
 const RIVALS_PATH := "res://data/rivals.json"
 const FIELD_SIZE := 20
 const SCREEN := Vector2i(320, 224)
 const DIVIDER := 2
 const DIVIDER_COLOR := Color("101010")
-const PLAYER_COLORS: Array[Color] = [Color("1e9bd7"), Color("9be22d")]
 const PLAYER_NAMES: Array[String] = ["Jogador 1", "Jogador 2"]
-const MODE_SELECT := "res://scenes/mode_select.tscn"
+const MAIN_MENU := "res://scenes/main_menu.tscn"
 const CHAMPIONSHIP := "res://scenes/championship.tscn"
 
 var track: Track
@@ -25,6 +24,10 @@ var views: Array[PlayerView] = []
 
 ## Tempo gasto por quadro (ms) na simulação e no desenho, para a E5-03.
 var last_update_ms := 0.0
+var weather_id := Weather.CLEAR
+var _beep := 0
+var _rain_sound: AudioStreamPlayer
+var _finish_played := false
 var _perf_label: Label
 
 
@@ -32,8 +35,10 @@ func _ready() -> void:
 	if Session.in_championship():
 		InputSetup.configure(1)
 		track = Session.current_track()
+		weather_id = Session.current_weather()
 	else:
-		track = Track.load_json(TRACK_PATH)
+		track = Session.quick_build_track()
+		weather_id = Session.quick_resolve_weather()
 	start_race()
 
 
@@ -50,11 +55,24 @@ func start_race() -> void:
 	race = Race.new(track)
 	for i in count:
 		var name: String = Session.career.player_name if champ else PLAYER_NAMES[i]
-		players.append(race.add_player(name, PLAYER_COLORS[i], 0.0))
-	if champ:
-		Session.career.apply_to_car(Session.catalog, players[0].car)
+		var car_id := _car_id(i)
+		var alt := i == 1 and car_id == _car_id(0)
+		var racer := race.add_player(name, Cars.color_of(car_id, alt), 0.0)
+		if champ:
+			Session.career.apply_to_car(Session.catalog, racer.car)
+		else:
+			Cars.apply(racer.car, car_id)
+		racer.car.gearbox.mode = Settings.gearbox_mode(i + 1)
+		players.append(racer)
 	var power_scale: float = Session.rival_power_scale() if champ else 1.0
 	race.add_rivals_from_file(RIVALS_PATH, FIELD_SIZE - count, randi(), power_scale)
+	var weather := Weather.get_weather(weather_id)
+	for r in race.racers:
+		r.car.set_weather(weather)
+		# Rivais e a corrida rápida usam o pneu certo; no campeonato, o jogador escolhe.
+		r.car.rain_tires = Weather.is_wet(weather_id)
+	if champ:
+		players[0].car.rain_tires = Session.rain_tires
 
 	var view_h := SCREEN.y if count == 1 else (SCREEN.y - DIVIDER) / 2
 	for i in count:
@@ -62,8 +80,8 @@ func start_race() -> void:
 		add_child(view)
 		view.setup(race, players[i], i + 1, Vector2i(SCREEN.x, view_h))
 		view.position = Vector2(0, i * (view_h + DIVIDER))
+		view.set_look(Session.current_palette() if champ else Session.quick_palette(), weather)
 		if champ:
-			view.road.set_palette(Session.current_palette())
 			view.overlay.finish_hint = "START / ENTER: continuar"
 		views.append(view)
 	if count > 1:
@@ -73,6 +91,7 @@ func start_race() -> void:
 		divider.size = Vector2(SCREEN.x, DIVIDER)
 		add_child(divider)
 	race.setup_grid()
+	_start_audio(weather)
 	_perf_label = Label.new()
 	_perf_label.add_theme_font_size_override("font_size", 8)
 	_perf_label.position = Vector2(SCREEN.x / 2.0 - 30, 2)
@@ -88,14 +107,63 @@ func _unhandled_input(event: InputEvent) -> void:
 			start_race()
 	elif event.is_action_pressed("ui_cancel"):
 		# No campeonato, sair no meio não conta a corrida.
-		var target := CHAMPIONSHIP if Session.in_championship() else MODE_SELECT
+		var target := CHAMPIONSHIP if Session.in_championship() else MAIN_MENU
 		get_tree().change_scene_to_file(target)
 	elif event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F3:
 		_perf_label.visible = not _perf_label.visible
+	elif _key(event, KEY_F4) and not Session.in_championship():
+		var all_ids := Weather.ids()
+		weather_id = all_ids[(all_ids.find(weather_id) + 1) % all_ids.size()]
+		start_race()
 	elif event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_T:
 		var gearbox := players[0].car.gearbox
 		var manual := gearbox.mode == Gearbox.Mode.MANUAL
 		gearbox.mode = Gearbox.Mode.AUTO if manual else Gearbox.Mode.MANUAL
+
+
+func _start_audio(weather: Dictionary) -> void:
+	var region := 0
+	if Session.in_championship():
+		region = Session.career.region_index
+	else:
+		region = maxi(0, Session.quick_track_ref(Session.quick_track)[0])
+	Audio.play_music(Audio.race_song(region))
+	_beep = ceili(race.countdown) + 1
+	_finish_played = false
+	var particles := String(weather.get("particles", ""))
+	if particles == "rain" or particles == "storm":
+		_rain_sound = AudioStreamPlayer.new()
+		_rain_sound.bus = "SFX"
+		_rain_sound.stream = Audio.load_stream(Audio.SFX_DIR + "rain.wav", true)
+		_rain_sound.volume_db = -8.0 if particles == "rain" else -3.0
+		add_child(_rain_sound)
+		_rain_sound.play()
+	views[0].weather_fx.lightning.connect(func(): Audio.play("thunder", randf_range(0.8, 1.1)))
+
+
+## Bipes da contagem, largada e vinheta de chegada.
+func _update_race_audio() -> void:
+	if race.state == Race.State.COUNTDOWN:
+		var n := ceili(race.countdown)
+		if n < _beep:
+			_beep = n
+			Audio.play("beep")
+	elif _beep > 0:
+		_beep = 0
+		Audio.play("go")
+	if race.state == Race.State.FINISHED and not _finish_played:
+		_finish_played = true
+		Audio.play_music("finish", false)
+
+
+func _car_id(player_index: int) -> String:
+	if Session.in_championship():
+		return Session.career.car_id
+	return Session.quick_cars[player_index]
+
+
+static func _key(event: InputEvent, code: Key) -> bool:
+	return event is InputEventKey and event.pressed and not event.echo and event.keycode == code
 
 
 func _finish_championship_race() -> void:
@@ -112,6 +180,7 @@ func _physics_process(delta: float) -> void:
 	for i in players.size():
 		inputs[players[i]] = CarInput.from_actions("p%d" % (i + 1))
 	race.update(delta, inputs)
+	_update_race_audio()
 	for view in views:
 		view.refresh(delta)
 	last_update_ms = (Time.get_ticks_usec() - started) / 1000.0

@@ -25,6 +25,6 @@ As mecânicas são inspiradas nos clássicos de corrida dos consoles 16-bit (ref
 
 ## Status
 
-**v0.5.0** (M4 – Volta ao mundo concluído): campeonato com 16 regiões e 4 corridas em cada, oficina de upgrades e checkpoints com salvamento automático, além da corrida rápida em 1 ou 2 jogadores. Próximo marco: **M5 – Ambientação** (clima, pneus de chuva, música e efeitos).
+**v0.8.0** (M5 – Ambientação concluído): campeonato com 16 regiões, clima e pneus, 3 carros, título, menus, opções, música e efeitos originais. Próximo marco: **M6 – Lançamento** (balanceamento, polimento e builds).
 
-![Shift Max v0.5.0](docs/img/m4-regiao.png)
+![Shift Max v0.8.0](docs/img/m5-climas.png)
