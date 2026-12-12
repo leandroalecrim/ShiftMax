@@ -1,0 +1,37 @@
+{
+	"name": "Circuito de Teste",
+	"laps": 3,
+	"lanes": 3,
+	"sections": [
+		{"enter": 0, "hold": 60, "leave": 0, "curve": 0, "hill": 0},
+		{"enter": 25, "hold": 50, "leave": 25, "curve": 3, "hill": 0},
+		{"enter": 25, "hold": 40, "leave": 25, "curve": 0, "hill": 20},
+		{"enter": 25, "hold": 25, "leave": 25, "curve": -5, "hill": -20},
+		{"enter": 50, "hold": 50, "leave": 50, "curve": 0, "hill": 0},
+		{"enter": 20, "hold": 30, "leave": 20, "curve": 6, "hill": 10},
+		{"enter": 20, "hold": 30, "leave": 20, "curve": -6, "hill": -10},
+		{"enter": 25, "hold": 60, "leave": 25, "curve": 2, "hill": 30},
+		{"enter": 25, "hold": 60, "leave": 25, "curve": -2, "hill": -30},
+		{"enter": 25, "hold": 50, "leave": 25, "curve": 0, "hill": 0}
+	],
+	"scenery": [
+		{"from": 0, "to": 900, "every": 10, "type": "post", "offset": -1.25},
+		{"from": 5, "to": 900, "every": 10, "type": "post", "offset": 1.25},
+		{"from": 0, "to": 55, "every": 7, "type": "building", "offset": -2.4},
+		{"from": 3, "to": 55, "every": 9, "type": "building", "offset": 2.6},
+		{"segment": 45, "type": "sign_right", "offset": -1.6},
+		{"segment": 52, "type": "sign_right", "offset": -1.6},
+		{"from": 60, "to": 160, "every": 6, "type": "tree", "offset": -2.0},
+		{"from": 63, "to": 160, "every": 8, "type": "bush", "offset": 1.9},
+		{"from": 160, "to": 250, "every": 5, "type": "pine", "offset": 2.2},
+		{"from": 162, "to": 250, "every": 11, "type": "rock", "offset": -2.6},
+		{"segment": 232, "type": "sign_left", "offset": 1.6},
+		{"segment": 240, "type": "sign_left", "offset": 1.6},
+		{"from": 250, "to": 400, "every": 4, "type": "tree", "offset": 2.1},
+		{"from": 252, "to": 400, "every": 6, "type": "tree", "offset": -2.3},
+		{"from": 400, "to": 600, "every": 9, "type": "rock", "offset": 2.8},
+		{"from": 405, "to": 600, "every": 5, "type": "pine", "offset": -2.0},
+		{"from": 600, "to": 900, "every": 6, "type": "bush", "offset": -1.9},
+		{"from": 603, "to": 900, "every": 12, "type": "building", "offset": 2.7}
+	]
+}

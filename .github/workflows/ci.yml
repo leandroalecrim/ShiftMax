@@ -32,7 +32,7 @@ jobs:
         run: gdformat --check game/
 
   smoke:
-    name: Godot headless (import + execução)
+    name: Godot headless (import, execução e testes)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -53,3 +53,5 @@ jobs:
         env:
           GODOT: /home/runner/godot/godot
         run: tools/ci/godot-smoke.sh game
+      - name: Testes unitários
+        run: /home/runner/godot/godot --headless --path game -s res://tests/run_tests.gd
