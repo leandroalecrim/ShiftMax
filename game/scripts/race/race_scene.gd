@@ -11,7 +11,6 @@ extends Node2D
 
 const RIVALS_PATH := "res://data/rivals.json"
 const FIELD_SIZE := 20
-const SCREEN := Vector2i(320, 224)
 const DIVIDER := 2
 const DIVIDER_COLOR := Color("101010")
 const PLAYER_NAMES: Array[String] = ["Jogador 1", "Jogador 2"]
@@ -33,6 +32,7 @@ var _rain_sound: AudioStreamPlayer
 var _finish_played := false
 var _perf_label: Label
 var _pause: PauseMenu
+var _divider: ColorRect
 
 
 func _ready() -> void:
@@ -45,6 +45,7 @@ func _ready() -> void:
 		track = Session.quick_build_track()
 		weather_id = Session.quick_resolve_weather()
 		period = DayTime.pick(randi(), weather_id)
+	Display.size_changed.connect(_layout)
 	start_race()
 
 
@@ -81,11 +82,12 @@ func start_race() -> void:
 	if champ:
 		players[0].car.rain_tires = Session.rain_tires
 
-	var view_h := SCREEN.y if count == 1 else (SCREEN.y - DIVIDER) / 2
+	var screen := Display.size
+	var view_h := _view_height(race_area(screen).size.y, count)
 	for i in count:
 		var view := PlayerView.new()
 		add_child(view)
-		view.setup(race, players[i], i + 1, Vector2i(SCREEN.x, view_h))
+		view.setup(race, players[i], i + 1, Vector2i(screen.x, view_h))
 		view.position = Vector2(0, i * (view_h + DIVIDER))
 		view.set_look(
 			Session.current_palette() if champ else Session.quick_palette(), weather, period
@@ -94,30 +96,61 @@ func start_race() -> void:
 			view.overlay.finish_hint = "START / ENTER: continuar"
 		views.append(view)
 	if count > 1:
-		var divider := ColorRect.new()
-		divider.color = DIVIDER_COLOR
-		divider.position = Vector2(0, view_h)
-		divider.size = Vector2(SCREEN.x, DIVIDER)
-		add_child(divider)
+		_divider = ColorRect.new()
+		_divider.color = DIVIDER_COLOR
+		add_child(_divider)
 	race.setup_grid()
 	_start_audio(weather)
 	_perf_label = Label.new()
 	_perf_label.add_theme_font_size_override("font_size", 8)
-	_perf_label.position = Vector2(SCREEN.x / 2.0 - 30, 2)
+	_perf_label.position = Vector2(screen.x / 2.0 - 30, 2)
 	_perf_label.visible = false
 	add_child(_perf_label)
 	var layer := CanvasLayer.new()
 	layer.layer = 10
 	add_child(layer)
 	_pause = PauseMenu.new()
-	_pause.size = Vector2(SCREEN)
 	layer.add_child(_pause)
+	_layout(screen)
 	_pause.restart_requested.connect(start_race)
 	_pause.quit_requested.connect(_quit)
 
 
+## Área da corrida: a tela toda; com a tela em pé (celular), uma faixa no
+## alto com a proporção de tela deitada, deixando embaixo espaço para os
+## controles de toque.
+static func race_area(screen: Vector2i) -> Rect2i:
+	var h := mini(screen.y, Display.MAX_SIZE.y)
+	var top := (screen.y - h) / 6
+	return Rect2i(0, top, screen.x, h)
+
+
+## Altura de cada visão: a área toda, ou metade dela na tela dividida.
+static func _view_height(area_h: int, count: int) -> int:
+	return area_h if count == 1 else (area_h - DIVIDER) / 2
+
+
+## Reposiciona as visões quando o tamanho da tela muda.
+func _layout(screen: Vector2i) -> void:
+	var area := race_area(screen)
+	var view_h := _view_height(area.size.y, views.size())
+	for i in views.size():
+		views[i].resize(Vector2i(area.size.x, view_h))
+		views[i].position = Vector2(0, area.position.y + i * (view_h + DIVIDER))
+	TouchControls.race_rect = Rect2(area)
+	if is_instance_valid(_divider):
+		_divider.position = Vector2(0, area.position.y + view_h)
+		_divider.size = Vector2(screen.x, DIVIDER)
+	if _pause:
+		_pause.size = Vector2(screen)
+	if _perf_label:
+		_perf_label.position = Vector2(screen.x / 2.0 - 30, 2)
+
+
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("ui_start") and race.state == Race.State.FINISHED:
+	var finished := race.state == Race.State.FINISHED
+	# Terminada, o OK do toque (ui_accept) também continua.
+	if finished and (event.is_action_pressed("ui_start") or event.is_action_pressed("ui_accept")):
 		if Session.in_championship():
 			_finish_championship_race()
 		else:
@@ -147,6 +180,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		var gearbox := players[0].car.gearbox
 		var manual := gearbox.mode == Gearbox.Mode.MANUAL
 		gearbox.mode = Gearbox.Mode.AUTO if manual else Gearbox.Mode.MANUAL
+
+
+func _exit_tree() -> void:
+	TouchControls.race_mode = false
+	TouchControls.race_rect = Rect2()
 
 
 ## Sai da corrida. No campeonato, sair no meio não conta a corrida.
@@ -215,6 +253,7 @@ func _physics_process(delta: float) -> void:
 	for i in players.size():
 		inputs[players[i]] = CarInput.from_actions("p%d" % (i + 1))
 	race.update(delta, inputs)
+	TouchControls.race_mode = race.state != Race.State.FINISHED
 	_update_race_audio()
 	for view in views:
 		view.refresh(delta)
