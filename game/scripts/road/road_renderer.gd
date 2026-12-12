@@ -1,0 +1,210 @@
+class_name RoadRenderer
+extends Node2D
+## Desenha céu, morros ao fundo, estrada pseudo-3D e objetos de cenário.
+##
+## A cada quadro, chame [method update_view] com a posição da câmera; o desenho
+## acontece em [method _draw]. A técnica projeta as bordas de cada segmento em
+## faixas horizontais e acumula a curvatura para "entortar" a estrada.
+
+const DRAW_DISTANCE := 200  ## Segmentos desenhados à frente.
+const CAMERA_HEIGHT := 1000.0
+const FIELD_OF_VIEW := 100.0  ## Graus.
+
+const SKY_TOP := Color("1f4fa3")
+const SKY_HORIZON := Color("a8dcf2")
+const HILLS_FAR := Color("6c9a8b")
+const HILLS_NEAR := Color("3f7a52")
+const GRASS_LIGHT := Color("47a854")
+const GRASS_DARK := Color("3b9147")
+const ROAD_LIGHT := Color("6e6e78")
+const ROAD_DARK := Color("676771")
+const RUMBLE_LIGHT := Color("ececec")
+const RUMBLE_DARK := Color("d0402f")
+const LANE := Color("f2f2f2")
+
+## Distância da câmera até o plano de projeção (derivada do campo de visão).
+var camera_depth := 1.0 / tan(deg_to_rad(FIELD_OF_VIEW / 2.0))
+
+var _track: Track
+var _position := 0.0
+var _camera_x := 0.0
+var _sky_offset := 0.0
+var _projected: Array[Dictionary] = []
+
+
+## Distância fixa entre a câmera e o carro do jogador (unidades de mundo).
+func player_distance() -> float:
+	return CAMERA_HEIGHT * camera_depth
+
+
+## Atualiza a câmera. [param position] é a posição da câmera na pista,
+## [param player_x] a posição lateral do jogador (±1 = bordas) e
+## [param sky_offset] o deslocamento horizontal do fundo (paralaxe).
+func update_view(track: Track, position_z: float, player_x: float, sky_offset: float) -> void:
+	_track = track
+	_position = position_z
+	_camera_x = player_x * Track.ROAD_WIDTH
+	_sky_offset = sky_offset
+	_project()
+	queue_redraw()
+
+
+func _project() -> void:
+	_projected.clear()
+	if _track == null or _track.segments.is_empty():
+		return
+	var size := get_viewport_rect().size
+	var track_length := _track.length()
+	var base := _track.find_segment(_position)
+	var base_percent := fposmod(_position, Track.SEGMENT_LENGTH) / Track.SEGMENT_LENGTH
+	var camera_y := CAMERA_HEIGHT + _track.height_at(_position + player_distance())
+	var max_y := size.y
+	var x := 0.0
+	var dx: float = -(base.curve * base_percent)
+	var count := _track.segments.size()
+
+	for n in DRAW_DISTANCE:
+		var seg: Dictionary = _track.segments[(base.index + n) % count]
+		var looped: bool = seg.index < base.index
+		var cam_z := _position - (track_length if looped else 0.0)
+		var z1: float = seg.index * Track.SEGMENT_LENGTH
+		var p1 := _project_point(_camera_x - x, seg.y1, z1, camera_y, cam_z, size)
+		var p2 := _project_point(
+			_camera_x - x - dx, seg.y2, z1 + Track.SEGMENT_LENGTH, camera_y, cam_z, size
+		)
+		x += dx
+		dx += seg.curve
+
+		var visible: bool = p1.depth > camera_depth and p2.y < p1.y and p2.y < max_y
+		_projected.append({"seg": seg, "p1": p1, "p2": p2, "clip": max_y, "visible": visible})
+		if visible:
+			max_y = p2.y
+
+
+## Projeta um ponto de mundo na tela. Retorna x, y, w (meia largura da pista em
+## pixels), scale e a profundidade relativa à câmera.
+func _project_point(
+	cam_x: float, world_y: float, world_z: float, cam_y: float, cam_z: float, size: Vector2
+) -> Dictionary:
+	var depth := world_z - cam_z
+	var scale := camera_depth / maxf(depth, 0.001)
+	var half_w := size.x / 2.0
+	var half_h := size.y / 2.0
+	return {
+		"x": roundf(half_w + scale * -cam_x * half_w),
+		"y": roundf(half_h - scale * (world_y - cam_y) * half_h),
+		"w": roundf(scale * Track.ROAD_WIDTH * half_w),
+		"scale": scale,
+		"depth": depth,
+	}
+
+
+func _draw() -> void:
+	var size := get_viewport_rect().size
+	_draw_sky(size)
+	_draw_hills(size)
+	if _projected.is_empty():
+		return
+	for item in _projected:
+		if item.visible:
+			_draw_segment(item, size)
+	# Cenário de trás para a frente para sobrepor corretamente.
+	for i in range(_projected.size() - 1, 0, -1):
+		_draw_scenery(_projected[i], size)
+
+
+func _draw_sky(size: Vector2) -> void:
+	var bands := 12
+	var band_h := size.y / 2.0 / bands
+	for i in bands:
+		var color := SKY_TOP.lerp(SKY_HORIZON, i / float(bands - 1))
+		draw_rect(Rect2(0, i * band_h, size.x, band_h + 1), color)
+	# Abaixo do horizonte fica o chão distante (visível ao descer de um morro).
+	draw_rect(Rect2(0, size.y / 2.0, size.x, size.y / 2.0), GRASS_DARK)
+
+
+func _draw_hills(size: Vector2) -> void:
+	var horizon := size.y / 2.0
+	_draw_hill_layer(size, horizon, 26.0, 0.5, 0.045, HILLS_FAR)
+	_draw_hill_layer(size, horizon, 16.0, 1.0, 0.08, HILLS_NEAR)
+
+
+## Camada de morros em senoides sobrepostas; [param parallax] multiplica o
+## deslocamento do céu para dar profundidade.
+func _draw_hill_layer(
+	size: Vector2, base_y: float, height: float, parallax: float, freq: float, color: Color
+) -> void:
+	var points := PackedVector2Array()
+	var shift := _sky_offset * parallax * size.x
+	points.append(Vector2(0, base_y + 1))
+	var step := 4
+	for px in range(0, int(size.x) + step, step):
+		var t := (px + shift) * freq
+		var h := (sin(t) * 0.6 + sin(t * 0.37 + 1.3) * 0.4 + 1.0) * 0.5 * height
+		points.append(Vector2(px, base_y - h))
+	points.append(Vector2(size.x, base_y + 1))
+	draw_colored_polygon(points, color)
+
+
+func _draw_segment(item: Dictionary, size: Vector2) -> void:
+	var seg: Dictionary = item.seg
+	var p1: Dictionary = item.p1
+	var p2: Dictionary = item.p2
+	var dark: bool = seg.dark
+	var lanes := _track.lanes
+
+	draw_rect(Rect2(0, p2.y, size.x, p1.y - p2.y), GRASS_DARK if dark else GRASS_LIGHT)
+
+	var r1: float = p1.w / maxf(6.0, 2.0 * lanes)
+	var r2: float = p2.w / maxf(6.0, 2.0 * lanes)
+	var rumble := RUMBLE_DARK if dark else RUMBLE_LIGHT
+	_quad(p1.x - p1.w - r1, p1.y, p1.x - p1.w, p2.x - p2.w, p2.y, p2.x - p2.w - r2, rumble)
+	_quad(p1.x + p1.w, p1.y, p1.x + p1.w + r1, p2.x + p2.w + r2, p2.y, p2.x + p2.w, rumble)
+	_quad(
+		p1.x - p1.w,
+		p1.y,
+		p1.x + p1.w,
+		p2.x + p2.w,
+		p2.y,
+		p2.x - p2.w,
+		ROAD_DARK if dark else ROAD_LIGHT
+	)
+
+	if not dark and lanes > 1:
+		var l1: float = p1.w / maxf(32.0, 8.0 * lanes)
+		var l2: float = p2.w / maxf(32.0, 8.0 * lanes)
+		var lane_w1: float = p1.w * 2.0 / lanes
+		var lane_w2: float = p2.w * 2.0 / lanes
+		var lx1: float = p1.x - p1.w + lane_w1
+		var lx2: float = p2.x - p2.w + lane_w2
+		for lane in range(1, lanes):
+			_quad(lx1 - l1 / 2.0, p1.y, lx1 + l1 / 2.0, lx2 + l2 / 2.0, p2.y, lx2 - l2 / 2.0, LANE)
+			lx1 += lane_w1
+			lx2 += lane_w2
+
+
+## Trapézio com base em [param y1] (x de [param bl] a [param br]) e topo em
+## [param y2] (x de [param tl] a [param tr]). A ordem dos argumentos segue o
+## contorno: base esquerda, base direita, topo direito, topo esquerdo.
+func _quad(bl: float, y1: float, br: float, tr: float, y2: float, tl: float, color: Color) -> void:
+	draw_colored_polygon(
+		PackedVector2Array([Vector2(bl, y1), Vector2(br, y1), Vector2(tr, y2), Vector2(tl, y2)]),
+		color
+	)
+
+
+func _draw_scenery(item: Dictionary, size: Vector2) -> void:
+	var seg: Dictionary = item.seg
+	if seg.scenery.is_empty():
+		return
+	var p1: Dictionary = item.p1
+	if p1.depth <= camera_depth:
+		return
+	var px_per_unit: float = p1.scale * size.x / 2.0
+	for obj in seg.scenery:
+		var center_x: float = p1.x + px_per_unit * obj.offset * Track.ROAD_WIDTH
+		var bottom: float = p1.y
+		# Objetos com a base escondida atrás de um morro não são desenhados.
+		if bottom > item.clip + 1.0:
+			continue
+		SceneryCatalog.draw(self, obj.type, center_x, bottom, px_per_unit)
