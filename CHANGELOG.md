@@ -2,6 +2,23 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
+## [1.0.0] - 2026-12-12 — M6 Lançamento
+
+### Adicionado
+- Builds de Windows, Linux e Web; o Actions anexa os `.zip` ao publicar um release (#63).
+- Ícone original do jogo (#63).
+- Troca de teclas e botões por jogador em Opções → Controles (#64).
+- Pausa na corrida: continuar, recomeçar e sair (#65).
+- Simulação de balanceamento em `tools/sim/balance.gd` (#65).
+
+### Alterado
+- Rivais ficam +1,4% mais fortes por região (era +1,2%) (#65).
+- No navegador, o menu não mostra "Sair" (#63).
+
+### Corrigido
+- Encostar seguidamente no carro da frente acumulava dano a cada quadro (#65).
+- No campeonato, Esc depois da chegada descartava o resultado (#65).
+
 ## [0.8.0] - 2026-12-12 — M5 Ambientação
 
 ### Adicionado
