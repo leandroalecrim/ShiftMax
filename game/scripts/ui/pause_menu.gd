@@ -57,7 +57,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		selected = wrapi(selected + 1, 0, options.size())
 	else:
 		return
-	get_viewport().set_input_as_handled()
+	_mark_handled()
 	queue_redraw()
 
 
@@ -77,3 +77,9 @@ func _center(font: Font, pos: Vector2, text: String, font_size: int, color: Colo
 	draw_string(
 		font, pos - Vector2(w / 2, 0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color
 	)
+
+
+## A cena pode ter saído da árvore (troca de cena) durante o tratamento.
+func _mark_handled() -> void:
+	if is_inside_tree():
+		get_viewport().set_input_as_handled()

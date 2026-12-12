@@ -2,6 +2,12 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
+## [1.0.1] - 2026-12-12 — Correção
+
+### Corrigido
+- O jogo fechava ao escolher Campeonato ou Corrida Rápida no menu: a tela saía da árvore de cenas e o tratamento de entrada acessava um viewport nulo.
+- Os executáveis exportados não levavam os dados em JSON (carros, campeonato, rivais, clima, upgrades e pista de teste). Agora os presets de exportação incluem `data/*.json`, e um teste garante isso.
+
 ## [1.0.0] - 2026-12-12 — M6 Lançamento
 
 ### Adicionado

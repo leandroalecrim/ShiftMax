@@ -78,7 +78,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		Audio.menu_sound(event)
 	if screen == Screen.CAR:
 		_car_input(event)
-		get_viewport().set_input_as_handled()
+		_mark_handled()
 		return
 	if event.is_action_pressed("ui_accept") or event.is_action_pressed("ui_start"):
 		_confirm()
@@ -96,7 +96,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_toggle_tires()
 	else:
 		return
-	get_viewport().set_input_as_handled()
+	_mark_handled()
 
 
 func _move(dir: int) -> void:
@@ -502,3 +502,9 @@ func _center(pos: Vector2, text: String, font_size: int, color: Color) -> void:
 	draw_string(
 		font, pos - Vector2(w / 2, 0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color
 	)
+
+
+## A cena pode ter saído da árvore (troca de cena) durante o tratamento.
+func _mark_handled() -> void:
+	if is_inside_tree():
+		get_viewport().set_input_as_handled()
