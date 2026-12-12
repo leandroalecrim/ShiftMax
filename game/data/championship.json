@@ -55,6 +55,32 @@
 				[
 					"rock",
 					1
+				],
+				[
+					"barn",
+					1
+				]
+			],
+			"weather": [
+				[
+					"clear",
+					5
+				],
+				[
+					"cloudy",
+					2
+				],
+				[
+					"rain",
+					2
+				],
+				[
+					"fog",
+					1
+				],
+				[
+					"night",
+					1
 				]
 			],
 			"weather": [
@@ -382,6 +408,28 @@
 				[
 					"post",
 					2
+				],
+				[
+					"windmill",
+					1
+				]
+			],
+			"weather": [
+				[
+					"clear",
+					6
+				],
+				[
+					"cloudy",
+					1
+				],
+				[
+					"storm",
+					1
+				],
+				[
+					"night",
+					2
 				]
 			],
 			"weather": [
@@ -430,6 +478,20 @@
 				[
 					"post",
 					1
+				],
+				[
+					"pyramid",
+					1
+				]
+			],
+			"weather": [
+				[
+					"clear",
+					7
+				],
+				[
+					"night",
+					2
 				]
 			],
 			"weather": [
@@ -468,6 +530,24 @@
 				[
 					"rock",
 					2
+				],
+				[
+					"neon",
+					1
+				]
+			],
+			"weather": [
+				[
+					"clear",
+					5
+				],
+				[
+					"cloudy",
+					1
+				],
+				[
+					"night",
+					3
 				]
 			],
 			"weather": [
@@ -550,6 +630,28 @@
 				],
 				[
 					"post",
+					1
+				],
+				[
+					"neon",
+					3
+				],
+				[
+					"pagoda",
+					1
+				]
+			],
+			"weather": [
+				[
+					"night",
+					5
+				],
+				[
+					"rain",
+					2
+				],
+				[
+					"clear",
 					1
 				]
 			],

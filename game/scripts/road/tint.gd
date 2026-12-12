@@ -18,5 +18,10 @@ static func of(c: Color) -> Color:
 	return out
 
 
+## Atalho: retângulo com a cor tingida.
+static func rect(ci: CanvasItem, r: Rect2, c: Color) -> void:
+	ci.draw_rect(r, of(c))
+
+
 static func reset() -> void:
 	amount = 0.0
