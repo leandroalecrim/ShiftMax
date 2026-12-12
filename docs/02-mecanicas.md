@@ -31,30 +31,37 @@ Cada mecânica traz: **o que observamos na referência** (só como inspiração 
 - Em 2P: tela dividida horizontal; cada jogador tem HUD próprio.
 
 ## 2.5 Campeonato
-- **Referência:** volta ao mundo por países, várias corridas por país, pontuação por posição, precisa terminar bem colocado para seguir.
-- **Nosso jogo:**
-  - 8 países, 4 pistas cada.
+- **Referência:** volta ao mundo por países e continentes, 4 corridas em cada, pontuação por posição, precisa terminar bem colocado para seguir. A referência usa senhas; nós usamos checkpoints.
+- **Nosso jogo** (dados em `game/data/championship.json`):
+  - **16 regiões × 4 corridas = 64 corridas**, na nossa ordem: EUA, Canadá, América do Sul, Grã-Bretanha, Irlanda, França, Espanha, Itália, Suíça, Alemanha, Escandinávia, Grécia, Egito, Índia, Japão e Oceania.
+  - Cada corrida leva o nome de uma cidade real, mas o traçado é **nosso**: gerado por semente (`TrackGenerator`) com sinuosidade, relevo, tamanho e voltas próprios. Uma pista desenhada à mão pode substituir a gerada com o campo `file`.
+  - Cada região tem um tema visual (paleta e cenário).
   - Pontos por posição: 1º 20, 2º 15, 3º 12, 4º 10, 5º 8, 6º 6, 7º 4, 8º 3, 9º 2, 10º 1.
-  - Para avançar de país é preciso estar entre os **5 primeiros no total de pontos** do país (ajustável por dificuldade).
-  - Classificação geral acumulada ao longo do campeonato.
-  - Progresso salvo automaticamente por slot.
+  - Para avançar é preciso terminar a região entre os **5 primeiros em pontos**. Os pontos zeram a cada região.
+  - Os rivais ganham +1,2% de potência por região.
+- **Checkpoints (no lugar de senhas):**
+  - O jogo salva sozinho em `user://save_N.json` (3 slots) no início de cada região e depois de cada corrida.
+  - O início da região é o checkpoint. Se o jogador não se classificar, volta a ele: mesmo dinheiro, upgrades e dano de quando a região começou.
 
 ## 2.6 Economia e prêmios
-- Prêmio em dinheiro pelas posições 1º a 10º (ex.: 1º $10.000 caindo progressivamente).
-- Bônus coletáveis na pista (sacos de dinheiro / itens).
-- Custo de reparo do dano entre corridas.
+- Prêmio pelas posições 1º a 10º: $12.000, 9.000, 7.000, 5.500, 4.500, 3.500, 2.500, 2.000, 1.500, 1.000.
+- Começa com $5.000.
+- Reparo entre corridas: dano total custa $8.000 (proporcional). Sem dinheiro suficiente, conserta só o que der.
+- Bônus coletáveis na pista ficam para depois.
 
 ## 2.7 Upgrades (oficina)
 Entre corridas, na oficina:
 
-| Categoria | Efeito | Níveis |
+Valores em `game/data/upgrades.json` (nível 0 = de fábrica):
+
+| Categoria | Efeito | Níveis e preços |
 |---|---|---|
-| Motor | Velocidade máxima | 4 |
-| Câmbio | Aceleração / troca de marcha | 4 |
-| Pneus de pista seca | Aderência no seco | 3 |
-| Pneus de chuva | Aderência em chuva/neve | 3 |
-| Nitro | Cargas por corrida (3→6) | 3 |
-| Carroceria | Reduz dano por colisão | 3 |
+| Motor | Potência (vel. máxima e aceleração) ×1,08 / ×1,16 / ×1,24 | $20k, $40k, $70k |
+| Câmbio | Aceleração ×1,1 / ×1,2 / ×1,3 | $15k, $30k, $50k |
+| Pneus de seco | Aderência no seco ×1,1 / ×1,2 | $12k, $25k |
+| Pneus de chuva | Aderência em chuva/neve ×1,15 / ×1,3 | $10k, $20k |
+| Nitro | Cargas por corrida 4 / 5 / 6 | $10k, $20k, $35k |
+| Carroceria | Reduz o dano em 30% / 55% | $15k, $35k |
 
 - Antes de cada corrida o jogo mostra a **previsão do tempo**, para escolher o pneu.
 

@@ -19,12 +19,12 @@ Jogadores que cresceram com corrida arcade 16-bit e novos jogadores que gostam d
 - Futuro (fora do escopo inicial): Steam Deck, consoles.
 
 ## Escopo da versão 1.0
-- 8 países × 4 pistas = **32 corridas** (a referência tem 64; reduzimos para caber num projeto pequeno, expansível depois).
+- 16 regiões × 4 pistas = **64 corridas**, com traçados próprios gerados por semente.
 - 3 carros iniciais com perfis diferentes.
 - 1 e 2 jogadores (tela dividida horizontal).
 - Campeonato, corrida rápida e treino.
 - Clima: sol, chuva, neblina, noite, neve.
-- Salvamento local (em vez de senha).
+- Checkpoints com salvamento automático (em vez de senha).
 
 ## Fora do escopo (v1.0)
 - Multiplayer online.

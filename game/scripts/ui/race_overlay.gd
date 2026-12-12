@@ -8,6 +8,7 @@ const ACCENT := Color("ffb000")
 const PANEL := Color(0, 0, 0, 0.65)
 const RESULT_ROWS := 10
 
+var finish_hint := "START / ENTER: correr de novo"
 var _race: Race
 var _player: Racer
 
@@ -63,7 +64,7 @@ func _draw_results(font: Font, size: Vector2) -> void:
 		y += 11
 	var hint_pos := Vector2(size.x / 2.0, rect.end.y - 6)
 	if _race.state == Race.State.FINISHED:
-		_text_centered(font, hint_pos, "START / ENTER: correr de novo", 8, ACCENT)
+		_text_centered(font, hint_pos, finish_hint, 8, ACCENT)
 	else:
 		_text_centered(font, hint_pos, "Aguardando os outros jogadores...", 7, TEXT)
 

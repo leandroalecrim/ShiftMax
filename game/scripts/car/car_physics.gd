@@ -38,6 +38,22 @@ var gearbox := Gearbox.new()
 var power := 1.0  ## Multiplica velocidade máxima e aceleração (carro, IA, upgrades).
 var damage := 0.0  ## 0 (inteiro) a 1 (destruído). Reparado entre corridas (M4).
 var armor := 0.0  ## 0 a 1: reduz o dano recebido (upgrade de carroceria, M4).
+var accel_mult := 1.0  ## Upgrade de câmbio.
+var grip := 1.0  ## Aderência no seco (upgrade de pneus): divide a força centrífuga.
+var wet_grip := 1.0  ## Aderência na chuva/neve (pneus de chuva).
+var wet := false  ## Pista molhada (clima, M5).
+var nitro_capacity := DEFAULT_NITRO_CHARGES  ## Cargas por corrida (upgrade de nitro).
+
+
+## Aderência atual conforme a pista estar seca ou molhada.
+func current_grip() -> float:
+	return wet_grip * 0.75 if wet else grip
+
+
+## Prepara o carro para uma nova corrida: reabastece o nitro.
+func refill_nitro() -> void:
+	nitro_charges = nitro_capacity
+	nitro_time = 0.0
 
 
 func is_nitro_active() -> bool:
@@ -73,13 +89,13 @@ func update(dt: float, input: CarInput, track: Track, player_z: float) -> void:
 
 	position = fposmod(position + speed * dt, track.length())
 	x += dx * input.steer
-	x -= dx * percent * seg.curve * CENTRIFUGAL
+	x -= dx * percent * seg.curve * CENTRIFUGAL / current_grip()
 
 	if input.nitro and nitro_charges > 0 and not is_nitro_active():
 		nitro_charges -= 1
 		nitro_time = NITRO_DURATION
 	var top_speed := MAX_SPEED * power * (1.0 - DAMAGE_SPEED_LOSS * damage)
-	var accel := ACCEL * power
+	var accel := ACCEL * power * accel_mult
 	if is_nitro_active():
 		nitro_time = maxf(nitro_time - dt, 0.0)
 		top_speed *= NITRO_SPEED

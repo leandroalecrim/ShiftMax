@@ -11,17 +11,20 @@ const BASE_ASPECT := 320.0 / 224.0  ## Proporção da tela cheia, mantida na tel
 const CAMERA_HEIGHT := 1000.0
 const FIELD_OF_VIEW := 100.0  ## Graus.
 
-const SKY_TOP := Color("1f4fa3")
-const SKY_HORIZON := Color("a8dcf2")
-const HILLS_FAR := Color("6c9a8b")
-const HILLS_NEAR := Color("3f7a52")
-const GRASS_LIGHT := Color("47a854")
-const GRASS_DARK := Color("3b9147")
-const ROAD_LIGHT := Color("6e6e78")
-const ROAD_DARK := Color("676771")
-const RUMBLE_LIGHT := Color("ececec")
-const RUMBLE_DARK := Color("d0402f")
-const LANE := Color("f2f2f2")
+## Cores padrão; cada região pode trocar qualquer uma com [method set_palette].
+const DEFAULT_PALETTE := {
+	"sky_top": Color("1f4fa3"),
+	"sky_horizon": Color("a8dcf2"),
+	"hills_far": Color("6c9a8b"),
+	"hills_near": Color("3f7a52"),
+	"grass_light": Color("47a854"),
+	"grass_dark": Color("3b9147"),
+	"road_light": Color("6e6e78"),
+	"road_dark": Color("676771"),
+	"rumble_light": Color("ececec"),
+	"rumble_dark": Color("d0402f"),
+	"lane": Color("f2f2f2"),
+}
 
 ## Distância da câmera até o plano de projeção (derivada do campo de visão).
 var camera_depth := 1.0 / tan(deg_to_rad(FIELD_OF_VIEW / 2.0))
@@ -29,6 +32,7 @@ var camera_depth := 1.0 / tan(deg_to_rad(FIELD_OF_VIEW / 2.0))
 ## tela dividida, para mostrar mais estrada numa faixa baixa).
 var horizon_ratio := 0.5
 var draw_distance := DRAW_DISTANCE
+var palette := DEFAULT_PALETTE.duplicate()
 
 var _track: Track
 var _position := 0.0
@@ -36,6 +40,15 @@ var _camera_x := 0.0
 var _sky_offset := 0.0
 var _projected: Array[Dictionary] = []
 var _cars_by_segment := {}
+
+
+## Troca cores da paleta. [param overrides] mapeia nomes de [constant DEFAULT_PALETTE]
+## para cores em hexadecimal (ex.: `{"grass_light": "e3c27a"}`).
+func set_palette(overrides: Dictionary) -> void:
+	palette = DEFAULT_PALETTE.duplicate()
+	for key in overrides:
+		if palette.has(key):
+			palette[key] = Color(str(overrides[key]))
 
 
 ## Pixels por unidade projetada no eixo vertical: do horizonte à base da tela.
@@ -149,16 +162,16 @@ func _draw_sky(size: Vector2) -> void:
 	var horizon := size.y * horizon_ratio
 	var band_h := horizon / bands
 	for i in bands:
-		var color := SKY_TOP.lerp(SKY_HORIZON, i / float(bands - 1))
+		var color: Color = palette.sky_top.lerp(palette.sky_horizon, i / float(bands - 1))
 		draw_rect(Rect2(0, i * band_h, size.x, band_h + 1), color)
 	# Abaixo do horizonte fica o chão distante (visível ao descer de um morro).
-	draw_rect(Rect2(0, horizon, size.x, size.y - horizon), GRASS_DARK)
+	draw_rect(Rect2(0, horizon, size.x, size.y - horizon), palette.grass_dark)
 
 
 func _draw_hills(size: Vector2) -> void:
 	var horizon := size.y * horizon_ratio
-	_draw_hill_layer(size, horizon, 26.0, 0.5, 0.045, HILLS_FAR)
-	_draw_hill_layer(size, horizon, 16.0, 1.0, 0.08, HILLS_NEAR)
+	_draw_hill_layer(size, horizon, 26.0, 0.5, 0.045, palette.hills_far)
+	_draw_hill_layer(size, horizon, 16.0, 1.0, 0.08, palette.hills_near)
 
 
 ## Camada de morros em senoides sobrepostas; [param parallax] multiplica o
@@ -185,11 +198,13 @@ func _draw_segment(item: Dictionary, size: Vector2) -> void:
 	var dark: bool = seg.dark
 	var lanes := _track.lanes
 
-	draw_rect(Rect2(0, p2.y, size.x, p1.y - p2.y), GRASS_DARK if dark else GRASS_LIGHT)
+	draw_rect(
+		Rect2(0, p2.y, size.x, p1.y - p2.y), palette.grass_dark if dark else palette.grass_light
+	)
 
 	var r1: float = p1.w / maxf(6.0, 2.0 * lanes)
 	var r2: float = p2.w / maxf(6.0, 2.0 * lanes)
-	var rumble := RUMBLE_DARK if dark else RUMBLE_LIGHT
+	var rumble: Color = palette.rumble_dark if dark else palette.rumble_light
 	_quad(p1.x - p1.w - r1, p1.y, p1.x - p1.w, p2.x - p2.w, p2.y, p2.x - p2.w - r2, rumble)
 	_quad(p1.x + p1.w, p1.y, p1.x + p1.w + r1, p2.x + p2.w + r2, p2.y, p2.x + p2.w, rumble)
 	_quad(
@@ -199,7 +214,7 @@ func _draw_segment(item: Dictionary, size: Vector2) -> void:
 		p2.x + p2.w,
 		p2.y,
 		p2.x - p2.w,
-		ROAD_DARK if dark else ROAD_LIGHT
+		palette.road_dark if dark else palette.road_light
 	)
 
 	if not dark and lanes > 1:
@@ -210,7 +225,15 @@ func _draw_segment(item: Dictionary, size: Vector2) -> void:
 		var lx1: float = p1.x - p1.w + lane_w1
 		var lx2: float = p2.x - p2.w + lane_w2
 		for lane in range(1, lanes):
-			_quad(lx1 - l1 / 2.0, p1.y, lx1 + l1 / 2.0, lx2 + l2 / 2.0, p2.y, lx2 - l2 / 2.0, LANE)
+			_quad(
+				lx1 - l1 / 2.0,
+				p1.y,
+				lx1 + l1 / 2.0,
+				lx2 + l2 / 2.0,
+				p2.y,
+				lx2 - l2 / 2.0,
+				palette.lane
+			)
 			lx1 += lane_w1
 			lx2 += lane_w2
 

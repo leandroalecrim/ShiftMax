@@ -80,7 +80,7 @@ func refresh(delta: float) -> void:
 	_sky_offset += SKY_SPEED * seg.curve * car.speed_percent()
 	road.update_view(track, car.position, car.x, _sky_offset, _other_cars())
 	car_view.update_from(car, racer.braking, delta)
-	hud.update_from(car, CarPhysics.DEFAULT_NITRO_CHARGES)
+	hud.update_from(car, car.nitro_capacity)
 	overlay.update_from(race, racer)
 	var length := track.length()
 	mini_map.update_cars(race.racers.map(func(r): return {"z": r.z(length), "player": r == racer}))

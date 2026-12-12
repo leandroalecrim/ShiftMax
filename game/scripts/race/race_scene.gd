@@ -1,8 +1,10 @@
 extends Node2D
-## Corrida rápida para 1 ou 2 jogadores (tela dividida) contra rivais de IA.
+## Corrida contra rivais de IA: corrida rápida (1 ou 2 jogadores, tela
+## dividida) ou uma etapa do campeonato, quando `Session` tem uma carreira.
 ##
 ## O número de jogadores vem de `InputSetup.player_count` (definido na tela de
-## seleção). Start/Enter recomeça ao fim; Esc volta à seleção; T alterna o
+## seleção). Na corrida rápida, Start/Enter recomeça ao fim; no campeonato,
+## registra o resultado e volta para a tela do campeonato. Esc sai; T alterna o
 ## câmbio do jogador 1 e F3 mostra FPS e custo por quadro (atalhos de teste).
 
 const TRACK_PATH := "res://data/tracks/teste.json"
@@ -14,6 +16,7 @@ const DIVIDER_COLOR := Color("101010")
 const PLAYER_COLORS: Array[Color] = [Color("1e9bd7"), Color("9be22d")]
 const PLAYER_NAMES: Array[String] = ["Jogador 1", "Jogador 2"]
 const MODE_SELECT := "res://scenes/mode_select.tscn"
+const CHAMPIONSHIP := "res://scenes/championship.tscn"
 
 var track: Track
 var race: Race
@@ -26,7 +29,11 @@ var _perf_label: Label
 
 
 func _ready() -> void:
-	track = Track.load_json(TRACK_PATH)
+	if Session.in_championship():
+		InputSetup.configure(1)
+		track = Session.current_track()
+	else:
+		track = Track.load_json(TRACK_PATH)
 	start_race()
 
 
@@ -39,10 +46,15 @@ func start_race() -> void:
 		child.queue_free()
 
 	var count: int = InputSetup.player_count
+	var champ := Session.in_championship()
 	race = Race.new(track)
 	for i in count:
-		players.append(race.add_player(PLAYER_NAMES[i], PLAYER_COLORS[i], 0.0))
-	race.add_rivals_from_file(RIVALS_PATH, FIELD_SIZE - count, randi())
+		var name: String = Session.career.player_name if champ else PLAYER_NAMES[i]
+		players.append(race.add_player(name, PLAYER_COLORS[i], 0.0))
+	if champ:
+		Session.career.apply_to_car(Session.catalog, players[0].car)
+	var power_scale: float = Session.rival_power_scale() if champ else 1.0
+	race.add_rivals_from_file(RIVALS_PATH, FIELD_SIZE - count, randi(), power_scale)
 
 	var view_h := SCREEN.y if count == 1 else (SCREEN.y - DIVIDER) / 2
 	for i in count:
@@ -50,6 +62,9 @@ func start_race() -> void:
 		add_child(view)
 		view.setup(race, players[i], i + 1, Vector2i(SCREEN.x, view_h))
 		view.position = Vector2(0, i * (view_h + DIVIDER))
+		if champ:
+			view.road.set_palette(Session.current_palette())
+			view.overlay.finish_hint = "START / ENTER: continuar"
 		views.append(view)
 	if count > 1:
 		var divider := ColorRect.new()
@@ -67,15 +82,28 @@ func start_race() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_start") and race.state == Race.State.FINISHED:
-		start_race()
+		if Session.in_championship():
+			_finish_championship_race()
+		else:
+			start_race()
 	elif event.is_action_pressed("ui_cancel"):
-		get_tree().change_scene_to_file(MODE_SELECT)
+		# No campeonato, sair no meio não conta a corrida.
+		var target := CHAMPIONSHIP if Session.in_championship() else MODE_SELECT
+		get_tree().change_scene_to_file(target)
 	elif event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F3:
 		_perf_label.visible = not _perf_label.visible
 	elif event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_T:
 		var gearbox := players[0].car.gearbox
 		var manual := gearbox.mode == Gearbox.Mode.MANUAL
 		gearbox.mode = Gearbox.Mode.AUTO if manual else Gearbox.Mode.MANUAL
+
+
+func _finish_championship_race() -> void:
+	var order := []
+	for r in race.standings():
+		order.append(r.name)
+	Session.record_race(order, players[0].car.damage)
+	get_tree().change_scene_to_file(CHAMPIONSHIP)
 
 
 func _physics_process(delta: float) -> void:
