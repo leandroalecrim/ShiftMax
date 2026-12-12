@@ -2,8 +2,9 @@
 
 Abra esta pasta (`game/`) no **Godot 4.6+** (Project Manager → Import → `project.godot`).
 
-- `scenes/mode_select.tscn` (principal): escolha de 1 ou 2 jogadores.
-- `scenes/race.tscn`: corrida rápida contra rivais, com tela dividida em 2 jogadores.
+- `scenes/main_menu.tscn` (principal): título, campeonato, corrida rápida (pista, clima, 1 ou 2 jogadores, carro e câmbio) e opções.
+- `scenes/championship.tscn`: telas do campeonato entre as corridas.
+- `scenes/race.tscn`: corrida contra rivais, com tela dividida em 2 jogadores.
 - `scenes/test_drive.tscn`: treino livre, sem rivais.
 
 - Resolução interna 320×224, escala inteira, filtro *nearest* (pixel art).
@@ -23,9 +24,11 @@ Controles de **Xbox**, **PlayStation** e outros compatíveis funcionam sem confi
 | Virar | ← → | A D | analógico esquerdo / direcional | analógico esquerdo / direcional |
 | Nitro | Espaço / Shift direito | Shift esquerdo | B | ○ |
 | Marcha + / − (manual) | . / , | E / Q | RB / LB | R1 / L1 |
-| Confirmar / correr de novo | Enter | Enter | Menu | Options |
-| Voltar à seleção | Esc | Esc | — | — |
+| Confirmar / correr de novo | Enter | Enter | A / Menu | ✕ / Options |
+| Voltar | Esc | Esc | B | ○ |
 
-Atalhos de teste: **T** alterna câmbio automático/manual do jogador 1; **F3** mostra FPS e custo por quadro.
+Atalhos de teste: **T** alterna câmbio automático/manual do jogador 1; **F3** mostra FPS e custo por quadro; **F4** troca o clima na corrida rápida.
+
+As opções (volume, câmbio de cada jogador, vibração, tela cheia) ficam em `user://settings.json` (autoload `Settings`).
 
 As ações são registradas em código por `scripts/input/input_setup.gd` (autoload `InputSetup`).

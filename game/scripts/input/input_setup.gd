@@ -89,6 +89,7 @@ const BUTTON_NAMES := {
 	},
 }
 
+var rumble_enabled := true  ## Opção de vibração (autoload Settings).
 var player_count := 1
 ## Controle de cada jogador (-1 = só teclado).
 var pads := {1: -1, 2: -1}
@@ -177,7 +178,7 @@ func button_name(player: int, action: String) -> String:
 ## Vibra o controle do jogador, se houver.
 func rumble(player: int, strength: float, duration: float) -> void:
 	var device: int = pads.get(player, -1)
-	if device >= 0:
+	if device >= 0 and rumble_enabled:
 		Input.start_joy_vibration(device, strength * 0.6, strength, duration)
 
 

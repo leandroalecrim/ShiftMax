@@ -33,4 +33,4 @@
 - `Upgrades` lê `data/upgrades.json` e aplica os níveis ao `CarPhysics`.
 - `CareerState` guarda o progresso (região, corrida, dinheiro, dano, upgrades, pontos) e o checkpoint do início da região. Salva em `user://save_N.json`.
 - Autoload `Session` liga as telas: a cena de corrida pergunta a ela se há carreira ativa; se houver, usa a pista, a paleta, os rivais e o carro do campeonato e devolve o resultado.
-- Fluxo de telas: `mode_select` → `championship` (slots, região, oficina) → `race` → `championship` (resultado, classificação, fim de região ou campeão).
+- Fluxo de telas: `main_menu` (título, menu, corrida rápida, carros, opções) → `championship` (slots, região, oficina) → `race` → `championship` (resultado, classificação, fim de região ou campeão).

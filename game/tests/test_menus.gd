@@ -1,0 +1,66 @@
+extends TestCase
+
+const SettingsScript := preload("res://scripts/ui/settings.gd")
+const SessionScript := preload("res://scripts/championship/session.gd")
+
+
+func test_cars_have_distinct_profiles() -> void:
+	var ids := Cars.ids()
+	assert_true(ids.size() >= 3, "pelo menos 3 carros")
+	assert_eq(Cars.get_car("nao-existe").id, ids[0])
+	var a := CarPhysics.new()
+	var b := CarPhysics.new()
+	Cars.apply(a, "trovao")
+	Cars.apply(b, "faisca")
+	assert_true(a.power > b.power, "Trovão é mais veloz")
+	assert_true(b.accel_mult > a.accel_mult, "Faísca acelera mais")
+	assert_true(b.grip > a.grip, "Faísca segura mais")
+
+
+func test_car_stacks_with_upgrades() -> void:
+	var c := Championship.load_file()
+	var catalog := Upgrades.load_file()
+	var s := CareerState.new_career(c, 0, "trovao")
+	s.upgrades["engine"] = 1
+	var car := CarPhysics.new()
+	s.apply_to_car(catalog, car)
+	assert_near(car.power, catalog.value("engine", 1) * float(Cars.get_car("trovao").top))
+
+
+func test_career_keeps_car_in_save() -> void:
+	var c := Championship.load_file()
+	var s := CareerState.new_career(c, 0, "faisca")
+	var copy := CareerState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict())))
+	assert_eq(copy.car_id, "faisca")
+	copy.restore_checkpoint()
+	assert_eq(copy.car_id, "faisca")
+
+
+func test_settings_roundtrip() -> void:
+	var settings = SettingsScript.new()
+	settings.music_volume = 0.3
+	settings.manual_gearbox[0] = true
+	settings.rumble = false
+	var other = SettingsScript.new()
+	other.from_dict(JSON.parse_string(JSON.stringify(settings.to_dict())))
+	assert_near(other.music_volume, 0.3)
+	assert_eq(other.manual_gearbox[0], true)
+	assert_eq(other.rumble, false)
+	assert_eq(other.gearbox_mode(1), Gearbox.Mode.MANUAL)
+	assert_eq(other.gearbox_mode(2), Gearbox.Mode.AUTO)
+	settings.free()
+	other.free()
+
+
+func test_quick_race_lists_test_track_and_all_championship_races() -> void:
+	var session = SessionScript.new()
+	session._ready()
+	assert_eq(session.quick_track_count(), 65)
+	assert_eq(session.quick_track_label(0), "Circuito de Teste")
+	assert_eq(session.quick_track_label(1), "EUA - Las Vegas")
+	assert_eq(session.quick_track_ref(64), [15, 3] as Array[int])
+	session.quick_track = 5
+	assert_true(session.quick_build_track().segments.size() > 100)
+	session.quick_weather = "fog"
+	assert_eq(session.quick_resolve_weather(), "fog")
+	session.free()
