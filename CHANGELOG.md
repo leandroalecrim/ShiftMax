@@ -6,7 +6,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 
 ### Alterado
 - Menus modernizados (M7):
-  - Tela "pressione start" com logotipo animado, linhas de velocidade e créditos do projeto.
+  - Tela "pressione start" com logotipo animado e linhas de velocidade.
   - Logotipo SHIFT MAX em pixel art, fundo com padrão próprio e botões em barra com moldura.
   - Corrida rápida, opções e controles em painéis.
   - Tela pré-corrida do campeonato com panorama da região (céu, serras e cenário do tema e do clima previsto), placas de região e pista, mapa animado do traçado, extensão, voltas, progresso, pontos e caixas de clima e pneus.

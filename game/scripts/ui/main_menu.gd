@@ -288,7 +288,7 @@ func _draw() -> void:
 
 
 ## Tela "pressione start": fundo escuro com linhas de velocidade, logotipo
-## entrando da esquerda e créditos do projeto.
+## entrando da esquerda e créditos.
 func _draw_title(size: Vector2) -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color("05070f"))
 	var rng := RandomNumberGenerator.new()
@@ -302,20 +302,17 @@ func _draw_title(size: Vector2) -> void:
 		draw_rect(Rect2(floorf(x), y, floorf(length), 1), c)
 	var t := clampf(_title_time / 0.7, 0.0, 1.0)
 	var ease_out := 1.0 - pow(1.0 - t, 3.0)
-	_center(Vector2(size.x / 2, 30), "EQUIPE SHIFT MAX APRESENTA", 8, Color("ff9a3c"))
 	var logo_x := lerpf(-size.x, size.x / 2, ease_out)
-	UiKit.logo(self, logo_x, 70)
+	UiKit.logo(self, logo_x, 62)
 	if t >= 1.0:
-		_center(Vector2(size.x / 2, 122), "CORRIDA ARCADE PELO MUNDO", 8, UiKit.DIM)
 		if fmod(_title_time, 1.0) < 0.65:
 			UiKit.bold(self, Vector2(size.x / 2, 154), "PRESSIONE START", 16, ACCENT, 0)
 	var credits := [
-		"© 2026 EQUIPE SHIFT MAX",
 		"JOGO ORIGINAL DE CÓDIGO ABERTO",
 		"FEITO COM GODOT ENGINE",
 	]
 	for i in credits.size():
-		_center(Vector2(size.x / 2, 186 + i * 11), credits[i], 8, Color("5f8fe8"))
+		_center(Vector2(size.x / 2, 194 + i * 11), credits[i], 8, Color("5f8fe8"))
 	var version := "v%s" % ProjectSettings.get_setting("application/config/version", "")
 	PixelFont.draw_outlined(self, Vector2(size.x - 5, size.y - 4), version, 8, UiKit.DIM, 1)
 
