@@ -3,13 +3,13 @@ extends Node2D
 ## Desenha o carro do jogador visto de trás, na base da tela.
 
 const PLAYER_COLOR := Color("1e9bd7")
-## Escala do desenho para a largura na tela bater com a dos rivais na mesma
-## distância (CAR_WIDTH × ROAD_WIDTH × escala da projeção no carro do jogador).
-const SCALE := 1.1
 const SMOKE := Color(0.35, 0.35, 0.35, 0.6)
 const SMOKE_FROM := 0.5  ## Dano a partir do qual sai fumaça.
 
 var color := PLAYER_COLOR
+## Escala do desenho; use [method RoadRenderer.player_car_scale] para bater com
+## a largura dos rivais na mesma distância.
+var car_scale := 1.1
 var _steer := 0.0
 var _braking := false
 var _nitro := false
@@ -38,7 +38,14 @@ func _draw() -> void:
 	var size := get_viewport_rect().size
 	var flame := _time if _nitro else -1.0
 	CarSprite.draw(
-		self, roundf(size.x / 2.0), size.y - 6.0 + _bounce, SCALE, color, _steer, _braking, flame
+		self,
+		roundf(size.x / 2.0),
+		size.y - 6.0 * car_scale + _bounce,
+		car_scale,
+		color,
+		_steer,
+		_braking,
+		flame
 	)
 	if _damage >= SMOKE_FROM:
 		_draw_smoke(size)
@@ -48,5 +55,8 @@ func _draw_smoke(size: Vector2) -> void:
 	var puffs := int(remap(_damage, SMOKE_FROM, 1.0, 2.0, 5.0))
 	for i in puffs:
 		var t := fmod(_time * 1.5 + i / float(puffs), 1.0)
-		var pos := Vector2(size.x / 2.0 + sin(i * 2.3 + _time) * 10.0, size.y - 40.0 - t * 30.0)
-		draw_circle(pos, 4.0 + t * 8.0, Color(SMOKE, SMOKE.a * (1.0 - t)))
+		var k := car_scale
+		var pos := Vector2(
+			size.x / 2.0 + sin(i * 2.3 + _time) * 10.0 * k, size.y - (40.0 + t * 30.0) * k
+		)
+		draw_circle(pos, (4.0 + t * 8.0) * k, Color(SMOKE, SMOKE.a * (1.0 - t)))

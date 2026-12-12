@@ -45,21 +45,27 @@ func _draw() -> void:
 
 
 func _draw_results(font: Font, size: Vector2) -> void:
-	var rect := Rect2(50, 30, size.x - 100, 160)
+	var top := 30.0 if size.y > 150.0 else 6.0
+	var rect := Rect2(50, top, size.x - 100, minf(160.0, size.y - top * 2.0))
+	var rows := mini(RESULT_ROWS, int((rect.size.y - 40.0) / 11.0))
 	draw_rect(rect, PANEL)
 	_text_centered(font, Vector2(size.x / 2.0, rect.position.y + 14), "RESULTADO", 10, ACCENT)
 	var standings := _race.standings()
 	var y := rect.position.y + 28
 	var shown_player := false
-	for i in mini(RESULT_ROWS, standings.size()):
+	for i in mini(rows, standings.size()):
 		var r: Racer = standings[i]
 		_result_row(font, rect, y, i + 1, r)
 		shown_player = shown_player or r == _player
 		y += 11
 	if not shown_player:
 		_result_row(font, rect, y, standings.find(_player) + 1, _player)
+		y += 11
 	var hint_pos := Vector2(size.x / 2.0, rect.end.y - 6)
-	_text_centered(font, hint_pos, "ENTER: correr de novo", 8, ACCENT)
+	if _race.state == Race.State.FINISHED:
+		_text_centered(font, hint_pos, "START / ENTER: correr de novo", 8, ACCENT)
+	else:
+		_text_centered(font, hint_pos, "Aguardando os outros jogadores...", 7, TEXT)
 
 
 func _result_row(font: Font, rect: Rect2, y: float, pos: int, r: Racer) -> void:
