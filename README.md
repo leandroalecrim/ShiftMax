@@ -24,4 +24,4 @@ As mecânicas são inspiradas nos clássicos de corrida dos consoles 16-bit (ref
 
 ## Status
 
-Fase **M0 – Fundação** (documentação e estrutura). Nenhum código de jogo ainda.
+**v0.1.0** (M0 – Fundação concluído). Próximo marco: **M1 – Estrada que anda**.
