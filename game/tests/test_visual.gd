@@ -12,7 +12,7 @@ func test_todo_tipo_de_cenario_tem_sprite() -> void:
 
 func test_fonte_tem_acentos_e_simbolos() -> void:
 	var font := PixelFont.get_font()
-	for ch in "AÁÃÇÉÍÕÚaáãçéíõú0123456789←→↑↓✕○□△º":
+	for ch in "AÁÃÇÉÍÕÚaáãçéíõú0123456789←→↑↓✕○□△º©":
 		assert_true(font.has_char(ch.unicode_at(0)), "sem glifo: " + ch)
 	var w1 := font.get_string_size("MAX", HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
 	var w2 := font.get_string_size("MAX", HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x

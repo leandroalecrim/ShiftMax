@@ -26,7 +26,6 @@ const ACTION_NAMES := {
 	"gear_up": "Marcha +",
 	"gear_down": "Marcha -",
 }
-const BG_SPEED := 9000.0
 
 var screen := Screen.TITLE
 var selected := 0
@@ -36,40 +35,26 @@ var controls_player := 1
 var controls_col := 0  ## 0 = teclado, 1 = controle.
 var capturing := false  ## Esperando a nova tecla ou botão.
 var _time := 0.0
-var _road: RoadRenderer
-var _track: Track
-var _z := 0.0
+var _title_time := 0.0  ## Tempo desde que a tela de título apareceu.
 
 
 func _ready() -> void:
 	Session.quit_career()
 	InputSetup.devices_changed.connect(queue_redraw)
 	Audio.play_music("title")
-	_setup_background()
-
-
-func _setup_background() -> void:
-	var layer := CanvasLayer.new()
-	layer.layer = -1
-	add_child(layer)
-	_road = RoadRenderer.new()
-	layer.add_child(_road)
-	_track = Session.championship.build_track(5, 1)
-	_road.set_palette(Session.championship.theme_for(5).get("palette", {}))
-	_road.apply_weather(Weather.get_weather("clear"))
 
 
 func _process(delta: float) -> void:
 	_time += delta
-	_z = fposmod(_z + BG_SPEED * delta, _track.length())
-	var seg := _track.find_segment(_z)
-	_road.update_view(_track, _z, sin(_time * 0.4) * 0.5, _time * 0.02 + seg.curve * 0.0)
+	_title_time += delta
 	if screen == Screen.CARS:
 		pickers[picking].tick(delta)
 	queue_redraw()
 
 
 func _go(next: Screen, row := 0) -> void:
+	if next == Screen.TITLE:
+		_title_time = 0.0
 	screen = next
 	selected = row
 
@@ -302,14 +287,37 @@ func _draw() -> void:
 			_draw_controls(size)
 
 
+## Tela "pressione start": fundo escuro com linhas de velocidade, logotipo
+## entrando da esquerda e créditos do projeto.
 func _draw_title(size: Vector2) -> void:
-	draw_rect(Rect2(0, 0, size.x, 96), Color(SHADE, 0.45))
-	UiKit.logo(self, size.x / 2, 28)
-	PixelFont.draw_outlined(self, Vector2(size.x / 2, 84), "CORRIDA ARCADE PELO MUNDO", 8, TEXT, 0)
-	if fmod(_time, 1.0) < 0.65:
-		UiKit.bold(self, Vector2(size.x / 2, 156), "PRESSIONE START", 16, ACCENT, 0)
+	draw_rect(Rect2(Vector2.ZERO, size), Color("05070f"))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 77
+	for i in 28:
+		var y := floorf(rng.randf_range(4, size.y - 4))
+		var speed := rng.randf_range(120, 420)
+		var length := rng.randf_range(10, 50)
+		var x := fposmod(rng.randf() * size.x * 2 - _time * speed, size.x + length) - length
+		var c := Color("1d3f8f") if i % 3 else Color("7a2a12")
+		draw_rect(Rect2(floorf(x), y, floorf(length), 1), c)
+	var t := clampf(_title_time / 0.7, 0.0, 1.0)
+	var ease_out := 1.0 - pow(1.0 - t, 3.0)
+	_center(Vector2(size.x / 2, 30), "EQUIPE SHIFT MAX APRESENTA", 8, Color("ff9a3c"))
+	var logo_x := lerpf(-size.x, size.x / 2, ease_out)
+	UiKit.logo(self, logo_x, 70)
+	if t >= 1.0:
+		_center(Vector2(size.x / 2, 122), "CORRIDA ARCADE PELO MUNDO", 8, UiKit.DIM)
+		if fmod(_title_time, 1.0) < 0.65:
+			UiKit.bold(self, Vector2(size.x / 2, 154), "PRESSIONE START", 16, ACCENT, 0)
+	var credits := [
+		"© 2026 EQUIPE SHIFT MAX",
+		"JOGO ORIGINAL DE CÓDIGO ABERTO",
+		"FEITO COM GODOT ENGINE",
+	]
+	for i in credits.size():
+		_center(Vector2(size.x / 2, 186 + i * 11), credits[i], 8, Color("5f8fe8"))
 	var version := "v%s" % ProjectSettings.get_setting("application/config/version", "")
-	PixelFont.draw_outlined(self, Vector2(5, size.y - 5), version, 8, DIM)
+	PixelFont.draw_outlined(self, Vector2(size.x - 5, size.y - 4), version, 8, UiKit.DIM, 1)
 
 
 ## Lista de botões em barra, centrada.
