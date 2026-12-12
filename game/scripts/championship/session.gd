@@ -8,6 +8,7 @@ var championship: Championship
 var catalog: Upgrades
 var career: CareerState  ## null na corrida rápida.
 var last_result := {}  ## {place, points, prize} da última corrida do campeonato.
+var rain_tires := false  ## Pneu escolhido para a próxima corrida.
 
 
 func _ready() -> void:
@@ -44,6 +45,10 @@ func current_race() -> Dictionary:
 
 func current_track() -> Track:
 	return championship.build_track(career.region_index, career.race_index)
+
+
+func current_weather() -> String:
+	return championship.weather_for(career.region_index, career.race_index)
 
 
 func current_palette() -> Dictionary:

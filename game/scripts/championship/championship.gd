@@ -70,6 +70,14 @@ func rival_power_scale(region_index: int) -> float:
 	return 1.0 + float(rules.get("rival_power_step", 0.0)) * region_index
 
 
+## Clima da corrida: o campo `weather` da corrida ou o sorteio pelo tema.
+func weather_for(region_index: int, race_index: int) -> String:
+	var r := race(region_index, race_index)
+	if r.has("weather"):
+		return String(r.weather)
+	return Weather.pick(theme_for(region_index).get("weather", []), int(r.get("seed", 0)))
+
+
 ## Pista da corrida: arquivo desenhado à mão (`file`) ou gerada pela semente.
 func build_track(region_index: int, race_index: int) -> Track:
 	var r := race(region_index, race_index)

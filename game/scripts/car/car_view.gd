@@ -10,6 +10,11 @@ var color := PLAYER_COLOR
 ## Escala do desenho; use [method RoadRenderer.player_car_scale] para bater com
 ## a largura dos rivais na mesma distância.
 var car_scale := 1.1
+## Escurece o carro na noite e na tempestade (mesma ideia do [Tint]).
+var dim_color := Color.BLACK
+var dim_amount := 0.0
+## Faróis acesos: desenha o facho na estrada à frente.
+var headlights := false
 var _steer := 0.0
 var _braking := false
 var _nitro := false
@@ -37,6 +42,10 @@ func update_from(car: CarPhysics, braking: bool, delta: float) -> void:
 func _draw() -> void:
 	var size := get_viewport_rect().size
 	var flame := _time if _nitro else -1.0
+	if headlights:
+		_draw_headlights(size)
+	Tint.color = dim_color
+	Tint.amount = dim_amount
 	CarSprite.draw(
 		self,
 		roundf(size.x / 2.0),
@@ -47,8 +56,29 @@ func _draw() -> void:
 		_braking,
 		flame
 	)
+	Tint.reset()
 	if _damage >= SMOKE_FROM:
 		_draw_smoke(size)
+
+
+func _draw_headlights(size: Vector2) -> void:
+	var k := car_scale
+	var base_y := size.y - 20.0 * k
+	var top_y := size.y * 0.58
+	var cx := size.x / 2.0 + _steer * 12.0
+	var light := Color(1.0, 0.95, 0.7, 0.10)
+	for spread in [1.0, 0.6]:
+		draw_colored_polygon(
+			PackedVector2Array(
+				[
+					Vector2(size.x / 2.0 - 30.0 * k, base_y),
+					Vector2(size.x / 2.0 + 30.0 * k, base_y),
+					Vector2(cx + 70.0 * spread, top_y),
+					Vector2(cx - 70.0 * spread, top_y),
+				]
+			),
+			light
+		)
 
 
 func _draw_smoke(size: Vector2) -> void:

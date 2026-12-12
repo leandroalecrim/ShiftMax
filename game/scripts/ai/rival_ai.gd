@@ -39,7 +39,10 @@ func think(me: Racer, others: Array, track: Track, dt: float) -> CarInput:
 	_avoid_traffic(me, others, length)
 
 	# Compensa a centrífuga e segue a faixa alvo.
-	var steer: float = p * seg.curve * CarPhysics.CENTRIFUGAL + (target_x - car.x) * STEER_GAIN
+	var steer: float = (
+		p * seg.curve * CarPhysics.CENTRIFUGAL / car.current_grip()
+		+ (target_x - car.x) * STEER_GAIN
+	)
 	input.steer = clampf(steer, -1.0, 1.0)
 
 	# Velocidade alvo pela curva mais fechada à frente.
@@ -50,7 +53,12 @@ func think(me: Racer, others: Array, track: Track, dt: float) -> CarInput:
 	var target_p := 1.0
 	if max_curve > 0.01:
 		target_p = minf(
-			1.0, CORNER_MARGIN * (0.75 + 0.25 * skill) / (max_curve * CarPhysics.CENTRIFUGAL)
+			1.0,
+			(
+				CORNER_MARGIN
+				* (0.75 + 0.25 * skill)
+				/ (max_curve * CarPhysics.CENTRIFUGAL / car.current_grip())
+			)
 		)
 	target_p *= car.power
 	if p > target_p + 0.05:

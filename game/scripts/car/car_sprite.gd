@@ -32,13 +32,14 @@ static func draw(
 	if scale * BASE_WIDTH < 2.0:
 		return
 	var s := scale
+	body = Tint.of(body)
 	var shade := body.darkened(0.25)
 	var l := lean * 3.0
-	ci.draw_rect(Rect2(cx - 38 * s, by - 2 * s, 76 * s, 6 * s), SHADOW)
+	ci.draw_rect(Rect2(cx - 38 * s, by - 2 * s, 76 * s, 6 * s), Tint.of(SHADOW))
 	if flame >= 0.0:
 		_flames(ci, cx, by, s, flame)
-	ci.draw_rect(Rect2(cx - 36 * s, by - 14 * s, 12 * s, 14 * s), TIRE)
-	ci.draw_rect(Rect2(cx + 24 * s, by - 14 * s, 12 * s, 14 * s), TIRE)
+	ci.draw_rect(Rect2(cx - 36 * s, by - 14 * s, 12 * s, 14 * s), Tint.of(TIRE))
+	ci.draw_rect(Rect2(cx + 24 * s, by - 14 * s, 12 * s, 14 * s), Tint.of(TIRE))
 	_poly(ci, cx, by, s, [[-34, -6], [34, -6], [33 + l * 0.3, -22], [-33 + l * 0.3, -22]], body)
 	ci.draw_rect(Rect2(cx - 34 * s, by - 9 * s, 68 * s, 3 * s), shade)
 	_poly(
@@ -55,16 +56,16 @@ static func draw(
 		by,
 		s,
 		[[-21 + l * 0.5, -23], [21 + l * 0.5, -23], [14 + l, -32], [-14 + l, -32]],
-		GLASS
+		Tint.of(GLASS)
 	)
 	if s >= 0.5:
 		ci.draw_line(
 			Vector2(cx + (-10 + l) * s, by - 31 * s),
 			Vector2(cx + (-16 + l * 0.5) * s, by - 24 * s),
-			GLASS_SHINE,
+			Tint.of(GLASS_SHINE),
 			2.0 * s
 		)
-	var light := LIGHT_ON if braking else LIGHT_OFF
+	var light := LIGHT_ON if braking else Tint.of(LIGHT_OFF)
 	ci.draw_rect(Rect2(cx - 31 * s, by - 19 * s, 11 * s, 4 * s), light)
 	ci.draw_rect(Rect2(cx + 20 * s, by - 19 * s, 11 * s, 4 * s), light)
 	ci.draw_rect(Rect2(cx + (-35 + l * 0.3) * s, by - 27 * s, 70 * s, 3 * s), shade)

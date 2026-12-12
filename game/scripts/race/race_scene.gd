@@ -5,7 +5,8 @@ extends Node2D
 ## O número de jogadores vem de `InputSetup.player_count` (definido na tela de
 ## seleção). Na corrida rápida, Start/Enter recomeça ao fim; no campeonato,
 ## registra o resultado e volta para a tela do campeonato. Esc sai; T alterna o
-## câmbio do jogador 1 e F3 mostra FPS e custo por quadro (atalhos de teste).
+## câmbio do jogador 1, F3 mostra FPS e custo por quadro e F4 troca o clima
+## da corrida rápida (atalhos de teste).
 
 const TRACK_PATH := "res://data/tracks/teste.json"
 const RIVALS_PATH := "res://data/rivals.json"
@@ -25,6 +26,7 @@ var views: Array[PlayerView] = []
 
 ## Tempo gasto por quadro (ms) na simulação e no desenho, para a E5-03.
 var last_update_ms := 0.0
+var weather_id := Weather.CLEAR
 var _perf_label: Label
 
 
@@ -32,6 +34,7 @@ func _ready() -> void:
 	if Session.in_championship():
 		InputSetup.configure(1)
 		track = Session.current_track()
+		weather_id = Session.current_weather()
 	else:
 		track = Track.load_json(TRACK_PATH)
 	start_race()
@@ -55,6 +58,13 @@ func start_race() -> void:
 		Session.career.apply_to_car(Session.catalog, players[0].car)
 	var power_scale: float = Session.rival_power_scale() if champ else 1.0
 	race.add_rivals_from_file(RIVALS_PATH, FIELD_SIZE - count, randi(), power_scale)
+	var weather := Weather.get_weather(weather_id)
+	for r in race.racers:
+		r.car.set_weather(weather)
+		# Rivais e a corrida rápida usam o pneu certo; no campeonato, o jogador escolhe.
+		r.car.rain_tires = Weather.is_wet(weather_id)
+	if champ:
+		players[0].car.rain_tires = Session.rain_tires
 
 	var view_h := SCREEN.y if count == 1 else (SCREEN.y - DIVIDER) / 2
 	for i in count:
@@ -62,8 +72,8 @@ func start_race() -> void:
 		add_child(view)
 		view.setup(race, players[i], i + 1, Vector2i(SCREEN.x, view_h))
 		view.position = Vector2(0, i * (view_h + DIVIDER))
+		view.set_look(Session.current_palette() if champ else {}, weather)
 		if champ:
-			view.road.set_palette(Session.current_palette())
 			view.overlay.finish_hint = "START / ENTER: continuar"
 		views.append(view)
 	if count > 1:
@@ -92,10 +102,18 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_tree().change_scene_to_file(target)
 	elif event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F3:
 		_perf_label.visible = not _perf_label.visible
+	elif _key(event, KEY_F4) and not Session.in_championship():
+		var all_ids := Weather.ids()
+		weather_id = all_ids[(all_ids.find(weather_id) + 1) % all_ids.size()]
+		start_race()
 	elif event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_T:
 		var gearbox := players[0].car.gearbox
 		var manual := gearbox.mode == Gearbox.Mode.MANUAL
 		gearbox.mode = Gearbox.Mode.AUTO if manual else Gearbox.Mode.MANUAL
+
+
+static func _key(event: InputEvent, code: Key) -> bool:
+	return event is InputEventKey and event.pressed and not event.echo and event.keycode == code
 
 
 func _finish_championship_race() -> void:
