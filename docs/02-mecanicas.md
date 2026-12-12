@@ -38,7 +38,7 @@ Cada mecânica traz: **o que observamos na referência** (só como inspiração 
   - Cada região tem um tema visual (paleta e cenário).
   - Pontos por posição: 1º 20, 2º 15, 3º 12, 4º 10, 5º 8, 6º 6, 7º 4, 8º 3, 9º 2, 10º 1.
   - Para avançar é preciso terminar a região entre os **5 primeiros em pontos**. Os pontos zeram a cada região.
-  - Os rivais ganham +1,2% de potência por região.
+  - Os rivais ganham +1,4% de potência por região (ajustado com a simulação `tools/sim/balance.gd`).
 - **Checkpoints (no lugar de senhas):**
   - O jogo salva sozinho em `user://save_N.json` (3 slots) no início de cada região e depois de cada corrida.
   - O início da região é o checkpoint. Se o jogador não se classificar, volta a ele: mesmo dinheiro, upgrades e dano de quando a região começou.

@@ -13,6 +13,7 @@ const CAR_LENGTH := 3.0 * Track.SEGMENT_LENGTH
 const BUMP_SPEED_KEEP := 0.9  ## Quem bate por trás fica com 90% da velocidade do outro.
 const BUMP_PUSH := 0.06
 const BUMP_DAMAGE := 0.02
+const BUMP_COOLDOWN := 0.6  ## Segundos: encostar de novo logo em seguida não dá mais dano.
 const RUBBER_BAND := 0.03  ## Ajuste máximo de potência da IA pela distância ao jogador.
 const RUBBER_BAND_RANGE := 40.0 * Track.SEGMENT_LENGTH
 
@@ -24,6 +25,7 @@ var countdown := COUNTDOWN_TIME
 var clock := 0.0  ## Tempo de prova desde a largada.
 var finish_order: Array[Racer] = []
 var _base_power := {}
+var _bump_timer := {}  ## Racer -> segundos até poder levar dano de batida de novo.
 
 
 func _init(race_track: Track, race_laps := -1) -> void:
@@ -107,6 +109,8 @@ func update(dt: float, player_inputs: Dictionary) -> void:
 		return
 
 	clock += dt
+	for r in _bump_timer:
+		_bump_timer[r] = maxf(0.0, _bump_timer[r] - dt)
 	var length := track.length()
 	_apply_rubber_band()
 	for r in racers:
@@ -190,5 +194,7 @@ func _resolve_car_collisions(length: float) -> void:
 			if a.car.speed > b.car.speed:
 				a.car.speed = b.car.speed * BUMP_SPEED_KEEP
 				a.car.x += BUMP_PUSH * (1.0 if dx >= 0.0 else -1.0)
-				a.car.crashed = true
-				a.car.add_damage(BUMP_DAMAGE)
+				if _bump_timer.get(a, 0.0) <= 0.0:
+					a.car.crashed = true
+					a.car.add_damage(BUMP_DAMAGE)
+					_bump_timer[a] = BUMP_COOLDOWN

@@ -27,7 +27,7 @@
 			1000
 		],
 		"qualify_position": 5,
-		"rival_power_step": 0.012,
+		"rival_power_step": 0.014,
 		"repair_cost_full": 8000,
 		"starting_money": 5000
 	},
