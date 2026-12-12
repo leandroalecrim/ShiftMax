@@ -14,6 +14,7 @@ As mecânicas são inspiradas nos clássicos de corrida dos consoles 16-bit (ref
 | [04 - Marcos](docs/04-marcos.md) | Roadmap por marcos (M0 a M6) |
 | [05 - Referência e originalidade](docs/05-referencia-e-originalidade.md) | O que pode e o que não pode vir da referência |
 | [06 - Arquitetura](docs/06-arquitetura.md) | Engine, estrutura de pastas e decisões técnicas |
+| [07 - Formato de pista](docs/07-formato-de-pista.md) | JSON de pistas: trechos, curvas, morros e cenário |
 | [CONTRIBUTING](CONTRIBUTING.md) | GitFlow, commits, PRs e versionamento |
 
 ## Stack (proposta)
@@ -24,4 +25,6 @@ As mecânicas são inspiradas nos clássicos de corrida dos consoles 16-bit (ref
 
 ## Status
 
-**v0.1.0** (M0 – Fundação concluído). Próximo marco: **M1 – Estrada que anda**.
+**v0.2.0** (M1 – Estrada que anda concluído): estrada pseudo-3D, carro com nitro e câmbio. Próximo marco: **M2 – Primeira corrida**.
+
+![Shift Max v0.2.0](docs/img/m1-carro.png)

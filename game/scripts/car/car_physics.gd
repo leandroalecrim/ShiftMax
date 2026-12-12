@@ -1,0 +1,111 @@
+class_name CarPhysics
+extends RefCounted
+## Física arcade de um carro na pista pseudo-3D (lógica pura, testável).
+##
+## Unidades: [member position] em unidades de mundo ao longo da pista,
+## [member x] em meias larguras (±1 = bordas), [member speed] em unidades/s.
+
+const MAX_SPEED := Track.SEGMENT_LENGTH * 60.0  ## Um segmento por quadro a 60 FPS.
+const ACCEL := MAX_SPEED / 5.0
+const BRAKING := -MAX_SPEED
+const DECEL := -MAX_SPEED / 5.0
+const OFFROAD_DECEL := -MAX_SPEED / 2.0
+const OFFROAD_LIMIT := MAX_SPEED / 4.0
+const CENTRIFUGAL := 0.3
+const STEER_RATE := 2.0
+const X_LIMIT := 3.0
+const CAR_WIDTH := 0.35  ## Em meias larguras de pista.
+const CRASH_SPEED := MAX_SPEED / 5.0
+
+const NITRO_DURATION := 3.0
+const NITRO_SPEED := 1.3  ## Multiplicador da velocidade máxima.
+const NITRO_ACCEL := 1.6  ## Multiplicador da aceleração.
+const DEFAULT_NITRO_CHARGES := 3
+const KMH_AT_MAX_SPEED := 240.0
+
+var position := 0.0
+var x := 0.0
+var speed := 0.0
+var nitro_charges := DEFAULT_NITRO_CHARGES
+var nitro_time := 0.0
+var offroad := false
+var crashed := false  ## Bateu em algo neste quadro.
+var steer := 0.0  ## Último comando de direção (para a animação).
+var gearbox := Gearbox.new()
+
+
+func is_nitro_active() -> bool:
+	return nitro_time > 0.0
+
+
+func speed_percent() -> float:
+	return speed / MAX_SPEED
+
+
+## Rotação do motor (0 a 1) para o conta-giros.
+func rpm() -> float:
+	return gearbox.rpm(speed, MAX_SPEED)
+
+
+func speed_kmh() -> int:
+	return int(round(speed_percent() * KMH_AT_MAX_SPEED))
+
+
+## Avança a simulação em [param dt] segundos. [param player_z] é a distância
+## entre a câmera ([member position]) e o carro.
+func update(dt: float, input: CarInput, track: Track, player_z: float) -> void:
+	var seg := track.find_segment(position + player_z)
+	var percent := speed_percent()
+	var dx := dt * STEER_RATE * percent
+	steer = input.steer
+	crashed = false
+
+	position = fposmod(position + speed * dt, track.length())
+	x += dx * input.steer
+	x -= dx * percent * seg.curve * CENTRIFUGAL
+
+	if input.nitro and nitro_charges > 0 and not is_nitro_active():
+		nitro_charges -= 1
+		nitro_time = NITRO_DURATION
+	var top_speed := MAX_SPEED
+	var accel := ACCEL
+	if is_nitro_active():
+		nitro_time = maxf(nitro_time - dt, 0.0)
+		top_speed *= NITRO_SPEED
+		accel *= NITRO_ACCEL
+
+	gearbox.update(dt, speed, top_speed, input.gear_up, input.gear_down)
+	var gear_top := gearbox.gear_top_speed(top_speed)
+	if input.brake > 0.0:
+		speed += BRAKING * input.brake * dt
+	elif speed > gear_top:
+		# Fim do nitro ou marcha reduzida: perde velocidade sem tranco.
+		speed = maxf(gear_top, speed + DECEL * dt)
+	elif input.accelerate > 0.0:
+		var factor := gearbox.accel_factor(speed, top_speed)
+		speed = minf(speed + accel * factor * input.accelerate * dt, gear_top)
+	else:
+		speed += DECEL * dt
+
+	offroad = absf(x) > 1.0
+	if offroad and speed > OFFROAD_LIMIT:
+		speed += OFFROAD_DECEL * dt
+
+	_check_collisions(seg, track, player_z)
+	x = clampf(x, -X_LIMIT, X_LIMIT)
+	speed = clampf(speed, 0.0, MAX_SPEED * NITRO_SPEED)
+
+
+func _check_collisions(seg: Dictionary, track: Track, player_z: float) -> void:
+	if not offroad:
+		return
+	for obj in seg.scenery:
+		if not SceneryCatalog.is_solid(obj.type):
+			continue
+		var w := SceneryCatalog.width_in_road_units(obj.type)
+		if absf(x - obj.offset) < (CAR_WIDTH + w) / 2.0:
+			crashed = true
+			speed = minf(speed, CRASH_SPEED)
+			# Recua para o início do segmento, como se tivesse parado no obstáculo.
+			position = fposmod(seg.index * Track.SEGMENT_LENGTH - player_z, track.length())
+			return

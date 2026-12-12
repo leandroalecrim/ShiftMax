@@ -1,0 +1,124 @@
+extends TestCase
+
+const DT := 1.0 / 60.0
+const PLAYER_Z := 840.0
+
+
+func _straight_track() -> Track:
+	var track := Track.new()
+	track.add_section(0, 500, 0, 0.0, 0.0)
+	return track
+
+
+func _curve_track(curve: float) -> Track:
+	var track := Track.new()
+	track.add_section(0, 500, 0, curve, 0.0)
+	return track
+
+
+func _input(accelerate := 0.0, brake := 0.0, steer := 0.0, nitro := false) -> CarInput:
+	var input := CarInput.new()
+	input.accelerate = accelerate
+	input.brake = brake
+	input.steer = steer
+	input.nitro = nitro
+	return input
+
+
+func _run(car: CarPhysics, track: Track, input: CarInput, seconds: float) -> void:
+	for i in int(seconds / DT):
+		car.update(DT, input, track, PLAYER_Z)
+
+
+func test_accelerates_up_to_max_speed() -> void:
+	var car := CarPhysics.new()
+	var track := _straight_track()
+	_run(car, track, _input(1.0), 1.0)
+	assert_true(car.speed > 0.0, "deve ganhar velocidade")
+	_run(car, track, _input(1.0), 10.0)
+	assert_near(car.speed, CarPhysics.MAX_SPEED, 1.0)
+	assert_eq(car.speed_kmh(), 240)
+
+
+func test_coasting_and_braking_slow_down() -> void:
+	var car := CarPhysics.new()
+	var track := _straight_track()
+	car.speed = CarPhysics.MAX_SPEED
+	_run(car, track, _input(), 1.0)
+	var coasting := car.speed
+	assert_true(coasting < CarPhysics.MAX_SPEED)
+	_run(car, track, _input(0.0, 1.0), 0.5)
+	assert_true(car.speed < coasting - CarPhysics.MAX_SPEED * 0.4, "freio deve ser forte")
+
+
+func test_centrifugal_force_pushes_outward() -> void:
+	var car := CarPhysics.new()
+	car.speed = CarPhysics.MAX_SPEED
+	_run(car, _curve_track(4.0), _input(1.0), 0.5)
+	assert_true(car.x < 0.0, "curva à direita empurra para a esquerda")
+	var slow := CarPhysics.new()
+	slow.speed = CarPhysics.MAX_SPEED / 3.0
+	_run(slow, _curve_track(4.0), _input(), 0.5)
+	assert_true(absf(slow.x) < absf(car.x), "efeito cresce com a velocidade")
+
+
+func test_offroad_limits_speed() -> void:
+	var car := CarPhysics.new()
+	car.x = 2.0
+	car.speed = CarPhysics.MAX_SPEED
+	_run(car, _straight_track(), _input(1.0), 3.0)
+	assert_true(car.offroad)
+	assert_true(car.speed < CarPhysics.MAX_SPEED * 0.5, "grama deve segurar o carro")
+
+
+func test_nitro_uses_charge_and_boosts() -> void:
+	var car := CarPhysics.new()
+	var track := _straight_track()
+	car.speed = CarPhysics.MAX_SPEED
+	car.update(DT, _input(1.0, 0.0, 0.0, true), track, PLAYER_Z)
+	assert_eq(car.nitro_charges, CarPhysics.DEFAULT_NITRO_CHARGES - 1)
+	assert_true(car.is_nitro_active())
+	car.update(DT, _input(1.0, 0.0, 0.0, true), track, PLAYER_Z)
+	assert_eq(car.nitro_charges, CarPhysics.DEFAULT_NITRO_CHARGES - 1, "não acumula ativo")
+	_run(car, track, _input(1.0), 2.5)
+	assert_true(car.speed > CarPhysics.MAX_SPEED * 1.2, "nitro passa da velocidade máxima")
+	_run(car, track, _input(1.0), 6.0)
+	assert_true(not car.is_nitro_active())
+	assert_near(car.speed, CarPhysics.MAX_SPEED, 1.0, "volta ao normal após o nitro")
+
+
+func test_no_nitro_without_charges() -> void:
+	var car := CarPhysics.new()
+	car.nitro_charges = 0
+	car.update(DT, _input(1.0, 0.0, 0.0, true), _straight_track(), PLAYER_Z)
+	assert_true(not car.is_nitro_active())
+
+
+func test_crash_into_solid_scenery() -> void:
+	var track := _straight_track()
+	for i in track.segments.size():
+		track.add_scenery(i, "tree", 1.6)
+	var car := CarPhysics.new()
+	car.x = 1.6
+	car.speed = CarPhysics.MAX_SPEED
+	car.update(DT, _input(1.0), track, PLAYER_Z)
+	assert_true(car.crashed)
+	assert_true(car.speed <= CarPhysics.CRASH_SPEED)
+
+
+func test_bush_is_not_solid() -> void:
+	var track := _straight_track()
+	for i in track.segments.size():
+		track.add_scenery(i, "bush", 1.6)
+	var car := CarPhysics.new()
+	car.x = 1.6
+	car.speed = CarPhysics.MAX_SPEED
+	car.update(DT, _input(1.0), track, PLAYER_Z)
+	assert_true(not car.crashed)
+
+
+func test_lateral_position_is_clamped() -> void:
+	var car := CarPhysics.new()
+	car.speed = CarPhysics.MAX_SPEED
+	_run(car, _straight_track(), _input(1.0, 0.0, -1.0), 5.0)
+	assert_true(car.x >= -CarPhysics.X_LIMIT)
