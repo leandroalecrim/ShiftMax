@@ -25,7 +25,8 @@ Controles de **Xbox**, **PlayStation** e outros compatíveis funcionam sem confi
 | Nitro | Espaço / Shift direito | Shift esquerdo | B | ○ |
 | Marcha + / − (manual) | . / , | E / Q | RB / LB | R1 / L1 |
 | Confirmar / correr de novo | Enter | Enter | A / Menu | ✕ / Options |
-| Voltar | Esc | Esc | B | ○ |
+| Voltar (menus) | Esc | Esc | B | ○ |
+| Pausar a corrida | Esc / Enter | Esc / Enter | Menu | Options |
 
 Atalhos de teste: **T** alterna câmbio automático/manual do jogador 1; **F3** mostra FPS e custo por quadro; **F4** troca o clima na corrida rápida.
 

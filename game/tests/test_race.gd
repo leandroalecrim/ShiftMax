@@ -84,6 +84,20 @@ func test_rear_end_collision_slows_car_behind() -> void:
 	assert_true(behind.car.crashed)
 
 
+func test_repeated_bumps_do_not_stack_damage() -> void:
+	var race := Race.new(_track())
+	var behind := race.add_rival("Atrás", Color.RED, 1.0, 1.0, 0.0)
+	var ahead := race.add_rival("Frente", Color.RED, 1.0, 1.0, 0.0)
+	var length := race.track.length()
+	behind.place(1000.0, 0.0, length)
+	ahead.place(1000.0 + Track.SEGMENT_LENGTH, 0.0, length)
+	ahead.car.speed = CarPhysics.MAX_SPEED * 0.5
+	for i in 10:
+		behind.car.speed = CarPhysics.MAX_SPEED
+		race._resolve_car_collisions(length)
+	assert_near(behind.car.damage, Race.BUMP_DAMAGE, 0.0001, "um dano por encostada")
+
+
 func test_side_by_side_cars_do_not_collide() -> void:
 	var race := Race.new(_track())
 	var a := race.add_rival("A", Color.RED, 1.0, 1.0, 0.0)
