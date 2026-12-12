@@ -17,10 +17,12 @@ var sky_offset := 0.0
 @onready var car_view: CarView = $CarView
 @onready var hud: RaceHud = $Hud/RaceHud
 @onready var overlay: RaceOverlay = $Hud/RaceOverlay
+@onready var mini_map: MiniMap = $Hud/MiniMap
 
 
 func _ready() -> void:
 	track = Track.load_json(TRACK_PATH)
+	mini_map.set_track(track)
 	start_race()
 
 
@@ -51,6 +53,8 @@ func _physics_process(delta: float) -> void:
 	car_view.update_from(car, player.braking, delta)
 	hud.update_from(car, CarPhysics.DEFAULT_NITRO_CHARGES)
 	overlay.update_from(race, player)
+	var length := track.length()
+	mini_map.update_cars(race.racers.map(func(r): return {"z": r.z(length), "player": r.is_player}))
 
 
 func _visible_cars() -> Array:
