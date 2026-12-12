@@ -25,6 +25,6 @@ As mecânicas são inspiradas nos clássicos de corrida dos consoles 16-bit (ref
 
 ## Status
 
-**v0.2.0** (M1 – Estrada que anda concluído): estrada pseudo-3D, carro com nitro e câmbio. Próximo marco: **M2 – Primeira corrida**.
+**v0.3.0** (M2 – Primeira corrida concluído): corrida contra 19 rivais, HUD completo e dano. Próximos marcos: **M3 – Duelo no sofá** e **M4 – Volta ao mundo**.
 
-![Shift Max v0.2.0](docs/img/m1-carro.png)
+![Shift Max v0.3.0](docs/img/m2-hud.png)
