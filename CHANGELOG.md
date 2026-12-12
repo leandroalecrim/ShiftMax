@@ -4,12 +4,13 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 
 ## [Não lançado]
 
+## [1.2.0] - 2026-12-12 — M7 Visual moderno
+
 ### Adicionado
 - Tela responsiva (M7): o jogo se adapta à janela, de 4:3 até ultrawide 21:9, sempre com pixels grandes em escala inteira (ex.: 1080p = 480x270, 2560x1080 = 640x270). A estrada mostra mais dos lados em telas largas; menus ficam centrados.
   - Opções > Formato de tela: AUTOMÁTICO, 4:3 CLÁSSICO ou 16:9.
   - Celular e tablet (versão web): botões de toque aparecem no primeiro toque. Deitado, ficam por cima da estrada, semitransparentes; em pé, a estrada fica no alto e os botões embaixo. Na corrida: volante, ACEL, FREIO, NITRO, marchas e PAUSA; nos menus: direcional, OK e VOLTAR.
 - Partículas na corrida (M7): fumaça de pneu na arrancada, na freada forte e nas curvas fechadas; poeira fora da pista na cor do chão; spray de água na chuva e de neve na neve; faíscas nas batidas; chama do nitro em bolas de fogo nos escapamentos.
-
 - Carros novos (M7): três modelos originais, um por carro (Vento GT cupê fastback, Trovão V8 muscle com faixa de lanterna e para-choque cromado, Faísca R em cunha com aerofólio), vistos de trás e um pouco de cima, com pneus largos.
   - Nas curvas e trocas de faixa o carro gira em perspectiva (7 ângulos), mostrando a lateral e a roda; rivais nos lados da tela também aparecem um pouco de lado.
   - Rivais usam os três modelos; a cor é trocada na placa de vídeo, sem atraso ao começar a corrida.
@@ -21,6 +22,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
   - SUAVE: brilho nas luzes (faróis, nitro, lanternas) e vinheta.
   - CRT: linhas de varredura finas, máscara de fósforo, brilho e vinheta.
   - Desligado por padrão; a escala inteira e a nitidez continuam iguais.
+- Pré-lançamento "dev-latest" no GitHub, atualizado a cada mudança na develop, com executáveis para Windows, Linux e web.
 
 ### Alterado
 - Fonte de destaque nova nos botões, placas e títulos: letras de 9 px com hastes de 2 px, 2 px entre letras e acentos e cedilha que cabem no botão. O negrito falso antigo, que colava as letras, saiu.
