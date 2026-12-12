@@ -17,6 +17,7 @@ const PLAYER := Color("1e9bd7")
 const START := Color("ffb000")
 const LEADER := Color("ffd23f")
 const OTHER_PLAYER := Color("39d353")
+const INK := Color("101018")
 
 var map_size := Vector2(56, 56)
 var _points := PackedVector2Array()  ## Um ponto por segmento, já na tela.
@@ -91,31 +92,61 @@ func _draw() -> void:
 				_marker(p, PLAYER, dot.label)
 
 
-## Ponto com etiqueta: caixa colorida com o texto, presa ao lado do ponto e
-## sempre dentro do mapa.
+## Ponto com etiqueta em balão: pílula colorida com bisel, contorno escuro
+## e um bico apontando para o ponto. Fica acima do ponto quando cabe; se não
+## couber ou bater em outra etiqueta, vai para baixo ou para o lado.
 func _marker(p: Vector2, color: Color, label: String) -> void:
-	draw_circle(p, 3.0, Color("101018"))
-	draw_circle(p, 2.0, color)
-	if label.is_empty():
-		return
+	p = p.round()
+	if not label.is_empty():
+		_label(p, color, label)
+	draw_rect(Rect2(p - Vector2(2, 2), Vector2(5, 5)), INK)
+	draw_rect(Rect2(p - Vector2(1, 1), Vector2(3, 3)), color)
+	draw_rect(Rect2(p - Vector2(1, 1), Vector2(1, 1)), color.lightened(0.5))
+
+
+func _label(p: Vector2, color: Color, label: String) -> void:
 	var font := PixelFont.get_font()
 	var w := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x
-	var box := Rect2(p + Vector2(4, -12), Vector2(w + 3, 10))
-	if box.end.x > map_size.x + 2:
-		box.position.x = p.x - 4 - box.size.x
-	# Etiquetas que se sobrepõem descem uma linha.
-	for i in 4:
-		box.position.y = clampf(box.position.y, -2.0, map_size.y - box.size.y + 2.0)
-		if not _placed.any(func(r: Rect2) -> bool: return r.grow(1).intersects(box)):
+	var size := Vector2(w + 4, 9)
+	var candidates := [
+		Vector2(p.x - floorf(size.x / 2.0), p.y - 5 - size.y),  # acima
+		Vector2(p.x - floorf(size.x / 2.0), p.y + 5),  # abaixo
+		Vector2(p.x + 5, p.y - floorf(size.y / 2.0)),  # direita
+		Vector2(p.x - 5 - size.x, p.y - floorf(size.y / 2.0)),  # esquerda
+	]
+	var box := Rect2(candidates[0], size)
+	for c: Vector2 in candidates:
+		var r := Rect2(c, size)
+		var inside := r.position.y >= -3.0 and r.end.y <= map_size.y + 3.0
+		inside = inside and r.position.x >= -3.0 and r.end.x <= map_size.x + 3.0
+		if inside and not _placed.any(func(o: Rect2) -> bool: return o.grow(1).intersects(r)):
+			box = r
 			break
-		box.position.y += box.size.y + 2.0
-	box.position = box.position.round()
 	_placed.append(box)
-	draw_rect(box.grow(1), Color("101018"))
-	draw_rect(box, color.darkened(0.45))
+	_tail(p, box)
+	# Pílula: contorno sem os cantos, corpo, brilho em cima e sombra embaixo.
+	draw_rect(Rect2(box.position.x, box.position.y - 1, box.size.x, box.size.y + 2), INK)
+	draw_rect(Rect2(box.position.x - 1, box.position.y, box.size.x + 2, box.size.y), INK)
+	draw_rect(box, color)
+	draw_rect(Rect2(box.position, Vector2(box.size.x, 1)), color.lightened(0.45))
+	draw_rect(Rect2(box.position.x, box.end.y - 1, box.size.x, 1), color.darkened(0.35))
+	var text_color := INK if color.get_luminance() > 0.5 else Color.WHITE
 	draw_string(
-		font, box.position + Vector2(2, 8), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color.WHITE
+		font, box.position + Vector2(2, 8), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, text_color
 	)
+
+
+## Bico de 1 pixel ligando a etiqueta ao ponto.
+func _tail(p: Vector2, box: Rect2) -> void:
+	var anchor := Vector2(clampf(p.x, box.position.x + 1, box.end.x - 2), 0)
+	if box.end.y <= p.y:
+		anchor.y = box.end.y
+	elif box.position.y >= p.y:
+		anchor.y = box.position.y - 1
+	else:
+		anchor = Vector2(box.position.x - 1 if box.position.x > p.x else box.end.x, p.y)
+	draw_line(anchor, p, INK, 3.0)
+	draw_line(anchor, p, Color.WHITE, 1.0)
 
 
 func _point_at(z: float) -> Vector2:
