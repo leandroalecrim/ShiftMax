@@ -1,0 +1,88 @@
+name: Builds
+
+# Gera os executáveis de Windows, Linux e Web.
+# - Em PRs: só confere que a exportação funciona.
+# - Em push na main e manualmente: guarda os arquivos como artefatos.
+# - Ao publicar um release no GitHub: anexa os .zip ao release.
+
+on:
+  pull_request:
+    branches: [main, develop]
+  push:
+    branches: [main]
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: builds-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GODOT_VERSION: 4.6.3
+
+jobs:
+  export:
+    name: Exportar (${{ matrix.preset }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - preset: Linux
+            dir: linux
+          - preset: Windows
+            dir: windows
+          - preset: Web
+            dir: web
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cache do Godot e dos templates
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/godot
+            ~/.local/share/godot/export_templates
+          key: godot-export-${{ env.GODOT_VERSION }}
+      - name: Baixar Godot e templates de exportação
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/godot && cd ~/godot
+          base="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable"
+          curl -sSLf -o godot.zip "$base/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -q godot.zip && rm godot.zip
+          mv Godot_v${GODOT_VERSION}-stable_linux.x86_64 godot
+          curl -sSLf -o templates.tpz "$base/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          dest=~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
+          mkdir -p "$dest"
+          unzip -q templates.tpz -d /tmp/tpl && mv /tmp/tpl/templates/* "$dest"/ && rm templates.tpz
+      - name: Importar o projeto
+        run: ~/godot/godot --headless --path game --import
+      - name: Exportar ${{ matrix.preset }}
+        run: |
+          mkdir -p build/${{ matrix.dir }}
+          ~/godot/godot --headless --path game --export-release "${{ matrix.preset }}" 2>&1 | tee export.log
+          if grep -qE "SCRIPT ERROR|^ERROR" export.log; then exit 1; fi
+          ls -la build/${{ matrix.dir }}
+          test -n "$(ls -A build/${{ matrix.dir }})"
+      - name: Empacotar
+        run: |
+          version=$(grep -oP 'config/version="\K[^"]+' game/project.godot)
+          cd build/${{ matrix.dir }}
+          zip -qr "../../ShiftMax-v${version}-${{ matrix.dir }}.zip" .
+          echo "ZIP=ShiftMax-v${version}-${{ matrix.dir }}.zip" >> "$GITHUB_ENV"
+      - name: Guardar artefato
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.ZIP }}
+          path: ${{ env.ZIP }}
+      - name: Anexar ao release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" "$ZIP" --clobber

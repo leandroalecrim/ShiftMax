@@ -43,3 +43,12 @@ Todo PR para `develop` ou `main` roda o workflow `.github/workflows/ci.yml`:
 - **Testes unitários:** todo método `test_*` em `game/tests/test_*.gd` (classes estendem `TestCase`). Rode com `godot --headless --path game -s res://tests/run_tests.gd`.
 
 Rode localmente antes de abrir o PR: `gdformat game/ && gdlint game/`.
+
+## Builds
+
+- Os presets de exportação ficam em `game/export_presets.cfg` (Linux, Windows e Web, sem os testes).
+- O workflow `.github/workflows/build.yml` exporta as três plataformas:
+  - em PRs para `main` (confere que a exportação funciona);
+  - em push na `main` e manualmente (artefatos no Actions);
+  - ao **publicar um release** no GitHub, anexa os `.zip` ao release automaticamente.
+- Para exportar localmente: instale os templates do Godot 4.6.3 e rode `godot --headless --path game --export-release "Linux"` (ou `Windows`, `Web`). A saída vai para `build/`, que é ignorada pelo git.

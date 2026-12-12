@@ -4,7 +4,8 @@ extends Node2D
 ##
 ## O número de jogadores vem de `InputSetup.player_count` (definido na tela de
 ## seleção). Na corrida rápida, Start/Enter recomeça ao fim; no campeonato,
-## registra o resultado e volta para a tela do campeonato. Esc sai; T alterna o
+## registra o resultado e volta para a tela do campeonato. Durante a corrida,
+## Start ou Esc pausa (continuar, recomeçar ou sair); T alterna o
 ## câmbio do jogador 1, F3 mostra FPS e custo por quadro e F4 troca o clima
 ## da corrida rápida (atalhos de teste).
 
@@ -29,6 +30,7 @@ var _beep := 0
 var _rain_sound: AudioStreamPlayer
 var _finish_played := false
 var _perf_label: Label
+var _pause: PauseMenu
 
 
 func _ready() -> void:
@@ -97,6 +99,14 @@ func start_race() -> void:
 	_perf_label.position = Vector2(SCREEN.x / 2.0 - 30, 2)
 	_perf_label.visible = false
 	add_child(_perf_label)
+	var layer := CanvasLayer.new()
+	layer.layer = 10
+	add_child(layer)
+	_pause = PauseMenu.new()
+	_pause.size = Vector2(SCREEN)
+	layer.add_child(_pause)
+	_pause.restart_requested.connect(start_race)
+	_pause.quit_requested.connect(_quit)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -105,10 +115,16 @@ func _unhandled_input(event: InputEvent) -> void:
 			_finish_championship_race()
 		else:
 			start_race()
-	elif event.is_action_pressed("ui_cancel"):
-		# No campeonato, sair no meio não conta a corrida.
-		var target := CHAMPIONSHIP if Session.in_championship() else MAIN_MENU
-		get_tree().change_scene_to_file(target)
+	elif event.is_action_pressed("ui_start") or event.is_action_pressed("ui_cancel"):
+		if race.state == Race.State.FINISHED:
+			if Session.in_championship():
+				_finish_championship_race()
+			else:
+				_quit()
+		else:
+			Audio.play("menu_ok")
+			_pause.open(not Session.in_championship())
+		get_viewport().set_input_as_handled()
 	elif event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F3:
 		_perf_label.visible = not _perf_label.visible
 	elif _key(event, KEY_F4) and not Session.in_championship():
@@ -119,6 +135,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		var gearbox := players[0].car.gearbox
 		var manual := gearbox.mode == Gearbox.Mode.MANUAL
 		gearbox.mode = Gearbox.Mode.AUTO if manual else Gearbox.Mode.MANUAL
+
+
+## Sai da corrida. No campeonato, sair no meio não conta a corrida.
+func _quit() -> void:
+	get_tree().paused = false
+	var target := CHAMPIONSHIP if Session.in_championship() else MAIN_MENU
+	get_tree().change_scene_to_file(target)
 
 
 func _start_audio(weather: Dictionary) -> void:
