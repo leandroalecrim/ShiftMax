@@ -29,6 +29,6 @@ Os executáveis de **Windows**, **Linux** e **Web** ficam anexados a cada [relea
 
 ## Status
 
-**v0.8.0** (M5 – Ambientação concluído): campeonato com 16 regiões, clima e pneus, 3 carros, título, menus, opções, música e efeitos originais. Próximo marco: **M6 – Lançamento** (balanceamento, polimento e builds).
+**v1.0.0** (M6 – Lançamento concluído): campeonato com 16 regiões e 64 corridas, 1 ou 2 jogadores, 7 climas, 3 carros, oficina, checkpoints, música e efeitos originais, controles configuráveis e builds para Windows, Linux e Web.
 
-![Shift Max v0.8.0](docs/img/m5-climas.png)
+![Shift Max v1.0.0](docs/img/m5-climas.png)
