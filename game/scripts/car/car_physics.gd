@@ -14,7 +14,7 @@ const OFFROAD_LIMIT := MAX_SPEED / 4.0
 const CENTRIFUGAL := 0.3
 const STEER_RATE := 2.0
 const X_LIMIT := 3.0
-const CAR_WIDTH := 0.35  ## Em meias larguras de pista.
+const CAR_WIDTH := 0.25  ## Em meias larguras de pista (mesma largura do desenho).
 const CRASH_SPEED := MAX_SPEED / 5.0
 
 const NITRO_DURATION := 3.0
@@ -32,6 +32,7 @@ var offroad := false
 var crashed := false  ## Bateu em algo neste quadro.
 var steer := 0.0  ## Último comando de direção (para a animação).
 var gearbox := Gearbox.new()
+var power := 1.0  ## Multiplica velocidade máxima e aceleração (carro, IA, upgrades).
 
 
 func is_nitro_active() -> bool:
@@ -67,8 +68,8 @@ func update(dt: float, input: CarInput, track: Track, player_z: float) -> void:
 	if input.nitro and nitro_charges > 0 and not is_nitro_active():
 		nitro_charges -= 1
 		nitro_time = NITRO_DURATION
-	var top_speed := MAX_SPEED
-	var accel := ACCEL
+	var top_speed := MAX_SPEED * power
+	var accel := ACCEL * power
 	if is_nitro_active():
 		nitro_time = maxf(nitro_time - dt, 0.0)
 		top_speed *= NITRO_SPEED

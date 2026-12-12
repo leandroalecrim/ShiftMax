@@ -1,0 +1,24 @@
+{
+	"_comment": "Pilotos fictícios. power = potência relativa ao carro inicial do jogador; skill = quão bem contorna curvas (0-1); aggression = chance de usar nitro e de fechar a porta.",
+	"rivals": [
+		{"name": "Bruna Valente", "color": "e74c3c", "power": 0.99, "skill": 0.95, "aggression": 0.8},
+		{"name": "Kai Lindqvist", "color": "f1c40f", "power": 0.98, "skill": 0.92, "aggression": 0.6},
+		{"name": "Amara Okafor", "color": "2ecc71", "power": 0.98, "skill": 0.9, "aggression": 0.7},
+		{"name": "Yuki Tanabe", "color": "ecf0f1", "power": 0.97, "skill": 0.93, "aggression": 0.5},
+		{"name": "Lucía Ferrer", "color": "9b59b6", "power": 0.97, "skill": 0.88, "aggression": 0.6},
+		{"name": "Mateo Rinaldi", "color": "e67e22", "power": 0.96, "skill": 0.9, "aggression": 0.7},
+		{"name": "Ingrid Solheim", "color": "1abc9c", "power": 0.96, "skill": 0.86, "aggression": 0.4},
+		{"name": "Dmitri Orlov", "color": "34495e", "power": 0.95, "skill": 0.88, "aggression": 0.8},
+		{"name": "Priya Nair", "color": "fd79a8", "power": 0.95, "skill": 0.85, "aggression": 0.5},
+		{"name": "Tomás Herrera", "color": "00b894", "power": 0.94, "skill": 0.86, "aggression": 0.6},
+		{"name": "Chloé Marchand", "color": "6c5ce7", "power": 0.94, "skill": 0.84, "aggression": 0.4},
+		{"name": "Jonas Weber", "color": "b2bec3", "power": 0.93, "skill": 0.85, "aggression": 0.5},
+		{"name": "Aiyana Brooks", "color": "d35400", "power": 0.93, "skill": 0.82, "aggression": 0.6},
+		{"name": "Rafael Duarte", "color": "27ae60", "power": 0.92, "skill": 0.83, "aggression": 0.7},
+		{"name": "Mei Lin", "color": "c0392b", "power": 0.92, "skill": 0.8, "aggression": 0.3},
+		{"name": "Omar Haddad", "color": "f39c12", "power": 0.91, "skill": 0.82, "aggression": 0.5},
+		{"name": "Sven Ekdahl", "color": "8e44ad", "power": 0.9, "skill": 0.78, "aggression": 0.4},
+		{"name": "Nadia Petrescu", "color": "16a085", "power": 0.9, "skill": 0.8, "aggression": 0.3},
+		{"name": "Diego Salas", "color": "7f8c8d", "power": 0.89, "skill": 0.76, "aggression": 0.5}
+	]
+}
