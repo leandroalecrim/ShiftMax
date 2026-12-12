@@ -11,6 +11,7 @@ config_version=5
 [application]
 
 config/name="Shift Max"
+config/icon="res://icon.png"
 config/description="Jogo de corrida arcade pseudo-3D original."
 config/version="0.8.0"
 run/main_scene="res://scenes/main_menu.tscn"

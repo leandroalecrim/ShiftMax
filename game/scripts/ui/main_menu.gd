@@ -75,7 +75,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			if event.is_action_pressed("ui_accept") or event.is_action_pressed("ui_start"):
 				_go(Screen.MAIN)
 		Screen.MAIN:
-			_list_input(event, MAIN_OPTIONS.size(), _main_confirm, func(): _go(Screen.TITLE))
+			_list_input(event, _main_options().size(), _main_confirm, func(): _go(Screen.TITLE))
 		Screen.QUICK:
 			if not _list_input(event, QUICK_ROWS, _quick_confirm, func(): _go(Screen.MAIN, 1)):
 				_quick_change(event)
@@ -108,6 +108,13 @@ func _dir(event: InputEvent) -> int:
 	if event.is_action_pressed("ui_right"):
 		return 1
 	return 0
+
+
+## No navegador não existe "sair".
+func _main_options() -> Array[String]:
+	if OS.has_feature("web"):
+		return MAIN_OPTIONS.slice(0, 3)
+	return MAIN_OPTIONS
 
 
 func _main_confirm() -> void:
@@ -224,7 +231,7 @@ func _draw() -> void:
 			_draw_title(size)
 		Screen.MAIN:
 			_draw_logo(size, 44, 26)
-			_draw_list(size, MAIN_OPTIONS, 100)
+			_draw_list(size, _main_options(), 100)
 		Screen.QUICK:
 			_draw_quick(size)
 		Screen.CARS:
