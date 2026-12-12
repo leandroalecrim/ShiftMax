@@ -1,0 +1,35 @@
+{
+	"_comment": "Carros do Shift Max (fictícios). top: velocidade máxima, accel: aceleração, grip: aderência. Multiplicam a física junto com os upgrades.",
+	"cars": [
+		{
+			"id": "vento",
+			"name": "Vento GT",
+			"description": "Equilibrado. Bom para começar.",
+			"color": "1e9bd7",
+			"alt_color": "7fd3f5",
+			"top": 1.0,
+			"accel": 1.0,
+			"grip": 1.0
+		},
+		{
+			"id": "trovao",
+			"name": "Trovão V8",
+			"description": "Mais veloz nas retas, demora a embalar.",
+			"color": "d7263d",
+			"alt_color": "f2848f",
+			"top": 1.05,
+			"accel": 0.86,
+			"grip": 0.94
+		},
+		{
+			"id": "faisca",
+			"name": "Faísca R",
+			"description": "Arranca forte e segura nas curvas.",
+			"color": "f4c430",
+			"alt_color": "9be22d",
+			"top": 0.96,
+			"accel": 1.15,
+			"grip": 1.08
+		}
+	]
+}

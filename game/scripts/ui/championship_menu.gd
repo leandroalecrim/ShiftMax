@@ -6,10 +6,10 @@ extends Control
 ## Esc/B volta. Todo o estado fica em `Session.career`; esta tela só mostra e
 ## chama as regras.
 
-enum Screen { SLOTS, HUB, GARAGE, RESULT, STANDINGS, REGION_END, CHAMPION }
+enum Screen { SLOTS, CAR, HUB, GARAGE, RESULT, STANDINGS, REGION_END, CHAMPION }
 
 const RACE := "res://scenes/race.tscn"
-const MODE_SELECT := "res://scenes/mode_select.tscn"
+const MAIN_MENU := "res://scenes/main_menu.tscn"
 const BG := Color("14213d")
 const PANEL := Color(0, 0, 0, 0.35)
 const TEXT := Color("ffffff")
@@ -25,6 +25,8 @@ var slot_new_game := false  ## No slot com save: false = continuar, true = novo.
 var region_qualified := false
 var region_place := 0
 var region_name := ""
+var picker: CarPicker
+var _new_slot := 0
 
 
 func _ready() -> void:
@@ -64,7 +66,17 @@ func _close_region() -> void:
 	_go(Screen.REGION_END)
 
 
+func _process(delta: float) -> void:
+	if screen == Screen.CAR:
+		picker.tick(delta)
+		queue_redraw()
+
+
 func _unhandled_input(event: InputEvent) -> void:
+	if screen == Screen.CAR:
+		_car_input(event)
+		get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed("ui_accept") or event.is_action_pressed("ui_start"):
 		_confirm()
 	elif event.is_action_pressed("ui_cancel"):
@@ -108,8 +120,9 @@ func _confirm() -> void:
 				Session.continue_career(selected)
 				_go_hub_or_region_end()
 			else:
-				Session.start_career(selected)
-				_go(Screen.HUB)
+				_new_slot = selected
+				picker = CarPicker.new(1, Cars.DEFAULT_ID, Settings.manual_gearbox[0])
+				_go(Screen.CAR)
 		Screen.HUB:
 			match selected:
 				0:
@@ -142,6 +155,20 @@ func _back() -> void:
 			_exit_to_menu()
 
 
+func _car_input(event: InputEvent) -> void:
+	match picker.handle(event):
+		"done":
+			Settings.manual_gearbox[0] = picker.manual
+			Settings.save()
+			Session.start_career(_new_slot, picker.car_id())
+			_go(Screen.HUB)
+		"back":
+			_go(Screen.SLOTS)
+			selected = _new_slot
+		_:
+			queue_redraw()
+
+
 func _toggle_tires() -> void:
 	Session.rain_tires = not Session.rain_tires
 	queue_redraw()
@@ -149,7 +176,7 @@ func _toggle_tires() -> void:
 
 func _exit_to_menu() -> void:
 	Session.quit_career()
-	get_tree().change_scene_to_file(MODE_SELECT)
+	get_tree().change_scene_to_file(MAIN_MENU)
 
 
 func _garage_confirm() -> void:
@@ -175,6 +202,8 @@ func _draw() -> void:
 	match screen:
 		Screen.SLOTS:
 			_draw_slots(size)
+		Screen.CAR:
+			picker.draw(self, size, "NOVO CAMPEONATO - ESCOLHA O CARRO")
 		Screen.HUB:
 			_draw_hub(size)
 		Screen.GARAGE:

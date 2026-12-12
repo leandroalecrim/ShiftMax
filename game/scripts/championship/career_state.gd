@@ -11,6 +11,7 @@ const SLOT_COUNT := 3
 
 var slot := 0
 var player_name := "VOCÊ"
+var car_id := Cars.DEFAULT_ID
 var region_index := 0
 var race_index := 0
 var money := 0
@@ -22,9 +23,12 @@ var champion := false
 var checkpoint := {}  ## Cópia do estado no início da região.
 
 
-static func new_career(championship: Championship, save_slot := 0) -> CareerState:
+static func new_career(
+	championship: Championship, save_slot := 0, car := Cars.DEFAULT_ID
+) -> CareerState:
 	var s := CareerState.new()
 	s.slot = save_slot
+	s.car_id = car
 	s.money = int(championship.rules.get("starting_money", 0))
 	s.start_region()
 	return s
@@ -183,9 +187,10 @@ func buy_upgrade(catalog: Upgrades, id: String) -> bool:
 	return true
 
 
-## Prepara um carro com upgrades e dano atuais.
+## Prepara um carro com modelo, upgrades e dano atuais.
 func apply_to_car(catalog: Upgrades, car: CarPhysics) -> void:
 	catalog.apply_to_car(car, upgrades)
+	Cars.apply(car, car_id)
 	car.damage = damage
 
 
@@ -194,6 +199,7 @@ func _snapshot() -> Dictionary:
 		"version": SAVE_VERSION,
 		"slot": slot,
 		"player_name": player_name,
+		"car_id": car_id,
 		"region_index": region_index,
 		"race_index": race_index,
 		"money": money,
@@ -208,6 +214,7 @@ func _snapshot() -> Dictionary:
 func _read(d: Dictionary) -> void:
 	slot = int(d.get("slot", slot))
 	player_name = String(d.get("player_name", player_name))
+	car_id = String(d.get("car_id", car_id))
 	region_index = int(d.get("region_index", 0))
 	race_index = int(d.get("race_index", 0))
 	money = int(d.get("money", 0))
