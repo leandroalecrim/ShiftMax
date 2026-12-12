@@ -18,6 +18,11 @@ const TYPES := {
 	"cactus": {"w": 400.0, "h": 900.0, "solid": true},
 	"snow_pine": {"w": 700.0, "h": 2000.0, "solid": true},
 	"lamp": {"w": 100.0, "h": 1400.0, "solid": true},
+	"barn": {"w": 1600.0, "h": 1300.0, "solid": true},
+	"windmill": {"w": 900.0, "h": 2000.0, "solid": true},
+	"pyramid": {"w": 3200.0, "h": 2000.0, "solid": true},
+	"pagoda": {"w": 1400.0, "h": 2600.0, "solid": true},
+	"neon": {"w": 1200.0, "h": 1400.0, "solid": true},
 }
 
 const TRUNK := Color("6b4a2b")
@@ -36,6 +41,17 @@ const CACTUS := Color("3c8d40")
 const SNOW := Color("f4f8fb")
 const LAMP_POLE := Color("3d3d46")
 const LAMP_LIGHT := Color("ffe9a0")
+const BARN := Color("a8322d")
+const BARN_TRIM := Color("f1e9da")
+const MILL := Color("f2ede3")
+const MILL_ROOF := Color("5a4636")
+const MILL_SAIL := Color("d9cbb0")
+const SANDSTONE := Color("d9b77a")
+const SANDSTONE_DARK := Color("b8955a")
+const PAGODA := Color("b3412f")
+const PAGODA_ROOF := Color("2f3a3f")
+const NEON_FRAME := Color("26283a")
+const NEON_COLORS: Array[Color] = [Color("ff4fd8"), Color("3ff2ff"), Color("ffe14d")]
 
 
 ## Largura do objeto em meias larguras de pista (mesma unidade de x do carro).
@@ -122,6 +138,42 @@ static func draw(ci: CanvasItem, type: String, cx: float, bottom: float, k: floa
 			ci.draw_rect(Rect2(left, top, w, h), Tint.of(LAMP_POLE))
 			ci.draw_rect(Rect2(cx - w * 2.0, top, w * 4.0, h * 0.04), Tint.of(LAMP_POLE))
 			ci.draw_rect(Rect2(cx - w * 2.0, top + h * 0.04, w * 1.5, h * 0.03), LAMP_LIGHT)
+		"barn":
+			Tint.rect(ci, Rect2(left, top + h * 0.35, w, h * 0.65), BARN)
+			_triangle(ci, cx, top, w * 1.05, h * 0.38, Tint.of(BARN), 0.0)
+			Tint.rect(ci, Rect2(cx - w * 0.15, top + h * 0.6, w * 0.3, h * 0.4), BARN_TRIM)
+			Tint.rect(ci, Rect2(cx - w * 0.12, top + h * 0.63, w * 0.24, h * 0.37), BARN)
+		"windmill":
+			Tint.rect(ci, Rect2(cx - w * 0.2, top + h * 0.3, w * 0.4, h * 0.7), MILL)
+			_triangle(ci, cx, top + h * 0.18, w * 0.5, h * 0.14, Tint.of(MILL_ROOF), 0.0)
+			var hub := Vector2(cx, top + h * 0.3)
+			for i in 4:
+				var a := PI / 4.0 + i * PI / 2.0
+				var tip := hub + Vector2(cos(a), sin(a)) * w * 0.55
+				ci.draw_line(hub, tip, Tint.of(MILL_SAIL), maxf(w * 0.09, 1.0))
+		"pyramid":
+			_triangle(ci, cx, top, w, h, Tint.of(SANDSTONE), 0.0)
+			ci.draw_colored_polygon(
+				PackedVector2Array(
+					[Vector2(cx, top), Vector2(left + w, bottom), Vector2(cx + w * 0.1, bottom)]
+				),
+				Tint.of(SANDSTONE_DARK)
+			)
+		"pagoda":
+			for tier in 3:
+				var tw := w * (1.0 - tier * 0.22)
+				var ty := bottom - h * (0.3 + tier * 0.28)
+				Tint.rect(ci, Rect2(cx - tw * 0.32, ty, tw * 0.64, h * 0.28), PAGODA)
+				Tint.rect(ci, Rect2(cx - tw * 0.5, ty - h * 0.04, tw, h * 0.06), PAGODA_ROOF)
+			Tint.rect(ci, Rect2(cx - w * 0.03, top, w * 0.06, h * 0.12), PAGODA_ROOF)
+		"neon":
+			Tint.rect(ci, Rect2(cx - w * 0.04, top + h * 0.5, w * 0.08, h * 0.5), NEON_FRAME)
+			Tint.rect(ci, Rect2(left, top, w, h * 0.5), NEON_FRAME)
+			if w > 4.0:
+				for i in 3:
+					var glow := NEON_COLORS[i]
+					var bar := Rect2(left + w * 0.1, top + h * (0.06 + i * 0.14), w * 0.8, h * 0.08)
+					ci.draw_rect(bar, glow)
 		"building":
 			ci.draw_rect(Rect2(left, top, w, h), Tint.of(BUILDING))
 			if w > 8.0:
