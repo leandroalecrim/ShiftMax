@@ -26,7 +26,7 @@ const TYPES := {
 	"neon": {"w": 1200.0, "h": 1400.0, "solid": true},
 }
 
-const ATLAS := preload("res://assets/sprites/scenery.png")
+const ATLAS_PATH := "res://assets/sprites/scenery.png"
 const REGIONS_PATH := "res://data/scenery_sprites.json"
 const LAMP_LIGHT := Color("ffe9a0")
 const NEON_COLORS: Array[Color] = [Color("ff4fd8"), Color("3ff2ff"), Color("ffe14d")]
@@ -91,7 +91,7 @@ static func _load() -> void:
 	for type: String in data:
 		var r: Array = data[type]
 		_regions[type] = Rect2(r[0], r[1], r[2], r[3])
-	var img := ATLAS.get_image()
+	var img := (load(ATLAS_PATH) as Texture2D).get_image()
 	img.decompress()
 	img.convert(Image.FORMAT_RGBA8)
 	var mask := img.duplicate() as Image

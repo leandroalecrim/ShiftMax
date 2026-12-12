@@ -4,7 +4,9 @@ extends RefCounted
 ## tools/art/make_font.py. Tamanho base 10 com escala inteira arredondada:
 ## até 14 sai em 1x, de 15 a 24 em 2x e de 25 em diante em 3x, sem suavização.
 
-const SHEET := preload("res://assets/fonts/pixel_font.png")
+## Carregado com load(): na primeira importação (CI) o PNG ainda não existe
+## como recurso quando os scripts são analisados.
+const SHEET_PATH := "res://assets/fonts/pixel_font.png"
 const META_PATH := "res://data/pixel_font.json"
 const BASE_SIZE := 10
 const SPACE_ADVANCE := 4
@@ -34,7 +36,7 @@ static func _build() -> FontFile:
 	font.fixed_size_scale_mode = TextServer.FIXED_SIZE_SCALE_INTEGER_ONLY
 	font.antialiasing = TextServer.FONT_ANTIALIASING_NONE
 	var key := Vector2i(BASE_SIZE, 0)
-	font.set_texture_image(0, key, 0, SHEET.get_image())
+	font.set_texture_image(0, key, 0, (load(SHEET_PATH) as Texture2D).get_image())
 	font.set_cache_ascent(0, BASE_SIZE, ascent)
 	font.set_cache_descent(0, BASE_SIZE, cell.y - ascent)
 	for entry: Array in meta.glyphs:

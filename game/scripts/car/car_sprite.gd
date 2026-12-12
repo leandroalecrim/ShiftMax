@@ -9,7 +9,7 @@ extends RefCounted
 ## menores usam mipmaps para os carros distantes não virarem ruído.
 
 const BASE_WIDTH := 80.0  ## Largura do carro (sem contorno) na escala 1.
-const SHEET := preload("res://assets/sprites/car_rear.png")
+const SHEET_PATH := "res://assets/sprites/car_rear.png"
 const FRAMES := 5
 const FRAME_SIZE := Vector2(90, 47)
 const ANCHOR := Vector2(45, 45)  ## Centro da base (pneus) dentro do quadro.
@@ -74,7 +74,7 @@ static func texture_for(body: Color, braking: bool) -> ImageTexture:
 		body.lightened(0.5), body.lightened(0.22), body, body.darkened(0.32), body.darkened(0.58)
 	]
 	var lights: Array = LIGHTS_ON if braking else LIGHTS_OFF
-	var img := SHEET.get_image()
+	var img := (load(SHEET_PATH) as Texture2D).get_image()
 	img.decompress()
 	img.convert(Image.FORMAT_RGBA8)
 	for y in img.get_height():
@@ -98,7 +98,7 @@ static func texture_for(body: Color, braking: bool) -> ImageTexture:
 ## Silhueta branca usada para aplicar neblina e escuridão por cima do carro.
 static func _silhouette_texture() -> ImageTexture:
 	if _silhouette == null:
-		var img := SHEET.get_image()
+		var img := (load(SHEET_PATH) as Texture2D).get_image()
 		img.decompress()
 		img.convert(Image.FORMAT_RGBA8)
 		for y in img.get_height():
