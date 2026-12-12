@@ -1,0 +1,114 @@
+extends TestCase
+
+const DT := 1.0 / 60.0
+
+
+func _track(segments := 300) -> Track:
+	var track := Track.new()
+	track.add_section(0, segments, 0, 0.0, 0.0)
+	track.laps = 2
+	return track
+
+
+func _full() -> CarInput:
+	var input := CarInput.new()
+	input.accelerate = 1.0
+	return input
+
+
+func test_grid_puts_player_last_behind_line() -> void:
+	var race := Race.new(_track())
+	var player := race.add_player("P", Color.BLUE, 840.0)
+	for i in 5:
+		race.add_rival("R%d" % i, Color.RED, 0.9, 0.9, 0.5, i)
+	race.setup_grid()
+	var length := race.track.length()
+	for r in race.racers:
+		assert_true(r.distance(length) < 0.0, "%s deve largar atrás da linha" % r.name)
+		assert_eq(r.lap, 0)
+	assert_eq(race.position_of(player), 6, "jogador larga em último")
+
+
+func test_countdown_holds_cars() -> void:
+	var race := Race.new(_track())
+	var player := race.add_player("P", Color.BLUE, 840.0)
+	race.setup_grid()
+	var start := player.distance(race.track.length())
+	for i in int(2.0 / DT):
+		race.update(DT, {player: _full()})
+	assert_eq(race.state, Race.State.COUNTDOWN)
+	assert_near(player.distance(race.track.length()), start)
+	for i in int(1.5 / DT):
+		race.update(DT, {player: _full()})
+	assert_eq(race.state, Race.State.RUNNING)
+
+
+func test_laps_and_finish() -> void:
+	var race := Race.new(_track(200), 2)
+	var player := race.add_player("P", Color.BLUE, 840.0)
+	race.setup_grid()
+	var seen_lap_one := false
+	for i in int(60.0 / DT):
+		race.update(DT, {player: _full()})
+		seen_lap_one = seen_lap_one or player.lap == 1
+		if race.state == Race.State.FINISHED:
+			break
+	assert_true(seen_lap_one)
+	assert_true(player.finished, "deve terminar 2 voltas")
+	assert_eq(race.state, Race.State.FINISHED)
+	assert_true(race.clock > 0.0 and absf(player.finish_time - race.clock) < 0.1)
+
+
+func test_standings_order_by_distance() -> void:
+	var race := Race.new(_track())
+	var a := race.add_rival("A", Color.RED, 1.0, 1.0, 0.0)
+	var b := race.add_rival("B", Color.RED, 1.0, 1.0, 0.0)
+	var length := race.track.length()
+	a.place(1000.0, 0.0, length)
+	b.place(3000.0, 0.0, length)
+	assert_eq(race.standings()[0], b)
+	assert_eq(race.position_of(a), 2)
+
+
+func test_rear_end_collision_slows_car_behind() -> void:
+	var race := Race.new(_track())
+	var behind := race.add_rival("Atrás", Color.RED, 1.0, 1.0, 0.0)
+	var ahead := race.add_rival("Frente", Color.RED, 1.0, 1.0, 0.0)
+	var length := race.track.length()
+	behind.place(1000.0, 0.0, length)
+	ahead.place(1000.0 + Track.SEGMENT_LENGTH, 0.0, length)
+	behind.car.speed = CarPhysics.MAX_SPEED
+	ahead.car.speed = CarPhysics.MAX_SPEED * 0.5
+	race._resolve_car_collisions(length)
+	assert_near(behind.car.speed, ahead.car.speed * Race.BUMP_SPEED_KEEP)
+	assert_true(behind.car.crashed)
+
+
+func test_side_by_side_cars_do_not_collide() -> void:
+	var race := Race.new(_track())
+	var a := race.add_rival("A", Color.RED, 1.0, 1.0, 0.0)
+	var b := race.add_rival("B", Color.RED, 1.0, 1.0, 0.0)
+	var length := race.track.length()
+	a.place(1000.0, -0.6, length)
+	b.place(1100.0, 0.6, length)
+	a.car.speed = CarPhysics.MAX_SPEED
+	race._resolve_car_collisions(length)
+	assert_near(a.car.speed, CarPhysics.MAX_SPEED)
+
+
+func test_rubber_band_is_bounded() -> void:
+	var race := Race.new(_track())
+	var player := race.add_player("P", Color.BLUE, 840.0)
+	var rival := race.add_rival("R", Color.RED, 0.9, 1.0, 0.0)
+	var length := race.track.length()
+	player.place(50000.0, 0.0, length)
+	rival.place(0.0, 0.0, length)
+	race._apply_rubber_band()
+	assert_near(rival.car.power, 0.9 * (1.0 + Race.RUBBER_BAND))
+
+
+func test_rivals_load_from_file() -> void:
+	var race := Race.new(_track())
+	race.add_rivals_from_file("res://data/rivals.json", 19)
+	assert_eq(race.racers.size(), 19)
+	assert_true(race.racers[0].ai != null)

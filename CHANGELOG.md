@@ -2,6 +2,20 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.3.0] - 2026-12-12 — M2 Primeira corrida
+
+### Adicionado
+- Corrida rápida contra 19 rivais de IA com pilotos fictícios (`data/rivals.json`) (#46).
+- IA que compensa a centrífuga, freia antes de curvas fechadas, ultrapassa e usa nitro (#46).
+- Grid escalonado, contagem regressiva, voltas, chegada, classificação e tela de resultado (#46).
+- Colisão entre carros e rubber band leve (±3%) (#46).
+- HUD com posição, volta, tempo da volta, melhor volta, tempo total e mini-mapa (#46, #47).
+- Dano por batidas, com perda de até 25% da velocidade máxima e fumaça (#47).
+
+### Alterado
+- `race.tscn` é a cena principal; `test_drive.tscn` virou treino livre (#46).
+- Largura de colisão do carro ajustada ao desenho (#46).
+
 ## [0.2.0] - 2026-12-12 — M1 Estrada que anda
 
 ### Adicionado
@@ -22,5 +36,6 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 - Projeto Godot 4.6 vazio em `game/` (320×224, escala inteira, renderizador Compatibility) (#37).
 - CI no GitHub Actions: lint de GDScript e smoke test headless do Godot (#38).
 
+[0.3.0]: https://github.com/tjsp-lalecrim/ShiftMax/releases/tag/v0.3.0
 [0.2.0]: https://github.com/tjsp-lalecrim/ShiftMax/releases/tag/v0.2.0
 [0.1.0]: https://github.com/tjsp-lalecrim/ShiftMax/releases/tag/v0.1.0

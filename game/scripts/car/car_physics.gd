@@ -14,7 +14,7 @@ const OFFROAD_LIMIT := MAX_SPEED / 4.0
 const CENTRIFUGAL := 0.3
 const STEER_RATE := 2.0
 const X_LIMIT := 3.0
-const CAR_WIDTH := 0.35  ## Em meias larguras de pista.
+const CAR_WIDTH := 0.25  ## Em meias larguras de pista (mesma largura do desenho).
 const CRASH_SPEED := MAX_SPEED / 5.0
 
 const NITRO_DURATION := 3.0
@@ -22,6 +22,9 @@ const NITRO_SPEED := 1.3  ## Multiplicador da velocidade máxima.
 const NITRO_ACCEL := 1.6  ## Multiplicador da aceleração.
 const DEFAULT_NITRO_CHARGES := 3
 const KMH_AT_MAX_SPEED := 240.0
+const DAMAGE_SPEED_LOSS := 0.25  ## Perda de velocidade máxima com dano total.
+const DAMAGE_PER_CRASH := 0.05  ## Dano base por batida em objeto sólido.
+const DAMAGE_PER_CRASH_SPEED := 0.1  ## Dano extra proporcional à velocidade.
 
 var position := 0.0
 var x := 0.0
@@ -32,6 +35,9 @@ var offroad := false
 var crashed := false  ## Bateu em algo neste quadro.
 var steer := 0.0  ## Último comando de direção (para a animação).
 var gearbox := Gearbox.new()
+var power := 1.0  ## Multiplica velocidade máxima e aceleração (carro, IA, upgrades).
+var damage := 0.0  ## 0 (inteiro) a 1 (destruído). Reparado entre corridas (M4).
+var armor := 0.0  ## 0 a 1: reduz o dano recebido (upgrade de carroceria, M4).
 
 
 func is_nitro_active() -> bool:
@@ -45,6 +51,11 @@ func speed_percent() -> float:
 ## Rotação do motor (0 a 1) para o conta-giros.
 func rpm() -> float:
 	return gearbox.rpm(speed, MAX_SPEED)
+
+
+## Soma dano, reduzido pela blindagem, limitado a 1.
+func add_damage(amount: float) -> void:
+	damage = minf(damage + amount * (1.0 - armor), 1.0)
 
 
 func speed_kmh() -> int:
@@ -67,8 +78,8 @@ func update(dt: float, input: CarInput, track: Track, player_z: float) -> void:
 	if input.nitro and nitro_charges > 0 and not is_nitro_active():
 		nitro_charges -= 1
 		nitro_time = NITRO_DURATION
-	var top_speed := MAX_SPEED
-	var accel := ACCEL
+	var top_speed := MAX_SPEED * power * (1.0 - DAMAGE_SPEED_LOSS * damage)
+	var accel := ACCEL * power
 	if is_nitro_active():
 		nitro_time = maxf(nitro_time - dt, 0.0)
 		top_speed *= NITRO_SPEED
@@ -105,6 +116,7 @@ func _check_collisions(seg: Dictionary, track: Track, player_z: float) -> void:
 		var w := SceneryCatalog.width_in_road_units(obj.type)
 		if absf(x - obj.offset) < (CAR_WIDTH + w) / 2.0:
 			crashed = true
+			add_damage(DAMAGE_PER_CRASH + DAMAGE_PER_CRASH_SPEED * speed_percent())
 			speed = minf(speed, CRASH_SPEED)
 			# Recua para o início do segmento, como se tivesse parado no obstáculo.
 			position = fposmod(seg.index * Track.SEGMENT_LENGTH - player_z, track.length())

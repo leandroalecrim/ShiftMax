@@ -12,8 +12,8 @@ config_version=5
 
 config/name="Shift Max"
 config/description="Jogo de corrida arcade pseudo-3D original."
-config/version="0.2.0"
-run/main_scene="res://scenes/test_drive.tscn"
+config/version="0.3.0"
+run/main_scene="res://scenes/race.tscn"
 config/features=PackedStringArray("4.6", "GL Compatibility")
 
 [autoload]
