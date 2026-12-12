@@ -4,6 +4,10 @@ Jogo de corrida arcade **original**, em pseudo-3D, com campeonato por países, t
 
 As mecânicas são inspiradas nos clássicos de corrida dos consoles 16-bit (referência principal: *Top Gear 2*, Mega Drive). **Nome, arte, música, sons, pistas e código são criados do zero.** Veja [docs/05-referencia-e-originalidade.md](docs/05-referencia-e-originalidade.md).
 
+## Jogar
+
+Os executáveis de **Windows**, **Linux** e **Web** ficam anexados a cada [release](https://github.com/tjsp-lalecrim/ShiftMax/releases). Baixe o `.zip` da sua plataforma, descompacte e rode `ShiftMax.exe` (Windows) ou `ShiftMax.x86_64` (Linux). A versão Web é uma pasta com `index.html`; sirva-a por um servidor HTTP (não abre direto do disco).
+
 ## Documentação
 
 | Documento | Conteúdo |
