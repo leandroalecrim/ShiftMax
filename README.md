@@ -25,4 +25,6 @@ As mecânicas são inspiradas nos clássicos de corrida dos consoles 16-bit (ref
 
 ## Status
 
-**v0.1.0** (M0 – Fundação concluído). Próximo marco: **M1 – Estrada que anda**.
+**v0.2.0** (M1 – Estrada que anda concluído): estrada pseudo-3D, carro com nitro e câmbio. Próximo marco: **M2 – Primeira corrida**.
+
+![Shift Max v0.2.0](docs/img/m1-carro.png)
