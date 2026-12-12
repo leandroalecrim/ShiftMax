@@ -21,6 +21,7 @@ config/features=PackedStringArray("4.6", "GL Compatibility")
 InputSetup="*res://scripts/input/input_setup.gd"
 Session="*res://scripts/championship/session.gd"
 Settings="*res://scripts/ui/settings.gd"
+Audio="*res://scripts/audio/audio.gd"
 
 [display]
 

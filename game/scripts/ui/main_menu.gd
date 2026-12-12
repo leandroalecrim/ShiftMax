@@ -32,6 +32,7 @@ var _z := 0.0
 func _ready() -> void:
 	Session.quit_career()
 	InputSetup.devices_changed.connect(queue_redraw)
+	Audio.play_music("title")
 	_setup_background()
 
 
@@ -68,6 +69,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if not event.is_pressed() or event.is_echo():
 		return
+	Audio.menu_sound(event)
 	match screen:
 		Screen.TITLE:
 			if event.is_action_pressed("ui_accept") or event.is_action_pressed("ui_start"):

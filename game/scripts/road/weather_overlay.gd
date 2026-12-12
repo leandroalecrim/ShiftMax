@@ -3,6 +3,8 @@ extends Node2D
 ## Partículas do clima por cima da estrada: chuva, tempestade (com raios) e
 ## neve. Tudo em coordenadas de tela, sem texturas.
 
+signal lightning
+
 const RAIN_DROPS := 70
 const STORM_DROPS := 120
 const SNOW_FLAKES := 80
@@ -65,6 +67,7 @@ func step(dt: float) -> void:
 		_flash_timer -= dt
 		if _flash_timer <= 0.0:
 			_flash = 1.0
+			lightning.emit()
 			_flash_timer = _rng.randf_range(4.0, 9.0)
 	queue_redraw()
 
