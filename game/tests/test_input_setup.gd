@@ -49,3 +49,26 @@ func test_player_actions_are_separate() -> void:
 	assert_true(has_pad, "jogador 2 deve ter o controle 0")
 	var p1_events := InputMap.action_get_events("p1_accelerate")
 	assert_true(not p1_events.any(func(e): return e is InputEventJoypadButton), "p1 sem controle")
+
+
+func test_custom_key_and_button_replace_defaults() -> void:
+	InputSetupScript.register_player(1, 0, {"nitro": KEY_N}, {"nitro": JOY_BUTTON_Y})
+	var events := InputMap.action_get_events("p1_nitro")
+	var keys := events.filter(func(e): return e is InputEventKey)
+	var buttons := events.filter(func(e): return e is InputEventJoypadButton)
+	assert_eq(keys.size(), 1, "só a tecla nova")
+	assert_eq(keys[0].physical_keycode, KEY_N)
+	assert_eq(buttons.size(), 1, "só o botão novo")
+	assert_eq(buttons[0].button_index, JOY_BUTTON_Y)
+	# Ações sem troca continuam com o padrão, inclusive os analógicos.
+	var accel := InputMap.action_get_events("p1_accelerate")
+	assert_true(accel.any(func(e): return e is InputEventJoypadMotion), "gatilho continua")
+	InputSetupScript.register_player(1, -1)
+
+
+func test_button_labels_follow_family() -> void:
+	var fam := InputSetupScript.PadFamily
+	assert_eq(InputSetupScript.pad_button_label(fam.PLAYSTATION, JOY_BUTTON_A), "✕")
+	assert_eq(InputSetupScript.pad_button_label(fam.XBOX, JOY_BUTTON_Y), "Y")
+	assert_eq(InputSetupScript.pad_button_label(fam.XBOX, 40), "Botão 40")
+	assert_eq(InputSetupScript.keycode_label(KEY_UP), "↑")

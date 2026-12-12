@@ -29,6 +29,6 @@ Controles de **Xbox**, **PlayStation** e outros compatíveis funcionam sem confi
 
 Atalhos de teste: **T** alterna câmbio automático/manual do jogador 1; **F3** mostra FPS e custo por quadro; **F4** troca o clima na corrida rápida.
 
-As opções (volume, câmbio de cada jogador, vibração, tela cheia) ficam em `user://settings.json` (autoload `Settings`).
+As opções (volume, câmbio de cada jogador, vibração, tela cheia e **troca de teclas e botões** por jogador, em Opções → Controles) ficam em `user://settings.json` (autoload `Settings`).
 
 As ações são registradas em código por `scripts/input/input_setup.gd` (autoload `InputSetup`).
