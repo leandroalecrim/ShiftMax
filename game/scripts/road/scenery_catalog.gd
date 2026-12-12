@@ -63,7 +63,7 @@ static func draw(ci: CanvasItem, type: String, cx: float, bottom: float, k: floa
 	ci.draw_texture_rect_region(_texture, dest, src)
 	if Tint.amount > 0.0:
 		var fog := Tint.color
-		fog.a = Tint.amount
+		fog.a = CarSprite.safe_alpha(Tint.amount)
 		ci.draw_texture_rect_region(_silhouette, dest, src, fog)
 	# Luzes ficam acesas mesmo na neblina e na noite.
 	match type:

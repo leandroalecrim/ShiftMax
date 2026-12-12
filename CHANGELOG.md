@@ -7,6 +7,9 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 ### Adicionado
 - Partículas na corrida (M7): fumaça de pneu na arrancada, na freada forte e nas curvas fechadas; poeira fora da pista na cor do chão; spray de água na chuva e de neve na neve; faíscas nas batidas; chama do nitro em bolas de fogo nos escapamentos.
 
+- Carros novos (M7): três modelos originais, um por carro (Vento GT cupê fastback, Trovão V8 muscle com faixa de lanterna e para-choque cromado, Faísca R em cunha com aerofólio), vistos de trás e um pouco de cima, com pneus largos.
+  - Nas curvas e trocas de faixa o carro gira em perspectiva (7 ângulos), mostrando a lateral e a roda; rivais nos lados da tela também aparecem um pouco de lado.
+  - Rivais usam os três modelos; a cor é trocada na placa de vídeo, sem atraso ao começar a corrida.
 - Hora do dia (M7): cada corrida larga de manhã, de dia, à tarde ou à noite, com céu, neblina e luz próprios. Em cerca de 40% das corridas a luz muda bem devagar ao longo da última volta para o período seguinte (manhã → dia → tarde → noite → manhã).
   - À noite os postes acendem um cone de luz, as lanternas dos carros brilham e os faróis acendem aos poucos no fim da tarde.
   - Chuva, neblina e neve continuam com o céu do clima, só com a luz do período.

@@ -52,6 +52,7 @@ func setup(p_race: Race, p_racer: Racer, number: int, view_size: Vector2i) -> vo
 
 	car_view = CarView.new()
 	car_view.color = racer.color
+	car_view.model = racer.model
 	viewport.add_child(car_view)
 	car_view.car_scale = road.player_car_scale()
 	weather_fx = WeatherOverlay.new()
@@ -150,6 +151,7 @@ func _other_cars() -> Array:
 					"color": r.color,
 					"braking": r.braking,
 					"lean": r.car.steer,
+					"model": r.model,
 				}
 			)
 		)
