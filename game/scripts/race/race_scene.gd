@@ -25,6 +25,9 @@ var views: Array[PlayerView] = []
 ## Tempo gasto por quadro (ms) na simulação e no desenho, para a E5-03.
 var last_update_ms := 0.0
 var weather_id := Weather.CLEAR
+var _beep := 0
+var _rain_sound: AudioStreamPlayer
+var _finish_played := false
 var _perf_label: Label
 
 
@@ -88,6 +91,7 @@ func start_race() -> void:
 		divider.size = Vector2(SCREEN.x, DIVIDER)
 		add_child(divider)
 	race.setup_grid()
+	_start_audio(weather)
 	_perf_label = Label.new()
 	_perf_label.add_theme_font_size_override("font_size", 8)
 	_perf_label.position = Vector2(SCREEN.x / 2.0 - 30, 2)
@@ -117,6 +121,41 @@ func _unhandled_input(event: InputEvent) -> void:
 		gearbox.mode = Gearbox.Mode.AUTO if manual else Gearbox.Mode.MANUAL
 
 
+func _start_audio(weather: Dictionary) -> void:
+	var region := 0
+	if Session.in_championship():
+		region = Session.career.region_index
+	else:
+		region = maxi(0, Session.quick_track_ref(Session.quick_track)[0])
+	Audio.play_music(Audio.race_song(region))
+	_beep = ceili(race.countdown) + 1
+	_finish_played = false
+	var particles := String(weather.get("particles", ""))
+	if particles == "rain" or particles == "storm":
+		_rain_sound = AudioStreamPlayer.new()
+		_rain_sound.bus = "SFX"
+		_rain_sound.stream = Audio.load_stream(Audio.SFX_DIR + "rain.wav", true)
+		_rain_sound.volume_db = -8.0 if particles == "rain" else -3.0
+		add_child(_rain_sound)
+		_rain_sound.play()
+	views[0].weather_fx.lightning.connect(func(): Audio.play("thunder", randf_range(0.8, 1.1)))
+
+
+## Bipes da contagem, largada e vinheta de chegada.
+func _update_race_audio() -> void:
+	if race.state == Race.State.COUNTDOWN:
+		var n := ceili(race.countdown)
+		if n < _beep:
+			_beep = n
+			Audio.play("beep")
+	elif _beep > 0:
+		_beep = 0
+		Audio.play("go")
+	if race.state == Race.State.FINISHED and not _finish_played:
+		_finish_played = true
+		Audio.play_music("finish", false)
+
+
 func _car_id(player_index: int) -> String:
 	if Session.in_championship():
 		return Session.career.car_id
@@ -141,6 +180,7 @@ func _physics_process(delta: float) -> void:
 	for i in players.size():
 		inputs[players[i]] = CarInput.from_actions("p%d" % (i + 1))
 	race.update(delta, inputs)
+	_update_race_audio()
 	for view in views:
 		view.refresh(delta)
 	last_update_ms = (Time.get_ticks_usec() - started) / 1000.0

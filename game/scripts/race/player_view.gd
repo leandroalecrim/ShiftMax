@@ -20,6 +20,7 @@ var hud: RaceHud
 var overlay: RaceOverlay
 var mini_map: MiniMap
 var weather_fx: WeatherOverlay
+var engine_sound: EngineSound
 var _sky_offset := 0.0
 var _was_crashed := false
 
@@ -54,6 +55,10 @@ func setup(p_race: Race, p_racer: Racer, number: int, view_size: Vector2i) -> vo
 	car_view.car_scale = road.player_car_scale()
 	weather_fx = WeatherOverlay.new()
 	viewport.add_child(weather_fx)
+	engine_sound = EngineSound.new()
+	if split:
+		engine_sound.volume_db = -10.0
+	add_child(engine_sound)
 
 	var layer := CanvasLayer.new()
 	viewport.add_child(layer)
@@ -94,6 +99,7 @@ func refresh(delta: float) -> void:
 	road.update_view(track, car.position, car.x, _sky_offset, _other_cars())
 	car_view.update_from(car, racer.braking, delta)
 	weather_fx.speed_factor = car.speed_percent()
+	engine_sound.update_from(car, race.state == Race.State.RUNNING)
 	weather_fx.step(delta)
 	hud.update_from(car, car.nitro_capacity)
 	overlay.update_from(race, racer)

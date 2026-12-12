@@ -31,6 +31,7 @@ var _new_slot := 0
 
 func _ready() -> void:
 	InputSetup.configure(1)
+	Audio.play_music("title")
 	if not Session.in_championship():
 		_go(Screen.SLOTS)
 	elif not Session.last_result.is_empty():
@@ -73,6 +74,8 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event.is_pressed() and not event.is_echo():
+		Audio.menu_sound(event)
 	if screen == Screen.CAR:
 		_car_input(event)
 		get_viewport().set_input_as_handled()
@@ -183,9 +186,11 @@ func _garage_confirm() -> void:
 	var c := Session.career
 	var cats := Session.catalog.categories
 	if selected < cats.size():
-		c.buy_upgrade(Session.catalog, String(cats[selected].id))
+		if c.buy_upgrade(Session.catalog, String(cats[selected].id)):
+			Audio.play("coin")
 	elif selected == cats.size():
-		c.repair(Session.championship)
+		if c.repair(Session.championship) > 0:
+			Audio.play("coin")
 	else:
 		_back()
 		return
