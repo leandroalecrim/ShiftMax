@@ -15,6 +15,7 @@ var pad_bindings := {"1": {}, "2": {}}
 
 
 func _ready() -> void:
+	PixelFont.install()
 	_ensure_buses()
 	load_settings()
 	apply()
