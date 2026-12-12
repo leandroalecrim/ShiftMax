@@ -37,3 +37,26 @@ func test_icones_de_pecas_e_climas() -> void:
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Weather.DEFAULT_PATH))
 	for id: String in data.weathers:
 		assert_true(UiKit.has_icon("w_" + id), "sem ícone de clima: " + id)
+
+
+func test_fonte_de_destaque_tem_acentos_e_cabe_no_botao() -> void:
+	var font := PixelFont.get_display_font()
+	for ch in "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789ÁÂÃÉÊÍÓÔÕÚÇáãçéõ:-./!?":
+		assert_true(font.has_char(ch.unicode_at(0)), "sem glifo: " + ch)
+	# Acento + folga + maiúscula + cedilha cabem num botão de 18 px.
+	var height := font.get_height(PixelFont.DISPLAY_SIZE)
+	assert_true(height <= 18.0, "fonte de destaque alta demais: %s" % height)
+	# Letras separadas por 2 px: "II" mede duas hastes de 6 px mais o espaço.
+	var w := font.get_string_size("II", HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.DISPLAY_SIZE).x
+	assert_eq(w, 16.0)
+
+
+func test_efeitos_de_tela_sao_salvos() -> void:
+	var data := Settings.to_dict()
+	data["screen_fx"] = 2
+	Settings.from_dict(data)
+	assert_eq(Settings.screen_fx, 2)
+	data["screen_fx"] = 9
+	Settings.from_dict(data)
+	assert_eq(Settings.screen_fx, 2, "valor inválido é limitado")
+	Settings.screen_fx = 0

@@ -104,14 +104,20 @@ static func bar(
 		Rect2(rect.position + Vector2(0, half), Vector2(rect.size.x, rect.size.y - half)), bottom
 	)
 	ci.draw_rect(Rect2(rect.position, Vector2(rect.size.x, 1)), top.lightened(0.35))
-	for x in [rect.position.x + 4, rect.end.x - 6]:
-		ci.draw_rect(Rect2(x, rect.position.y + 2, 2, 1), GOLD)
-		ci.draw_rect(Rect2(x, rect.end.y - 3, 2, 1), GOLD)
 	var color := GOLD if enabled else DIM
 	var size := 16 if rect.size.y >= 17 else 8
-	var baseline := rect.position.y + rect.size.y / 2.0 + (7.0 if size == 16 else 3.0)
+	# Rebites só quando sobra espaço: em barras estreitas eles colavam no texto.
+	if rect.size.x - _width(text, size) >= 28:
+		for x in [rect.position.x + 4, rect.end.x - 6]:
+			ci.draw_rect(Rect2(x, rect.position.y + 2, 2, 1), GOLD)
+			ci.draw_rect(Rect2(x, rect.end.y - 3, 2, 1), GOLD)
+	# Maiúsculas de 9 px (destaque) ou 7 px centradas; acentos e cedilha
+	# cabem nas sobras de cima e de baixo.
+	var baseline := floorf(rect.get_center().y) + (5.0 if size == 16 else 4.0)
 	bold(ci, Vector2(rect.get_center().x, baseline), text, size, color, 0)
-	if selected:
+	# Setas só nos botões grandes: nos pequenos (em grade) elas invadiam o
+	# botão vizinho; a borda vermelha já marca a seleção.
+	if selected and size == 16:
 		var pulse := 1.0 if fmod(time, 0.6) < 0.3 else 0.0
 		var cy := rect.get_center().y
 		_arrow(ci, Vector2(rect.position.x - 8 - pulse, cy), 1)
@@ -128,8 +134,12 @@ static func plate(ci: CanvasItem, center: Vector2, text: String, font_size := 16
 	ci.draw_rect(rect.grow(1), GOLD)
 	ci.draw_rect(rect, BAR_BOTTOM)
 	ci.draw_rect(Rect2(rect.position, Vector2(rect.size.x, floorf(h / 2.0))), BAR_TOP.darkened(0.2))
-	var base := rect.position.y + h / 2.0 + (7.0 if font_size >= 15 else 3.0)
-	PixelFont.draw_outlined(ci, Vector2(rect.get_center().x, base), text, font_size, WHITE, 0)
+	if font_size >= 15:
+		var base := floorf(rect.get_center().y) + 5.0
+		bold(ci, Vector2(rect.get_center().x, base), text, font_size, WHITE, 0)
+	else:
+		var base := rect.position.y + h / 2.0 + 3.0
+		PixelFont.draw_outlined(ci, Vector2(rect.get_center().x, base), text, font_size, WHITE, 0)
 	return rect
 
 
@@ -137,17 +147,29 @@ static func plate(ci: CanvasItem, center: Vector2, text: String, font_size := 16
 static func bold(
 	ci: CanvasItem, pos: Vector2, text: String, font_size: int, color: Color, align := -1
 ) -> void:
-	var font := PixelFont.get_font()
+	var font := font_for(font_size)
+	var size := display_size(font_size)
 	if align != -1:
-		var w := _width(text, font_size) + 1
+		var w := _width(text, font_size)
 		pos.x -= w if align == 1 else floorf(w / 2.0)
 	pos = pos.floor()
-	var shadow := INK
-	var px := 2.0 if font_size >= 15 else 1.0
-	for off: Vector2 in [Vector2(px, px), Vector2(px * 2, px)]:
-		ci.draw_string(font, pos + off, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, shadow)
-	for off: Vector2 in [Vector2.ZERO, Vector2(px, 0)]:
-		ci.draw_string(font, pos + off, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)
+	# Sombra de 1 pixel embaixo e à direita: não engrossa nem cola as letras.
+	ci.draw_string(font, pos + Vector2.ONE, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, INK)
+	ci.draw_string(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
+
+
+## Fonte usada por [method bold]: a de destaque de 15 em diante, a pequena
+## abaixo disso.
+static func font_for(font_size: int) -> FontFile:
+	return PixelFont.get_display_font() if font_size >= 15 else PixelFont.get_font()
+
+
+## Tamanho real passado à fonte: a de destaque fica em 1x até 31 e 2x a
+## partir de 32.
+static func display_size(font_size: int) -> int:
+	if font_size < 15:
+		return font_size
+	return PixelFont.DISPLAY_SIZE * (2 if font_size >= 32 else 1)
 
 
 ## Ícone 24x24 do atlas (peças e clima). [param scale] inteiro.
@@ -182,4 +204,5 @@ static func _arrow(ci: CanvasItem, tip: Vector2, dir: int) -> void:
 
 
 static func _width(text: String, font_size: int) -> float:
-	return PixelFont.get_font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+	var size := display_size(font_size)
+	return font_for(font_size).get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x

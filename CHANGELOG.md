@@ -7,7 +7,13 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 ### Adicionado
 - Partículas na corrida (M7): fumaça de pneu na arrancada, na freada forte e nas curvas fechadas; poeira fora da pista na cor do chão; spray de água na chuva e de neve na neve; faíscas nas batidas; chama do nitro em bolas de fogo nos escapamentos.
 
+- Efeitos de tela opcionais em Opções > Efeitos de tela (M7):
+  - SUAVE: brilho nas luzes (faróis, nitro, lanternas) e vinheta.
+  - CRT: linhas de varredura finas, máscara de fósforo, brilho e vinheta.
+  - Desligado por padrão; a escala inteira e a nitidez continuam iguais.
+
 ### Alterado
+- Fonte de destaque nova nos botões, placas e títulos: letras de 9 px com hastes de 2 px, 2 px entre letras e acentos e cedilha que cabem no botão. O negrito falso antigo, que colava as letras, saiu.
 - Menus modernizados (M7):
   - Tela "pressione start" com logotipo animado e linhas de velocidade.
   - Logotipo SHIFT MAX em pixel art, fundo com padrão próprio e botões em barra com moldura.

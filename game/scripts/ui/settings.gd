@@ -9,6 +9,8 @@ var sfx_volume := 0.8
 var manual_gearbox: Array[bool] = [false, false]  ## Por jogador.
 var rumble := true
 var fullscreen := false
+## Efeitos de tela: 0 desligado, 1 suave, 2 CRT (veja [code]ScreenFx[/code]).
+var screen_fx := 0
 ## Teclas e botões trocados: {"1": {ação: código}, "2": {...}}.
 var key_bindings := {"1": {}, "2": {}}
 var pad_bindings := {"1": {}, "2": {}}
@@ -37,6 +39,7 @@ func from_dict(d: Dictionary) -> void:
 		manual_gearbox[i] = bool(gears[i])
 	rumble = bool(d.get("rumble", rumble))
 	fullscreen = bool(d.get("fullscreen", fullscreen))
+	screen_fx = clampi(int(d.get("screen_fx", screen_fx)), 0, 2)
 	key_bindings = _bindings(d.get("key_bindings", {}))
 	pad_bindings = _bindings(d.get("pad_bindings", {}))
 
@@ -61,6 +64,7 @@ func to_dict() -> Dictionary:
 		"manual_gearbox": manual_gearbox.duplicate(),
 		"rumble": rumble,
 		"fullscreen": fullscreen,
+		"screen_fx": screen_fx,
 		"key_bindings": key_bindings.duplicate(true),
 		"pad_bindings": pad_bindings.duplicate(true),
 	}
@@ -94,6 +98,7 @@ func apply() -> void:
 		InputSetup.key_overrides[player] = key_bindings[str(player)].duplicate()
 		InputSetup.pad_overrides[player] = pad_bindings[str(player)].duplicate()
 	InputSetup.configure(InputSetup.player_count)
+	ScreenFx.set_mode(screen_fx)
 	if DisplayServer.get_name() == "headless":
 		return
 	var mode := (
