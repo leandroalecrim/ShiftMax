@@ -26,20 +26,29 @@ func _draw() -> void:
 	var size := get_viewport_rect().size
 	var total := _race.racers.size()
 	var pos := _race.position_of(_player)
-	_text(font, Vector2(6, 46), "POS", 8, TEXT)
-	_text(font, Vector2(6, 62), "%d/%d" % [pos, total], 14, ACCENT)
+	PixelFont.draw_outlined(self, Vector2(6, 22), str(pos), 20, ACCENT)
+	var w := PixelFont.get_font().get_string_size(str(pos), HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
+	PixelFont.draw_outlined(self, Vector2(8 + w, 13), "º", 8, ACCENT)
+	PixelFont.draw_outlined(self, Vector2(8 + w, 22), "/%d" % total, 8, TEXT)
 	var lap := clampi(_player.lap, 1, _race.laps)
-	_text(font, Vector2(6, 76), "VOLTA %d/%d" % [lap, _race.laps], 8, TEXT)
-	_text(font, Vector2(6, 88), format_time(_player.current_lap_time(_race.clock)), 8, TEXT)
+	PixelFont.draw_outlined(self, Vector2(6, 35), "VOLTA", 8, ACCENT)
+	PixelFont.draw_outlined(self, Vector2(40, 35), "%d/%d" % [lap, _race.laps], 8, TEXT)
+	PixelFont.draw_outlined(
+		self, Vector2(6, 46), format_time(_player.current_lap_time(_race.clock)), 8, TEXT
+	)
+	var right := size.x - 6
+	PixelFont.draw_outlined(
+		self, Vector2(right, 12), "TOTAL " + format_time(_race.clock), 8, TEXT, 1
+	)
 	if _player.best_lap_time > 0.0:
-		_text(font, Vector2(6, 98), "MELHOR " + format_time(_player.best_lap_time), 7, ACCENT)
-	_text(font, Vector2(size.x - 70, 58), "TOTAL " + format_time(_race.clock), 7, TEXT)
+		var best := "MELHOR " + format_time(_player.best_lap_time)
+		PixelFont.draw_outlined(self, Vector2(right, 23), best, 8, ACCENT, 1)
 
 	if _race.state == Race.State.COUNTDOWN:
 		var n := ceili(_race.countdown)
-		_text_centered(font, size / 2.0 + Vector2(0, -20), str(n), 32, ACCENT)
+		PixelFont.draw_outlined(self, size / 2.0 + Vector2(0, -20), str(n), 32, ACCENT, 0)
 	elif _race.clock < 1.0:
-		_text_centered(font, size / 2.0 + Vector2(0, -20), "JÁ!", 32, ACCENT)
+		PixelFont.draw_outlined(self, size / 2.0 + Vector2(0, -20), "JÁ!", 32, ACCENT, 0)
 
 	if _player.finished:
 		_draw_results(font, size)

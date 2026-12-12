@@ -2,6 +2,17 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
+## [1.1.0] - 2026-12-12 — Visual 16-bit
+
+### Alterado
+- Visual 16-bit mais nítido em telas grandes:
+  - Fonte pixelada própria, sem suavização ao ampliar, no lugar da fonte padrão do Godot.
+  - HUD novo com conta-giros em arco, velocidade grande com contorno, caixa de marcha, garrafas de nitro e barra de dano.
+  - Carros em pixel art com sombreamento, lanternas de freio e 5 quadros de inclinação nas curvas.
+  - Objetos de cenário em pixel art.
+  - Céu em degradê pontilhado, serras em camadas com paralaxe e linha de bordo contínua na estrada.
+- Mini-mapa com etiquetas: J1/J2 nos jogadores e 1º no líder (quando não é um jogador); na tela dividida ele fica no canto esquerdo.
+
 ## [1.0.1] - 2026-12-12 — Correção
 
 ### Corrigido
