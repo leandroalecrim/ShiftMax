@@ -71,9 +71,10 @@ static func draw(ci: CanvasItem, type: String, cx: float, bottom: float, k: floa
 			ci.draw_rect(
 				Rect2(cx - w * 2.0, dest.position.y, w * 4.0, h * 0.04), Tint.of(Color("3d3d46"))
 			)
-			ci.draw_rect(
-				Rect2(cx - w * 2.0, dest.position.y + h * 0.04, w * 1.5, h * 0.03), LAMP_LIGHT
-			)
+			var lamp := Rect2(cx - w * 2.0, dest.position.y + h * 0.04, w * 1.5, h * 0.03)
+			if Tint.night > 0.05:
+				_lamp_glow(ci, lamp, bottom, w, Tint.night)
+			ci.draw_rect(lamp, LAMP_LIGHT)
 		"neon":
 			if w > 4.0:
 				for i in 3:
@@ -84,6 +85,29 @@ static func draw(ci: CanvasItem, type: String, cx: float, bottom: float, k: floa
 						h * 0.08
 					)
 					ci.draw_rect(bar, NEON_COLORS[i])
+
+
+## Cone de luz do poste até o chão e halo em volta da lâmpada (à noite).
+static func _lamp_glow(ci: CanvasItem, lamp: Rect2, ground: float, w: float, level: float) -> void:
+	var c := lamp.get_center()
+	var spread := w * 7.0
+	var cone := Color(1.0, 0.9, 0.6, 0.16 * level)
+	(
+		ci
+		. draw_colored_polygon(
+			PackedVector2Array(
+				[
+					Vector2(lamp.position.x, lamp.end.y),
+					Vector2(lamp.end.x, lamp.end.y),
+					Vector2(c.x + spread, ground),
+					Vector2(c.x - spread, ground),
+				]
+			),
+			cone
+		)
+	)
+	var halo := Color(1.0, 0.92, 0.65, 0.3 * level)
+	ci.draw_rect(lamp.grow(maxf(1.0, w * 0.8)), halo)
 
 
 static func _load() -> void:

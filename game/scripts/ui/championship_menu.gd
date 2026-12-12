@@ -292,10 +292,11 @@ func _draw_hub(size: Vector2) -> void:
 	UiKit.plate(self, Vector2(right_x, 108), race_label, 8)
 	var km := int(race.length) * Track.SEGMENT_LENGTH / 100000.0
 	var info_y := 124.0
-	UiKit.bold(self, Vector2(132, info_y), "EXTENSÃO", 8, ACCENT)
-	UiKit.bold(self, Vector2(300, info_y), ("%.1f km" % km).replace(".", ","), 8, TEXT, 1)
-	UiKit.bold(self, Vector2(132, info_y + 10), "VOLTAS", 8, ACCENT)
-	UiKit.bold(self, Vector2(300, info_y + 10), str(int(race.laps)), 8, TEXT, 1)
+	var course := ("%d × %.1f km" % [int(race.laps), km]).replace(".", ",")
+	UiKit.bold(self, Vector2(132, info_y), "VOLTAS", 8, ACCENT)
+	UiKit.bold(self, Vector2(300, info_y), course, 8, TEXT, 1)
+	UiKit.bold(self, Vector2(132, info_y + 10), "HORÁRIO", 8, ACCENT)
+	UiKit.bold(self, Vector2(300, info_y + 10), DayTime.label(Session.current_period()), 8, TEXT, 1)
 	UiKit.bold(self, Vector2(132, info_y + 20), "CORRIDA", 8, ACCENT)
 	for i in champ.races_per_region():
 		var pip := Rect2(258 + i * 11, info_y + 13, 8, 7)
@@ -371,8 +372,11 @@ func _build_panorama(rect: Rect2, key: String) -> void:
 	_pano_key = key
 	var c := Session.career
 	var road := RoadRenderer.new()
-	road.set_palette(Session.current_palette())
-	road.apply_weather(Weather.get_weather(Session.current_weather()))
+	road.set_look(
+		Session.current_palette(),
+		Weather.get_weather(Session.current_weather()),
+		Session.current_period()
+	)
 	var palette := road.palette
 	var fog := road.fog_color
 	road.free()

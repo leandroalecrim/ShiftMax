@@ -26,6 +26,8 @@ var views: Array[PlayerView] = []
 ## Tempo gasto por quadro (ms) na simulação e no desenho, para a E5-03.
 var last_update_ms := 0.0
 var weather_id := Weather.CLEAR
+## Período do dia da corrida: `from` na largada e `to` no fim da última volta.
+var period := {"from": DayTime.DAY, "to": DayTime.DAY}
 var _beep := 0
 var _rain_sound: AudioStreamPlayer
 var _finish_played := false
@@ -38,9 +40,11 @@ func _ready() -> void:
 		InputSetup.configure(1)
 		track = Session.current_track()
 		weather_id = Session.current_weather()
+		period = Session.current_period()
 	else:
 		track = Session.quick_build_track()
 		weather_id = Session.quick_resolve_weather()
+		period = DayTime.pick(randi(), weather_id)
 	start_race()
 
 
@@ -82,7 +86,9 @@ func start_race() -> void:
 		add_child(view)
 		view.setup(race, players[i], i + 1, Vector2i(SCREEN.x, view_h))
 		view.position = Vector2(0, i * (view_h + DIVIDER))
-		view.set_look(Session.current_palette() if champ else Session.quick_palette(), weather)
+		view.set_look(
+			Session.current_palette() if champ else Session.quick_palette(), weather, period
+		)
 		if champ:
 			view.overlay.finish_hint = "START / ENTER: continuar"
 		views.append(view)
@@ -130,6 +136,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif _key(event, KEY_F4) and not Session.in_championship():
 		var all_ids := Weather.ids()
 		weather_id = all_ids[(all_ids.find(weather_id) + 1) % all_ids.size()]
+		start_race()
+	elif _key(event, KEY_F5) and not Session.in_championship():
+		# Teste: próximo período de largada, com transição na última volta.
+		var from := DayTime.next(String(period.from))
+		period = {"from": from, "to": DayTime.next(from)}
 		start_race()
 	elif event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_T:
 		var gearbox := players[0].car.gearbox

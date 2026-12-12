@@ -15,6 +15,10 @@ var dim_color := Color.BLACK
 var dim_amount := 0.0
 ## Faróis acesos: desenha o facho na estrada à frente.
 var headlights := false
+## Força dos faróis e das lanternas (0 a 1); muda junto com o período do dia.
+var light_level := 1.0
+## Quanto é noite: lanternas do carro brilham.
+var night_level := 0.0
 ## Chão molhado (spray de água) ou com neve; cor da poeira fora da pista.
 var wet := false
 var snow := false
@@ -173,6 +177,15 @@ func _draw() -> void:
 		flame
 	)
 	Tint.reset()
+	if night_level > 0.05:
+		CarSprite.draw_tail_glow(
+			self,
+			roundf(size.x / 2.0),
+			size.y - 6.0 * car_scale + _bounce,
+			car_scale,
+			night_level,
+			_braking
+		)
 	if _damage >= SMOKE_FROM:
 		_draw_smoke(size)
 	particles.draw(self, true)
@@ -183,7 +196,7 @@ func _draw_headlights(size: Vector2) -> void:
 	var base_y := size.y - 20.0 * k
 	var top_y := size.y * 0.58
 	var cx := size.x / 2.0 + _steer * 12.0
-	var light := Color(1.0, 0.95, 0.7, 0.10)
+	var light := Color(1.0, 0.95, 0.7, 0.10 * light_level)
 	for spread in [1.0, 0.6]:
 		draw_colored_polygon(
 			PackedVector2Array(
