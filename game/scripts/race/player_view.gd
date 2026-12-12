@@ -19,6 +19,7 @@ var car_view: CarView
 var hud: RaceHud
 var overlay: RaceOverlay
 var mini_map: MiniMap
+var weather_fx: WeatherOverlay
 var _sky_offset := 0.0
 var _was_crashed := false
 
@@ -51,6 +52,8 @@ func setup(p_race: Race, p_racer: Racer, number: int, view_size: Vector2i) -> vo
 	car_view.color = racer.color
 	viewport.add_child(car_view)
 	car_view.car_scale = road.player_car_scale()
+	weather_fx = WeatherOverlay.new()
+	viewport.add_child(weather_fx)
 
 	var layer := CanvasLayer.new()
 	viewport.add_child(layer)
@@ -72,6 +75,16 @@ func setup(p_race: Race, p_racer: Racer, number: int, view_size: Vector2i) -> vo
 	mini_map.set_track(race.track)
 
 
+## Troca as cores do tema ([param theme_palette]) e aplica o clima.
+func set_look(theme_palette: Dictionary, weather: Dictionary) -> void:
+	road.set_palette(theme_palette)
+	road.apply_weather(weather)
+	weather_fx.setup(String(weather.get("particles", "")), player_number)
+	car_view.dim_color = road.fog_color
+	car_view.dim_amount = road.sprite_dim * 0.5
+	car_view.headlights = bool(weather.get("headlights", false))
+
+
 ## Atualiza o desenho depois de [method Race.update].
 func refresh(delta: float) -> void:
 	var track := race.track
@@ -80,6 +93,8 @@ func refresh(delta: float) -> void:
 	_sky_offset += SKY_SPEED * seg.curve * car.speed_percent()
 	road.update_view(track, car.position, car.x, _sky_offset, _other_cars())
 	car_view.update_from(car, racer.braking, delta)
+	weather_fx.speed_factor = car.speed_percent()
+	weather_fx.step(delta)
 	hud.update_from(car, car.nitro_capacity)
 	overlay.update_from(race, racer)
 	var length := track.length()

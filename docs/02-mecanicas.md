@@ -66,9 +66,21 @@ Valores em `game/data/upgrades.json` (nível 0 = de fábrica):
 - Antes de cada corrida o jogo mostra a **previsão do tempo**, para escolher o pneu.
 
 ## 2.8 Clima e horário
-- Sol, chuva, neblina, noite e neve; cada um altera aderência e/ou visibilidade.
-- Chuva/neve: aderência menor sem pneu adequado.
-- Neblina e noite: distância de desenho visível reduzida.
+Dados em `game/data/weather.json`; o clima de cada corrida sai dos pesos do tema da região (pela semente) ou do campo `weather` da corrida.
+
+| Clima | Aderência com pneu de seco / de chuva | Visual |
+|---|---|---|
+| Sol | 100% / 88% | Névoa leve no horizonte |
+| Nublado | 100% / 88% | Céu cinza, cores um pouco apagadas |
+| Chuva | 62% / 95% | Gotas, céu escuro, neblina média |
+| Tempestade | 55% / 90% | Chuva forte, raios, faróis acesos |
+| Neve | 55% / 82% | Flocos, campo branco, neblina clara |
+| Neblina | 95% / 88% | Visibilidade bem curta |
+| Noite | 100% / 88% | Céu estrelado, escuridão pela distância, faróis |
+
+- No campeonato, a tela da região mostra a **previsão** e o jogador escolhe o **pneu** (seco ou chuva). Os níveis de upgrade de cada pneu multiplicam a aderência.
+- Pouca aderência aumenta a força que empurra o carro para fora nas curvas e alonga a frenagem.
+- Os rivais sempre usam o pneu certo. Na corrida rápida, F4 troca o clima (atalho de teste).
 
 ## 2.9 IA dos rivais
 - Cada rival tem perfil (velocidade, agressividade, consistência).

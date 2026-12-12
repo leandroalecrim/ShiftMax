@@ -1,5 +1,5 @@
 {
-	"_comment": "Campeonato do Shift Max. Regiões reais; rota, nomes de pista, traçados, prêmios e pontos próprios.",
+	"_comment": "Campeonato do Shift Max. Regiões reais; rota, nomes de pista, traçados, prêmios e pontos próprios. O clima de cada corrida sai dos pesos do tema (weather) pela semente, ou do campo weather da corrida.",
 	"rules": {
 		"races_per_region": 4,
 		"points": [
@@ -56,6 +56,28 @@
 					"rock",
 					1
 				]
+			],
+			"weather": [
+				[
+					"clear",
+					5
+				],
+				[
+					"cloudy",
+					2
+				],
+				[
+					"rain",
+					2
+				],
+				[
+					"fog",
+					1
+				],
+				[
+					"night",
+					1
+				]
 			]
 		},
 		"green_hills": {
@@ -84,6 +106,28 @@
 					"post",
 					2
 				]
+			],
+			"weather": [
+				[
+					"clear",
+					3
+				],
+				[
+					"cloudy",
+					2
+				],
+				[
+					"rain",
+					3
+				],
+				[
+					"fog",
+					2
+				],
+				[
+					"night",
+					1
+				]
 			]
 		},
 		"green_city": {
@@ -110,6 +154,28 @@
 					"post",
 					1
 				]
+			],
+			"weather": [
+				[
+					"clear",
+					3
+				],
+				[
+					"cloudy",
+					2
+				],
+				[
+					"rain",
+					3
+				],
+				[
+					"fog",
+					1
+				],
+				[
+					"night",
+					2
+				]
 			]
 		},
 		"forest": {
@@ -130,6 +196,28 @@
 				],
 				[
 					"rock",
+					1
+				]
+			],
+			"weather": [
+				[
+					"clear",
+					4
+				],
+				[
+					"cloudy",
+					2
+				],
+				[
+					"rain",
+					2
+				],
+				[
+					"fog",
+					2
+				],
+				[
+					"night",
 					1
 				]
 			]
@@ -156,6 +244,28 @@
 				[
 					"post",
 					2
+				]
+			],
+			"weather": [
+				[
+					"clear",
+					2
+				],
+				[
+					"cloudy",
+					1
+				],
+				[
+					"snow",
+					5
+				],
+				[
+					"fog",
+					1
+				],
+				[
+					"night",
+					1
 				]
 			]
 		},
@@ -184,6 +294,24 @@
 					"post",
 					1
 				]
+			],
+			"weather": [
+				[
+					"clear",
+					3
+				],
+				[
+					"cloudy",
+					1
+				],
+				[
+					"snow",
+					4
+				],
+				[
+					"fog",
+					2
+				]
 			]
 		},
 		"tropical": {
@@ -207,6 +335,24 @@
 				],
 				[
 					"building",
+					1
+				]
+			],
+			"weather": [
+				[
+					"clear",
+					4
+				],
+				[
+					"rain",
+					2
+				],
+				[
+					"storm",
+					2
+				],
+				[
+					"night",
 					1
 				]
 			]
@@ -235,6 +381,24 @@
 				],
 				[
 					"post",
+					2
+				]
+			],
+			"weather": [
+				[
+					"clear",
+					6
+				],
+				[
+					"cloudy",
+					1
+				],
+				[
+					"storm",
+					1
+				],
+				[
+					"night",
 					2
 				]
 			]
@@ -267,6 +431,16 @@
 					"post",
 					1
 				]
+			],
+			"weather": [
+				[
+					"clear",
+					7
+				],
+				[
+					"night",
+					2
+				]
 			]
 		},
 		"desert_city": {
@@ -294,6 +468,20 @@
 				[
 					"rock",
 					2
+				]
+			],
+			"weather": [
+				[
+					"clear",
+					5
+				],
+				[
+					"cloudy",
+					1
+				],
+				[
+					"night",
+					3
 				]
 			]
 		},
@@ -324,6 +512,20 @@
 					"post",
 					2
 				]
+			],
+			"weather": [
+				[
+					"clear",
+					5
+				],
+				[
+					"storm",
+					2
+				],
+				[
+					"night",
+					2
+				]
 			]
 		},
 		"city_night": {
@@ -348,6 +550,20 @@
 				],
 				[
 					"post",
+					1
+				]
+			],
+			"weather": [
+				[
+					"night",
+					5
+				],
+				[
+					"rain",
+					2
+				],
+				[
+					"clear",
 					1
 				]
 			]
@@ -919,7 +1135,8 @@
 					"length": 900,
 					"curviness": 0.95,
 					"hilliness": 0.14,
-					"laps": 4
+					"laps": 4,
+					"weather": "rain"
 				},
 				{
 					"name": "Kyoto",

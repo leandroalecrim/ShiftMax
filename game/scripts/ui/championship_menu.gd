@@ -17,7 +17,7 @@ const DIM := Color(1, 1, 1, 0.55)
 const ACCENT := Color("ffb000")
 const GOOD := Color("7ee081")
 const BAD := Color("ff6b6b")
-const HUB_OPTIONS: Array[String] = ["CORRER", "OFICINA", "SAIR"]
+const HUB_OPTIONS: Array[String] = ["CORRER", "PNEUS", "OFICINA", "SAIR"]
 
 var screen := Screen.SLOTS
 var selected := 0
@@ -77,6 +77,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		if screen == Screen.SLOTS and selected < CareerState.SLOT_COUNT:
 			slot_new_game = not slot_new_game
 			queue_redraw()
+		elif screen == Screen.HUB and selected == 1:
+			_toggle_tires()
 	else:
 		return
 	get_viewport().set_input_as_handled()
@@ -113,8 +115,10 @@ func _confirm() -> void:
 				0:
 					get_tree().change_scene_to_file(RACE)
 				1:
-					_go(Screen.GARAGE)
+					_toggle_tires()
 				2:
+					_go(Screen.GARAGE)
+				3:
 					_back()
 		Screen.GARAGE:
 			_garage_confirm()
@@ -133,9 +137,14 @@ func _back() -> void:
 	match screen:
 		Screen.GARAGE:
 			_go(Screen.HUB)
-			selected = 1
+			selected = 2
 		Screen.SLOTS, Screen.HUB:
 			_exit_to_menu()
+
+
+func _toggle_tires() -> void:
+	Session.rain_tires = not Session.rain_tires
+	queue_redraw()
 
 
 func _exit_to_menu() -> void:
@@ -247,12 +256,57 @@ func _draw_hub(size: Vector2) -> void:
 		var place := c.player_region_place()
 		_text(Vector2(194, 114), "%d. %s" % [place, c.player_name], 8, ACCENT)
 		_text(Vector2(size.x - 28, 114), str(c.points.get(c.player_name, 0)), 8, ACCENT)
-	var top := champ.qualify_position()
-	_center(Vector2(size.x / 2, 134), "Termine a região entre os %d primeiros" % top, 8, DIM)
+	var weather := Session.current_weather()
+	var forecast := "PREVISÃO: %s" % Weather.display_name(weather).to_upper()
+	_weather_icon(Vector2(size.x / 2 - 68, 127), weather)
+	_text(Vector2(size.x / 2 - 48, 134), forecast, 10, TEXT)
 	for i in HUB_OPTIONS.size():
 		var sel := i == selected
-		var label := ("> %s <" if sel else "%s") % HUB_OPTIONS[i]
-		_center(Vector2(size.x / 2, 158 + i * 16), label, 11, ACCENT if sel else DIM)
+		var option := HUB_OPTIONS[i]
+		if i == 1:
+			option = "PNEUS: %s" % ("CHUVA" if Session.rain_tires else "SECO")
+		var label := ("> %s <" if sel else "%s") % option
+		_center(Vector2(size.x / 2, 152 + i * 15), label, 11, ACCENT if sel else DIM)
+	var top := champ.qualify_position()
+	_center(Vector2(size.x / 2, size.y - 4), "Termine a região entre os %d primeiros" % top, 7, DIM)
+
+
+## Ícone de 14×10 px do clima, com canto superior esquerdo em [param at].
+func _weather_icon(at: Vector2, id: String) -> void:
+	var sun := Color("ffd23f")
+	var cloud := Color("c9d1d9")
+	match id:
+		"clear":
+			draw_circle(at + Vector2(7, 5), 4.5, sun)
+		"night":
+			draw_circle(at + Vector2(7, 5), 4.5, Color("f2f0d0"))
+			draw_circle(at + Vector2(9, 3.5), 4.0, BG)
+		"fog":
+			for k in 3:
+				draw_rect(Rect2(at.x + k, at.y + 1 + k * 3.5, 13 - k, 1.5), cloud)
+		_:
+			if id == "cloudy":
+				draw_circle(at + Vector2(10, 3), 3.0, sun)
+			draw_circle(at + Vector2(5, 5), 3.5, cloud)
+			draw_circle(at + Vector2(9, 4), 4.0, cloud)
+			draw_rect(Rect2(at.x + 2, at.y + 5, 11, 3.5), cloud)
+			if id == "rain" or id == "storm":
+				for k in 3:
+					var x := at.x + 4 + k * 3
+					draw_line(Vector2(x, at.y + 10), Vector2(x - 1, at.y + 13), Color("7fb2ff"))
+			if id == "storm":
+				var bolt := PackedVector2Array(
+					[
+						at + Vector2(8, 8),
+						at + Vector2(6, 12),
+						at + Vector2(8, 12),
+						at + Vector2(7, 15)
+					]
+				)
+				draw_polyline(bolt, sun, 1.0)
+			if id == "snow":
+				for k in 3:
+					draw_rect(Rect2(at.x + 3 + k * 3.5, at.y + 11 + (k % 2), 1.5, 1.5), Color.WHITE)
 
 
 func _draw_garage(size: Vector2) -> void:

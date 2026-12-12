@@ -1,0 +1,67 @@
+{
+	"_comment": "Climas do Shift Max. grip: aderência do piso com pneus de seco (dry) e de chuva (rain). fog: cor e densidade da neblina pela distância. tint: escurece toda a paleta. palette: cores trocadas. particles: rain, snow ou nada.",
+	"weathers": {
+		"clear": {
+			"name": "Sol",
+			"grip": {"dry": 1.0, "rain": 0.88},
+			"fog": {"density": 0.6}
+		},
+		"cloudy": {
+			"name": "Nublado",
+			"grip": {"dry": 1.0, "rain": 0.88},
+			"fog": {"color": "b4bcc4", "density": 1.5},
+			"tint": {"color": "5a6570", "amount": 0.15},
+			"palette": {"sky_top": "6f7f91", "sky_horizon": "b4bcc4"}
+		},
+		"rain": {
+			"name": "Chuva",
+			"grip": {"dry": 0.62, "rain": 0.95},
+			"fog": {"color": "8794a0", "density": 6.0},
+			"tint": {"color": "26313c", "amount": 0.25},
+			"palette": {"sky_top": "4c5866", "sky_horizon": "8794a0", "road_light": "55565f", "road_dark": "50515a"},
+			"particles": "rain"
+		},
+		"storm": {
+			"name": "Tempestade",
+			"grip": {"dry": 0.55, "rain": 0.9},
+			"fog": {"color": "4d5864", "density": 9.0},
+			"tint": {"color": "141b24", "amount": 0.4},
+			"palette": {"sky_top": "1e252e", "sky_horizon": "4d5864", "road_light": "4a4b54", "road_dark": "45464f"},
+			"particles": "storm",
+			"headlights": true
+		},
+		"snow": {
+			"name": "Neve",
+			"grip": {"dry": 0.55, "rain": 0.82},
+			"fog": {"color": "dfe6ee", "density": 5.0},
+			"tint": {"color": "c8d2dc", "amount": 0.1},
+			"palette": {
+				"sky_top": "8fa1b5",
+				"sky_horizon": "dfe6ee",
+				"grass_light": "eef3f7",
+				"grass_dark": "dde5ec",
+				"hills_far": "c9d4de",
+				"hills_near": "b3c0cc",
+				"road_light": "8a8c96",
+				"road_dark": "83858f"
+			},
+			"particles": "snow"
+		},
+		"fog": {
+			"name": "Neblina",
+			"grip": {"dry": 0.95, "rain": 0.88},
+			"fog": {"color": "c4ccd2", "density": 25.0},
+			"tint": {"color": "c4ccd2", "amount": 0.1},
+			"palette": {"sky_top": "b0b9c1", "sky_horizon": "c4ccd2"}
+		},
+		"night": {
+			"name": "Noite",
+			"grip": {"dry": 1.0, "rain": 0.88},
+			"fog": {"color": "05070f", "density": 10.0},
+			"tint": {"color": "0a0e1e", "amount": 0.55},
+			"palette": {"sky_top": "03040a", "sky_horizon": "1a2040"},
+			"stars": true,
+			"headlights": true
+		}
+	}
+}
