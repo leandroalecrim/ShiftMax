@@ -35,3 +35,10 @@ SemVer. Cada marco gera uma versão menor (`v0.2.0`, `v0.3.0`...); `v1.0.0` é o
 
 ## Originalidade
 Leia `docs/05-referencia-e-originalidade.md` antes de contribuir com arte, áudio ou pistas.
+
+## CI
+Todo PR para `develop` ou `main` roda o workflow `.github/workflows/ci.yml`:
+- **Lint GDScript:** `gdlint game/` e `gdformat --check game/` (instale com `pip install "gdtoolkit==4.*"`).
+- **Godot headless:** importa o projeto e roda 30 frames; falha em qualquer erro de script (`tools/ci/godot-smoke.sh`).
+
+Rode localmente antes de abrir o PR: `gdformat game/ && gdlint game/`.
