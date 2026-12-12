@@ -1,6 +1,6 @@
 class_name RaceHud
 extends Control
-## HUD mínimo do M1: velocidade, cargas de nitro e aviso de batida.
+## HUD mínimo do M1: velocidade, marcha, conta-giros, nitro e fora da pista.
 ## O HUD completo (posição, volta, mini-mapa) é a E4-04.
 
 const TEXT := Color("ffffff")
@@ -8,12 +8,18 @@ const TEXT_SHADOW := Color(0, 0, 0, 0.6)
 const NITRO_FULL := Color("ffb000")
 const NITRO_ACTIVE := Color("ff5a1f")
 const NITRO_EMPTY := Color(1, 1, 1, 0.2)
+const RPM_BG := Color(0, 0, 0, 0.4)
+const RPM_LOW := Color("4cd964")
+const RPM_HIGH := Color("ff3b30")
 
 var _kmh := 0
 var _charges := 0
 var _max_charges := 0
 var _nitro_active := false
 var _offroad := false
+var _gear := 1
+var _manual := false
+var _rpm := 0.0
 
 
 func update_from(car: CarPhysics, max_charges: int) -> void:
@@ -22,6 +28,9 @@ func update_from(car: CarPhysics, max_charges: int) -> void:
 	_max_charges = max_charges
 	_nitro_active = car.is_nitro_active()
 	_offroad = car.offroad
+	_gear = car.gearbox.gear
+	_manual = car.gearbox.mode == Gearbox.Mode.MANUAL
+	_rpm = car.rpm()
 	queue_redraw()
 
 
@@ -29,6 +38,10 @@ func _draw() -> void:
 	var font := ThemeDB.fallback_font
 	var size := get_viewport_rect().size
 	_text(font, Vector2(size.x - 70, 20), "%3d km/h" % _kmh, 12)
+	_text(font, Vector2(size.x - 70, 34), "%s %d" % ["MAN" if _manual else "AUT", _gear], 10)
+	draw_rect(Rect2(size.x - 34, 26, 28, 6), RPM_BG)
+	var rpm_color := RPM_HIGH if _rpm > 0.95 else RPM_LOW
+	draw_rect(Rect2(size.x - 34, 26, 28 * _rpm, 6), rpm_color)
 	for i in _max_charges:
 		var color := NITRO_EMPTY
 		if i < _charges:

@@ -31,6 +31,7 @@ var nitro_time := 0.0
 var offroad := false
 var crashed := false  ## Bateu em algo neste quadro.
 var steer := 0.0  ## Último comando de direção (para a animação).
+var gearbox := Gearbox.new()
 
 
 func is_nitro_active() -> bool:
@@ -39,6 +40,11 @@ func is_nitro_active() -> bool:
 
 func speed_percent() -> float:
 	return speed / MAX_SPEED
+
+
+## Rotação do motor (0 a 1) para o conta-giros.
+func rpm() -> float:
+	return gearbox.rpm(speed, MAX_SPEED)
 
 
 func speed_kmh() -> int:
@@ -68,13 +74,16 @@ func update(dt: float, input: CarInput, track: Track, player_z: float) -> void:
 		top_speed *= NITRO_SPEED
 		accel *= NITRO_ACCEL
 
+	gearbox.update(dt, speed, top_speed, input.gear_up, input.gear_down)
+	var gear_top := gearbox.gear_top_speed(top_speed)
 	if input.brake > 0.0:
 		speed += BRAKING * input.brake * dt
-	elif speed > top_speed:
-		# Fim do nitro: volta à velocidade normal sem tranco.
-		speed = maxf(top_speed, speed + DECEL * dt)
+	elif speed > gear_top:
+		# Fim do nitro ou marcha reduzida: perde velocidade sem tranco.
+		speed = maxf(gear_top, speed + DECEL * dt)
 	elif input.accelerate > 0.0:
-		speed = minf(speed + accel * input.accelerate * dt, top_speed)
+		var factor := gearbox.accel_factor(speed, top_speed)
+		speed = minf(speed + accel * factor * input.accelerate * dt, gear_top)
 	else:
 		speed += DECEL * dt
 
