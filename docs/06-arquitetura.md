@@ -27,3 +27,10 @@
 - Simulação em `_physics_process` a 60 Hz; renderização da estrada desacoplada da física.
 - Dados de jogo (pistas, carros, preços) em arquivos de dados, nunca hardcoded.
 - Registro de decisões em `docs/adr/` (Architecture Decision Records) a partir do M1.
+
+## Campeonato (M4)
+- `Championship` lê `data/championship.json` (regras, temas, regiões e corridas) e monta a pista de cada corrida com `TrackGenerator`.
+- `Upgrades` lê `data/upgrades.json` e aplica os níveis ao `CarPhysics`.
+- `CareerState` guarda o progresso (região, corrida, dinheiro, dano, upgrades, pontos) e o checkpoint do início da região. Salva em `user://save_N.json`.
+- Autoload `Session` liga as telas: a cena de corrida pergunta a ela se há carreira ativa; se houver, usa a pista, a paleta, os rivais e o carro do campeonato e devolve o resultado.
+- Fluxo de telas: `mode_select` → `championship` (slots, região, oficina) → `race` → `championship` (resultado, classificação, fim de região ou campeão).

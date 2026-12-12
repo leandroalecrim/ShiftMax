@@ -34,4 +34,4 @@ func _physics_process(delta: float) -> void:
 	sky_offset += SKY_SPEED * seg.curve * car.speed_percent()
 	road.update_view(track, car.position, car.x, sky_offset)
 	car_view.update_from(car, input.brake > 0.0, delta)
-	hud.update_from(car, CarPhysics.DEFAULT_NITRO_CHARGES)
+	hud.update_from(car, car.nitro_capacity)
