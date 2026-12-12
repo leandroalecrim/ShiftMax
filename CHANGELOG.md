@@ -4,6 +4,9 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 
 ## [Não lançado]
 
+### Adicionado
+- Partículas na corrida (M7): fumaça de pneu na arrancada, na freada forte e nas curvas fechadas; poeira fora da pista na cor do chão; spray de água na chuva e de neve na neve; faíscas nas batidas; chama do nitro em bolas de fogo nos escapamentos.
+
 ### Alterado
 - Menus modernizados (M7):
   - Tela "pressione start" com logotipo animado e linhas de velocidade.

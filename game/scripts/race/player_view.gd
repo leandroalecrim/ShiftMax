@@ -86,6 +86,10 @@ func set_look(theme_palette: Dictionary, weather: Dictionary) -> void:
 	car_view.dim_color = road.fog_color
 	car_view.dim_amount = road.sprite_dim * 0.5
 	car_view.headlights = bool(weather.get("headlights", false))
+	var fx := String(weather.get("particles", ""))
+	car_view.wet = fx in ["rain", "storm"]
+	car_view.snow = fx == "snow"
+	car_view.dust_color = road.palette.grass_dark.lerp(Color("b89a6a"), 0.6)
 
 
 ## Atualiza o desenho depois de [method Race.update].
