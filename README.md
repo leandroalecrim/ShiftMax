@@ -25,6 +25,6 @@ As mecânicas são inspiradas nos clássicos de corrida dos consoles 16-bit (ref
 
 ## Status
 
-**v0.3.0** (M2 – Primeira corrida concluído): corrida contra 19 rivais, HUD completo e dano. Próximos marcos: **M3 – Duelo no sofá** e **M4 – Volta ao mundo**.
+**v0.4.0** (M3 – Duelo no sofá concluído): corrida contra rivais em 1 ou 2 jogadores com tela dividida e controles de Xbox/PlayStation. Próximo marco: **M4 – Volta ao mundo**.
 
-![Shift Max v0.3.0](docs/img/m2-hud.png)
+![Shift Max v0.4.0](docs/img/m3-tela-dividida.png)
