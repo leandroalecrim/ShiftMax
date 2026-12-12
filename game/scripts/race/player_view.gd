@@ -72,10 +72,8 @@ func setup(p_race: Race, p_racer: Racer, number: int, view_size: Vector2i) -> vo
 	var map_size := MAP_SIZE_SPLIT if split else MAP_SIZE
 	mini_map.map_size = Vector2(map_size, map_size)
 	mini_map.size = mini_map.map_size
-	if split:
-		mini_map.position = Vector2(view_size.x - map_size - 4, view_size.y - map_size - 4)
-	else:
-		mini_map.position = Vector2(4, view_size.y - map_size - 8)
+	# Canto inferior esquerdo: o direito é do conta-giros.
+	mini_map.position = Vector2(4, view_size.y - map_size - (4 if split else 8))
 	layer.add_child(mini_map)
 	mini_map.set_track(race.track)
 
@@ -104,7 +102,7 @@ func refresh(delta: float) -> void:
 	hud.update_from(car, car.nitro_capacity)
 	overlay.update_from(race, racer)
 	var length := track.length()
-	mini_map.update_cars(race.racers.map(func(r): return {"z": r.z(length), "player": r == racer}))
+	mini_map.update_cars(_map_dots(length))
 	if car.crashed and not _was_crashed:
 		InputSetup.rumble(player_number, 0.4 + 0.6 * car.speed_percent(), 0.2)
 	_was_crashed = car.crashed
@@ -129,3 +127,22 @@ func _other_cars() -> Array:
 			)
 		)
 	return cars
+
+
+## Pontos do mini-mapa: jogadores com "J1"/"J2" e o líder com "1º" quando
+## não é um dos jogadores.
+func _map_dots(length: float) -> Array:
+	var leader: Racer = race.standings()[0]
+	var dots := []
+	var number := 0
+	for r: Racer in race.racers:
+		var dot := {"z": r.z(length), "kind": MiniMap.Kind.RIVAL, "label": ""}
+		if r.is_player:
+			number += 1
+			dot.kind = MiniMap.Kind.ME if r == racer else MiniMap.Kind.PLAYER
+			dot.label = "J%d" % number
+		elif r == leader:
+			dot.kind = MiniMap.Kind.LEADER
+			dot.label = "1º"
+		dots.append(dot)
+	return dots

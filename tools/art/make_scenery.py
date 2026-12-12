@@ -1,0 +1,367 @@
+#!/usr/bin/env python3
+"""Gera os sprites originais de cenário (pixel art 16-bit).
+
+Saídas:
+  game/assets/sprites/scenery.png   atlas com todos os objetos
+  game/data/scenery_sprites.json    região de cada tipo no atlas
+
+Cada objeto é desenhado com 1 pixel = UNIT unidades de mundo, na mesma
+proporção dos tamanhos de SceneryCatalog.TYPES. Luz vem do alto à esquerda;
+todo objeto ganha contorno escuro de 1 pixel.
+
+Uso: python3 tools/art/make_scenery.py
+"""
+import json
+import math
+import random
+from pathlib import Path
+
+from PIL import Image
+
+ROOT = Path(__file__).resolve().parents[2] / "game"
+UNIT = 12.0
+SIZES = {  # mesmos tamanhos de SceneryCatalog.TYPES (largura, altura)
+    "tree": (900, 1800), "pine": (700, 2000), "bush": (700, 350), "post": (80, 500),
+    "sign_left": (700, 800), "sign_right": (700, 800), "rock": (600, 400),
+    "building": (1800, 2800), "palm": (900, 2200), "cactus": (400, 900),
+    "snow_pine": (700, 2000), "lamp": (100, 1400), "barn": (1600, 1300),
+    "windmill": (900, 2000), "pyramid": (3200, 2000), "pagoda": (1400, 2600),
+    "neon": (1200, 1400),
+}
+INK = (18, 20, 26)
+
+
+def hexc(h):
+    return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
+
+
+def shade(c, f):
+    """f > 0 clareia, f < 0 escurece."""
+    if f >= 0:
+        return tuple(round(v + (255 - v) * f) for v in c)
+    return tuple(round(v * (1 + f)) for v in c)
+
+
+def ramp(base):
+    return [shade(base, 0.35), shade(base, 0.15), base, shade(base, -0.25), shade(base, -0.45)]
+
+
+class Canvas:
+    def __init__(self, w, h):
+        self.w, self.h = w, h
+        self.px = [[None] * w for _ in range(h)]
+
+    def set(self, x, y, c):
+        x, y = int(x), int(y)
+        if 0 <= x < self.w and 0 <= y < self.h:
+            self.px[y][x] = c
+
+    def get(self, x, y):
+        if 0 <= x < self.w and 0 <= y < self.h:
+            return self.px[y][x]
+        return None
+
+    def rect(self, x0, y0, x1, y1, c):
+        for y in range(int(y0), int(y1) + 1):
+            for x in range(int(x0), int(x1) + 1):
+                self.set(x, y, c)
+
+    def ball(self, cx, cy, r, colors, rng=None, dither=0.0):
+        """Esfera com luz do alto à esquerda, em 5 tons."""
+        for y in range(int(cy - r) - 1, int(cy + r) + 2):
+            for x in range(int(cx - r) - 1, int(cx + r) + 2):
+                dx, dy = (x + 0.5 - cx) / r, (y + 0.5 - cy) / r
+                d2 = dx * dx + dy * dy
+                if d2 > 1.0:
+                    continue
+                nz = math.sqrt(1 - d2)
+                light = -dx * 0.55 - dy * 0.6 + nz * 0.55
+                if rng is not None and dither:
+                    light += rng.uniform(-dither, dither)
+                idx = 0 if light > 0.75 else 1 if light > 0.45 else 2 if light > 0.1 else 3 if light > -0.3 else 4
+                self.set(x, y, colors[idx])
+
+    def poly(self, pts, c):
+        ys = [p[1] for p in pts]
+        for y in range(int(min(ys)), int(max(ys)) + 1):
+            yc = y + 0.5
+            xs = []
+            for i in range(len(pts)):
+                (x0, y0), (x1, y1) = pts[i], pts[(i + 1) % len(pts)]
+                if (y0 <= yc < y1) or (y1 <= yc < y0):
+                    xs.append(x0 + (yc - y0) * (x1 - x0) / (y1 - y0))
+            xs.sort()
+            for a, b in zip(xs[::2], xs[1::2]):
+                for x in range(int(round(a)), int(round(b))):
+                    self.set(x, y, c)
+
+    def line(self, x0, y0, x1, y1, c, width=1):
+        n = int(max(abs(x1 - x0), abs(y1 - y0))) + 1
+        for i in range(n + 1):
+            t = i / n
+            x, y = x0 + (x1 - x0) * t, y0 + (y1 - y0) * t
+            for oy in range(width):
+                for ox in range(width):
+                    self.set(x + ox - width // 2, y + oy - width // 2, c)
+
+    def outline(self):
+        out = [row[:] for row in self.px]
+        for y in range(self.h):
+            for x in range(self.w):
+                if self.px[y][x] is None:
+                    for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                        c = self.get(x + dx, y + dy)
+                        if c is not None and c != INK:
+                            out[y][x] = INK
+                            break
+        self.px = out
+
+
+def size_of(kind):
+    w, h = SIZES[kind]
+    return max(3, round(w / UNIT)), max(3, round(h / UNIT))
+
+
+def draw(kind, rng):
+    w, h = size_of(kind)
+    c = Canvas(w, h)
+    m = w / 2
+    if kind == "tree":
+        bark = ramp(hexc("6b4a2b"))
+        c.rect(m - 4, h * 0.55, m + 3, h - 1, bark[2])
+        c.rect(m - 4, h * 0.55, m - 3, h - 1, bark[1])
+        c.rect(m + 2, h * 0.55, m + 3, h - 1, bark[3])
+        for y in range(int(h * 0.6), h, 5):
+            c.set(m - 1 + rng.randint(-1, 1), y, bark[4])
+        leaves = ramp(hexc("2f8a3c"))
+        for bx, by, r in ((0.30, 0.42, 0.26), (0.70, 0.40, 0.27), (0.5, 0.25, 0.33), (0.5, 0.45, 0.3)):
+            c.ball(w * bx, h * by, w * r, leaves, rng, 0.12)
+    elif kind in ("pine", "snow_pine"):
+        bark = ramp(hexc("5e4127"))
+        c.rect(m - 3, h * 0.82, m + 2, h - 1, bark[2])
+        c.rect(m + 1, h * 0.82, m + 2, h - 1, bark[3])
+        leaves = ramp(hexc("2a6e3a"))
+        snow = ramp(hexc("f4f8fb"))
+        tiers = [(0.0, 0.42, 0.55), (0.22, 0.65, 0.8), (0.45, 0.86, 1.0)]
+        for top, bot, wf in tiers:
+            y0, y1 = h * top, h * bot
+            for y in range(int(y0), int(y1)):
+                t = (y - y0) / (y1 - y0)
+                half = max(1.0, w * wf / 2 * t)
+                for x in range(int(m - half), int(m + half) + 1):
+                    u = (x - (m - half)) / (2 * half)
+                    idx = 1 if u < 0.3 else 2 if u < 0.65 else 3
+                    if rng.random() < 0.18:
+                        idx = min(4, idx + 1)
+                    col = leaves[idx]
+                    if kind == "snow_pine" and (t < 0.35 or (y - y0) < 3 and rng.random() < 0.8):
+                        col = snow[min(4, idx)]
+                    c.set(x, y, col)
+            for x in range(int(m - w * wf / 2), int(m + w * wf / 2) + 1, 3):
+                c.set(x, int(y1) - 1, leaves[4])
+    elif kind == "bush":
+        leaves = ramp(hexc("3a8f3f"))
+        for bx, by, r in ((0.28, 0.6, 0.24), (0.72, 0.6, 0.24), (0.5, 0.45, 0.3)):
+            c.ball(w * bx, h * by + 4, min(w * r, h * 0.55), leaves, rng, 0.12)
+        c.rect(0, h - 2, w - 1, h - 1, None)
+    elif kind == "post":
+        white, red = ramp(hexc("f4f4f4")), ramp(hexc("d0402f"))
+        c.rect(0, 0, w - 1, h - 1, white[2])
+        c.rect(w - 2, 0, w - 1, h - 1, white[3])
+        c.rect(0, 0, w - 1, h * 0.15, red[2])
+        c.rect(w - 2, 0, w - 1, h * 0.15, red[3])
+        c.rect(0, h * 0.2, w - 1, h * 0.24, (40, 40, 48))
+    elif kind in ("sign_left", "sign_right"):
+        board, post = ramp(hexc("f5c518")), ramp(hexc("cfd2d8"))
+        c.rect(m - 2, h * 0.5, m + 2, h - 1, post[2])
+        c.rect(m + 1, h * 0.5, m + 2, h - 1, post[3])
+        c.rect(0, 0, w - 1, h * 0.56, board[2])
+        c.rect(0, 0, w - 1, 1, board[0])
+        c.rect(0, h * 0.56 - 1, w - 1, h * 0.56, board[3])
+        c.rect(2, 2, w - 3, 3, INK)
+        c.rect(2, h * 0.56 - 3, w - 3, h * 0.56 - 2, INK)
+        left = kind == "sign_left"
+        for i in range(3):
+            cx = w * (0.28 + i * 0.22)
+            cy = h * 0.28
+            s = h * 0.13
+            d = -1 if left else 1
+            c.poly([(cx - d * s * 0.5, cy - s), (cx - d * s * 0.5 + d * 4, cy - s),
+                    (cx + d * s * 0.5 + d * 4, cy), (cx - d * s * 0.5 + d * 4, cy + s),
+                    (cx - d * s * 0.5, cy + s), (cx + d * s * 0.5, cy)], INK)
+    elif kind == "rock":
+        r = ramp(hexc("8a8478"))
+        pts = [(0, h), (w * 0.12, h * 0.35), (w * 0.45, 0), (w * 0.85, h * 0.2), (w, h)]
+        c.poly(pts, r[2])
+        c.poly([(w * 0.12, h * 0.35), (w * 0.45, 0), (w * 0.5, h * 0.5), (w * 0.2, h)], r[1])
+        c.poly([(w * 0.85, h * 0.2), (w, h), (w * 0.62, h)], r[3])
+        for _ in range(12):
+            c.set(rng.randrange(w), rng.randrange(h // 3, h), r[4] if rng.random() < 0.5 else r[0]) if True else None
+    elif kind == "building":
+        wall, side = ramp(hexc("c2ab8f")), ramp(hexc("8f7a62"))
+        sw = int(w * 0.14)
+        c.rect(0, 4, w - sw - 1, h - 1, wall[2])
+        c.rect(w - sw, 8, w - 1, h - 1, side[3])
+        c.poly([(w - sw, 4), (w - 1, 8), (w - sw, 8)], side[2])
+        c.rect(0, 2, w - sw, 5, wall[0])
+        c.rect(0, 6, w - sw - 1, 6, wall[3])
+        glass, lit = ramp(hexc("3d5068")), hexc("ffe08a")
+        cols, rows = 4, 9
+        for r_ in range(rows):
+            for k in range(cols):
+                x0 = 6 + k * (w - sw - 10) / cols
+                y0 = 12 + r_ * (h - 40) / rows
+                ww, hh = (w - sw - 10) / cols - 6, (h - 40) / rows - 6
+                col = lit if rng.random() < 0.18 else glass[2]
+                c.rect(x0, y0, x0 + ww, y0 + hh, col)
+                c.rect(x0, y0, x0 + ww, y0, glass[4] if col != lit else shade(lit, -0.2))
+                c.rect(x0 + 1, y0 + 2, x0 + 2, y0 + hh - 2, glass[1] if col != lit else shade(lit, 0.4))
+                c.rect(x0, y0 + hh + 1, x0 + ww, y0 + hh + 1, wall[3])
+            for k in range(2):
+                y0 = 12 + r_ * (h - 40) / rows
+                c.rect(w - sw + 3 + k * (sw // 2), y0 + 2, w - sw + 3 + k * (sw // 2) + 2, y0 + (h - 40) / rows - 6, side[4])
+        c.rect(m - 14, h - 22, m + 8, h - 1, (50, 44, 40))
+        c.rect(m - 12, h - 20, m + 6, h - 1, (110, 140, 160))
+    elif kind == "palm":
+        trunk = ramp(hexc("8a6a3d"))
+        for y in range(int(h * 0.2), h):
+            t = (y - h * 0.2) / (h * 0.8)
+            x = m + math.sin(t * 2.2) * w * 0.08
+            c.rect(x - 3, y, x + 3, y, trunk[2])
+            c.set(x - 3, y, trunk[1])
+            c.set(x + 3, y, trunk[3])
+            if y % 6 == 0:
+                c.rect(x - 3, y, x + 3, y, trunk[4])
+        leaf = ramp(hexc("2f9e44"))
+        top = (m, h * 0.2)
+        for i in range(7):
+            a = math.pi * (0.95 + i * 0.18)
+            for j in range(1, 26):
+                t = j / 25
+                x = top[0] + math.cos(a) * w * 0.5 * t
+                y = top[1] - math.sin(a) * h * 0.1 * t + (t * t) * h * 0.13
+                tone = leaf[1 if i < 3 else 3] if t < 0.8 else leaf[2]
+                c.rect(x - 1, y - 1, x + 1, y + 1, tone)
+                if j % 2 == 0 and j > 4:
+                    c.line(x, y + 1, x + (2 if i >= 3 else -2), y + 5, leaf[2 if i < 3 else 4])
+        for a in range(3):
+            c.ball(m - 4 + a * 4, h * 0.22, 2.5, ramp(hexc("6b4a2b")))
+    elif kind == "cactus":
+        g = ramp(hexc("3c8d40"))
+
+        def stalk(x0, y0, x1, y1):
+            c.rect(x0, y0, x1, y1, g[2])
+            c.rect(x0, y0, x0 + 1, y1, g[1])
+            c.rect(x1 - 1, y0, x1, y1, g[3])
+            for x in range(int(x0) + 3, int(x1), 4):
+                c.rect(x, y0 + 2, x, y1, g[3])
+        stalk(m - 6, 2, m + 5, h - 1)
+        stalk(1, h * 0.35, 9, h * 0.62)
+        c.rect(1, h * 0.58, m - 6, h * 0.65, g[2])
+        stalk(w - 10, h * 0.22, w - 2, h * 0.48)
+        c.rect(m + 5, h * 0.44, w - 2, h * 0.51, g[2])
+        for _ in range(25):
+            c.set(rng.randrange(w), rng.randrange(h), None) if False else None
+    elif kind == "lamp":
+        pole = ramp(hexc("4a4a56"))
+        c.rect(0, 0, w - 1, h - 1, pole[2])
+        c.rect(w - 2, 0, w - 1, h - 1, pole[3])
+        c.rect(0, 0, 0, h - 1, pole[1])
+    elif kind == "barn":
+        red, trim, roof = ramp(hexc("a8322d")), ramp(hexc("f1e9da")), ramp(hexc("4a3a34"))
+        c.rect(4, h * 0.38, w - 5, h - 1, red[2])
+        for x in range(6, w - 5, 5):
+            c.rect(x, h * 0.4, x, h - 1, red[3])
+        c.poly([(-1, h * 0.42), (m, 0), (w + 1, h * 0.42)], roof[2])
+        c.poly([(m, 0), (w + 1, h * 0.42), (m, h * 0.42)], roof[3])
+        c.poly([(8, h * 0.4), (m, 6), (w - 8, h * 0.4)], red[1])
+        c.rect(m - 9, h * 0.18, m + 8, h * 0.3, trim[2])
+        c.rect(m - 7, h * 0.2, m + 6, h * 0.28, (40, 30, 30))
+        dx0, dx1, dy0 = m - w * 0.17, m + w * 0.17, h * 0.58
+        c.rect(dx0, dy0, dx1, h - 1, trim[2])
+        c.rect(dx0 + 3, dy0 + 3, dx1 - 3, h - 1, red[3])
+        c.line(dx0 + 3, dy0 + 3, dx1 - 3, h - 1, trim[2], 3)
+        c.line(dx1 - 3, dy0 + 3, dx0 + 3, h - 1, trim[2], 3)
+    elif kind == "windmill":
+        wall, roof, sail = ramp(hexc("f2ede3")), ramp(hexc("5a4636")), ramp(hexc("d9cbb0"))
+        c.poly([(m - w * 0.16, h * 0.32), (m + w * 0.16, h * 0.32), (m + w * 0.22, h), (m - w * 0.22, h)], wall[2])
+        c.poly([(m + w * 0.06, h * 0.32), (m + w * 0.16, h * 0.32), (m + w * 0.22, h), (m + w * 0.1, h)], wall[3])
+        c.rect(m - 6, h * 0.8, m + 5, h - 1, roof[3])
+        c.rect(m - 4, h * 0.55, m + 3, h * 0.62, (60, 70, 90))
+        c.poly([(m - w * 0.2, h * 0.33), (m, h * 0.18), (m + w * 0.2, h * 0.33)], roof[2])
+        hub = (m, h * 0.28)
+        for i in range(4):
+            a = math.pi / 4 + i * math.pi / 2
+            tip = (hub[0] + math.cos(a) * w * 0.5, hub[1] + math.sin(a) * w * 0.5)
+            c.line(hub[0], hub[1], tip[0], tip[1], roof[3], 2)
+            nx, ny = -math.sin(a), math.cos(a)
+            for j in range(6, 34, 3):
+                t = j / 36
+                bx, by = hub[0] + math.cos(a) * w * 0.5 * t, hub[1] + math.sin(a) * w * 0.5 * t
+                c.line(bx, by, bx + nx * 7, by + ny * 7, sail[2 if j % 2 else 3])
+        c.ball(hub[0], hub[1], 3, ramp(hexc("3a3a40")))
+    elif kind == "pyramid":
+        s = ramp(hexc("d9b77a"))
+        c.poly([(0, h), (m, 0), (m + w * 0.08, h)], s[1])
+        c.poly([(m, 0), (w, h), (m + w * 0.08, h)], s[3])
+        for y in range(6, h, 6):
+            t = y / h
+            c.line(m - m * t, y, m + w * 0.08 * t, y, s[2])
+            c.line(m + w * 0.08 * t, y, m + m * t, y, s[4])
+    elif kind == "pagoda":
+        wall, roof = ramp(hexc("b3412f")), ramp(hexc("2f3a3f"))
+        for tier in range(3):
+            tw = w * (1.0 - tier * 0.22)
+            ty = h - h * (0.3 + tier * 0.28)
+            c.rect(m - tw * 0.32, ty, m + tw * 0.32, ty + h * 0.28, wall[2])
+            c.rect(m + tw * 0.2, ty, m + tw * 0.32, ty + h * 0.28, wall[3])
+            for k in range(3):
+                x0 = m - tw * 0.25 + k * tw * 0.18
+                c.rect(x0, ty + h * 0.1, x0 + tw * 0.08, ty + h * 0.24, (60, 30, 24))
+            ry = ty - h * 0.04
+            c.poly([(m - tw * 0.55, ry + h * 0.02), (m - tw * 0.4, ry - h * 0.02), (m + tw * 0.4, ry - h * 0.02),
+                    (m + tw * 0.55, ry + h * 0.02), (m + tw * 0.45, ry + h * 0.05), (m - tw * 0.45, ry + h * 0.05)], roof[2])
+            c.rect(m - tw * 0.4, ry - h * 0.02, m + tw * 0.4, ry - h * 0.02 + 1, roof[0])
+        c.rect(m - 2, 0, m + 1, h * 0.12, roof[2])
+    elif kind == "neon":
+        frame = ramp(hexc("26283a"))
+        c.rect(m - 3, h * 0.5, m + 3, h - 1, frame[2])
+        c.rect(m + 1, h * 0.5, m + 3, h - 1, frame[3])
+        c.rect(0, 0, w - 1, h * 0.5, frame[2])
+        c.rect(0, 0, w - 1, 1, frame[0])
+        c.rect(2, 2, w - 3, h * 0.5 - 2, frame[3])
+    c.outline()
+    return c
+
+
+def main():
+    rng = random.Random(1234)
+    sprites = {k: draw(k, rng) for k in SIZES}
+    # Empacotamento simples em prateleiras.
+    sheet_w = 512
+    x = y = shelf = 0
+    regions = {}
+    for k in sorted(sprites, key=lambda k: -sprites[k].h):
+        s = sprites[k]
+        if x + s.w + 1 > sheet_w:
+            x, y, shelf = 0, y + shelf + 2, 0
+        regions[k] = [x, y, s.w, s.h]
+        x += s.w + 2
+        shelf = max(shelf, s.h)
+    sheet_h = y + shelf
+    img = Image.new("RGBA", (sheet_w, sheet_h), (0, 0, 0, 0))
+    for k, (rx, ry, rw, rh) in regions.items():
+        for yy in range(rh):
+            for xx in range(rw):
+                p = sprites[k].px[yy][xx]
+                if p is not None:
+                    img.putpixel((rx + xx, ry + yy), p + (255,))
+    out = ROOT / "assets/sprites/scenery.png"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    img.save(out)
+    (ROOT / "data/scenery_sprites.json").write_text(json.dumps(regions, sort_keys=True) + "\n")
+    print(f"{len(regions)} sprites, atlas {sheet_w}x{sheet_h}")
+
+
+if __name__ == "__main__":
+    main()

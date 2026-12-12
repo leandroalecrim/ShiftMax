@@ -47,6 +47,8 @@ var _camera_x := 0.0
 var _sky_offset := 0.0
 var _projected: Array[Dictionary] = []
 var _cars_by_segment := {}
+var _backdrop := Backdrop.new()
+var _backdrop_key := ""
 
 
 ## Troca cores da paleta. [param overrides] mapeia nomes de [constant DEFAULT_PALETTE]
@@ -200,16 +202,34 @@ func _draw() -> void:
 
 
 func _draw_sky(size: Vector2) -> void:
-	var bands := 12
 	var horizon := size.y * horizon_ratio
-	var band_h := horizon / bands
-	for i in bands:
-		var color: Color = palette.sky_top.lerp(palette.sky_horizon, i / float(bands - 1))
-		draw_rect(Rect2(0, i * band_h, size.x, band_h + 1), color)
+	_ensure_backdrop(size, horizon)
+	draw_texture(_backdrop.sky, Vector2.ZERO)
 	if stars:
 		_draw_stars(size, horizon)
 	# Abaixo do horizonte fica o chão distante (visível ao descer de um morro).
 	draw_rect(Rect2(0, horizon, size.x, size.y - horizon), _fogged(palette.grass_dark, _far_fog()))
+
+
+## Refaz as camadas de fundo quando paleta, clima ou tamanho mudam.
+func _ensure_backdrop(size: Vector2, horizon: float) -> void:
+	var key := (
+		"%s|%d|%s|%s|%.3f|%s|%s"
+		% [
+			size,
+			int(horizon),
+			palette.sky_top,
+			palette.hills_far,
+			_far_fog(),
+			palette.hills_near,
+			"" if _track == null else _track.track_name,
+		]
+	)
+	if key == _backdrop_key:
+		return
+	_backdrop_key = key
+	var seed_value := 7 if _track == null else hash(_track.track_name)
+	_backdrop.build(Vector2i(size), ceili(horizon), palette, _far_fog(), fog_color, seed_value)
 
 
 ## Neblina no fim do desenho (morros e chão distante).
@@ -229,27 +249,10 @@ func _draw_stars(size: Vector2, horizon: float) -> void:
 
 
 func _draw_hills(size: Vector2) -> void:
-	var horizon := size.y * horizon_ratio
-	var far := _far_fog()
-	_draw_hill_layer(size, horizon, 26.0, 0.5, 0.045, _fogged(palette.hills_far, far * 0.85))
-	_draw_hill_layer(size, horizon, 16.0, 1.0, 0.08, _fogged(palette.hills_near, far * 0.7))
-
-
-## Camada de morros em senoides sobrepostas; [param parallax] multiplica o
-## deslocamento do céu para dar profundidade.
-func _draw_hill_layer(
-	size: Vector2, base_y: float, height: float, parallax: float, freq: float, color: Color
-) -> void:
-	var points := PackedVector2Array()
-	var shift := _sky_offset * parallax * size.x
-	points.append(Vector2(0, base_y + 1))
-	var step := 4
-	for px in range(0, int(size.x) + step, step):
-		var t := (px + shift) * freq
-		var h := (sin(t) * 0.6 + sin(t * 0.37 + 1.3) * 0.4 + 1.0) * 0.5 * height
-		points.append(Vector2(px, base_y - h))
-	points.append(Vector2(size.x, base_y + 1))
-	draw_colored_polygon(points, color)
+	var horizon := size.y * horizon_ratio + 1.0
+	var shift := _sky_offset * size.x
+	Backdrop.draw_layer(self, _backdrop.far, horizon, shift * 0.5, size.x)
+	Backdrop.draw_layer(self, _backdrop.near, horizon, shift, size.x)
 
 
 func _draw_segment(item: Dictionary, size: Vector2, fog := 0.0) -> void:
@@ -278,6 +281,20 @@ func _draw_segment(item: Dictionary, size: Vector2, fog := 0.0) -> void:
 		p2.x - p2.w,
 		_fogged(palette.road_dark if dark else palette.road_light, fog)
 	)
+
+	# Linha de bordo contínua e faixa escura de acostamento junto à zebra.
+	var e1: float = p1.w / 36.0
+	var e2: float = p2.w / 36.0
+	var edge := _fogged(palette.lane, fog)
+	var x1l: float = p1.x - p1.w
+	var x2l: float = p2.x - p2.w
+	_quad(x1l + e1, p1.y, x1l + e1 * 2.0, x2l + e2 * 2.0, p2.y, x2l + e2, edge)
+	var x1r: float = p1.x + p1.w
+	var x2r: float = p2.x + p2.w
+	_quad(x1r - e1 * 2.0, p1.y, x1r - e1, x2r - e2, p2.y, x2r - e2 * 2.0, edge)
+	var gravel := _fogged(palette.grass_dark.darkened(0.25), fog)
+	_quad(x1l - r1 * 1.6, p1.y, x1l - r1, x2l - r2, p2.y, x2l - r2 * 1.6, gravel)
+	_quad(x1r + r1, p1.y, x1r + r1 * 1.6, x2r + r2 * 1.6, p2.y, x2r + r2, gravel)
 
 	if not dark and lanes > 1:
 		var l1: float = p1.w / maxf(32.0, 8.0 * lanes)
