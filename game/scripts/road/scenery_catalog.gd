@@ -14,6 +14,10 @@ const TYPES := {
 	"sign_right": {"w": 700.0, "h": 800.0, "solid": true},
 	"rock": {"w": 600.0, "h": 400.0, "solid": true},
 	"building": {"w": 1800.0, "h": 2800.0, "solid": true},
+	"palm": {"w": 900.0, "h": 2200.0, "solid": true},
+	"cactus": {"w": 400.0, "h": 900.0, "solid": true},
+	"snow_pine": {"w": 700.0, "h": 2000.0, "solid": true},
+	"lamp": {"w": 100.0, "h": 1400.0, "solid": true},
 }
 
 const TRUNK := Color("6b4a2b")
@@ -26,6 +30,12 @@ const SIGN_MARK := Color("1b1b1b")
 const ROCK := Color("8a8478")
 const BUILDING := Color("b9a58c")
 const WINDOW := Color("43546b")
+const PALM_TRUNK := Color("8a6a3d")
+const PALM_LEAF := Color("2f9e44")
+const CACTUS := Color("3c8d40")
+const SNOW := Color("f4f8fb")
+const LAMP_POLE := Color("3d3d46")
+const LAMP_LIGHT := Color("ffe9a0")
 
 
 ## Largura do objeto em meias larguras de pista (mesma unidade de x do carro).
@@ -83,6 +93,27 @@ static func draw(ci: CanvasItem, type: String, cx: float, bottom: float, k: floa
 					ROCK
 				)
 			)
+		"palm":
+			ci.draw_rect(Rect2(cx - w * 0.05, top + h * 0.2, w * 0.1, h * 0.8), PALM_TRUNK)
+			for i in 5:
+				var angle := -PI + PI * i / 4.0
+				var tip := Vector2(
+					cx + cos(angle) * w * 0.5, top + h * 0.22 - sin(angle) * h * 0.08
+				)
+				ci.draw_line(Vector2(cx, top + h * 0.2), tip, PALM_LEAF, maxf(w * 0.1, 1.0))
+		"cactus":
+			ci.draw_rect(Rect2(cx - w * 0.15, top, w * 0.3, h), CACTUS)
+			ci.draw_rect(Rect2(left, top + h * 0.35, w * 0.2, h * 0.3), CACTUS)
+			ci.draw_rect(Rect2(left + w * 0.8, top + h * 0.2, w * 0.2, h * 0.3), CACTUS)
+		"snow_pine":
+			ci.draw_rect(Rect2(cx - w * 0.07, bottom - h * 0.18, w * 0.14, h * 0.18), TRUNK)
+			_triangle(ci, cx, top, w, h * 0.55, LEAVES_DARK, h * 0.27)
+			_triangle(ci, cx, top, w * 0.75, h * 0.4, LEAVES, 0.0)
+			_triangle(ci, cx, top, w * 0.4, h * 0.18, SNOW, 0.0)
+		"lamp":
+			ci.draw_rect(Rect2(left, top, w, h), LAMP_POLE)
+			ci.draw_rect(Rect2(cx - w * 2.0, top, w * 4.0, h * 0.04), LAMP_POLE)
+			ci.draw_rect(Rect2(cx - w * 2.0, top + h * 0.04, w * 1.5, h * 0.03), LAMP_LIGHT)
 		"building":
 			ci.draw_rect(Rect2(left, top, w, h), BUILDING)
 			if w > 8.0:

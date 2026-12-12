@@ -54,4 +54,12 @@ jobs:
           GODOT: /home/runner/godot/godot
         run: tools/ci/godot-smoke.sh game
       - name: Testes unitários
-        run: /home/runner/godot/godot --headless --path game -s res://tests/run_tests.gd
+        shell: bash
+        run: |
+          set -o pipefail
+          /home/runner/godot/godot --headless --path game -s res://tests/run_tests.gd 2>&1 | tee tests.log
+          # Erro de script em teste também reprova (o runner pode não perceber).
+          if grep -qE "SCRIPT ERROR|Parse Error" tests.log; then
+            echo "::error::Erro de script durante os testes"
+            exit 1
+          fi
