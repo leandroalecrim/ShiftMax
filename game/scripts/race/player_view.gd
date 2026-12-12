@@ -72,10 +72,8 @@ func setup(p_race: Race, p_racer: Racer, number: int, view_size: Vector2i) -> vo
 	var map_size := MAP_SIZE_SPLIT if split else MAP_SIZE
 	mini_map.map_size = Vector2(map_size, map_size)
 	mini_map.size = mini_map.map_size
-	if split:
-		mini_map.position = Vector2(view_size.x - map_size - 4, view_size.y - map_size - 4)
-	else:
-		mini_map.position = Vector2(4, view_size.y - map_size - 8)
+	# Canto inferior esquerdo: o direito é do conta-giros.
+	mini_map.position = Vector2(4, view_size.y - map_size - (4 if split else 8))
 	layer.add_child(mini_map)
 	mini_map.set_track(race.track)
 

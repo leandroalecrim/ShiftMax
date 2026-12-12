@@ -6,4 +6,7 @@ Registre aqui todo asset (arte, áudio, fonte) com autor e licença.
 |---|---|---|---|
 | Músicas (`game/assets/audio/music/`): título, 3 temas de corrida e vinheta de chegada | Equipe Shift Max | Mesma licença do projeto | Compostas e sintetizadas em código por `tools/audio/make_audio.py` |
 | Efeitos sonoros (`game/assets/audio/sfx/`) | Equipe Shift Max | Mesma licença do projeto | Sintetizados por `tools/audio/make_audio.py` |
-| Gráficos de estrada, carros e cenário | Equipe Shift Max | Mesma licença do projeto | Desenhados em código (formas simples) |
+| Fonte pixelada (`game/assets/fonts/pixel_font.png`) | Equipe Shift Max | Mesma licença do projeto | Glifos 5x7 desenhados em `tools/art/make_font.py` |
+| Sprite do carro (`game/assets/sprites/car_rear.png`) | Equipe Shift Max | Mesma licença do projeto | Pixel art gerada por `tools/art/make_cars.py` |
+| Sprites de cenário (`game/assets/sprites/scenery.png`) | Equipe Shift Max | Mesma licença do projeto | Pixel art gerada por `tools/art/make_scenery.py` |
+| Estrada, céu, serras e HUD | Equipe Shift Max | Mesma licença do projeto | Desenhados em código no jogo |
