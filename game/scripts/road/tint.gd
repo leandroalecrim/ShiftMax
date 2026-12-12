@@ -8,6 +8,8 @@ extends RefCounted
 
 static var color := Color.WHITE
 static var amount := 0.0
+## Quanto é noite (0 a 1): postes e lanternas acendem o brilho.
+static var night := 0.0
 
 
 static func of(c: Color) -> Color:
@@ -25,3 +27,4 @@ static func rect(ci: CanvasItem, r: Rect2, c: Color) -> void:
 
 static func reset() -> void:
 	amount = 0.0
+	night = 0.0

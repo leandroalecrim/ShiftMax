@@ -37,6 +37,11 @@ static func color_of(id: String, alt := false) -> Color:
 	return Color(str(c.alt_color if alt else c.color))
 
 
+## Linha da folha de sprites do modelo do carro [param id].
+static func model_of(id: String) -> int:
+	return CarSprite.model_index(String(get_car(id).get("model", "")))
+
+
 ## Multiplica a física do carro pelos atributos do modelo. Chame depois dos
 ## upgrades, que definem os valores base.
 static func apply(car: CarPhysics, id: String) -> void:

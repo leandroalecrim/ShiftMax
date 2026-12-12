@@ -2,6 +2,38 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
+## [Não lançado]
+
+## [1.2.0] - 2026-12-12 — M7 Visual moderno
+
+### Adicionado
+- Tela responsiva (M7): o jogo se adapta à janela, de 4:3 até ultrawide 21:9, sempre com pixels grandes em escala inteira (ex.: 1080p = 480x270, 2560x1080 = 640x270). A estrada mostra mais dos lados em telas largas; menus ficam centrados.
+  - Opções > Formato de tela: AUTOMÁTICO, 4:3 CLÁSSICO ou 16:9.
+  - Celular e tablet (versão web): botões de toque aparecem no primeiro toque. Deitado, ficam por cima da estrada, semitransparentes; em pé, a estrada fica no alto e os botões embaixo. Na corrida: volante, ACEL, FREIO, NITRO, marchas e PAUSA; nos menus: direcional, OK e VOLTAR.
+- Partículas na corrida (M7): fumaça de pneu na arrancada, na freada forte e nas curvas fechadas; poeira fora da pista na cor do chão; spray de água na chuva e de neve na neve; faíscas nas batidas; chama do nitro em bolas de fogo nos escapamentos.
+- Carros novos (M7): três modelos originais, um por carro (Vento GT cupê fastback, Trovão V8 muscle com faixa de lanterna e para-choque cromado, Faísca R em cunha com aerofólio), vistos de trás e um pouco de cima, com pneus largos.
+  - Nas curvas e trocas de faixa o carro gira em perspectiva (7 ângulos), mostrando a lateral e a roda; rivais nos lados da tela também aparecem um pouco de lado.
+  - Rivais usam os três modelos; a cor é trocada na placa de vídeo, sem atraso ao começar a corrida.
+- Hora do dia (M7): cada corrida larga de manhã, de dia, à tarde ou à noite, com céu, neblina e luz próprios. Em cerca de 40% das corridas a luz muda bem devagar ao longo da última volta para o período seguinte (manhã → dia → tarde → noite → manhã).
+  - À noite os postes acendem um cone de luz, as lanternas dos carros brilham e os faróis acendem aos poucos no fim da tarde.
+  - Chuva, neblina e neve continuam com o céu do clima, só com a luz do período.
+  - A tela pré-corrida do campeonato mostra o horário (ex.: "Tarde → Noite").
+- Efeitos de tela opcionais em Opções > Efeitos de tela (M7):
+  - SUAVE: brilho nas luzes (faróis, nitro, lanternas) e vinheta.
+  - CRT: linhas de varredura finas, máscara de fósforo, brilho e vinheta.
+  - Desligado por padrão; a escala inteira e a nitidez continuam iguais.
+- Pré-lançamento "dev-latest" no GitHub, atualizado a cada mudança na develop, com executáveis para Windows, Linux e web.
+
+### Alterado
+- Fonte de destaque nova nos botões, placas e títulos: letras de 9 px com hastes de 2 px, 2 px entre letras e acentos e cedilha que cabem no botão. O negrito falso antigo, que colava as letras, saiu.
+- Menus modernizados (M7):
+  - Tela "pressione start" com logotipo animado e linhas de velocidade.
+  - Logotipo SHIFT MAX em pixel art, fundo com padrão próprio e botões em barra com moldura.
+  - Corrida rápida, opções e controles em painéis.
+  - Tela pré-corrida do campeonato com panorama da região (céu, serras e cenário do tema e do clima previsto), placas de região e pista, mapa animado do traçado, extensão, voltas, progresso, pontos e caixas de clima e pneus.
+  - Oficina com lista de peças em barras e cartão da peça com ícone, nível e um cartão por melhoria com preço.
+  - Seleção de carro em vitrine com medidores segmentados.
+
 ## [1.1.0] - 2026-12-12 — Visual 16-bit
 
 ### Alterado

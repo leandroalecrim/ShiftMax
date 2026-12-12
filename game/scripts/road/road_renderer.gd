@@ -40,6 +40,10 @@ var fog_density := 0.0
 var stars := false
 ## Escurecimento mínimo de cenário e carros (noite, tempestade).
 var sprite_dim := 0.0
+## Quanto é noite (0 a 1): estrelas, postes acesos e lanternas brilhando.
+var night_level := 0.0
+## Transição de período em andamento (0 = largada, 1 = chegada).
+var time_blend := 0.0
 
 var _track: Track
 var _position := 0.0
@@ -48,11 +52,19 @@ var _sky_offset := 0.0
 var _projected: Array[Dictionary] = []
 var _cars_by_segment := {}
 var _backdrop := Backdrop.new()
+var _backdrop_to := Backdrop.new()
 var _backdrop_key := ""
+## Visual completo (paleta, neblina etc.) do período de largada e de chegada.
+var _look_from := {}
+var _look_to := {}
 
 
 ## Troca cores da paleta. [param overrides] mapeia nomes de [constant DEFAULT_PALETTE]
 ## para cores em hexadecimal (ex.: `{"grass_light": "e3c27a"}`).
+func _ready() -> void:
+	CarSprite.use_material(self)
+
+
 func set_palette(overrides: Dictionary) -> void:
 	palette = DEFAULT_PALETTE.duplicate()
 	for key in overrides:
@@ -78,6 +90,85 @@ func apply_weather(weather: Dictionary) -> void:
 	fog_density = float(fog.get("density", 0.0))
 	fog_color = Color(str(fog.color)) if fog.has("color") else palette.sky_horizon
 	stars = bool(weather.get("stars", false))
+
+
+## Monta o visual de tema + clima + período do dia. [param period] tem
+## `from` e `to` (veja [DayTime]); com períodos diferentes, use
+## [method set_time_blend] para a transição.
+func set_look(theme_palette: Dictionary, weather: Dictionary, period: Dictionary) -> void:
+	# O clima "noite" vira o período da noite com céu limpo (sem escurecer duas vezes).
+	if String(weather.get("id", "")) == DayTime.NIGHT:
+		weather = Weather.get_weather(Weather.CLEAR)
+	_look_from = _compose(
+		theme_palette, weather, DayTime.get_period(String(period.get("from", DayTime.DAY)))
+	)
+	var to_id := String(period.get("to", period.get("from", DayTime.DAY)))
+	_look_to = _compose(theme_palette, weather, DayTime.get_period(to_id))
+	_backdrop_key = ""
+	set_time_blend(0.0)
+
+
+## Mistura o visual de largada e de chegada ([param t] de 0 a 1).
+func set_time_blend(t: float) -> void:
+	time_blend = clampf(t, 0.0, 1.0)
+	if _look_from.is_empty():
+		return
+	var a: Dictionary = _look_from
+	var b: Dictionary = _look_to
+	var u := time_blend
+	palette = {}
+	for key in a.palette:
+		palette[key] = (a.palette[key] as Color).lerp(b.palette[key], u)
+	fog_color = (a.fog_color as Color).lerp(b.fog_color, u)
+	fog_density = lerpf(a.fog_density, b.fog_density, u)
+	sprite_dim = lerpf(a.sprite_dim, b.sprite_dim, u)
+	night_level = lerpf(a.night, b.night, u)
+	stars = lerpf(a.stars, b.stars, u) > 0.01
+
+
+## Luz dos faróis do jogador (0 a 1) no visual atual.
+func headlight_level() -> float:
+	if _look_from.is_empty():
+		return 0.0
+	return lerpf(_look_from.headlights, _look_to.headlights, time_blend)
+
+
+func _compose(theme_palette: Dictionary, weather: Dictionary, period: Dictionary) -> Dictionary:
+	set_palette(theme_palette)
+	apply_weather(weather)
+	var weather_palette: Dictionary = weather.get("palette", {})
+	var tint: Dictionary = period.get("tint", {})
+	var amount := float(tint.get("amount", 0.0))
+	if amount > 0.0:
+		var tint_color := Color(str(tint.color))
+		for key in palette:
+			if key != "lane":
+				palette[key] = palette[key].lerp(tint_color, amount)
+		fog_color = fog_color.lerp(tint_color, amount)
+	# O céu do período só vale onde o clima não troca (chuva continua cinza).
+	var overrides: Dictionary = period.get("palette", {})
+	for key in overrides:
+		if palette.has(key) and not weather_palette.has(key):
+			palette[key] = Color(str(overrides[key]))
+	var fog: Dictionary = period.get("fog", {})
+	var weather_fog: Dictionary = weather.get("fog", {})
+	if fog.has("color") and not weather_fog.has("color"):
+		fog_color = Color(str(fog.color))
+	elif not weather_fog.has("color"):
+		fog_color = palette.sky_horizon
+	fog_density = maxf(fog_density, float(fog.get("density", 0.0)))
+	var night := float(period.get("night", 0.0))
+	# Estrelas só com céu limpo (o clima não troca a cor do céu).
+	var clear_sky := not weather_palette.has("sky_top")
+	return {
+		"palette": palette.duplicate(),
+		"fog_color": fog_color,
+		"fog_density": fog_density,
+		"sprite_dim": 1.0 - (1.0 - sprite_dim) * (1.0 - amount),
+		"night": night,
+		"stars": 1.0 if (bool(period.get("stars", false)) or stars) and clear_sky else 0.0,
+		"headlights": maxf(1.0 if bool(weather.get("headlights", false)) else 0.0, night),
+	}
 
 
 ## Quanto da neblina cobre o segmento [param n] (0 a 1).
@@ -195,6 +286,7 @@ func _draw() -> void:
 			_draw_segment(_projected[i], size, fog_amount(i))
 	# Cenário de trás para a frente para sobrepor corretamente.
 	Tint.color = fog_color
+	Tint.night = night_level
 	for i in range(_projected.size() - 1, 0, -1):
 		Tint.amount = maxf(fog_amount(i), sprite_dim)
 		_draw_scenery(_projected[i], size)
@@ -205,6 +297,10 @@ func _draw_sky(size: Vector2) -> void:
 	var horizon := size.y * horizon_ratio
 	_ensure_backdrop(size, horizon)
 	draw_texture(_backdrop.sky, Vector2.ZERO)
+	if _crossfading():
+		draw_texture(
+			_backdrop_to.sky, Vector2.ZERO, Color(1, 1, 1, CarSprite.safe_alpha(time_blend))
+		)
 	if stars:
 		_draw_stars(size, horizon)
 	# Abaixo do horizonte fica o chão distante (visível ao descer de um morro).
@@ -225,11 +321,33 @@ func _ensure_backdrop(size: Vector2, horizon: float) -> void:
 			"" if _track == null else _track.track_name,
 		]
 	)
+	if not _look_from.is_empty():
+		# Na transição as duas pontas ficam prontas e são misturadas no desenho.
+		key = "%s|%d|%s" % [size, int(horizon), "" if _track == null else _track.track_name]
 	if key == _backdrop_key:
 		return
 	_backdrop_key = key
 	var seed_value := 7 if _track == null else hash(_track.track_name)
-	_backdrop.build(Vector2i(size), ceili(horizon), palette, _far_fog(), fog_color, seed_value)
+	if _look_from.is_empty():
+		_backdrop.build(Vector2i(size), ceili(horizon), palette, _far_fog(), fog_color, seed_value)
+		return
+	for pair in [[_backdrop, _look_from], [_backdrop_to, _look_to]]:
+		var look: Dictionary = pair[1]
+		var far := _fog_at(look.fog_density, draw_distance)
+		(pair[0] as Backdrop).build(
+			Vector2i(size), ceili(horizon), look.palette, far, look.fog_color, seed_value
+		)
+
+
+func _crossfading() -> bool:
+	return time_blend > 0.0 and not _look_from.is_empty()
+
+
+func _fog_at(density: float, n: int) -> float:
+	if density <= 0.0:
+		return 0.0
+	var d := float(n) / float(draw_distance)
+	return 1.0 - exp(-density * d * d)
 
 
 ## Neblina no fim do desenho (morros e chão distante).
@@ -244,8 +362,14 @@ func _draw_stars(size: Vector2, horizon: float) -> void:
 	for i in 60:
 		var sx := fposmod(rng.randf() * size.x * 2.0 - shift, size.x)
 		var sy := rng.randf() * horizon * 0.85
-		var c := Color(1, 1, 1, rng.randf_range(0.3, 0.9))
+		var c := Color(1, 1, 1, rng.randf_range(0.3, 0.9) * _star_alpha())
 		draw_rect(Rect2(floorf(sx), floorf(sy), 1, 1), c)
+
+
+func _star_alpha() -> float:
+	if _look_from.is_empty():
+		return 1.0
+	return lerpf(_look_from.stars, _look_to.stars, time_blend)
 
 
 func _draw_hills(size: Vector2) -> void:
@@ -253,6 +377,10 @@ func _draw_hills(size: Vector2) -> void:
 	var shift := _sky_offset * size.x
 	Backdrop.draw_layer(self, _backdrop.far, horizon, shift * 0.5, size.x)
 	Backdrop.draw_layer(self, _backdrop.near, horizon, shift, size.x)
+	if _crossfading():
+		var mix := Color(1, 1, 1, CarSprite.safe_alpha(time_blend))
+		Backdrop.draw_layer(self, _backdrop_to.far, horizon, shift * 0.5, size.x, mix)
+		Backdrop.draw_layer(self, _backdrop_to.near, horizon, shift, size.x, mix)
 
 
 func _draw_segment(item: Dictionary, size: Vector2, fog := 0.0) -> void:
@@ -362,4 +490,12 @@ func _draw_cars(item: Dictionary, cars: Array, size: Vector2) -> void:
 		var sprite_scale := (
 			CarPhysics.CAR_WIDTH * Track.ROAD_WIDTH * px_per_unit / CarSprite.BASE_WIDTH
 		)
-		CarSprite.draw(self, cx, by, sprite_scale, car.color, car.lean, car.braking)
+		# Carros dos lados da tela aparecem um pouco de lado (perspectiva).
+		var view_lean := clampf((cx - size.x / 2.0) / (size.x / 2.0), -1.0, 1.0) * 0.35
+		var lean := clampf(car.lean + view_lean, -1.0, 1.0)
+		var model: int = car.get("model", 0)
+		CarSprite.draw(self, cx, by, sprite_scale, car.color, lean, car.braking, -1.0, model)
+		if night_level > 0.05:
+			CarSprite.draw_tail_glow(
+				self, cx, by, sprite_scale, night_level, car.braking, model, lean
+			)

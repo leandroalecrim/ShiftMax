@@ -10,15 +10,30 @@ const SHEET_PATH := "res://assets/fonts/pixel_font.png"
 const META_PATH := "res://data/pixel_font.json"
 const BASE_SIZE := 10
 const SPACE_ADVANCE := 4
+## Fonte de destaque (negrito, tools/art/make_display_font.py): botões,
+## placas e títulos. Tamanho base 16 em 1x; 32 sai em 2x.
+const DISPLAY_SHEET_PATH := "res://assets/fonts/display_font.png"
+const DISPLAY_META_PATH := "res://data/display_font.json"
+const DISPLAY_SIZE := 16
+const DISPLAY_SPACING := 2
 
 static var _font: FontFile
+static var _display: FontFile
 
 
 ## Fonte pronta (criada na primeira chamada).
 static func get_font() -> FontFile:
 	if _font == null:
-		_font = _build()
+		_font = _build(META_PATH, SHEET_PATH, BASE_SIZE, 1, SPACE_ADVANCE)
 	return _font
+
+
+## Fonte de destaque, mais grossa e espaçada, com acentos que cabem em
+## botões de 18 pixels.
+static func get_display_font() -> FontFile:
+	if _display == null:
+		_display = _build(DISPLAY_META_PATH, DISPLAY_SHEET_PATH, DISPLAY_SIZE, DISPLAY_SPACING, 6)
+	return _display
 
 
 ## Faz da fonte pixelada a fonte padrão de todo o jogo.
@@ -26,26 +41,28 @@ static func install() -> void:
 	ThemeDB.fallback_font = get_font()
 
 
-static func _build() -> FontFile:
-	var meta: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(META_PATH))
+static func _build(
+	meta_path: String, sheet_path: String, base_size: int, spacing: int, space_advance: int
+) -> FontFile:
+	var meta: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(meta_path))
 	var cell := Vector2(meta.cell[0], meta.cell[1])
 	var columns: int = meta.columns
 	var ascent: float = meta.ascent
 	var font := FontFile.new()
-	font.fixed_size = BASE_SIZE
+	font.fixed_size = base_size
 	font.fixed_size_scale_mode = TextServer.FIXED_SIZE_SCALE_INTEGER_ONLY
 	font.antialiasing = TextServer.FONT_ANTIALIASING_NONE
-	var key := Vector2i(BASE_SIZE, 0)
-	font.set_texture_image(0, key, 0, (load(SHEET_PATH) as Texture2D).get_image())
-	font.set_cache_ascent(0, BASE_SIZE, ascent)
-	font.set_cache_descent(0, BASE_SIZE, cell.y - ascent)
+	var key := Vector2i(base_size, 0)
+	font.set_texture_image(0, key, 0, (load(sheet_path) as Texture2D).get_image())
+	font.set_cache_ascent(0, base_size, ascent)
+	font.set_cache_descent(0, base_size, cell.y - ascent)
 	for entry: Array in meta.glyphs:
 		var code := int(entry[0])
 		var index := int(entry[1])
 		var width := int(entry[2])
 		var origin := Vector2(index % columns, index / columns) * cell
-		var advance := SPACE_ADVANCE if code == 32 else width + 1
-		font.set_glyph_advance(0, BASE_SIZE, code, Vector2(advance, 0))
+		var advance := space_advance if code == 32 else width + spacing
+		font.set_glyph_advance(0, base_size, code, Vector2(advance, 0))
 		font.set_glyph_offset(0, key, code, Vector2(0, -ascent))
 		font.set_glyph_size(0, key, code, cell)
 		font.set_glyph_uv_rect(0, key, code, Rect2(origin, cell))

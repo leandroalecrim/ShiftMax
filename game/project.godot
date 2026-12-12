@@ -13,7 +13,7 @@ config_version=5
 config/name="Shift Max"
 config/icon="res://icon.png"
 config/description="Jogo de corrida arcade pseudo-3D original."
-config/version="1.1.0"
+config/version="1.2.0"
 run/main_scene="res://scenes/main_menu.tscn"
 config/features=PackedStringArray("4.6", "GL Compatibility")
 
@@ -21,8 +21,11 @@ config/features=PackedStringArray("4.6", "GL Compatibility")
 
 InputSetup="*res://scripts/input/input_setup.gd"
 Session="*res://scripts/championship/session.gd"
+Display="*res://scripts/ui/display.gd"
 Settings="*res://scripts/ui/settings.gd"
 Audio="*res://scripts/audio/audio.gd"
+ScreenFx="*res://scripts/ui/screen_fx.gd"
+TouchControls="*res://scripts/ui/touch_controls.gd"
 
 [display]
 
@@ -38,6 +41,8 @@ window/stretch/scale_mode="integer"
 common/physics_ticks_per_second=60
 
 [rendering]
+
+environment/defaults/default_clear_color=Color(0.0196, 0.0275, 0.0588, 1)
 
 textures/canvas_textures/default_texture_filter=0
 renderer/rendering_method="gl_compatibility"

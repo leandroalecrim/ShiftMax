@@ -58,6 +58,11 @@ func current_weather() -> String:
 	return championship.weather_for(career.region_index, career.race_index)
 
 
+## Período do dia da corrida atual (largada e chegada), fixo pela semente.
+func current_period() -> Dictionary:
+	return DayTime.pick(int(current_race().get("seed", 0)), current_weather())
+
+
 func current_palette() -> Dictionary:
 	return championship.theme_for(career.region_index).get("palette", {})
 
