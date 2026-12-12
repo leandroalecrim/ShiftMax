@@ -8,6 +8,8 @@ As mecânicas são inspiradas nos clássicos de corrida dos consoles 16-bit (ref
 
 Os executáveis de **Windows**, **Linux** e **Web** ficam anexados a cada [release](https://github.com/tjsp-lalecrim/ShiftMax/releases). Baixe o `.zip` da sua plataforma, descompacte e rode `ShiftMax.exe` (Windows) ou `ShiftMax.x86_64` (Linux). A versão Web é uma pasta com `index.html`; sirva-a por um servidor HTTP (não abre direto do disco).
 
+Para testar a versão em desenvolvimento (atualizada a cada merge na `develop`), use o pré-lançamento [dev-latest](https://github.com/tjsp-lalecrim/ShiftMax/releases/tag/dev-latest): [Windows](https://github.com/tjsp-lalecrim/ShiftMax/releases/download/dev-latest/ShiftMax-dev-windows.zip) · [Linux](https://github.com/tjsp-lalecrim/ShiftMax/releases/download/dev-latest/ShiftMax-dev-linux.zip) · [Web](https://github.com/tjsp-lalecrim/ShiftMax/releases/download/dev-latest/ShiftMax-dev-web.zip).
+
 ## Documentação
 
 | Documento | Conteúdo |

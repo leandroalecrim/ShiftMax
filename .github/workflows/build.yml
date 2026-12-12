@@ -4,12 +4,15 @@ name: Builds
 # - Em PRs: só confere que a exportação funciona.
 # - Em push na main e manualmente: guarda os arquivos como artefatos.
 # - Ao publicar um release no GitHub: anexa os .zip ao release.
+# - Em push na develop (a cada merge): atualiza o pré-lançamento contínuo
+#   "dev-latest", com links fixos, por exemplo:
+#   https://github.com/tjsp-lalecrim/ShiftMax/releases/download/dev-latest/ShiftMax-dev-windows.zip
 
 on:
   pull_request:
     branches: [main, develop]
   push:
-    branches: [main]
+    branches: [main, develop]
   release:
     types: [published]
   workflow_dispatch:
@@ -86,3 +89,45 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release upload "${{ github.event.release.tag_name }}" "$ZIP" --clobber
+
+  dev-latest:
+    name: Pré-lançamento dev-latest
+    if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
+    needs: export
+    runs-on: ubuntu-latest
+    concurrency:
+      group: dev-latest
+      cancel-in-progress: false
+    steps:
+      - name: Baixar os .zip
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Renomear com nome fixo
+        run: |
+          cd dist
+          for f in ShiftMax-v*-*.zip; do
+            dir="${f##*-}"
+            mv "$f" "ShiftMax-dev-${dir}"
+          done
+          ls -la
+      - name: Atualizar tag e pré-lançamento
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          short="${SHA:0:7}"
+          notes="Build automático da branch develop (commit ${short}), gerado a cada merge. Versão em desenvolvimento: pode ter erros. Para versões estáveis, use o último release."
+          if gh api "repos/$REPO/git/refs/tags/dev-latest" > /dev/null 2>&1; then
+            gh api -X PATCH "repos/$REPO/git/refs/tags/dev-latest" -f sha="$SHA" -F force=true > /dev/null
+          else
+            gh api -X POST "repos/$REPO/git/refs" -f ref=refs/tags/dev-latest -f sha="$SHA" > /dev/null
+          fi
+          if gh release view dev-latest -R "$REPO" > /dev/null 2>&1; then
+            gh release edit dev-latest -R "$REPO" --prerelease --title "Develop (${short})" --notes "$notes"
+          else
+            gh release create dev-latest -R "$REPO" --prerelease --latest=false --title "Develop (${short})" --notes "$notes"
+          fi
+          gh release upload dev-latest -R "$REPO" dist/ShiftMax-dev-*.zip --clobber
