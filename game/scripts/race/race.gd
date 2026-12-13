@@ -7,10 +7,10 @@ enum State { COUNTDOWN, RUNNING, FINISHED }
 
 const COUNTDOWN_TIME := 3.0
 const GRID_FIRST := -2.0 * Track.SEGMENT_LENGTH  ## Pole position, atrás da linha.
-const GRID_ROW_GAP := 4.0 * Track.SEGMENT_LENGTH
-const GRID_COLUMNS: Array[float] = [-0.4, 0.4]
+const GRID_ROW_GAP := 8.0 * Track.SEGMENT_LENGTH
+const GRID_COLUMNS: Array[float] = [-0.5, 0.5]  ## Entre as faixas do meio, longe das bordas.
 const CAR_LENGTH := 3.0 * Track.SEGMENT_LENGTH
-const BUMP_SPEED_KEEP := 0.9  ## Quem bate por trás fica com 90% da velocidade do outro.
+const BUMP_SPEED_KEEP := 0.97  ## Quem bate por trás fica com 97% da velocidade do outro.
 const BUMP_PUSH := 0.06
 const BUMP_DAMAGE := 0.02
 const BUMP_COOLDOWN := 0.6  ## Segundos: encostar de novo logo em seguida não dá mais dano.

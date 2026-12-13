@@ -69,7 +69,7 @@ static func generate(race: Dictionary, theme: Dictionary) -> Track:
 	var data := {
 		"name": str(race.get("name", "Pista")),
 		"laps": int(race.get("laps", 3)),
-		"lanes": 3,
+		"lanes": Track.DEFAULT_LANES,
 		"sections": sections,
 		"scenery": scenery,
 	}

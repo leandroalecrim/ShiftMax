@@ -1,7 +1,7 @@
 {
 	"name": "Circuito de Teste",
 	"laps": 3,
-	"lanes": 3,
+	"lanes": 4,
 	"sections": [
 		{"enter": 0, "hold": 60, "leave": 0, "curve": 0, "hill": 0},
 		{"enter": 25, "hold": 50, "leave": 25, "curve": 3, "hill": 0},

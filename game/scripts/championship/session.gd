@@ -68,7 +68,7 @@ func current_palette() -> Dictionary:
 
 
 func rival_power_scale() -> float:
-	return championship.rival_power_scale(career.region_index)
+	return championship.rival_power_scale(career.region_index, career.race_index)
 
 
 ## Registra a corrida e salva (checkpoint de corrida).

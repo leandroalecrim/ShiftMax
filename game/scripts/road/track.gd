@@ -9,7 +9,7 @@ extends RefCounted
 const SEGMENT_LENGTH := 200.0
 const ROAD_WIDTH := 2000.0  ## Meia largura da pista em unidades de mundo.
 const RUMBLE_LENGTH := 3  ## Segmentos por faixa de zebra.
-const DEFAULT_LANES := 3
+const DEFAULT_LANES := 4
 
 var track_name := ""
 var laps := 3

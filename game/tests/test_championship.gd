@@ -33,7 +33,8 @@ func test_points_and_prizes_by_place() -> void:
 
 func test_rivals_get_stronger_each_region() -> void:
 	var c := _champ()
-	assert_near(c.rival_power_scale(0), 1.0)
+	assert_near(c.rival_power_scale(0), 0.9)
+	assert_true(c.rival_power_scale(0, 1) > c.rival_power_scale(0, 0), "a cada corrida")
 	assert_true(c.rival_power_scale(15) > c.rival_power_scale(1), "fica mais difícil")
 
 

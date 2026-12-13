@@ -65,9 +65,14 @@ func qualify_position() -> int:
 	return int(rules.get("qualify_position", 5))
 
 
-## Os rivais ficam mais fortes a cada região.
-func rival_power_scale(region_index: int) -> float:
-	return 1.0 + float(rules.get("rival_power_step", 0.0)) * region_index
+## Os rivais começam mais lentos e ficam um pouco mais fortes a cada corrida
+## (0,5% por corrida: de 90% na primeira a ~121% na última).
+func rival_power_scale(region_index: int, race_index := 0) -> float:
+	var races_done := region_index * races_per_region() + race_index
+	return (
+		float(rules.get("rival_power_start", 1.0))
+		+ float(rules.get("rival_power_per_race", 0.0)) * races_done
+	)
 
 
 ## Clima da corrida: o campo `weather` da corrida ou o sorteio pelo tema.

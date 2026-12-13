@@ -4,6 +4,13 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 
 ## [Não lançado]
 
+### Alterado
+- Pista com quatro faixas; a IA escolhe entre os quatro centros de faixa.
+- Batidas punem menos: depois de bater num obstáculo o carro mantém até 45% da velocidade máxima (antes 20%); encostar na traseira de outro carro deixa 97% da velocidade dele (antes 90%).
+- Curvas mais suaves: o volante gira até o comando em vez de saltar, e o desenho do carro acompanha com mais suavidade.
+- Campeonato: rivais começam em 90% da potência e ganham 0,5% a cada corrida (chegam a ~121% na última, como antes).
+- Largada com mais espaço: o dobro da distância entre filas e colunas mais afastadas.
+
 ## [1.2.0] - 2026-12-12 — M7 Visual moderno
 
 ### Adicionado
