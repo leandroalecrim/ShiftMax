@@ -12,6 +12,8 @@ extends RefCounted
 ## carros distantes não virarem ruído.
 
 const BASE_WIDTH := 80.0  ## Largura da traseira (sem contorno) na escala 1.
+## Por segundo: quão rápido o desenho acompanha o volante (inclinação suave).
+const LEAN_SMOOTH := 4.0
 const SHEET_PATH := "res://assets/sprites/car_rear.png"
 const MIPS_PATH := "res://assets/sprites/car_rear_mips.png"
 ## Distância (em unidades da pista) que a roda percorre entre duas fases.

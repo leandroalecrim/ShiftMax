@@ -127,6 +127,7 @@ func update(dt: float, player_inputs: Dictionary) -> void:
 			input = player_inputs.get(r, CarInput.new())
 		r.braking = input.brake > 0.0
 		r.car.update(dt, input, track, r.offset)
+		r.lean = lerpf(r.lean, r.car.steer, minf(dt * CarSprite.LEAN_SMOOTH, 1.0))
 	_resolve_car_collisions(length)
 	for r in racers:
 		if r.track_laps(length):

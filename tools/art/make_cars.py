@@ -8,7 +8,7 @@ torno do eixo traseiro. Assim as curvas mostram a lateral e as rodas em
 perspectiva, em vez de só entortar o desenho.
 
 Animação:
-  - 13 ângulos (de 5 em 5 graus) para as curvas e trocas de faixa;
+  - 17 ângulos (de 3,75 em 3,75 graus) para as curvas e trocas de faixa;
   - 4 fases de roda por ângulo: a banda de rodagem dos pneus e os raios das
     rodas giram, então o carro parece rodar de verdade na pista.
 
@@ -43,9 +43,11 @@ FW, FH = 176, 72  # quadro em 1x (folga para os ângulos de curva)
 ANCHOR = (88, 62)  # centro da base (pneus traseiros) dentro do quadro
 BASE_WIDTH = 80.0  # largura da traseira, em pixels, na escala 1
 SS = 4  # superamostragem
-YAWS = [-30, -25, -20, -15, -10, -5, 0, 5, 10, 15, 20, 25, 30]  # + = frente p/ a direita
+YAWS = [round(-30 + 3.75 * i, 2) for i in range(17)]  # + = frente p/ a direita
 WHEEL_PHASES = 4
 TREAD_GROOVES = 12  # sulcos da banda de rodagem por volta
+BODY_DROP = 0.05  # metros: carroceria rebaixada em relação às rodas
+WHEEL_MATS = {"tire", "groove", "tire_side", "rim", "rim_hi", "rim_lo", "rim_dark", "caliper"}
 PITCH = math.radians(10)  # câmera acima do carro
 CAM_DIST = 9.0  # metros atrás da traseira (perspectiva leve)
 LIGHT = np.array([-0.35, 0.8, 0.5])  # (direita, cima, para a câmera)
@@ -679,6 +681,14 @@ def majority_mips(img):
     return levels
 
 
+def lower_body(mesh):
+    """Rebaixa tudo menos as rodas (suspensão mais baixa)."""
+    drop = np.array([0.0, BODY_DROP, 0.0])
+    for i, (a, b, c, mat) in enumerate(mesh.tris):
+        if mat not in WHEEL_MATS:
+            mesh.tris[i] = (a - drop, b - drop, c - drop, mat)
+
+
 def build_sheet():
     rows = len(MODELS) * WHEEL_PHASES
     sheet = np.zeros((FH * rows, FW * len(YAWS), 4), np.uint8)
@@ -698,6 +708,9 @@ def build_sheet():
         _bias = SHADE_BIAS.get(name, 0.0)
         for ph in range(WHEEL_PHASES):
             mesh, lights, exhausts = build(ph / WHEEL_PHASES)
+            lower_body(mesh)
+            lights = [(x, y - BODY_DROP) for x, y in lights]
+            exhausts = [(x, y - BODY_DROP) for x, y in exhausts]
             row = mi * WHEEL_PHASES + ph
             for col, yaw in enumerate(YAWS):
                 sheet[row * FH : (row + 1) * FH, col * FW : (col + 1) * FW] = render(mesh, yaw)
