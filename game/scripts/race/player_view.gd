@@ -167,6 +167,7 @@ func _other_cars() -> Array:
 					"braking": r.braking,
 					"lean": r.car.steer,
 					"model": r.model,
+					"wheel": CarSprite.wheel_phase(r.z(length)),
 				}
 			)
 		)

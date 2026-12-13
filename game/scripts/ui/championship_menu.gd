@@ -1,12 +1,12 @@
 extends Control
-## Telas do campeonato entre as corridas: slots, região, oficina, resultado,
-## classificação, fim de região e campeão.
+## Telas do campeonato entre as corridas: slots, região, oficina,
+## concessionária, resultado, classificação, fim de região e campeão.
 ##
 ## Cima/baixo escolhe, esquerda/direita alterna, Enter/Start/A confirma e
 ## Esc/B volta. Todo o estado fica em `Session.career`; esta tela só mostra e
 ## chama as regras.
 
-enum Screen { SLOTS, CAR, HUB, GARAGE, RESULT, STANDINGS, REGION_END, CHAMPION }
+enum Screen { SLOTS, CAR, HUB, GARAGE, DEALER, RESULT, STANDINGS, REGION_END, CHAMPION }
 
 const RACE := "res://scenes/race.tscn"
 const MAIN_MENU := "res://scenes/main_menu.tscn"
@@ -17,7 +17,7 @@ const DIM := Color(1, 1, 1, 0.55)
 const ACCENT := Color("ff8052")  # vermelho-alaranjado claro, legível no escuro
 const GOOD := Color("7ee081")
 const BAD := Color("ff6b6b")
-const HUB_OPTIONS: Array[String] = ["CORRER", "PNEUS", "OFICINA", "SAIR"]
+const HUB_OPTIONS: Array[String] = ["CORRER", "PNEUS", "OFICINA", "CARROS", "SAIR"]
 
 var screen := Screen.SLOTS
 var selected := 0
@@ -76,7 +76,7 @@ func _process(delta: float) -> void:
 	_time += delta
 	if screen in [Screen.HUB, Screen.GARAGE, Screen.SLOTS]:
 		queue_redraw()
-	if screen == Screen.CAR:
+	if screen in [Screen.CAR, Screen.DEALER]:
 		picker.tick(delta)
 		queue_redraw()
 
@@ -86,6 +86,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		Audio.menu_sound(event)
 	if screen == Screen.CAR:
 		_car_input(event)
+		_mark_handled()
+		return
+	if screen == Screen.DEALER:
+		_dealer_input(event)
 		_mark_handled()
 		return
 	if event.is_action_pressed("ui_accept") or event.is_action_pressed("ui_start"):
@@ -133,6 +137,7 @@ func _confirm() -> void:
 			else:
 				_new_slot = selected
 				picker = CarPicker.new(1, Cars.DEFAULT_ID, Settings.manual_gearbox[0])
+				picker.owned = [Cars.DEFAULT_ID]
 				_go(Screen.CAR)
 		Screen.HUB:
 			match selected:
@@ -143,6 +148,8 @@ func _confirm() -> void:
 				2:
 					_go(Screen.GARAGE)
 				3:
+					_open_dealer()
+				4:
 					_back()
 		Screen.GARAGE:
 			_garage_confirm()
@@ -178,6 +185,42 @@ func _car_input(event: InputEvent) -> void:
 			selected = _new_slot
 		_:
 			queue_redraw()
+
+
+## Concessionária: a mesma vitrine da escolha de carro, começando no carro
+## em uso. Confirmar compra o carro (se der) ou passa a usar um já comprado.
+func _open_dealer() -> void:
+	var c := Session.career
+	picker = CarPicker.new(1, c.car_id, Settings.manual_gearbox[0])
+	picker.dealer = true
+	picker.owned = c.owned_cars.duplicate()
+	_sync_dealer()
+	_go(Screen.DEALER)
+
+
+func _sync_dealer() -> void:
+	picker.owned = Session.career.owned_cars.duplicate()
+	picker.dealer_money = Session.career.money
+	picker.dealer_current = Session.career.car_id
+
+
+func _dealer_input(event: InputEvent) -> void:
+	var c := Session.career
+	match picker.handle(event):
+		"done":
+			var id := picker.car_id()
+			var bought := not id in c.owned_cars
+			if Dealer.take_car(c, id):
+				Audio.play("coin" if bought else "menu_ok")
+			else:
+				picker.deny()
+				Audio.play("beep", 0.6)
+			c.save()
+			_sync_dealer()
+		"back":
+			_go(Screen.HUB)
+			selected = 3
+	queue_redraw()
 
 
 func _toggle_tires() -> void:
@@ -222,6 +265,8 @@ func _draw() -> void:
 			_draw_hub(size)
 		Screen.GARAGE:
 			_draw_garage(size)
+		Screen.DEALER:
+			picker.draw(self, size, "CONCESSIONÁRIA")
 		Screen.RESULT:
 			_draw_result(size)
 		Screen.STANDINGS:
@@ -321,9 +366,9 @@ func _draw_hub(size: Vector2) -> void:
 	_info_box(
 		Rect2(224, 167, 82, 30), "PNEUS", tire_icon, "CHUVA" if Session.rain_tires else "SECO"
 	)
-	# Ações (grade 2x2, navegação em ordem).
+	# Ações (grade de 2 colunas, navegação em ordem).
 	for i in HUB_OPTIONS.size():
-		var rect := Rect2(14 + (i % 2) * 54, 177 + (i / 2) * 18, 48, 13)
+		var rect := Rect2(14 + (i % 2) * 54, 170 + (i / 2) * 15, 48, 13)
 		var label := HUB_OPTIONS[i]
 		UiKit.bar(self, rect, label, i == selected, _time)
 	var top := champ.qualify_position()
@@ -667,12 +712,7 @@ func _draw_champion(size: Vector2) -> void:
 
 
 static func money(value: int) -> String:
-	var digits := str(absi(value))
-	var out := ""
-	while digits.length() > 3:
-		out = "." + digits.right(3) + out
-		digits = digits.left(digits.length() - 3)
-	return ("-$" if value < 0 else "$") + digits + out
+	return CarPicker.money(value)
 
 
 func _damage_color() -> Color:

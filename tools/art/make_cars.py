@@ -1,25 +1,34 @@
 #!/usr/bin/env python3
 """Gera os sprites originais dos carros vistos de trás (pixel art 16-bit).
 
-Cada modelo é um sólido simples (seções da carroceria, cabine, rodas,
-aerofólio e peças da traseira) renderizado aqui mesmo, sem engine 3D: a
-câmera fica atrás e um pouco acima, com leve perspectiva, e o carro gira em
-torno do eixo traseiro. Assim as curvas mostram a lateral e a roda de trás
-em perspectiva, em vez de só entortar o desenho.
+Cada modelo é um sólido simples (seções arredondadas da carroceria, cabine,
+rodas, aerofólio e peças da traseira) renderizado aqui mesmo, sem engine 3D:
+a câmera fica atrás e um pouco acima, com leve perspectiva, e o carro gira em
+torno do eixo traseiro. Assim as curvas mostram a lateral e as rodas em
+perspectiva, em vez de só entortar o desenho.
+
+Animação:
+  - 13 ângulos (de 5 em 5 graus) para as curvas e trocas de faixa;
+  - 4 fases de roda por ângulo: a banda de rodagem dos pneus e os raios das
+    rodas giram, então o carro parece rodar de verdade na pista.
 
 O resultado é reduzido de 4x para 1x escolhendo a cor mais comum de cada
 bloco, ganha contorno escuro de 1 px e usa cores-marcador na carroceria e nas
 lanternas, que o jogo troca em tempo de execução (CarSprite).
 
 Saídas:
-  game/assets/sprites/car_rear.png  uma linha por modelo, um quadro por ângulo
-  game/data/car_sprites.json        tamanho do quadro, âncora, modelos,
-                                    lanternas e escapamentos por quadro
+  game/assets/sprites/car_rear.png       linha = modelo x fase da roda,
+                                         coluna = ângulo
+  game/assets/sprites/car_rear_mips.png  mipmaps prontos (voto da cor mais
+                                         comum), empilhados de cima para baixo
+  game/data/car_sprites.json             quadro, âncora, modelos, fases,
+                                         lanternas e escapamentos por ângulo
 
-Uso: python3 tools/art/make_cars.py
+Uso: python3 tools/art/make_cars.py [--preview arquivo.png]
 """
 import json
 import math
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -27,13 +36,16 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2] / "game"
 OUT = ROOT / "assets/sprites/car_rear.png"
+OUT_MIPS = ROOT / "assets/sprites/car_rear_mips.png"
 META = ROOT / "data/car_sprites.json"
 
-FW, FH = 176, 70  # quadro em 1x (folga para os ângulos de curva)
-ANCHOR = (88, 60)  # centro da base (pneus traseiros) dentro do quadro
+FW, FH = 176, 72  # quadro em 1x (folga para os ângulos de curva)
+ANCHOR = (88, 62)  # centro da base (pneus traseiros) dentro do quadro
 BASE_WIDTH = 80.0  # largura da traseira, em pixels, na escala 1
 SS = 4  # superamostragem
-YAWS = [-30, -20, -10, 0, 10, 20, 30]  # graus; positivo = frente para a direita
+YAWS = [-30, -25, -20, -15, -10, -5, 0, 5, 10, 15, 20, 25, 30]  # + = frente p/ a direita
+WHEEL_PHASES = 4
+TREAD_GROOVES = 12  # sulcos da banda de rodagem por volta
 PITCH = math.radians(10)  # câmera acima do carro
 CAM_DIST = 9.0  # metros atrás da traseira (perspectiva leve)
 LIGHT = np.array([-0.35, 0.8, 0.5])  # (direita, cima, para a câmera)
@@ -42,24 +54,32 @@ LIGHT = LIGHT / np.linalg.norm(LIGHT)
 # Cores: marcadores (trocados no jogo) e fixas.
 B = [(250, 0, 250), (200, 0, 200), (150, 0, 150), (100, 0, 100), (60, 0, 60)]
 L1, L2, L3 = (0, 250, 0), (0, 180, 0), (0, 110, 0)
+LAMPS = (L1, L2, L3)
 INK = (16, 16, 22)
 FIXED = {
-    "glass_hi": (96, 126, 164),
-    "glass": (34, 48, 72),
-    "glass_lo": (18, 26, 42),
-    "tire": (34, 34, 40),
-    "tire_hi": (64, 64, 74),
-    "tire_lo": (22, 22, 26),
-    "tire_side": (28, 28, 34),
-    "rim": (150, 154, 166),
-    "rim_lo": (90, 94, 106),
+    "glass_hi": (110, 140, 176),
+    "glass": (40, 54, 80),
+    "glass_lo": (20, 28, 44),
+    "tire": (62, 62, 70),
+    "tire_hi": (92, 92, 104),
+    "tire_lo": (48, 48, 56),
+    "groove": (14, 14, 18),
+    "tire_side": (30, 30, 36),
+    "rim": (176, 180, 190),
+    "rim_hi": (222, 226, 232),
+    "rim_lo": (70, 72, 82),
+    "rim_dark": (44, 46, 54),
+    "caliper": (210, 168, 40),
     "black": (24, 24, 30),
-    "fin": (50, 50, 60),
-    "chrome": (206, 210, 220),
-    "chrome_lo": (120, 124, 136),
-    "plate": (232, 232, 220),
+    "carbon": (40, 42, 50),
+    "carbon_hi": (64, 66, 78),
+    "fin": (54, 54, 64),
+    "chrome": (214, 218, 226),
+    "chrome_lo": (124, 128, 140),
+    "plate": (236, 236, 226),
     "plate_ink": (60, 60, 70),
-    "pipe": (10, 10, 14),
+    "pipe": (8, 8, 12),
+    "reflector": (150, 30, 26),
     "l1": L1,
     "l2": L2,
     "l3": L3,
@@ -92,14 +112,15 @@ class Mesh:
         self.quad((x0, y0, z0), (x0, y1, z0), (x0, y1, z1), (x0, y0, z1), m["left"])
         self.quad((x1, y0, z0), (x1, y0, z1), (x1, y1, z1), (x1, y1, z0), m["right"])
 
-    def loft(self, sections, mat, mats=None, cap_back=None, cap_front=None):
+    def loft(self, sections, mat, mats=None, cap_back=None, cap_front=None, closed=True):
         """Liga seções (z, [(x, y), ...]) da traseira para a frente. Cada
-        seção é o contorno inteiro, no mesmo número de pontos."""
-        for (z0, s0), (z1, s1) in zip(sections, sections[1:]):
+        seção tem o mesmo número de pontos. mats[span][face] troca o material
+        de cada face; closed=False deixa o contorno aberto (cabine)."""
+        for k, ((z0, s0), (z1, s1)) in enumerate(zip(sections, sections[1:])):
             n = len(s0)
-            for i in range(n):
+            for i in range(n if closed else n - 1):
                 j = (i + 1) % n
-                m = mats[i] if mats else mat
+                m = mats[k][i] if mats else mat
                 self.quad(
                     (s0[i][0], s0[i][1], z0),
                     (s1[i][0], s1[i][1], z1),
@@ -114,232 +135,383 @@ class Mesh:
             z, s = sections[-1]
             self.poly([(x, y, z) for x, y in reversed(s)], cap_front)
 
-    def prism_x(self, cx, cy, cz, r, x0, x1, mat, side_mat, sides=10):
-        """Cilindro deitado no eixo x (rodas), com tampas."""
+    def disc_z(self, cx, cy, z, r, mat, sides=10, ry=None):
+        """Disco (ou elipse) no plano da traseira."""
+        ry = r if ry is None else ry
         pts = [
-            (cy + r * math.cos(2 * math.pi * k / sides), cz + r * math.sin(2 * math.pi * k / sides))
-            for k in range(sides)
-        ]
-        for k in range(sides):
-            a, b = pts[k], pts[(k + 1) % sides]
-            self.quad((x0, a[0], a[1]), (x0, b[0], b[1]), (x1, b[0], b[1]), (x1, a[0], a[1]), mat)
-        self.poly([(x0, y, z) for y, z in pts], side_mat)
-        self.poly([(x1, y, z) for y, z in reversed(pts)], side_mat)
-
-    def disc_z(self, cx, cy, z, r, mat, sides=8):
-        """Disco no plano da traseira (escapamentos, lanternas redondas)."""
-        pts = [
-            (cx + r * math.cos(2 * math.pi * k / sides), cy + r * math.sin(2 * math.pi * k / sides), z)
+            (cx + r * math.cos(2 * math.pi * k / sides), cy + ry * math.sin(2 * math.pi * k / sides), z)
             for k in range(sides)
         ]
         self.poly(pts, mat)
 
-    def rear_poly(self, pts, z, mat):
+    def rear_poly(self, pts, z, mat, mirror_x=False):
+        if mirror_x:
+            pts = [(-x, y) for x, y in reversed(pts)]
         self.poly([(x, y, z) for x, y in pts], mat)
 
+    def rear_pair(self, pts, z, mat):
+        """Mesmo polígono (lado direito) espelhado para a esquerda."""
+        self.rear_poly(pts, z, mat)
+        self.rear_poly(pts, z, mat, mirror_x=True)
 
-def mirror(half):
-    """Contorno completo a partir da metade direita (de baixo para cima)."""
-    left = [(-x, y) for x, y in reversed(half)]
+
+def body_section(hw, yb, ybelt, hdeck, ydeck, crown=0.03, flare=0.0, r=0.07):
+    """Contorno arredondado da carroceria (fechado), de baixo para cima e
+    espelhado. flare alarga o meio da lateral (para-lamas)."""
+    ym = (yb + ybelt) * 0.5
+    half = [
+        (0.0, yb),
+        (hw * 0.6, yb),
+        (hw - r, yb + 0.01),
+        (hw - r * 0.3, yb + r * 0.7),
+        (hw + flare * 0.6, yb + (ym - yb) * 0.6),
+        (hw + flare, ym + 0.02),
+        (hw + flare * 0.7, ybelt - 0.06),
+        (hw, ybelt),
+    ]
+    # Ombro: quarto de elipse da linha de cintura até o deck.
+    for t in (0.3, 0.6, 0.85):
+        a = t * math.pi / 2
+        half.append((hdeck + (hw - hdeck) * math.cos(a), ybelt + (ydeck - ybelt) * math.sin(a)))
+    half += [(hdeck, ydeck), (hdeck * 0.5, ydeck + crown * 0.8), (0.0, ydeck + crown)]
+    left = [(-x, y) for x, y in reversed(half[1:-1])]
     return half + left
 
 
-def section(hw, yb, ybelt, hdeck, ydeck, round_=0.06):
-    return mirror(
-        [
-            (0.0, yb),
-            (hw - round_, yb),
-            (hw, yb + round_),
-            (hw, ybelt - round_),
-            (hw - round_ * 0.6, ybelt),
-            (hdeck, ydeck),
-            (0.0, ydeck),
-        ]
-    )
+def add_cabin(m, secs, roof="body", side="glass", rear_side="body"):
+    """Cabine em 4 seções (vidro traseiro, teto, teto, para-brisa).
+    Cada seção: (z, meia largura embaixo, meia largura em cima, y base, y teto).
+    Faces: lateral, chanfro, topo, chanfro, lateral."""
+    built = []
+    for z, hwb, hwt, y0, y1 in secs:
+        bev = 0.07
+        built.append(
+            (
+                z,
+                [
+                    (hwb, y0),
+                    (hwt, y1 - bev),
+                    (hwt - bev * 1.2, y1),
+                    (-(hwt - bev * 1.2), y1),
+                    (-hwt, y1 - bev),
+                    (-hwb, y0),
+                ],
+            )
+        )
+    mats = [
+        [rear_side, rear_side, "glass_rear", rear_side, rear_side],
+        [side, roof, roof, roof, side],
+        [side, "body", "glass", "body", side],
+    ]
+    m.loft(built, "body", mats=mats, closed=False)
+    # Reflexos diagonais no vidro traseiro.
+    (za, sa), (zb, sb) = built[0], built[1]
+    for a, wdt in ((-0.5, 0.16), (-0.22, 0.06)):
+        def at(u, v):
+            y = sa[2][1] + (sb[2][1] - sa[2][1]) * u
+            z = za + (zb - za) * u
+            hw = sa[2][0] + (sb[2][0] - sa[2][0]) * u
+            return (v * hw, y + 0.006, z - 0.006)
+
+        m.poly([at(0.12, a), at(0.12, a + wdt), at(0.88, a + wdt + 0.3), at(0.88, a + 0.3)], "glass_hi")
+    return built
 
 
-def add_wheels(m, track, r, wb, width):
+def add_mirrors(m, x, y, z):
+    for side in (-1, 1):
+        m.box(side * x - 0.09, side * x + 0.09, y, y + 0.09, z, z + 0.12, "body", {"back": "body"})
+
+
+def add_wheels(m, track, r, wb, width, phase, rim=0.7, spokes=5, caliper=False):
+    """Pneus com banda de rodagem sulcada e rodas raiadas. phase (0..1) gira
+    os sulcos e os raios uma fração do seu período."""
+    sides = TREAD_GROOVES * 2
+    tread_off = 2 * math.pi / TREAD_GROOVES * phase
     for z in (0.0, wb):
         for side in (-1, 1):
             x_out = side * track
             x_in = side * (track - width)
-            m.prism_x(0, r, z, r, min(x_in, x_out), max(x_in, x_out), "tire", "tire_side")
-            # Roda (aro claro e cubo escuro) na face externa: só aparece de lado.
-            for rr, mat, off in ((r * 0.6, "rim", 0.006), (r * 0.25, "rim_lo", 0.012)):
-                xo = x_out + side * off
-                pts = [
-                    (r + rr * math.cos(2 * math.pi * k / 8), z + rr * math.sin(2 * math.pi * k / 8))
-                    for k in range(8)
-                ]
-                ordered = pts if side > 0 else list(reversed(pts))
-                m.poly([(xo, y, zz) for y, zz in ordered], mat)
+            xa, xb = min(x_in, x_out), max(x_in, x_out)
+            # A banda gira para baixo vista de trás (o carro anda para a frente).
+            ang = [2 * math.pi * k / sides - tread_off for k in range(sides)]
+            pts = [(r + r * math.sin(a), z - r * math.cos(a)) for a in ang]
+            for k in range(sides):
+                a, b = pts[k], pts[(k + 1) % sides]
+                mat = "groove" if k % 2 == 0 else "tire"
+                m.quad((xa, a[0], a[1]), (xa, b[0], b[1]), (xb, b[0], b[1]), (xb, a[0], a[1]), mat)
+            m.poly([(xa, y, zz) for y, zz in pts], "tire_side")
+            m.poly([(xb, y, zz) for y, zz in reversed(pts)], "tire_side")
+            add_rim(m, x_out + side * 0.004, side, r, z, r * rim, phase, spokes, caliper)
 
 
-def add_cabin(m, hw_bottom, hw_top, y0, y1, zs):
-    """Cabine: zs = (base do vidro traseiro, início do teto, fim do teto,
-    base do para-brisa)."""
-    z0, z1, z2, z3 = zs
-    bl, br = (-hw_bottom, y0), (hw_bottom, y0)
-    tl, tr = (-hw_top, y1), (hw_top, y1)
-    # Vidro traseiro, teto e para-brisa.
-    m.quad((bl[0], y0, z0), (br[0], y0, z0), (tr[0], y1, z1), (tl[0], y1, z1), "glass_rear")
-    m.quad((tl[0], y1, z1), (tr[0], y1, z1), (tr[0], y1, z2), (tl[0], y1, z2), "body")
-    m.quad((tl[0], y1, z2), (tr[0], y1, z2), (br[0], y0, z3), (bl[0], y0, z3), "glass")
-    # Reflexos diagonais no vidro traseiro.
-    for k, (a, wdt) in enumerate(((-0.45, 0.12), (-0.22, 0.05))):
-        def at(u, v):
-            # u: 0..1 de baixo para cima no vidro; v: posição lateral (-1..1)
-            y = y0 + (y1 - y0) * u
-            z = z0 + (z1 - z0) * u
-            hw = hw_bottom + (hw_top - hw_bottom) * u
-            return (v * hw, y + 0.004, z - 0.004)
-        m.poly([at(0.1, a), at(0.1, a + wdt), at(0.9, a + wdt + 0.25), at(0.9, a + 0.25)], "glass_hi")
-    # Laterais: vidro com coluna traseira na cor da carroceria.
-    for side in (-1, 1):
-        xb, xt = side * hw_bottom, side * hw_top
-        pillar = z0 + (z1 - z0) * 0.55
-        pts_pillar = [(xb, y0, z0), (xt, y1, z1), (xt, y1, pillar + (z1 - z0) * 0.3), (xb, y0, pillar)]
-        pts_glass = [(xb, y0, pillar), (xt, y1, pillar + (z1 - z0) * 0.3), (xt, y1, z2), (xb, y0, z3)]
-        if side < 0:
-            pts_pillar.reverse()
-            pts_glass.reverse()
-        m.poly(pts_pillar, "body")
-        m.poly(pts_glass, "glass")
+def add_rim(m, x, side, cy, cz, rr, phase, spokes, caliper):
+    """Roda na face externa: tambor escuro, raios duplos e cubo."""
+    def ring(rad, n, off=0.0):
+        return [(cy + rad * math.sin(2 * math.pi * k / n + off), cz - rad * math.cos(2 * math.pi * k / n + off)) for k in range(n)]
+
+    def put(pts2, mat, dx):
+        xx = x + side * dx
+        ordered = pts2 if side > 0 else list(reversed(pts2))
+        m.poly([(xx, y, z) for y, z in ordered], mat)
+
+    put(ring(rr, 16), "rim_dark", 0.002)
+    if caliper:
+        cal = [(cy + rr * 0.85 * math.sin(a), cz - rr * 0.85 * math.cos(a)) for a in np.linspace(0.6, 1.6, 5)]
+        cal += [(cy + rr * 0.45 * math.sin(a), cz - rr * 0.45 * math.cos(a)) for a in np.linspace(1.6, 0.6, 5)]
+        put(cal, "caliper", 0.004)
+    # Aro externo fino.
+    outer, inner = ring(rr, 16), ring(rr * 0.86, 16)
+    for k in range(16):
+        j = (k + 1) % 16
+        put([outer[k], outer[j], inner[j], inner[k]], "rim", 0.006)
+    # Raios duplos girando.
+    off = 2 * math.pi / spokes * phase
+    for s in range(spokes):
+        for dv in (-0.11, 0.11):
+            a = 2 * math.pi * s / spokes + off + dv
+            w = 0.06
+            p = [
+                (cy + rr * 0.2 * math.sin(a - w * 2), cz - rr * 0.2 * math.cos(a - w * 2)),
+                (cy + rr * 0.88 * math.sin(a - w * 0.6), cz - rr * 0.88 * math.cos(a - w * 0.6)),
+                (cy + rr * 0.88 * math.sin(a + w * 0.6), cz - rr * 0.88 * math.cos(a + w * 0.6)),
+                (cy + rr * 0.2 * math.sin(a + w * 2), cz - rr * 0.2 * math.cos(a + w * 2)),
+            ]
+            put(p, "rim_hi" if dv < 0 else "rim", 0.008)
+    put(ring(rr * 0.24, 8, off), "rim", 0.01)
+    put(ring(rr * 0.1, 6, off), "rim_lo", 0.012)
 
 
-def model_gt():
-    """Vento GT: cupê de linhas suaves, traseira fastback, lanternas duplas
-    redondas e defletor discreto."""
+def plate(m, y, z, w=0.2):
+    m.rear_poly([(-w, y - 0.07), (w, y - 0.07), (w, y + 0.07), (-w, y + 0.07)], z - 0.004, "plate_ink")
+    m.rear_poly([(-w + 0.03, y - 0.05), (w - 0.03, y - 0.05), (w - 0.03, y + 0.05), (-w + 0.03, y + 0.05)], z - 0.008, "plate")
+
+
+def diffuser(m, w, zr, y_top, fins=4, mat="black"):
+    """Difusor: bloco escuro sob o para-choque com aletas verticais."""
+    m.box(-w, w, 0.06, y_top, zr - 0.04, zr + 0.5, mat, {"top": mat})
+    for i in range(fins):
+        x = -w + (i + 0.5) * 2 * w / fins
+        m.box(x - 0.014, x + 0.014, 0.06, y_top - 0.015, zr - 0.07, zr + 0.4, "fin")
+
+
+def pipe(m, x, y, z, r=0.055, ry=None, sides=10):
+    m.disc_z(x, y, z - 0.03, r, "chrome", sides, ry)
+    m.disc_z(x, y, z - 0.034, r * 0.78, "chrome_lo", sides, None if ry is None else ry * 0.78)
+    m.disc_z(x, y, z - 0.038, r * 0.6, "pipe", sides, None if ry is None else ry * 0.6)
+
+
+def model_sport(phase):
+    """Brasa RS (carro inicial): cupê esportivo moderno de quatro lugares.
+    Traseira larga com para-lamas musculosos, lanternas finas em L com LED,
+    teto escuro de fibra, defletor no porta-malas, difusor e quatro
+    escapamentos em pares nas pontas."""
     m = Mesh()
-    w, zr, zf = 0.96, -0.72, 3.45
+    w, zr, zf = 0.94, -0.74, 3.55
     secs = [
-        (zr, section(w - 0.06, 0.27, 0.62, w - 0.22, 0.8)),
-        (zr + 0.25, section(w, 0.26, 0.66, w - 0.16, 0.86)),
-        (1.6, section(w - 0.02, 0.16, 0.64, w - 0.18, 0.84)),
-        (2.8, section(w - 0.06, 0.16, 0.56, w - 0.26, 0.72)),
-        (zf, section(w - 0.16, 0.2, 0.42, w - 0.36, 0.5)),
+        (zr, body_section(w - 0.07, 0.46, 0.6, w - 0.24, 0.8, 0.03)),
+        (zr + 0.14, body_section(w - 0.01, 0.45, 0.64, w - 0.2, 0.84, 0.03, flare=0.02)),
+        (0.25, body_section(w, 0.42, 0.66, w - 0.2, 0.86, 0.03, flare=0.05)),
+        (1.2, body_section(w - 0.04, 0.18, 0.64, w - 0.22, 0.84, 0.03, flare=0.0)),
+        (2.4, body_section(w - 0.05, 0.18, 0.6, w - 0.26, 0.76, 0.03, flare=0.02)),
+        (zf, body_section(w - 0.16, 0.2, 0.44, w - 0.36, 0.54, 0.02)),
     ]
     m.loft(secs, "body", cap_back="rear", cap_front="body")
-    add_cabin(m, 0.74, 0.58, 0.84, 1.2, (-0.55, 0.65, 1.35, 2.25))
-    # Defletor (ducktail) na borda do porta-malas.
-    m.box(-0.78, 0.78, 0.8, 0.86, zr + 0.02, zr + 0.22, "body")
-    add_wheels(m, 0.98, 0.34, 2.55, 0.3)
+    add_cabin(
+        m,
+        [
+            (-0.38, 0.7, 0.52, 0.84, 1.22),
+            (0.55, 0.7, 0.58, 0.84, 1.3),
+            (1.4, 0.72, 0.58, 0.84, 1.3),
+            (2.2, 0.74, 0.6, 0.82, 0.86),
+        ],
+        roof="carbon",
+    )
+    add_mirrors(m, 0.86, 0.9, 2.0)
+    # Defletor de fibra na borda do porta-malas.
+    m.box(-0.62, 0.62, 0.82, 0.87, zr + 0.02, zr + 0.24, "carbon", {"back": "carbon_hi", "top": "carbon"})
+    add_wheels(m, 1.0, 0.36, 2.6, 0.32, phase, rim=0.74, spokes=5, caliper=True)
     z = zr - 0.012
     rear = []
+    # Lanternas em L: caixa fumê (l3), corpo (l2) e filetes de LED (l1).
+    house = [(0.38, 0.58), (0.86, 0.6), (0.86, 0.74), (0.32, 0.72)]
+    m.rear_pair(house, z, "black")
+    m.rear_pair([(0.4, 0.6), (0.84, 0.62), (0.84, 0.72), (0.35, 0.7)], z - 0.002, "l3")
+    m.rear_pair([(0.46, 0.63), (0.8, 0.645), (0.8, 0.69), (0.44, 0.675)], z - 0.004, "l2")
+    # Filete superior e perna vertical do L, junto da borda.
+    m.rear_pair([(0.42, 0.685), (0.82, 0.7), (0.82, 0.715), (0.41, 0.70)], z - 0.006, "l1")
+    m.rear_pair([(0.76, 0.615), (0.82, 0.615), (0.82, 0.7), (0.76, 0.7)], z - 0.006, "l1")
     for side in (-1, 1):
-        for cx in (0.62, 0.38):
-            m.disc_z(side * cx, 0.56, z, 0.1, "l3")
-            m.disc_z(side * cx, 0.56, z - 0.003, 0.075, "l2")
-            m.disc_z(side * cx, 0.57, z - 0.006, 0.035, "l1")
-            rear.append((side * cx, 0.56))
-    m.rear_poly([(-0.24, 0.48), (0.24, 0.48), (0.24, 0.64), (-0.24, 0.64)], z, "black")
-    plate(m, 0.36, z)
-    bumper(m, w, zr, 0.27, 0.38, fins=True)
-    exhausts = [(-0.3, 0.2), (0.3, 0.2)]
+        rear.append((side * 0.62, 0.66))
+    # Tampa do porta-malas: vinco escuro e placa.
+    m.rear_poly([(-0.32, 0.7), (0.32, 0.7), (0.32, 0.715), (-0.32, 0.715)], z - 0.002, "black")
+    plate(m, 0.6, z)
+    # Para-choque: corpo, refletores verticais nas pontas e difusor.
+    m.box(-0.66, 0.66, 0.3, 0.48, zr - 0.06, zr + 0.18, "body", {"bottom": "black"})
+    for side in (-1, 1):
+        m.rear_poly([(0.7, 0.5), (0.8, 0.5), (0.8, 0.53), (0.7, 0.53)], zr - 0.016, "reflector", side < 0)
+    diffuser(m, 0.58, zr - 0.02, 0.34, fins=5, mat="carbon")
+    exhausts = []
+    for side in (-1, 1):
+        for x in (0.44, 0.58):
+            exhausts.append((side * x, 0.25))
     for x, y in exhausts:
-        pipe(m, x, y, zr)
+        pipe(m, x, y, zr - 0.04, r=0.055)
     return m, rear, exhausts
 
 
-def model_muscle():
-    """Trovão V8: muscle car de traseira alta e reta, faixa de lanterna de
-    ponta a ponta, para-choque cromado e escapamento duplo nas pontas."""
+def model_gt(phase):
+    """Vento GT: gran turismo de linhas longas e baixas, traseira fastback,
+    faixa de LED de ponta a ponta e dois escapamentos ovais."""
     m = Mesh()
-    w, zr, zf = 0.99, -0.8, 3.75
+    w, zr, zf = 0.97, -0.72, 3.6
     secs = [
-        (zr, section(w - 0.02, 0.28, 0.74, w - 0.08, 0.86, 0.03)),
-        (zr + 0.3, section(w, 0.27, 0.74, w - 0.06, 0.88, 0.03)),
-        (2.2, section(w, 0.18, 0.72, w - 0.08, 0.86, 0.03)),
-        (zf, section(w - 0.06, 0.22, 0.62, w - 0.14, 0.78, 0.03)),
+        (zr, body_section(w - 0.08, 0.44, 0.58, w - 0.28, 0.74, 0.04)),
+        (zr + 0.2, body_section(w - 0.01, 0.43, 0.62, w - 0.2, 0.8, 0.04, flare=0.02)),
+        (0.4, body_section(w, 0.4, 0.62, w - 0.2, 0.8, 0.04, flare=0.04)),
+        (1.7, body_section(w - 0.03, 0.16, 0.6, w - 0.22, 0.78, 0.04)),
+        (2.9, body_section(w - 0.06, 0.16, 0.54, w - 0.28, 0.68, 0.03)),
+        (zf, body_section(w - 0.18, 0.2, 0.4, w - 0.4, 0.46, 0.02)),
     ]
     m.loft(secs, "body", cap_back="rear", cap_front="body")
-    add_cabin(m, 0.78, 0.66, 0.88, 1.3, (-0.2, 0.55, 1.45, 2.1))
-    # Lábio de spoiler na tampa do porta-malas.
-    m.box(-0.9, 0.9, 0.86, 0.95, zr + 0.01, zr + 0.12, "body")
-    add_wheels(m, 1.0, 0.36, 2.75, 0.32)
+    add_cabin(
+        m,
+        [
+            (-0.5, 0.66, 0.5, 0.78, 1.08),
+            (0.75, 0.7, 0.56, 0.78, 1.18),
+            (1.45, 0.72, 0.56, 0.78, 1.18),
+            (2.35, 0.74, 0.6, 0.76, 0.8),
+        ],
+    )
+    add_mirrors(m, 0.9, 0.84, 2.15)
+    # Lâmina de spoiler integrada.
+    m.box(-0.82, 0.82, 0.74, 0.79, zr + 0.01, zr + 0.18, "body", {"back": "black"})
+    add_wheels(m, 1.02, 0.36, 2.7, 0.32, phase, rim=0.74, spokes=6)
     z = zr - 0.012
-    m.rear_poly([(-0.92, 0.54), (0.92, 0.54), (0.92, 0.76), (-0.92, 0.76)], z, "black")
-    rear = []
-    for i in range(6):
-        x0 = -0.88 + i * 0.3
-        m.rear_poly([(x0, 0.57), (x0 + 0.26, 0.57), (x0 + 0.26, 0.73), (x0, 0.73)], z - 0.003, "l3")
-        m.rear_poly([(x0 + 0.03, 0.6), (x0 + 0.23, 0.6), (x0 + 0.23, 0.7), (x0 + 0.03, 0.7)], z - 0.006, "l2")
-        m.rear_poly([(x0 + 0.08, 0.63), (x0 + 0.18, 0.63), (x0 + 0.18, 0.67), (x0 + 0.08, 0.67)], z - 0.009, "l1")
-        rear.append((x0 + 0.13, 0.65))
-    plate(m, 0.4, z)
-    # Para-choque cromado.
-    m.box(-0.98, 0.98, 0.3, 0.4, zr - 0.08, zr + 0.1, "chrome", {"top": "chrome", "bottom": "chrome_lo", "back": "chrome"})
-    m.box(-0.7, 0.7, 0.14, 0.3, zr + 0.02, zr + 0.3, "black")
-    exhausts = [(-0.72, 0.22), (0.72, 0.22)]
+    # Faixa de LED de ponta a ponta.
+    m.rear_poly([(-0.9, 0.56), (0.9, 0.56), (0.9, 0.66), (-0.9, 0.66)], z, "black")
+    m.rear_poly([(-0.88, 0.585), (0.88, 0.585), (0.88, 0.635), (-0.88, 0.635)], z - 0.002, "l3")
+    m.rear_pair([(0.5, 0.59), (0.86, 0.59), (0.86, 0.63), (0.5, 0.63)], z - 0.004, "l2")
+    m.rear_poly([(-0.86, 0.602), (0.86, 0.602), (0.86, 0.618), (-0.86, 0.618)], z - 0.006, "l1")
+    rear = [(-0.68, 0.61), (-0.2, 0.61), (0.2, 0.61), (0.68, 0.61)]
+    plate(m, 0.49, z)
+    m.box(-0.68, 0.68, 0.3, 0.45, zr - 0.05, zr + 0.16, "body", {"bottom": "black"})
+    diffuser(m, 0.62, zr - 0.02, 0.32, fins=6)
+    exhausts = [(-0.42, 0.23), (0.42, 0.23)]
     for x, y in exhausts:
-        pipe(m, x, y, zr + 0.02, r=0.065)
+        pipe(m, x, y, zr - 0.04, r=0.1, ry=0.05, sides=12)
     return m, rear, exhausts
 
 
-def model_wedge():
-    """Faísca R: esportivo em cunha, muito baixo e largo, grade de motor
-    com aletas, lanternas finas e aerofólio alto sobre colunas."""
+def model_muscle(phase):
+    """Trovão V8: muscle car moderno de traseira alta e reta, três barras
+    verticais de LED por lado num painel preto, ducktail e escapamentos
+    grossos nas pontas."""
     m = Mesh()
-    w, zr, zf = 1.0, -0.68, 3.3
+    w, zr, zf = 0.99, -0.8, 3.8
     secs = [
-        (zr, section(w - 0.04, 0.26, 0.6, w - 0.1, 0.72, 0.04)),
-        (zr + 0.35, section(w, 0.25, 0.64, w - 0.08, 0.76, 0.04)),
-        (1.3, section(w - 0.04, 0.12, 0.6, w - 0.14, 0.72, 0.04)),
-        (2.6, section(w - 0.1, 0.12, 0.46, w - 0.26, 0.54, 0.04)),
-        (zf, section(w - 0.22, 0.14, 0.3, w - 0.4, 0.34, 0.04)),
+        (zr, body_section(w - 0.03, 0.47, 0.76, w - 0.1, 0.88, 0.02, r=0.04)),
+        (zr + 0.25, body_section(w, 0.46, 0.76, w - 0.06, 0.9, 0.02, flare=0.02, r=0.04)),
+        (0.5, body_section(w, 0.42, 0.74, w - 0.08, 0.88, 0.02, flare=0.04, r=0.04)),
+        (2.3, body_section(w, 0.18, 0.72, w - 0.08, 0.86, 0.02, r=0.04)),
+        (zf, body_section(w - 0.06, 0.22, 0.64, w - 0.14, 0.8, 0.02, r=0.04)),
     ]
     m.loft(secs, "body", cap_back="rear", cap_front="body")
-    add_cabin(m, 0.7, 0.52, 0.74, 1.08, (0.25, 0.95, 1.55, 2.2))
+    add_cabin(
+        m,
+        [
+            (-0.15, 0.76, 0.62, 0.9, 1.3),
+            (0.6, 0.78, 0.66, 0.9, 1.36),
+            (1.45, 0.78, 0.66, 0.9, 1.36),
+            (2.15, 0.8, 0.68, 0.88, 0.9),
+        ],
+    )
+    add_mirrors(m, 0.92, 0.96, 1.95)
+    # Ducktail.
+    m.box(-0.92, 0.92, 0.88, 0.97, zr - 0.02, zr + 0.14, "body", {"back": "body"})
+    add_wheels(m, 1.03, 0.38, 2.8, 0.34, phase, rim=0.7, spokes=5)
+    z = zr - 0.012
+    m.rear_poly([(-0.94, 0.52), (0.94, 0.52), (0.94, 0.8), (-0.94, 0.8)], z, "black")
+    rear = []
+    for side in (-1, 1):
+        for i in range(3):
+            x0 = 0.42 + i * 0.16
+            m.rear_poly([(x0, 0.56), (x0 + 0.11, 0.56), (x0 + 0.11, 0.76), (x0, 0.76)], z - 0.003, "l3", side < 0)
+            m.rear_poly([(x0 + 0.02, 0.58), (x0 + 0.09, 0.58), (x0 + 0.09, 0.74), (x0 + 0.02, 0.74)], z - 0.006, "l2", side < 0)
+            m.rear_poly([(x0 + 0.04, 0.6), (x0 + 0.07, 0.6), (x0 + 0.07, 0.72), (x0 + 0.04, 0.72)], z - 0.009, "l1", side < 0)
+            rear.append((side * (x0 + 0.055), 0.66))
+    # Emblema central cromado.
+    m.rear_poly([(-0.14, 0.64), (0.14, 0.64), (0.14, 0.68), (-0.14, 0.68)], z - 0.004, "chrome")
+    plate(m, 0.46, z)
+    m.box(-0.66, 0.66, 0.32, 0.48, zr - 0.06, zr + 0.12, "body", {"bottom": "black"})
+    diffuser(m, 0.55, zr - 0.02, 0.35, fins=4)
+    exhausts = [(-0.5, 0.26), (0.5, 0.26)]
+    for x, y in exhausts:
+        pipe(m, x, y, zr - 0.03, r=0.075)
+    return m, rear, exhausts
+
+
+def model_wedge(phase):
+    """Faísca R: superesportivo de motor central, muito baixo e largo,
+    tampa do motor com aletas, lanternas finas em C, aerofólio alto e
+    escapamentos centrais sobre um difusor enorme."""
+    m = Mesh()
+    w, zr, zf = 1.0, -0.68, 3.35
+    secs = [
+        (zr, body_section(w - 0.05, 0.44, 0.58, w - 0.12, 0.7, 0.02, r=0.05)),
+        (zr + 0.3, body_section(w, 0.43, 0.62, w - 0.08, 0.74, 0.02, flare=0.03, r=0.05)),
+        (1.2, body_section(w - 0.03, 0.2, 0.6, w - 0.14, 0.72, 0.02, flare=0.02, r=0.05)),
+        (2.6, body_section(w - 0.1, 0.12, 0.46, w - 0.26, 0.54, 0.02, r=0.05)),
+        (zf, body_section(w - 0.22, 0.14, 0.3, w - 0.4, 0.34, 0.01, r=0.05)),
+    ]
+    m.loft(secs, "body", cap_back="rear", cap_front="body")
+    add_cabin(
+        m,
+        [
+            (0.3, 0.66, 0.5, 0.74, 1.02),
+            (1.0, 0.68, 0.52, 0.74, 1.08),
+            (1.55, 0.7, 0.52, 0.74, 1.08),
+            (2.25, 0.72, 0.56, 0.72, 0.76),
+        ],
+        rear_side="body",
+    )
+    add_mirrors(m, 0.86, 0.82, 2.0)
     # Tampa do motor com aletas pretas.
-    for i in range(5):
-        z0 = zr + 0.25 + i * 0.2
-        m.box(-0.5, 0.5, 0.76, 0.77, z0, z0 + 0.09, "black")
+    for i in range(6):
+        z0 = zr + 0.2 + i * 0.16
+        m.box(-0.46, 0.46, 0.74, 0.75, z0, z0 + 0.07, "black")
     # Aerofólio: lâmina, placas laterais e colunas.
-    m.box(-0.98, 0.98, 1.0, 1.07, zr + 0.02, zr + 0.36, "body", {"back": "body", "bottom": "black"})
+    m.box(-0.98, 0.98, 1.02, 1.08, zr + 0.0, zr + 0.34, "body", {"back": "body", "bottom": "black"})
+    m.box(-0.96, 0.96, 1.08, 1.095, zr + 0.0, zr + 0.06, "carbon")
     for side in (-1, 1):
-        m.box(side * 0.98 - 0.03, side * 0.98 + 0.03, 0.88, 1.12, zr, zr + 0.4, "body")
-        m.box(side * 0.42 - 0.04, side * 0.42 + 0.04, 0.72, 1.0, zr + 0.1, zr + 0.22, "black")
-    add_wheels(m, 1.02, 0.35, 2.45, 0.36)
+        m.box(side * 0.98 - 0.03, side * 0.98 + 0.03, 0.9, 1.13, zr - 0.02, zr + 0.4, "carbon")
+        m.box(side * 0.36 - 0.03, side * 0.36 + 0.03, 0.7, 1.02, zr + 0.1, zr + 0.22, "black")
+    add_wheels(m, 1.05, 0.36, 2.5, 0.38, phase, rim=0.76, spokes=10)
     z = zr - 0.012
-    m.rear_poly([(-0.94, 0.5), (0.94, 0.5), (0.94, 0.66), (-0.94, 0.66)], z, "black")
+    # Grade de ventilação preta de ponta a ponta.
+    m.rear_poly([(-0.96, 0.44), (0.96, 0.44), (0.96, 0.66), (-0.96, 0.66)], z, "black")
+    for i in range(9):
+        x = -0.4 + i * 0.1
+        m.rear_poly([(x - 0.012, 0.46), (x + 0.012, 0.46), (x + 0.012, 0.56), (x - 0.012, 0.56)], z - 0.003, "fin")
     rear = []
+    # Lanternas em C (contorno fino de LED).
+    c_out = [(0.56, 0.52), (0.92, 0.52), (0.92, 0.65), (0.56, 0.65)]
+    m.rear_pair(c_out, z - 0.003, "l3")
+    m.rear_pair([(0.6, 0.535), (0.9, 0.535), (0.9, 0.555), (0.6, 0.555)], z - 0.006, "l1")
+    m.rear_pair([(0.6, 0.615), (0.9, 0.615), (0.9, 0.635), (0.6, 0.635)], z - 0.006, "l1")
+    m.rear_pair([(0.58, 0.535), (0.61, 0.535), (0.61, 0.635), (0.58, 0.635)], z - 0.006, "l1")
+    m.rear_pair([(0.64, 0.565), (0.88, 0.565), (0.88, 0.605), (0.64, 0.605)], z - 0.006, "l2")
     for side in (-1, 1):
-        pts = [(0.3, 0.53), (0.9, 0.53), (0.9, 0.63), (0.36, 0.63)]
-        m.rear_poly([(side * x, y) for x, y in (pts if side > 0 else reversed(pts))], z - 0.003, "l3")
-        inner = [(0.34, 0.55), (0.86, 0.55), (0.86, 0.61), (0.39, 0.61)]
-        m.rear_poly([(side * x, y) for x, y in (inner if side > 0 else reversed(inner))], z - 0.006, "l2")
-        core = [(0.6, 0.565), (0.82, 0.565), (0.82, 0.6), (0.6, 0.6)]
-        m.rear_poly([(side * x, y) for x, y in (core if side > 0 else reversed(core))], z - 0.009, "l1")
-        rear.append((side * 0.6, 0.58))
-    plate(m, 0.36, z)
-    bumper(m, w, zr, 0.26, 0.38, fins=True, big=True)
-    exhausts = [(-0.1, 0.2), (0.1, 0.2)]
+        rear.append((side * 0.74, 0.585))
+    plate(m, 0.39, z, 0.18)
+    m.box(-0.68, 0.68, 0.3, 0.44, zr - 0.05, zr + 0.15, "body", {"bottom": "black"})
+    diffuser(m, 0.62, zr - 0.04, 0.34, fins=7, mat="carbon")
+    exhausts = [(-0.1, 0.39), (0.1, 0.39)]
     for x, y in exhausts:
-        pipe(m, x, y, zr - 0.02, r=0.07)
+        pipe(m, x, y, zr - 0.07, r=0.075)
     return m, rear, exhausts
 
 
-def plate(m, y, z):
-    m.rear_poly([(-0.2, y - 0.07), (0.2, y - 0.07), (0.2, y + 0.07), (-0.2, y + 0.07)], z - 0.004, "plate_ink")
-    m.rear_poly([(-0.17, y - 0.05), (0.17, y - 0.05), (0.17, y + 0.05), (-0.17, y + 0.05)], z - 0.008, "plate")
-
-
-def bumper(m, w, zr, y0, y1, fins=False, big=False):
-    m.box(-w + 0.02, w - 0.02, y0, y1, zr - 0.05, zr + 0.15, "body", {"bottom": "black"})
-    dx = 0.62 if big else 0.5
-    m.box(-dx, dx, 0.05, y0, zr - 0.02, zr + 0.4, "black")
-    if fins:
-        for i in (-2, 0, 2):
-            x = i * dx / 3.0
-            m.box(x - 0.012, x + 0.012, 0.05, y0 - 0.01, zr - 0.03, zr + 0.3, "fin")
-
-
-def pipe(m, x, y, z, r=0.055):
-    m.disc_z(x, y, z - 0.03, r, "chrome")
-    m.disc_z(x, y, z - 0.034, r * 0.6, "pipe")
-
-
-MODELS = [("gt", model_gt), ("muscle", model_muscle), ("wedge", model_wedge)]
+MODELS = [("sport", model_sport), ("gt", model_gt), ("muscle", model_muscle), ("wedge", model_wedge)]
 
 
 def shade(mat, n):
@@ -347,8 +519,8 @@ def shade(mat, n):
     lit = float(np.dot(n, LIGHT))
     if mat in ("body", "rear"):
         if mat == "rear":
-            lit = min(lit, 0.55)
-        levels = [0.82, 0.6, 0.28, 0.05]
+            lit = min(lit, 0.62)
+        levels = [0.84, 0.62, 0.34, 0.08]
         for i, t in enumerate(levels):
             if lit > t:
                 return B[i]
@@ -356,14 +528,14 @@ def shade(mat, n):
     if mat in ("glass", "glass_rear"):
         return FIXED["glass"] if lit > 0.45 else FIXED["glass_lo"]
     if mat == "tire":
-        return FIXED["tire_hi"] if lit > 0.6 else FIXED["tire"] if lit > 0.15 else FIXED["tire_lo"]
-    if mat == "rim":
-        return FIXED["rim"] if lit > 0.2 else FIXED["rim_lo"]
+        return FIXED["tire_hi"] if lit > 0.7 else FIXED["tire"] if lit > 0.3 else FIXED["tire_lo"]
+    if mat == "carbon":
+        return FIXED["carbon_hi"] if lit > 0.7 else FIXED["carbon"]
     return FIXED[mat]
 
 
 def render(mesh, yaw_deg):
-    """Renderiza o modelo num quadro FW x FH; devolve matriz de cores (ou None)."""
+    """Renderiza o modelo num quadro FW x FH; devolve matriz RGBA (FH, FW, 4)."""
     W, H = FW * SS, FH * SS
     ppm = BASE_WIDTH / 2.0 * SS  # pixels por metro (traseira de ~2 m = 80 px)
     th = math.radians(yaw_deg)
@@ -385,7 +557,6 @@ def render(mesh, yaw_deg):
 
     for p0, p1, p2, mat in mesh.tris:
         (s0, w0), (s1, w1), (s2, w2) = xf(p0), xf(p1), xf(p2)
-        # Normal na câmera (antes da perspectiva).
         n = np.cross(w1 - w0, w2 - w0)
         nn = np.linalg.norm(n)
         if nn == 0:
@@ -421,37 +592,100 @@ def render(mesh, yaw_deg):
     return downsample(color, filled)
 
 
+def _keys(rgb):
+    return (rgb[..., 0].astype(np.int64) << 16) | (rgb[..., 1].astype(np.int64) << 8) | rgb[..., 2]
+
+
+LAMP_KEYS = [(c[0] << 16) | (c[1] << 8) | c[2] for c in LAMPS]
+
+
 def downsample(color, filled):
-    out = [[None] * FW for _ in range(FH)]
-    for y in range(FH):
-        for x in range(FW):
-            blk = filled[y * SS : (y + 1) * SS, x * SS : (x + 1) * SS]
-            cov = int(blk.sum())
-            if cov * 2 < SS * SS:
-                continue
-            cols = color[y * SS : (y + 1) * SS, x * SS : (x + 1) * SS][blk]
-            counts = {}
-            for c in map(tuple, cols):
-                counts[c] = counts.get(c, 0) + 1
-            # Lanternas e detalhes pequenos ganham peso para não sumirem.
-            best = max(counts, key=lambda c: counts[c] * (1.6 if c in (L1, L2, L3) else 1.0))
-            out[y][x] = best
+    """Reduz SSxSS para 1 px pela cor mais comum (lanternas pesam mais)."""
+    blocks = _keys(color).reshape(FH, SS, FW, SS).transpose(0, 2, 1, 3).reshape(FH, FW, SS * SS)
+    fb = filled.reshape(FH, SS, FW, SS).transpose(0, 2, 1, 3).reshape(FH, FW, SS * SS)
+    blocks = np.where(fb, blocks, -1)
+    counts = (blocks[..., :, None] == blocks[..., None, :]).sum(-1).astype(float)
+    weight = np.where(np.isin(blocks, LAMP_KEYS), 1.6, 1.0)
+    counts = np.where(blocks < 0, -1.0, counts * weight)
+    best = np.take_along_axis(blocks, counts.argmax(-1)[..., None], -1)[..., 0]
+    cover = fb.sum(-1) * 2 >= SS * SS
+    out = np.zeros((FH, FW, 4), np.uint8)
+    out[..., 0] = (best >> 16) & 255
+    out[..., 1] = (best >> 8) & 255
+    out[..., 2] = best & 255
+    out[..., 3] = np.where(cover, 255, 0)
+    solid = out[..., 3] > 0
     # Nada pode encostar na borda: o carro sairia cortado no jogo.
-    for y in range(FH):
-        for x in range(FW):
-            if out[y][x] is not None and (x < 2 or y < 2 or x >= FW - 2 or y >= FH - 2):
-                raise SystemExit(f"carro encosta na borda do quadro em ({x}, {y}): aumente FW/FH")
+    border = solid.copy()
+    border[2:-2, 2:-2] = False
+    if border.any():
+        y, x = np.argwhere(border)[0]
+        raise SystemExit(f"carro encosta na borda do quadro em ({x}, {y}): aumente FW/FH")
     # Contorno escuro de 1 px por fora.
-    res = [row[:] for row in out]
-    for y in range(FH):
-        for x in range(FW):
-            if out[y][x] is None:
-                for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-                    nx, ny = x + dx, y + dy
-                    if 0 <= nx < FW and 0 <= ny < FH and out[ny][nx] is not None:
-                        res[y][x] = INK
-                        break
-    return res
+    near = np.zeros_like(solid)
+    near[1:, :] |= solid[:-1, :]
+    near[:-1, :] |= solid[1:, :]
+    near[:, 1:] |= solid[:, :-1]
+    near[:, :-1] |= solid[:, 1:]
+    ring = near & ~solid
+    out[ring] = INK + (255,)
+    return out
+
+
+def majority_mips(img):
+    """Mipmaps por voto (cor mais comum de cada bloco 2x2, como no jogo
+    antes): as cores-marcador continuam exatas nos carros distantes."""
+    levels = []
+    cur = img
+    while cur.shape[0] > 1 or cur.shape[1] > 1:
+        h, w = cur.shape[:2]
+        dh, dw = max(1, h >> 1), max(1, w >> 1)
+        keys = cur.view(np.uint32)[..., 0] if cur.flags["C_CONTIGUOUS"] else np.ascontiguousarray(cur).view(np.uint32)[..., 0]
+        samples = []
+        for k in range(4):
+            ys = np.minimum(np.arange(dh) * 2 + (k >> 1), h - 1)
+            xs = np.minimum(np.arange(dw) * 2 + (k & 1), w - 1)
+            samples.append(keys[ys][:, xs])
+        s = np.stack(samples, -1)  # (dh, dw, 4)
+        alpha = (s >> 24) & 255
+        opaque = alpha > 0
+        s_masked = np.where(opaque, s, 0)
+        cnt = (s_masked[..., :, None] == s_masked[..., None, :]).sum(-1)
+        cnt = np.where(opaque, cnt, -1)
+        # Empate: o primeiro a atingir a maior contagem (como o laço antigo).
+        best = np.take_along_axis(s, cnt.argmax(-1)[..., None], -1)[..., 0]
+        best = np.where(opaque.sum(-1) >= 2, best, 0).astype(np.uint32)
+        cur = best.view(np.uint8).reshape(dh, dw, 4)
+        levels.append(cur)
+    return levels
+
+
+def build_sheet():
+    rows = len(MODELS) * WHEEL_PHASES
+    sheet = np.zeros((FH * rows, FW * len(YAWS), 4), np.uint8)
+    meta = {
+        "frame": [FW, FH],
+        "anchor": list(ANCHOR),
+        "base_width": BASE_WIDTH,
+        "frames": len(YAWS),
+        "yaws": YAWS,
+        "wheel_frames": WHEEL_PHASES,
+        "models": [name for name, _ in MODELS],
+        "lights": {},
+        "exhausts": {},
+    }
+    for mi, (name, build) in enumerate(MODELS):
+        for ph in range(WHEEL_PHASES):
+            mesh, lights, exhausts = build(ph / WHEEL_PHASES)
+            row = mi * WHEEL_PHASES + ph
+            for col, yaw in enumerate(YAWS):
+                sheet[row * FH : (row + 1) * FH, col * FW : (col + 1) * FW] = render(mesh, yaw)
+            if ph == 0:
+                zr = min(min(p[2] for p in t[:3]) for t in mesh.tris)
+                meta["lights"][name] = [[project_point(x, y, zr, yaw) for x, y in lights] for yaw in YAWS]
+                meta["exhausts"][name] = [[project_point(x, y, zr, yaw) for x, y in exhausts] for yaw in YAWS]
+                print(f"{name}: {len(mesh.tris)} triângulos")
+    return sheet, meta
 
 
 def project_point(x, y, z, yaw_deg):
@@ -466,37 +700,57 @@ def project_point(x, y, z, yaw_deg):
     return [round(x2 * ppm * k, 1), round(-up * ppm * k, 1)]
 
 
+def pack_mips(levels):
+    """Empilha os níveis 1..n numa imagem só (cada um em x = 0)."""
+    w = levels[0].shape[1]
+    h = sum(lv.shape[0] for lv in levels)
+    out = np.zeros((h, w, 4), np.uint8)
+    y = 0
+    for lv in levels:
+        out[y : y + lv.shape[0], : lv.shape[1]] = lv
+        y += lv.shape[0]
+    return out
+
+
 def main():
-    sheet = Image.new("RGBA", (FW * len(YAWS), FH * len(MODELS)), (0, 0, 0, 0))
-    meta = {
-        "frame": [FW, FH],
-        "anchor": list(ANCHOR),
-        "base_width": BASE_WIDTH,
-        "frames": len(YAWS),
-        "yaws": YAWS,
-        "models": [name for name, _ in MODELS],
-        "lights": {},
-        "exhausts": {},
-    }
-    for row, (name, build) in enumerate(MODELS):
-        mesh, lights, exhausts = build()
-        # z da traseira: ponto mais atrás do modelo.
-        zr = min(min(p[2] for p in t[:3]) for t in mesh.tris)
-        meta["lights"][name] = []
-        meta["exhausts"][name] = []
-        for col, yaw in enumerate(YAWS):
-            px = render(mesh, yaw)
-            for y in range(FH):
-                for x in range(FW):
-                    if px[y][x] is not None:
-                        sheet.putpixel((col * FW + x, row * FH + y), px[y][x] + (255,))
-            meta["lights"][name].append([project_point(x, y, zr, yaw) for x, y in lights])
-            meta["exhausts"][name].append([project_point(x, y, zr, yaw) for x, y in exhausts])
-        print(f"{name}: {len(mesh.tris)} triângulos")
+    sheet, meta = build_sheet()
     OUT.parent.mkdir(parents=True, exist_ok=True)
-    sheet.save(OUT)
+    Image.fromarray(sheet, "RGBA").save(OUT, optimize=True)
+    levels = majority_mips(sheet)
+    meta["mip_levels"] = [[int(lv.shape[1]), int(lv.shape[0])] for lv in levels]
+    Image.fromarray(pack_mips(levels), "RGBA").save(OUT_MIPS, optimize=True)
     META.write_text(json.dumps(meta, ensure_ascii=False, separators=(",", ":")) + "\n")
-    print(f"{OUT.name}: {len(MODELS)} modelos x {len(YAWS)} quadros de {FW}x{FH}")
+    print(
+        f"{OUT.name}: {len(MODELS)} modelos x {WHEEL_PHASES} fases de roda x "
+        f"{len(YAWS)} ângulos de {FW}x{FH}; {len(levels)} mipmaps"
+    )
+    if "--preview" in sys.argv:
+        preview(sheet, Path(sys.argv[sys.argv.index("--preview") + 1]))
+
+
+def preview(sheet, path):
+    """Folha recolorida (vermelho, azul...) ampliada, para conferir o desenho."""
+    colors = ["d0202a", "1e9bd7", "2f3a46", "f4c430"]
+    img = sheet.copy()
+    rgb = img[..., :3].astype(int)
+    for mi in range(len(MODELS)):
+        base = np.array([int(colors[mi % 4][i : i + 2], 16) for i in (0, 2, 4)])
+        r0, r1 = mi * WHEEL_PHASES * FH, (mi + 1) * WHEEL_PHASES * FH
+        part = rgb[r0:r1]
+        for k, mark in enumerate(B):
+            sel = np.all(part == mark, -1)
+            f = [1.35, 1.12, 0.9, 0.66, 0.45][k]
+            part[sel] = np.clip(base * f + (40 if k == 0 else 0), 0, 255)
+        for mark, col in zip(LAMPS, [(255, 120, 90), (220, 30, 30), (120, 16, 16)]):
+            part[np.all(part == mark, -1)] = col
+        rgb[r0:r1] = part
+    img[..., :3] = rgb
+    bg = np.zeros_like(img)
+    bg[..., :3] = (90, 96, 104)
+    bg[..., 3] = 255
+    a = img[..., 3:4] / 255.0
+    bg[..., :3] = (img[..., :3] * a + bg[..., :3] * (1 - a)).astype(np.uint8)
+    Image.fromarray(bg, "RGBA").save(path)
 
 
 if __name__ == "__main__":

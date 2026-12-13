@@ -5,9 +5,14 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 ## [Não lançado]
 
 ### Adicionado
+- Concessionária no campeonato (opção CARROS do menu da região): só o carro inicial vem liberado; os outros são comprados com o dinheiro dos prêmios (Vento GT $45.000, Trovão V8 $70.000, Faísca R $110.000) e dá para trocar entre os carros comprados. Na escolha de carro, os bloqueados aparecem escuros, com cadeado e preço. Na corrida rápida valem os carros comprados em qualquer campeonato. Saves antigos mantêm o carro já escolhido.
+- Carro inicial novo: **Brasa RS**, cupê esportivo vermelho de traseira larga, lanternas finas em L com LED, teto escuro de fibra, defletor, difusor e quatro escapamentos (original, levemente inspirado nos cupês esportivos alemães atuais).
+- Mais animação nos carros: 13 ângulos de curva (antes 7) e 4 fases de roda; a banda de rodagem e os raios das rodas giram conforme a velocidade. Na vitrine o piso corre como uma esteira.
 - Opções > Efeitos de tela ganha os modos **16 BITS** e **16 BITS + CRT**: a imagem final fica limitada às 512 cores de um console de 16 bits (8 níveis por canal, com os degraus não lineares do hardware), como as paletas de 9 bits estudadas na referência. As cores do jogo continuam originais; só a saída é reduzida.
 
 ### Alterado
+- Carros redesenhados com visual moderno: carroceria arredondada com para-lamas largos, lanternas de LED (faixa de ponta a ponta no Vento GT, três barras por lado no Trovão V8, lanternas em C no Faísca R), difusor com aletas, retrovisores, pneus de perfil baixo e rodas raiadas. Atributos rebalanceados: os carros comprados são melhores que o inicial.
+- Mipmaps dos carros vêm prontos do gerador (`car_rear_mips.png`), em vez de calculados ao abrir o jogo.
 - Menus com fundo escuro (grafite quase preto), texto em branco gelo e destaques em vermelho-alaranjado: botões, molduras, placas, seleção e tela de título. O logotipo SHIFT MAX passa a ser todo vermelho-alaranjado (MAX num tom mais fundo). Textos brancos do HUD também usam o branco gelo.
 - Pista com quatro faixas; a IA escolhe entre os quatro centros de faixa.
 - Batidas punem menos: depois de bater num obstáculo o carro mantém até 45% da velocidade máxima (antes 20%); encostar na traseira de outro carro deixa 97% da velocidade dele (antes 90%).

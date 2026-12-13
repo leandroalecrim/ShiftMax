@@ -15,7 +15,7 @@ var rain_tires := false  ## Pneu escolhido para a próxima corrida.
 var quick_players := 1
 var quick_track := 0
 var quick_weather := "random"
-var quick_cars: Array[String] = [Cars.DEFAULT_ID, "faisca"]
+var quick_cars: Array[String] = [Cars.DEFAULT_ID, Cars.DEFAULT_ID]
 
 
 func _ready() -> void:

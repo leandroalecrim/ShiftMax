@@ -141,8 +141,14 @@ func _quick_confirm() -> void:
 	if selected == 3:
 		InputSetup.configure(Session.quick_players)
 		pickers.clear()
+		# Na corrida rápida valem os carros comprados em qualquer campeonato.
+		var owned := Cars.unlocked_anywhere()
 		for i in Session.quick_players:
-			var picker := CarPicker.new(i + 1, Session.quick_cars[i], Settings.manual_gearbox[i])
+			var car: String = (
+				Session.quick_cars[i] if Session.quick_cars[i] in owned else Cars.DEFAULT_ID
+			)
+			var picker := CarPicker.new(i + 1, car, Settings.manual_gearbox[i])
+			picker.owned = owned
 			pickers.append(picker)
 		picking = 0
 		_go(Screen.CARS)

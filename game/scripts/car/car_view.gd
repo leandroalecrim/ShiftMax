@@ -30,6 +30,7 @@ var _steer := 0.0
 var _braking := false
 var _nitro := false
 var _bounce := 0.0
+var _wheel := 0  ## Fase do giro das rodas.
 var _time := 0.0
 var _damage := 0.0
 var _last_speed := 0.0
@@ -46,6 +47,7 @@ func update_from(car: CarPhysics, braking: bool, delta: float) -> void:
 	_time += delta
 	_steer = lerpf(_steer, car.steer, minf(delta * 8.0, 1.0))
 	_braking = braking
+	_wheel = CarSprite.wheel_phase(car.position)
 	_nitro = car.is_nitro_active()
 	_damage = car.damage
 	var shake := 1.5 if car.offroad else 0.6
@@ -182,7 +184,8 @@ func _draw() -> void:
 		_steer,
 		_braking,
 		flame,
-		model
+		model,
+		_wheel
 	)
 	Tint.reset()
 	if night_level > 0.05:

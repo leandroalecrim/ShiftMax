@@ -494,7 +494,8 @@ func _draw_cars(item: Dictionary, cars: Array, size: Vector2) -> void:
 		var view_lean := clampf((cx - size.x / 2.0) / (size.x / 2.0), -1.0, 1.0) * 0.35
 		var lean := clampf(car.lean + view_lean, -1.0, 1.0)
 		var model: int = car.get("model", 0)
-		CarSprite.draw(self, cx, by, sprite_scale, car.color, lean, car.braking, -1.0, model)
+		var wheel: int = car.get("wheel", 0)
+		CarSprite.draw(self, cx, by, sprite_scale, car.color, lean, car.braking, -1.0, model, wheel)
 		if night_level > 0.05:
 			CarSprite.draw_tail_glow(
 				self, cx, by, sprite_scale, night_level, car.braking, model, lean
