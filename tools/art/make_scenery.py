@@ -27,7 +27,7 @@ SIZES = {  # mesmos tamanhos de SceneryCatalog.TYPES (largura, altura)
     "snow_pine": (700, 2000), "lamp": (100, 1400), "barn": (1600, 1300),
     "windmill": (900, 2000), "pyramid": (3200, 2000), "pagoda": (1400, 2600),
     "neon": (1200, 1400), "tire_stack": (520, 620), "tire_stack_red": (520, 620),
-    "shrub": (900, 560), "shrub_dry": (800, 440), "post_blue": (80, 500),
+    "shrub": (1300, 900), "shrub_dry": (800, 440), "post_blue": (80, 500),
 }
 INK = (18, 20, 26)
 
@@ -334,7 +334,7 @@ def draw(kind, rng):
     elif kind in ("tire_stack", "tire_stack_red"):
         _tire_stack(c, w, h, random.Random(77 if kind == "tire_stack" else 78), kind == "tire_stack_red")
     elif kind == "shrub":
-        _shrub(c, w, h, random.Random(91))
+        _dome_shrub(c, w, h, random.Random(91))
     elif kind == "shrub_dry":
         _shrub(c, w, h, random.Random(92), "8a6a3a", "5e4626", flowers=False)
     elif kind == "post_blue":
@@ -393,6 +393,42 @@ def _tire_stack(c, w, h, rng, painted):
                 c.set(x, y, (10, 10, 14) if dy > -0.25 else cols[4])
             else:
                 c.set(x, y, cols[0] if dy < -0.1 and dx < 0.3 else cols[1] if dy < 0.3 else cols[2])
+
+
+def _dome_shrub(c, w, h, rng):
+    """Arbusto grande em cúpula: folhagem verde em tufos com partes marrons
+    (galhos secos) embaixo e nas laterais; contorno preto vem do outline."""
+    green = ramp(hexc("3a9a3c"))
+    brown = ramp(hexc("8a6234"))
+    cx, base = w / 2, h - 1
+    rx, ry = w / 2 - 1, h - 2
+    for y in range(h):
+        for x in range(w):
+            dx, dy = (x + 0.5 - cx) / rx, (base - y) / ry
+            if dy < 0 or dx * dx + dy * dy > 1.0:
+                continue
+            # Superfície irregular: tufos ao longo da borda.
+            edge = math.sqrt(dx * dx + dy * dy)
+            if edge > 0.94 and rng.random() < (edge - 0.94) * 8:
+                continue
+            nz = math.sqrt(max(0.0, 1 - dx * dx - dy * dy))
+            light = -dx * 0.5 + dy * 0.55 + nz * 0.5 + rng.uniform(-0.18, 0.18)
+            idx = 0 if light > 0.85 else 1 if light > 0.55 else 2 if light > 0.2 else 3 if light > -0.1 else 4
+            col = green[idx]
+            # Marrom na base e salpicado nas laterais.
+            if dy < 0.1 + rng.uniform(-0.05, 0.05) or (abs(dx) > 0.55 and dy < 0.5 and rng.random() < 0.18):
+                col = brown[min(4, idx + 1)]
+            c.set(x, y, col)
+    # Tufos de folhas: pequenas bolas mais claras sobre a cúpula.
+    for _ in range(14):
+        a = rng.uniform(0.15, math.pi - 0.15)
+        r = rng.uniform(0.45, 0.85)
+        bx, by = cx + math.cos(a) * rx * r, base - math.sin(a) * ry * r
+        c.ball(bx, by, rng.uniform(w * 0.07, w * 0.11), green, rng, 0.12)
+    # Galhos aparentes embaixo.
+    for _ in range(4):
+        x = rng.uniform(w * 0.25, w * 0.75)
+        c.line(x, base, x + rng.uniform(-3, 3), base - h * 0.12, brown[4])
 
 
 def _shrub(c, w, h, rng, leaf="2f8f3a", shadow="226b30", flowers=True):

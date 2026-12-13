@@ -10,6 +10,10 @@ const DRAW_DISTANCE := 200  ## Segmentos desenhados à frente (tela cheia).
 const BASE_ASPECT := 320.0 / 224.0  ## Proporção da tela cheia, mantida na tela dividida.
 const CAMERA_HEIGHT := 1000.0
 const FIELD_OF_VIEW := 100.0  ## Graus.
+## Faixa de segmento (fração da altura da tela) a partir da qual o gramado
+## fica liso com [member solid_near_grass].
+const NEAR_GRASS_BAND := 0.02
+const BOTTOM_BAR_H := 4.0
 
 ## Cores padrão; cada região pode trocar qualquer uma com [method set_palette].
 const DEFAULT_PALETTE := {
@@ -48,6 +52,10 @@ var time_blend := 0.0
 var backdrop_style := ""
 ## Tufos de grama desenhados nas laterais (temas com gramado).
 var grass_detail := false
+## Gramado liso perto da câmera e faixas alternadas só ao fundo.
+var solid_near_grass := false
+## Barra preta contínua embaixo da cena.
+var bottom_bar := false
 
 var _track: Track
 var _position := 0.0
@@ -63,10 +71,13 @@ var _look_from := {}
 var _look_to := {}
 
 
-## Usa o fundo e o detalhe de chão do tema (campos `backdrop` e `grass_detail`).
+## Usa o fundo e o detalhe de chão do tema (campos `backdrop`, `grass_detail`,
+## `solid_near_grass` e `bottom_bar`).
 func set_theme_style(theme: Dictionary) -> void:
 	backdrop_style = String(theme.get("backdrop", ""))
 	grass_detail = bool(theme.get("grass_detail", false))
+	solid_near_grass = bool(theme.get("solid_near_grass", false))
+	bottom_bar = bool(theme.get("bottom_bar", false))
 	_backdrop_key = ""
 
 
@@ -302,6 +313,8 @@ func _draw() -> void:
 		Tint.amount = maxf(fog_amount(i), sprite_dim)
 		_draw_scenery(_projected[i], size)
 	Tint.reset()
+	if bottom_bar:
+		draw_rect(Rect2(0, size.y - BOTTOM_BAR_H, size.x, BOTTOM_BAR_H), Color("0b0c10"))
 
 
 func _draw_sky(size: Vector2) -> void:
@@ -419,10 +432,10 @@ func _draw_segment(item: Dictionary, size: Vector2, fog := 0.0) -> void:
 	var dark: bool = seg.dark
 	var lanes := _track.lanes
 
-	draw_rect(
-		Rect2(0, p2.y, size.x, p1.y - p2.y),
-		_fogged(palette.grass_dark if dark else palette.grass_light, fog)
-	)
+	var grass: Color = palette.grass_dark if dark else palette.grass_light
+	if solid_near_grass and p1.y - p2.y > size.y * NEAR_GRASS_BAND:
+		grass = palette.grass_light.lerp(palette.grass_dark, 0.5)
+	draw_rect(Rect2(0, p2.y, size.x, p1.y - p2.y), _fogged(grass, fog))
 	if grass_detail:
 		_draw_grass_tufts(item, size, fog)
 
