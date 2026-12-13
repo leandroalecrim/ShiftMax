@@ -19,7 +19,7 @@ const DECEL := -MAX_SPEED / 14.0  ## Sem acelerar: ~7% da máxima por segundo.
 const CORNER_LOSS := 0.25
 const CORNER_MAX_CURVE := 6.0
 const OVER_SPEED_RATE := 2.0
-const ENGINE_BRAKE_RATE := 1.0  ## Por segundo: acima da máxima da marcha.  ## Por segundo: quão rápido cai até o limite da curva.
+const OVER_SPEED_RATE := 2.0  ## Por segundo: queda até o limite da curva.
 ## Fora da pista: na referência o carro cai devagar até ~56% da máxima
 ## (de 132 para ~75 mph em ~5 s) e não passa disso.
 const OFFROAD_DECEL := -MAX_SPEED / 6.0
