@@ -63,7 +63,7 @@ FIXED = {
     "tire": (62, 62, 70),
     "tire_hi": (92, 92, 104),
     "tire_lo": (48, 48, 56),
-    "groove": (14, 14, 18),
+    "groove": (28, 28, 34),
     "tire_side": (30, 30, 36),
     "rim": (176, 180, 190),
     "rim_hi": (222, 226, 232),
@@ -281,6 +281,21 @@ def add_rim(m, x, side, cy, cz, rr, phase, spokes, caliper):
     put(ring(rr * 0.1, 6, off), "rim_lo", 0.012)
 
 
+def add_wing(m, hw, y, z0, chord, mat, posts=(), base_y=0.8, post_mat=None, end_plates=False):
+    """Aerofólio: lâmina com borda escura (gurney), colunas e placas laterais."""
+    post_mat = post_mat or mat
+    m.box(-hw, hw, y, y + 0.07, z0, z0 + chord, mat, {"bottom": "black", "back": mat})
+    m.box(-hw + 0.02, hw - 0.02, y + 0.07, y + 0.09, z0, z0 + 0.04, "black")
+    for px in posts:
+        for side in (-1, 1):
+            x = side * px
+            m.box(x - 0.035, x + 0.035, base_y, y, z0 + 0.06, z0 + chord - 0.04, post_mat)
+    if end_plates:
+        for side in (-1, 1):
+            x = side * hw
+            m.box(x - 0.02, x + 0.02, y - 0.08, y + 0.12, z0 - 0.02, z0 + chord + 0.04, "carbon")
+
+
 def plate(m, y, z, w=0.2):
     m.rear_poly([(-w, y - 0.07), (w, y - 0.07), (w, y + 0.07), (-w, y + 0.07)], z - 0.004, "plate_ink")
     m.rear_poly([(-w + 0.03, y - 0.05), (w - 0.03, y - 0.05), (w - 0.03, y + 0.05), (-w + 0.03, y + 0.05)], z - 0.008, "plate")
@@ -308,9 +323,9 @@ def model_sport(phase):
     m = Mesh()
     w, zr, zf = 0.94, -0.74, 3.55
     secs = [
-        (zr, body_section(w - 0.07, 0.46, 0.6, w - 0.24, 0.8, 0.03)),
-        (zr + 0.14, body_section(w - 0.01, 0.45, 0.64, w - 0.2, 0.84, 0.03, flare=0.02)),
-        (0.25, body_section(w, 0.42, 0.66, w - 0.2, 0.86, 0.03, flare=0.05)),
+        (zr, body_section(w - 0.07, 0.4, 0.6, w - 0.24, 0.8, 0.03)),
+        (zr + 0.14, body_section(w - 0.01, 0.39, 0.64, w - 0.2, 0.84, 0.03, flare=0.02)),
+        (0.25, body_section(w, 0.36, 0.66, w - 0.2, 0.86, 0.03, flare=0.05)),
         (1.2, body_section(w - 0.04, 0.18, 0.64, w - 0.22, 0.84, 0.03, flare=0.0)),
         (2.4, body_section(w - 0.05, 0.18, 0.6, w - 0.26, 0.76, 0.03, flare=0.02)),
         (zf, body_section(w - 0.16, 0.2, 0.44, w - 0.36, 0.54, 0.02)),
@@ -329,7 +344,9 @@ def model_sport(phase):
     add_mirrors(m, 0.86, 0.9, 2.0)
     # Defletor de fibra na borda do porta-malas.
     m.box(-0.62, 0.62, 0.82, 0.87, zr + 0.02, zr + 0.24, "carbon", {"back": "carbon_hi", "top": "carbon"})
-    add_wheels(m, 1.0, 0.36, 2.6, 0.32, phase, rim=0.74, spokes=5, caliper=True)
+    # Aerofólio de fibra sobre dois pedestais.
+    add_wing(m, 0.74, 0.98, zr + 0.02, 0.26, "carbon", posts=(0.42,), base_y=0.82, end_plates=True)
+    add_wheels(m, 0.95, 0.31, 2.6, 0.24, phase, rim=0.74, spokes=5, caliper=True)
     z = zr - 0.012
     rear = []
     # Lanternas em L: caixa fumê (l3), corpo (l2) e filetes de LED (l1).
@@ -365,9 +382,9 @@ def model_gt(phase):
     m = Mesh()
     w, zr, zf = 0.97, -0.72, 3.6
     secs = [
-        (zr, body_section(w - 0.08, 0.44, 0.58, w - 0.28, 0.74, 0.04)),
-        (zr + 0.2, body_section(w - 0.01, 0.43, 0.62, w - 0.2, 0.8, 0.04, flare=0.02)),
-        (0.4, body_section(w, 0.4, 0.62, w - 0.2, 0.8, 0.04, flare=0.04)),
+        (zr, body_section(w - 0.08, 0.4, 0.58, w - 0.28, 0.74, 0.04)),
+        (zr + 0.2, body_section(w - 0.01, 0.39, 0.62, w - 0.2, 0.8, 0.04, flare=0.02)),
+        (0.4, body_section(w, 0.36, 0.62, w - 0.2, 0.8, 0.04, flare=0.04)),
         (1.7, body_section(w - 0.03, 0.16, 0.6, w - 0.22, 0.78, 0.04)),
         (2.9, body_section(w - 0.06, 0.16, 0.54, w - 0.28, 0.68, 0.03)),
         (zf, body_section(w - 0.18, 0.2, 0.4, w - 0.4, 0.46, 0.02)),
@@ -385,7 +402,9 @@ def model_gt(phase):
     add_mirrors(m, 0.9, 0.84, 2.15)
     # Lâmina de spoiler integrada.
     m.box(-0.82, 0.82, 0.74, 0.79, zr + 0.01, zr + 0.18, "body", {"back": "black"})
-    add_wheels(m, 1.02, 0.36, 2.7, 0.32, phase, rim=0.74, spokes=6)
+    # Aerofólio baixo na cor do carro, sobre colunas pretas.
+    add_wing(m, 0.8, 0.92, zr + 0.03, 0.24, "body", posts=(0.5,), base_y=0.76, post_mat="black")
+    add_wheels(m, 0.96, 0.31, 2.7, 0.24, phase, rim=0.74, spokes=6)
     z = zr - 0.012
     # Faixa de LED de ponta a ponta.
     m.rear_poly([(-0.9, 0.56), (0.9, 0.56), (0.9, 0.66), (-0.9, 0.66)], z, "black")
@@ -409,9 +428,9 @@ def model_muscle(phase):
     m = Mesh()
     w, zr, zf = 0.99, -0.8, 3.8
     secs = [
-        (zr, body_section(w - 0.03, 0.47, 0.76, w - 0.1, 0.88, 0.02, r=0.04)),
-        (zr + 0.25, body_section(w, 0.46, 0.76, w - 0.06, 0.9, 0.02, flare=0.02, r=0.04)),
-        (0.5, body_section(w, 0.42, 0.74, w - 0.08, 0.88, 0.02, flare=0.04, r=0.04)),
+        (zr, body_section(w - 0.03, 0.41, 0.76, w - 0.1, 0.88, 0.02, r=0.04)),
+        (zr + 0.25, body_section(w, 0.4, 0.76, w - 0.06, 0.9, 0.02, flare=0.02, r=0.04)),
+        (0.5, body_section(w, 0.37, 0.74, w - 0.08, 0.88, 0.02, flare=0.04, r=0.04)),
         (2.3, body_section(w, 0.18, 0.72, w - 0.08, 0.86, 0.02, r=0.04)),
         (zf, body_section(w - 0.06, 0.22, 0.64, w - 0.14, 0.8, 0.02, r=0.04)),
     ]
@@ -428,7 +447,9 @@ def model_muscle(phase):
     add_mirrors(m, 0.92, 0.96, 1.95)
     # Ducktail.
     m.box(-0.92, 0.92, 0.88, 0.97, zr - 0.02, zr + 0.14, "body", {"back": "body"})
-    add_wheels(m, 1.03, 0.38, 2.8, 0.34, phase, rim=0.7, spokes=5)
+    # Asa traseira alta na cor do carro, com placas laterais.
+    add_wing(m, 0.9, 1.07, zr + 0.0, 0.24, "body", posts=(0.62,), base_y=0.94, end_plates=True)
+    add_wheels(m, 0.98, 0.32, 2.8, 0.25, phase, rim=0.7, spokes=5)
     z = zr - 0.012
     m.rear_poly([(-0.94, 0.52), (0.94, 0.52), (0.94, 0.8), (-0.94, 0.8)], z, "black")
     rear = []
@@ -457,8 +478,8 @@ def model_wedge(phase):
     m = Mesh()
     w, zr, zf = 1.0, -0.68, 3.35
     secs = [
-        (zr, body_section(w - 0.05, 0.44, 0.58, w - 0.12, 0.7, 0.02, r=0.05)),
-        (zr + 0.3, body_section(w, 0.43, 0.62, w - 0.08, 0.74, 0.02, flare=0.03, r=0.05)),
+        (zr, body_section(w - 0.05, 0.4, 0.58, w - 0.12, 0.7, 0.02, r=0.05)),
+        (zr + 0.3, body_section(w, 0.39, 0.62, w - 0.08, 0.74, 0.02, flare=0.03, r=0.05)),
         (1.2, body_section(w - 0.03, 0.2, 0.6, w - 0.14, 0.72, 0.02, flare=0.02, r=0.05)),
         (2.6, body_section(w - 0.1, 0.12, 0.46, w - 0.26, 0.54, 0.02, r=0.05)),
         (zf, body_section(w - 0.22, 0.14, 0.3, w - 0.4, 0.34, 0.01, r=0.05)),
@@ -485,7 +506,7 @@ def model_wedge(phase):
     for side in (-1, 1):
         m.box(side * 0.98 - 0.03, side * 0.98 + 0.03, 0.9, 1.13, zr - 0.02, zr + 0.4, "carbon")
         m.box(side * 0.36 - 0.03, side * 0.36 + 0.03, 0.7, 1.02, zr + 0.1, zr + 0.22, "black")
-    add_wheels(m, 1.05, 0.36, 2.5, 0.38, phase, rim=0.76, spokes=10)
+    add_wheels(m, 1.0, 0.31, 2.5, 0.26, phase, rim=0.76, spokes=10)
     z = zr - 0.012
     # Grade de ventilação preta de ponta a ponta.
     m.rear_poly([(-0.96, 0.44), (0.96, 0.44), (0.96, 0.66), (-0.96, 0.66)], z, "black")
