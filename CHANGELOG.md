@@ -13,6 +13,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 - Opções > Efeitos de tela ganha os modos **16 BITS** e **16 BITS + CRT**: a imagem final fica limitada às 512 cores de um console de 16 bits (8 níveis por canal, com os degraus não lineares do hardware), como as paletas de 9 bits estudadas na referência. As cores do jogo continuam originais; só a saída é reduzida.
 
 ### Alterado
+- Minimapa: cada jogador é um ponto preto com o rótulo "1P"/"2P" logo abaixo (vermelho/azul com contorno claro) e o líder é um ponto preto com "1ST" em branco com contorno preto, no lugar das etiquetas em balão. A primeira pista ficou com um traçado mais irregular (mais curvas).
 - Carros redesenhados com visual moderno: carroceria arredondada com para-lamas largos, lanternas de LED (faixa de ponta a ponta no Vento GT, três barras por lado no Trovão V8, lanternas em C no Faísca R), difusor com aletas, retrovisores, pneus de perfil baixo e rodas raiadas. Atributos rebalanceados: os carros comprados são melhores que o inicial.
 - Mipmaps dos carros vêm prontos do gerador (`car_rear_mips.png`), em vez de calculados ao abrir o jogo.
 - Menus com fundo escuro (grafite quase preto), texto em branco gelo e destaques em vermelho-alaranjado: botões, molduras, placas, seleção e tela de título. O logotipo SHIFT MAX passa a ser todo vermelho-alaranjado (MAX num tom mais fundo). Textos brancos do HUD também usam o branco gelo.

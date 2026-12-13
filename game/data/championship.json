@@ -708,7 +708,7 @@
 					"theme": "harbor",
 					"seed": 1000,
 					"length": 800,
-					"curviness": 0.35,
+					"curviness": 0.6,
 					"hilliness": 0.0,
 					"laps": 4
 				},
