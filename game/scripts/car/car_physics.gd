@@ -13,9 +13,13 @@ const OFFROAD_DECEL := -MAX_SPEED / 2.0
 const OFFROAD_LIMIT := MAX_SPEED / 4.0
 const CENTRIFUGAL := 0.3
 const STEER_RATE := 2.0
-const STEER_RESPONSE := 7.0  ## Por segundo: quão rápido o volante chega ao comando.
+## Por segundo: quão rápido o volante chega ao comando. Na referência o
+## volante leva ~0,5 s para ir do centro ao fim (rampa linear nos dois
+## sentidos); aqui ~0,33 s, para não perder a resposta no controle.
+const STEER_RESPONSE := 3.0
 const X_LIMIT := 3.0
 const CAR_WIDTH := 0.25  ## Em meias larguras de pista (mesma largura do desenho).
+const NUDGE_TIME := 0.25  ## Segundos que um empurrão lateral leva para assentar.
 const CRASH_SPEED := MAX_SPEED * 0.45  ## Teto de velocidade depois de bater num obstáculo.
 
 const NITRO_DURATION := 3.0
@@ -35,6 +39,7 @@ var nitro_time := 0.0
 var offroad := false
 var crashed := false  ## Bateu em algo neste quadro.
 var steer := 0.0  ## Direção suavizada (move o carro e anima o desenho).
+var nudge := 0.0  ## Velocidade lateral de um empurrão (batida), que se esvai.
 var gearbox := Gearbox.new()
 var power := 1.0  ## Multiplica velocidade máxima e aceleração (carro, IA, upgrades).
 var damage := 0.0  ## 0 (inteiro) a 1 (destruído). Reparado entre corridas (M4).
@@ -79,6 +84,12 @@ func rpm() -> float:
 	return gearbox.rpm(speed, MAX_SPEED)
 
 
+## Empurra o carro [param distance] meias larguras para o lado, ao longo de
+## [constant NUDGE_TIME] segundos (em vez de teleportar).
+func push_sideways(distance: float) -> void:
+	nudge = 2.0 * distance / NUDGE_TIME
+
+
 ## Soma dano, reduzido pela blindagem, limitado a 1.
 func add_damage(amount: float) -> void:
 	damage = minf(damage + amount * (1.0 - armor), 1.0)
@@ -101,6 +112,13 @@ func update(dt: float, input: CarInput, track: Track, player_z: float) -> void:
 	position = fposmod(position + speed * dt, track.length())
 	x += dx * steer
 	x -= dx * percent * seg.curve * CENTRIFUGAL / current_grip()
+	if nudge != 0.0:
+		x += nudge * dt
+		nudge = (
+			move_toward(nudge, 0.0, absf(nudge) / NUDGE_TIME * dt * 2.0)
+			if absf(nudge) > 0.01
+			else 0.0
+		)
 
 	if input.nitro and nitro_charges > 0 and not is_nitro_active():
 		nitro_charges -= 1

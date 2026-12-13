@@ -136,6 +136,7 @@ func update(dt: float, player_inputs: Dictionary) -> void:
 			finish_order.append(r)
 			if r.is_player:
 				r.ai = RivalAI.new(0.9, 0.0)  # Piloto automático na volta de desaceleração.
+				r.ai.weave = false
 				r.ai.target_x = r.car.x
 	if _all_players_finished():
 		state = State.FINISHED
@@ -198,7 +199,7 @@ func _resolve_car_collisions(length: float) -> void:
 				continue
 			if a.car.speed > b.car.speed:
 				a.car.speed = b.car.speed * BUMP_SPEED_KEEP
-				a.car.x += BUMP_PUSH * (1.0 if dx >= 0.0 else -1.0)
+				a.car.push_sideways(BUMP_PUSH * (1.0 if dx >= 0.0 else -1.0))
 				if _bump_timer.get(a, 0.0) <= 0.0:
 					a.car.crashed = true
 					a.car.add_damage(BUMP_DAMAGE)

@@ -48,3 +48,45 @@ func test_ai_brakes_before_tight_curve() -> void:
 	racer.car.speed = CarPhysics.MAX_SPEED
 	var input := racer.ai.think(racer, [racer], track, DT)
 	assert_true(input.brake > 0.0, "deve frear antes da curva fechada")
+
+
+func test_ai_weaves_smoothly_across_the_road() -> void:
+	var track := Track.new()
+	track.add_section(0, 2000, 0, 0.0, 0.0)
+	var race := Race.new(track)
+	var rival := race.add_rival("IA", Color.RED, 1.0, 0.9, 0.5, 3)
+	rival.place(1000.0, 0.0, track.length())
+	rival.car.speed = CarPhysics.MAX_SPEED * 0.8
+	race.state = Race.State.RUNNING
+	var min_x := INF
+	var max_x := -INF
+	var last_vx := 0.0
+	var max_accel := 0.0
+	var last_x := rival.car.x
+	for i in int(20.0 / DT):
+		race.update(DT, {})
+		var vx := (rival.car.x - last_x) / DT
+		if i > 0:
+			max_accel = maxf(max_accel, absf(vx - last_vx) / DT)
+		last_vx = vx
+		last_x = rival.car.x
+		min_x = minf(min_x, rival.car.x)
+		max_x = maxf(max_x, rival.car.x)
+	assert_true(max_x - min_x > 0.8, "deve ziguezaguear pela pista (%.2f)" % (max_x - min_x))
+	assert_true(absf(min_x) < 0.9 and absf(max_x) < 0.9, "deve ficar dentro da pista")
+	assert_true(max_accel < 3.0, "sem trancos laterais (%.2f)" % max_accel)
+
+
+func test_autopilot_holds_its_line() -> void:
+	var track := Track.new()
+	track.add_section(0, 400, 0, 0.0, 0.0)
+	var race := Race.new(track)
+	var racer := race.add_rival("Auto", Color.RED, 1.0, 0.9, 0.0, 5)
+	racer.ai.weave = false
+	racer.ai.target_x = 0.3
+	racer.place(1000.0, 0.3, track.length())
+	racer.car.speed = CarPhysics.MAX_SPEED * 0.6
+	race.state = Race.State.RUNNING
+	for i in int(5.0 / DT):
+		race.update(DT, {})
+	assert_near(racer.car.x, 0.3, 0.05, "o piloto automático não ziguezagueia")
