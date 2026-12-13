@@ -28,6 +28,7 @@ SIZES = {  # mesmos tamanhos de SceneryCatalog.TYPES (largura, altura)
     "windmill": (900, 2000), "pyramid": (3200, 2000), "pagoda": (1400, 2600),
     "neon": (1200, 1400), "tire_stack": (520, 620), "tire_stack_red": (520, 620),
     "shrub": (1300, 900), "shrub_dry": (800, 440), "post_blue": (80, 500),
+    "post_dark": (90, 420),
 }
 INK = (18, 20, 26)
 
@@ -337,6 +338,14 @@ def draw(kind, rng):
         _dome_shrub(c, w, h, random.Random(91))
     elif kind == "shrub_dry":
         _shrub(c, w, h, random.Random(92), "8a6a3a", "5e4626", flowers=False)
+    elif kind == "post_dark":
+        dark, band = ramp(hexc("4a3626")), ramp(hexc("9a9da2"))
+        c.rect(0, 0, w - 1, h - 1, dark[2])
+        c.rect(w - 2, 0, w - 1, h - 1, dark[3])
+        c.rect(0, 0, 1, h - 1, dark[1])
+        c.rect(0, h * 0.14, w - 1, h * 0.22, band[2])
+        c.rect(w - 2, h * 0.14, w - 1, h * 0.22, band[3])
+        c.rect(0, h * 0.86, w - 1, h - 1, (34, 28, 24))
     elif kind == "post_blue":
         white, blue = ramp(hexc("eef1f4")), ramp(hexc("2f6fd6"))
         c.rect(0, 0, w - 1, h - 1, blue[2])

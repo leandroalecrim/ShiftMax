@@ -58,6 +58,31 @@
 			"scenery_offset": [1.7, 4.5],
 			"weather": [["clear", 5], ["cloudy", 2], ["rain", 1], ["night", 1]]
 		},
+		"mesa": {
+			"_comment": "Segunda pista: laterais de terra em faixas marrom e bege, zebras roxas e cinza-claro, pilhas de pneus, pedras e marcadores escuros; ao fundo, céu lavanda, um monólito de rocha e árvores de copa achatada.",
+			"backdrop": "mesa",
+			"dirt_detail": true,
+			"solid_near_grass": true,
+			"bottom_bar": true,
+			"post_type": "post_dark",
+			"palette": {
+				"grass_light": "d9a06a",
+				"grass_dark": "c17f4c",
+				"rumble_light": "cfd1d8",
+				"rumble_dark": "6a4fc8",
+				"lane": "dfe2e6",
+				"road_light": "74737a",
+				"road_dark": "6c6b72",
+				"hills_far": "7f9e98",
+				"hills_near": "6f8f88",
+				"sky_top": "a3b4ea",
+				"sky_horizon": "c8cff2"
+			},
+			"scenery": [["rock", 3], ["tire_stack", 2], ["shrub_dry", 2], ["post_dark", 2]],
+			"scenery_gap": [8, 22],
+			"scenery_offset": [1.6, 4.2],
+			"weather": [["clear", 6], ["cloudy", 1], ["night", 1]]
+		},
 		"countryside": {
 			"palette": {
 				"grass_light": "47a854",
@@ -714,9 +739,10 @@
 				},
 				{
 					"name": "Los Angeles",
+					"theme": "mesa",
 					"seed": 1037,
 					"length": 1100,
-					"curviness": 0.4,
+					"curviness": 0.75,
 					"hilliness": 0.14,
 					"laps": 3
 				},

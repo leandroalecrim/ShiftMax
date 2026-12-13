@@ -221,7 +221,7 @@ func test_first_race_has_harbor_scenery() -> void:
 	assert_eq(theme.get("backdrop", ""), "harbor")
 	assert_true(theme.get("grass_detail", false), "gramado com tufos")
 	# As outras corridas da região continuam com o tema da região.
-	assert_eq(c.theme_for(0, 1), c.theme_for(0))
+	assert_eq(c.theme_for(0, 3), c.theme_for(0))
 	var track := c.build_track(0, 0)
 	var types := {}
 	var count := 0
@@ -234,4 +234,19 @@ func test_first_race_has_harbor_scenery() -> void:
 	# Bem espaçados: no máximo um objeto a cada 9 segmentos por lado, em média.
 	assert_true(count <= track.segments.size() * 2 / 9, "decoração espaçada (%d)" % count)
 	for type in types:
+		assert_true(SceneryCatalog.TYPES.has(type), "sprite existe: %s" % type)
+
+
+func test_second_race_has_mesa_scenery() -> void:
+	var c := _champ()
+	var theme := c.theme_for(0, 1)
+	assert_eq(theme.get("backdrop", ""), "mesa")
+	assert_true(theme.get("dirt_detail", false), "laterais de terra")
+	assert_eq(c.theme_for(0, 2), c.theme_for(0))
+	var found := {}
+	for seg in c.build_track(0, 1).segments:
+		for obj in seg.scenery:
+			found[obj.type] = true
+	for type in ["tire_stack", "rock", "post_dark"]:
+		assert_true(found.has(type), "tem %s" % type)
 		assert_true(SceneryCatalog.TYPES.has(type), "sprite existe: %s" % type)

@@ -6,7 +6,8 @@ extends RefCounted
 ## na horizontal com paralaxe. O estilo "harbor" troca as serras por
 ## colinas arredondadas com uma cidade (densa à esquerda, baixa e espaçada à
 ## direita) na camada distante e, na próxima, uma ponte comprida sobre um rio
-## com barcos.
+## com barcos. O estilo "mesa" mostra um grande monólito de rocha no centro
+## e, à frente, árvores de copa achatada sobre uma faixa de terra detalhada.
 
 const TILE_W := 512
 const FAR_H := 40
@@ -18,6 +19,9 @@ const HARBOR_WATER_H := 10
 ## noite, tempestade), mais escuros os prédios e mais janelas acesas.
 const HARBOR_REF := Color("7f9e98")
 const WINDOW_LIT := Color("ffd98a")
+const MESA_FAR_H := 58
+const MESA_NEAR_H := 16
+const MESA_BAND_H := 5
 ## Matriz de Bayer 4x4 para o pontilhado do degradê.
 const BAYER := [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
 
@@ -27,7 +31,8 @@ var near: ImageTexture
 
 
 ## Gera as camadas. [param fog] (0 a 1) mistura tudo com [param fog_color].
-## [param style]: "" (serras) ou "harbor" (cidade, rio e porto).
+## [param style]: "" (serras), "harbor" (cidade, ponte e rio) ou "mesa"
+## (monólito de rocha com árvores na frente).
 func build(
 	size: Vector2i,
 	horizon: int,
@@ -40,6 +45,11 @@ func build(
 	sky = ImageTexture.create_from_image(_sky(size.x, horizon, palette))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
+	if style == "mesa":
+		var mesa_look := _HarborLook.new(palette, fog * 0.4, fog_color)
+		far = ImageTexture.create_from_image(_monolith(mesa_look, rng))
+		near = ImageTexture.create_from_image(_savanna(mesa_look, rng))
+		return
 	if style == "harbor":
 		var look := _HarborLook.new(palette, fog, fog_color)
 		far = ImageTexture.create_from_image(_skyline(look, rng))
@@ -383,3 +393,104 @@ func _boat(img: Image, look: _HarborLook, rng: RandomNumberGenerator, x: int, y:
 			for i in mast - 2:
 				_fill(img, x + w / 2 + 1, y - mast + i, 1 + i / 2, 1, look.tone(Color("f7f7f4")))
 	_fill(img, x + 1, y + 1, w - 2, 1, hull.lerp(look.palette.sky_horizon, 0.5))
+
+
+# --- Monólito e savana -------------------------------------------------------
+
+
+## Um morro de rocha arredondado e alongado no centro do quadro, em ferrugem e
+## ocre, com sulcos verticais e diagonais e a face esquerda iluminada.
+func _monolith(look: _HarborLook, rng: RandomNumberGenerator) -> Image:
+	var h := MESA_FAR_H
+	var img := Image.create(TILE_W, h, false, Image.FORMAT_RGBA8)
+	var ramp: Array[Color] = [
+		look.tone(Color("f0a85c")),
+		look.tone(Color("d8792e")),
+		look.tone(Color("b4561c")),
+		look.tone(Color("8e3f14")),
+		look.tone(Color("63290b")),
+	]
+	var cx := TILE_W / 2.0
+	var half := 118.0
+	# Sulcos: posições fixas com inclinação própria.
+	var grooves: Array[Vector2] = []
+	for i in 34:
+		grooves.append(Vector2(rng.randf_range(-half, half), rng.randf_range(-0.35, 0.35)))
+	for x in TILE_W:
+		var u := (x - cx) / half
+		if absf(u) >= 1.0:
+			continue
+		# Topo largo e arredondado, laterais íngremes (superelipse).
+		var top_h := (h - 3) * pow(1.0 - pow(absf(u), 3.2), 0.38)
+		top_h *= 1.0 + 0.04 * sin(x * 0.21) + 0.03 * sin(x * 0.073 + 1.3)
+		var top := h - int(top_h)
+		for y in range(maxi(top, 0), h):
+			var v := float(y - top) / maxf(top_h, 1.0)
+			var light := -u * 0.7 - v * 0.5 + 0.35
+			var idx := 0 if light > 0.75 else 1 if light > 0.35 else 2 if light > -0.1 else 3
+			if v > 0.85:
+				idx = mini(4, idx + 1)
+			for g in grooves:
+				var gx := cx + g.x + g.y * (y - top)
+				if absf(x - gx) < 0.8 and v > 0.08:
+					idx = mini(4, idx + 1)
+					break
+			if (x + y * 3) % 11 == 0 and v > 0.1:
+				idx = mini(4, idx + 1)
+			img.set_pixel(x, y, ramp[idx])
+		img.set_pixel(x, maxi(top, 0), ramp[0] if u < 0.2 else ramp[1])
+	return img
+
+
+## Faixa de transição na base (terra com pedras escuras, marrons e claras) e,
+## em cima dela, árvores de copa achatada com tronco fino e arbustos baixos.
+func _savanna(look: _HarborLook, rng: RandomNumberGenerator) -> Image:
+	var h := MESA_NEAR_H
+	var img := Image.create(TILE_W, h, false, Image.FORMAT_RGBA8)
+	var band_top := h - MESA_BAND_H
+	var soil: Array[Color] = [
+		look.tone(Color("d9a873")),
+		look.tone(Color("a8703f")),
+		look.tone(Color("6e4424")),
+		look.tone(Color("2f2a26")),
+	]
+	for y in range(band_top, h):
+		for x in TILE_W:
+			var r := rng.randf()
+			var c: Color = soil[1]
+			if r < 0.18:
+				c = soil[0]
+			elif r < 0.42:
+				c = soil[2]
+			elif r < 0.5:
+				c = soil[3]
+			img.set_pixel(x, y, c)
+	_fill(img, 0, band_top, TILE_W, 1, soil[2])
+	var leaf: Array[Color] = [look.tone(Color("6f9a4a")), look.tone(Color("4c7536"))]
+	var gray: Array[Color] = [look.tone(Color("6b716d")), look.tone(Color("3d4340"))]
+	var trunk := look.tone(Color("3a2a1c"))
+	var x := rng.randi_range(0, 8)
+	while x < TILE_W:
+		if rng.randf() < 0.55:
+			# Árvore de copa achatada (tipo acácia).
+			var cw := rng.randi_range(7, 14)
+			var th := rng.randi_range(4, 8)
+			var ground := band_top
+			var crown: Array[Color] = leaf if rng.randf() < 0.65 else gray
+			_fill(img, x + cw / 2, ground - th, 1, th, trunk)
+			_put(img, x + cw / 2 - 1, ground - th + 1, trunk)
+			_put(img, x + cw / 2 + 1, ground - th + 2, trunk)
+			var ct := ground - th - 3
+			_fill(img, x + 1, ct, cw - 2, 1, crown[0])
+			_fill(img, x, ct + 1, cw, 1, crown[0])
+			_fill(img, x, ct + 2, cw, 1, crown[1])
+			_fill(img, x + 2, ct + 3, cw - 4, 1, crown[1])
+			x += cw + rng.randi_range(3, 16)
+		else:
+			# Arbusto baixo.
+			var bw := rng.randi_range(3, 6)
+			var bc: Array[Color] = leaf if rng.randf() < 0.5 else gray
+			_fill(img, x + 1, band_top - 2, bw - 2, 1, bc[0])
+			_fill(img, x, band_top - 1, bw, 1, bc[1])
+			x += bw + rng.randi_range(2, 10)
+	return img
