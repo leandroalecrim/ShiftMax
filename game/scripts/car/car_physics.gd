@@ -20,16 +20,22 @@ const STEER_RESPONSE := 3.0
 const X_LIMIT := 3.0
 const CAR_WIDTH := 0.25  ## Em meias larguras de pista (mesma largura do desenho).
 const NUDGE_TIME := 0.25  ## Segundos que um empurrão lateral leva para assentar.
-const CRASH_SPEED := MAX_SPEED * 0.45  ## Teto de velocidade depois de bater num obstáculo.
+## Velocidade que sobra depois de bater num obstáculo. Na referência toda
+## batida (cenário ou outro carro) multiplica a velocidade por 5/8.
+const CRASH_SPEED_KEEP := 0.625
+const CRASH_COOLDOWN := 0.4  ## Segundos em que o mesmo obstáculo não pune de novo.
 
 const NITRO_DURATION := 3.0
 const NITRO_SPEED := 1.3  ## Multiplicador da velocidade máxima.
 const NITRO_ACCEL := 1.6  ## Multiplicador da aceleração.
 const DEFAULT_NITRO_CHARGES := 3
 const KMH_AT_MAX_SPEED := 240.0
-const DAMAGE_SPEED_LOSS := 0.25  ## Perda de velocidade máxima com dano total.
-const DAMAGE_PER_CRASH := 0.05  ## Dano base por batida em objeto sólido.
-const DAMAGE_PER_CRASH_SPEED := 0.1  ## Dano extra proporcional à velocidade.
+## Perda de velocidade máxima com dano total. Na referência o dano quase não
+## tira desempenho (é aviso); aqui tira um pouco para o conserto valer a pena.
+const DAMAGE_SPEED_LOSS := 0.1
+## Dano por batida em objeto sólido (referência: ~24 de 255 por batida, ou
+## seja, ~11 batidas até o máximo).
+const DAMAGE_PER_CRASH := 0.09
 
 var position := 0.0
 var x := 0.0
@@ -39,6 +45,7 @@ var nitro_time := 0.0
 var offroad := false
 var crashed := false  ## Bateu em algo neste quadro.
 var steer := 0.0  ## Direção suavizada (move o carro e anima o desenho).
+var crash_cooldown := 0.0  ## Segundos até um obstáculo poder punir de novo.
 var nudge := 0.0  ## Velocidade lateral de um empurrão (batida), que se esvai.
 var gearbox := Gearbox.new()
 var power := 1.0  ## Multiplica velocidade máxima e aceleração (carro, IA, upgrades).
@@ -108,6 +115,7 @@ func update(dt: float, input: CarInput, track: Track, player_z: float) -> void:
 	# O volante gira até o comando em vez de saltar (curvas e trocas de faixa suaves).
 	steer = move_toward(steer, clampf(input.steer, -1.0, 1.0), STEER_RESPONSE * dt)
 	crashed = false
+	crash_cooldown = maxf(crash_cooldown - dt, 0.0)
 
 	position = fposmod(position + speed * dt, track.length())
 	x += dx * steer
@@ -160,10 +168,18 @@ func _check_collisions(seg: Dictionary, track: Track, player_z: float) -> void:
 		if not SceneryCatalog.is_solid(obj.type):
 			continue
 		var w := SceneryCatalog.width_in_road_units(obj.type)
-		if absf(x - obj.offset) < (CAR_WIDTH + w) / 2.0:
-			crashed = true
-			add_damage(DAMAGE_PER_CRASH + DAMAGE_PER_CRASH_SPEED * speed_percent())
-			speed = minf(speed, CRASH_SPEED)
+		var reach := (CAR_WIDTH + w) / 2.0
+		if absf(x - obj.offset) < reach:
 			# Recua para o início do segmento, como se tivesse parado no obstáculo.
 			position = fposmod(seg.index * Track.SEGMENT_LENGTH - player_z, track.length())
+			if crash_cooldown > 0.0:
+				return  # Ainda escorregando para fora do mesmo obstáculo.
+			crashed = true
+			crash_cooldown = CRASH_COOLDOWN
+			add_damage(DAMAGE_PER_CRASH)
+			speed *= CRASH_SPEED_KEEP
+			# Escorrega para o lado da pista até sair da frente do obstáculo.
+			var away: float = -signf(obj.offset) if obj.offset != 0.0 else 1.0
+			var clear: float = reach - (x - obj.offset) * away + 0.03
+			push_sideways(away * maxf(clear, 0.05))
 			return

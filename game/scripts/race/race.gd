@@ -10,9 +10,10 @@ const GRID_FIRST := -2.0 * Track.SEGMENT_LENGTH  ## Pole position, atrás da lin
 const GRID_ROW_GAP := 8.0 * Track.SEGMENT_LENGTH
 const GRID_COLUMNS: Array[float] = [-0.5, 0.5]  ## Entre as faixas do meio, longe das bordas.
 const CAR_LENGTH := 3.0 * Track.SEGMENT_LENGTH
-const BUMP_SPEED_KEEP := 0.97  ## Quem bate por trás fica com 97% da velocidade do outro.
+## Quem bate por trás perde 3/8 da própria velocidade (como na referência).
+const BUMP_SPEED_KEEP := 0.625
 const BUMP_PUSH := 0.06
-const BUMP_DAMAGE := 0.02
+const BUMP_DAMAGE := 0.06  ## Referência: ~16 de 255 por encostada.
 const BUMP_COOLDOWN := 0.6  ## Segundos: encostar de novo logo em seguida não dá mais dano.
 const RUBBER_BAND := 0.03  ## Ajuste máximo de potência da IA pela distância ao jogador.
 const RUBBER_BAND_RANGE := 40.0 * Track.SEGMENT_LENGTH
@@ -198,7 +199,7 @@ func _resolve_car_collisions(length: float) -> void:
 			if absf(dx) >= CarPhysics.CAR_WIDTH:
 				continue
 			if a.car.speed > b.car.speed:
-				a.car.speed = b.car.speed * BUMP_SPEED_KEEP
+				a.car.speed *= BUMP_SPEED_KEEP
 				a.car.push_sideways(BUMP_PUSH * (1.0 if dx >= 0.0 else -1.0))
 				if _bump_timer.get(a, 0.0) <= 0.0:
 					a.car.crashed = true

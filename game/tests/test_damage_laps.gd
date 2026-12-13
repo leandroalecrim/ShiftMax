@@ -16,21 +16,26 @@ func test_damage_reduces_top_speed() -> void:
 	assert_near(car.speed, expected, 1.0)
 
 
-func test_crash_adds_damage_scaled_by_speed() -> void:
+func test_crash_punishes_once_per_obstacle() -> void:
 	var track := Track.new()
 	track.add_section(0, 100, 0, 0.0, 0.0)
-	for i in track.segments.size():
-		track.add_scenery(i, "tree", 1.6)
-	var fast := CarPhysics.new()
-	fast.x = 1.6
-	fast.speed = CarPhysics.MAX_SPEED
-	fast.update(DT, CarInput.new(), track, 840.0)
-	var slow := CarPhysics.new()
-	slow.x = 1.6
-	slow.speed = CarPhysics.MAX_SPEED * 0.2
-	slow.update(DT, CarInput.new(), track, 840.0)
-	assert_true(fast.damage > slow.damage)
-	assert_true(slow.damage >= CarPhysics.DAMAGE_PER_CRASH)
+	track.add_scenery(20, "tree", 1.6)
+	var car := CarPhysics.new()
+	car.x = 1.6
+	car.position = 20 * Track.SEGMENT_LENGTH - 840.0
+	car.speed = CarPhysics.MAX_SPEED
+	var input := CarInput.new()
+	input.accelerate = 1.0
+	var hits := 0
+	for i in int(1.0 / DT):
+		car.update(DT, input, track, 840.0)
+		if car.crashed:
+			hits += 1
+	assert_eq(hits, 1, "uma batida, não uma por quadro")
+	assert_near(car.damage, CarPhysics.DAMAGE_PER_CRASH, 0.0001)
+	assert_true(
+		car.position + 840.0 > 22 * Track.SEGMENT_LENGTH, "escorrega e passa pelo obstáculo"
+	)
 
 
 func test_armor_and_cap() -> void:

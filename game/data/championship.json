@@ -29,7 +29,7 @@
 		"qualify_position": 5,
 		"rival_power_start": 0.9,
 		"rival_power_per_race": 0.005,
-		"repair_cost_full": 8000,
+		"repair_cost_full": 5000,
 		"starting_money": 5000
 	},
 	"themes": {
