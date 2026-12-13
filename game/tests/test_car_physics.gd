@@ -37,7 +37,7 @@ func test_accelerates_up_to_max_speed() -> void:
 	assert_true(car.speed > 0.0, "deve ganhar velocidade")
 	_run(car, track, _input(1.0), 10.0)
 	assert_near(car.speed, CarPhysics.MAX_SPEED, 1.0)
-	assert_eq(car.speed_kmh(), 240)
+	assert_eq(car.speed_kmh(), 212)
 
 
 func test_coasting_and_braking_slow_down() -> void:
@@ -68,7 +68,7 @@ func test_offroad_limits_speed() -> void:
 	car.speed = CarPhysics.MAX_SPEED
 	_run(car, _straight_track(), _input(1.0), 3.0)
 	assert_true(car.offroad)
-	assert_true(car.speed < CarPhysics.MAX_SPEED * 0.5, "grama deve segurar o carro")
+	assert_true(car.speed < CarPhysics.MAX_SPEED * 0.75, "grama deve segurar o carro")
 
 
 func test_nitro_uses_charge_and_boosts() -> void:
@@ -81,7 +81,7 @@ func test_nitro_uses_charge_and_boosts() -> void:
 	car.update(DT, _input(1.0, 0.0, 0.0, true), track, PLAYER_Z)
 	assert_eq(car.nitro_charges, CarPhysics.DEFAULT_NITRO_CHARGES - 1, "não acumula ativo")
 	_run(car, track, _input(1.0), 2.5)
-	assert_true(car.speed > CarPhysics.MAX_SPEED * 1.2, "nitro passa da velocidade máxima")
+	assert_true(car.speed > CarPhysics.MAX_SPEED * 1.15, "nitro passa da velocidade máxima")
 	_run(car, track, _input(1.0), 6.0)
 	assert_true(not car.is_nitro_active())
 	assert_near(car.speed, CarPhysics.MAX_SPEED, 1.0, "volta ao normal após o nitro")
@@ -152,3 +152,26 @@ func test_side_push_is_gradual() -> void:
 	for i in 60:
 		car.update(dt, _input(1.0), track, 0.0)
 	assert_near(car.x, 0.06, 0.01, "assenta perto do deslocamento pedido")
+
+
+func test_offroad_slows_down_to_reference_limit() -> void:
+	var track := _straight_track()
+	var car := CarPhysics.new()
+	car.x = 1.3
+	car.speed = CarPhysics.MAX_SPEED
+	var input := _input(1.0)
+	for i in int(10.0 / DT):
+		car.update(DT, input, track, PLAYER_Z)
+	assert_true(car.offroad)
+	assert_near(car.speed_percent(), 0.56, 0.03, "fora da pista para em ~56% da máxima")
+
+
+func test_nitro_top_speed_matches_reference() -> void:
+	var track := _straight_track()
+	var car := CarPhysics.new()
+	car.speed = CarPhysics.MAX_SPEED
+	var input := _input(1.0, 0.0, 0.0, true)
+	for i in int(2.9 / DT):
+		car.update(DT, input, track, PLAYER_Z)
+		input.nitro = false
+	assert_near(car.speed_kmh(), 263, 3, "nitro leva de 212 a ~263 km/h")

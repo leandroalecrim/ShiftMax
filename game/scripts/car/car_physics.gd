@@ -9,8 +9,10 @@ const MAX_SPEED := Track.SEGMENT_LENGTH * 60.0  ## Um segmento por quadro a 60 F
 const ACCEL := MAX_SPEED / 5.0
 const BRAKING := -MAX_SPEED
 const DECEL := -MAX_SPEED / 5.0
-const OFFROAD_DECEL := -MAX_SPEED / 2.0
-const OFFROAD_LIMIT := MAX_SPEED / 4.0
+## Fora da pista: na referência o carro cai devagar até ~56% da máxima
+## (de 132 para ~75 mph em ~5 s) e não passa disso.
+const OFFROAD_DECEL := -MAX_SPEED / 6.0
+const OFFROAD_LIMIT := MAX_SPEED * 0.56
 const CENTRIFUGAL := 0.3
 const STEER_RATE := 2.0
 ## Por segundo: quão rápido o volante chega ao comando. Na referência o
@@ -26,10 +28,10 @@ const CRASH_SPEED_KEEP := 0.625
 const CRASH_COOLDOWN := 0.4  ## Segundos em que o mesmo obstáculo não pune de novo.
 
 const NITRO_DURATION := 3.0
-const NITRO_SPEED := 1.3  ## Multiplicador da velocidade máxima.
+const NITRO_SPEED := 1.24  ## Multiplicador da velocidade máxima (referência: 165/132 mph).
 const NITRO_ACCEL := 1.6  ## Multiplicador da aceleração.
 const DEFAULT_NITRO_CHARGES := 3
-const KMH_AT_MAX_SPEED := 240.0
+const KMH_AT_MAX_SPEED := 212.0  ## Referência: carro de fábrica a 132 mph.
 ## Perda de velocidade máxima com dano total. Na referência o dano quase não
 ## tira desempenho (é aviso); aqui tira um pouco para o conserto valer a pena.
 const DAMAGE_SPEED_LOSS := 0.1
@@ -138,6 +140,7 @@ func update(dt: float, input: CarInput, track: Track, player_z: float) -> void:
 		top_speed *= NITRO_SPEED
 		accel *= NITRO_ACCEL
 
+	var start_speed := speed
 	gearbox.update(dt, speed, top_speed, input.gear_up, input.gear_down)
 	var gear_top := gearbox.gear_top_speed(top_speed)
 	if input.brake > 0.0:
@@ -154,7 +157,8 @@ func update(dt: float, input: CarInput, track: Track, player_z: float) -> void:
 
 	offroad = absf(x) > 1.0
 	if offroad and speed > OFFROAD_LIMIT:
-		speed += OFFROAD_DECEL * dt
+		# Na grama o acelerador não vence: perde velocidade até o limite.
+		speed = maxf(OFFROAD_LIMIT, minf(speed, start_speed + OFFROAD_DECEL * dt))
 
 	_check_collisions(seg, track, player_z)
 	x = clampf(x, -X_LIMIT, X_LIMIT)
