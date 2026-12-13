@@ -262,7 +262,7 @@ func _options_change_by(d: int) -> void:
 		5:
 			Settings.fullscreen = not Settings.fullscreen
 		6:
-			Settings.screen_fx = wrapi(Settings.screen_fx + d, 0, 3)
+			Settings.screen_fx = wrapi(Settings.screen_fx + d, 0, ScreenFx.NAMES.size())
 		7:
 			Settings.screen_format = wrapi(Settings.screen_format + d, 0, 3)
 	Settings.apply()

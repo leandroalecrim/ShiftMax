@@ -9,7 +9,8 @@ var sfx_volume := 0.8
 var manual_gearbox: Array[bool] = [false, false]  ## Por jogador.
 var rumble := true
 var fullscreen := false
-## Efeitos de tela: 0 desligado, 1 suave, 2 CRT (veja [code]ScreenFx[/code]).
+## Efeitos de tela: 0 desligado, 1 suave, 2 CRT, 3 16 bits, 4 16 bits + CRT
+## (veja [code]ScreenFx[/code]).
 var screen_fx := 0
 ## Formato da tela: 0 automático, 1 4:3 clássico, 2 16:9 (veja [code]Display[/code]).
 var screen_format := 0
@@ -41,7 +42,7 @@ func from_dict(d: Dictionary) -> void:
 		manual_gearbox[i] = bool(gears[i])
 	rumble = bool(d.get("rumble", rumble))
 	fullscreen = bool(d.get("fullscreen", fullscreen))
-	screen_fx = clampi(int(d.get("screen_fx", screen_fx)), 0, 2)
+	screen_fx = clampi(int(d.get("screen_fx", screen_fx)), 0, ScreenFx.NAMES.size() - 1)
 	screen_format = clampi(int(d.get("screen_format", screen_format)), 0, 2)
 	key_bindings = _bindings(d.get("key_bindings", {}))
 	pad_bindings = _bindings(d.get("pad_bindings", {}))

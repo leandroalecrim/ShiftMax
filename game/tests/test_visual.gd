@@ -75,5 +75,14 @@ func test_efeitos_de_tela_sao_salvos() -> void:
 	assert_eq(Settings.screen_fx, 2)
 	data["screen_fx"] = 9
 	Settings.from_dict(data)
-	assert_eq(Settings.screen_fx, 2, "valor inválido é limitado")
+	assert_eq(Settings.screen_fx, 4, "valor inválido é limitado")
 	Settings.screen_fx = 0
+
+
+func test_cores_de_16_bits_caem_na_grade_de_9_bits() -> void:
+	var c := ScreenFx.to_9bit(Color("47a854"))
+	for v: float in [c.r, c.g, c.b]:
+		var near := ScreenFx.LEVELS.any(func(l: float) -> bool: return absf(l - v) < 0.001)
+		assert_true(near, "nível fora da grade: %s" % v)
+	assert_eq(ScreenFx.to_9bit(Color.BLACK), Color.BLACK)
+	assert_eq(ScreenFx.to_9bit(Color.WHITE), Color.WHITE)
