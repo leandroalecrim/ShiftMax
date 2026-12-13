@@ -1,7 +1,8 @@
 shader_type canvas_item;
 // Efeitos de tela opcionais (Opções > Efeitos de tela): brilho nas luzes,
-// vinheta e, no modo CRT, linhas de varredura e máscara de fósforo. Desenhado
-// por cima de tudo pelo autoload ScreenFx.
+// vinheta e, no modo CRT, linhas de varredura e máscara de fósforo. Nos modos
+// 16 BITS as cores caem na grade de um console de 16 bits (8 níveis por canal,
+// 512 cores). Desenhado por cima de tudo pelo autoload ScreenFx.
 
 uniform sampler2D screen_sharp : hint_screen_texture, filter_nearest;
 uniform sampler2D screen_soft : hint_screen_texture, filter_linear;
@@ -11,6 +12,24 @@ uniform float bloom_threshold = 0.8;
 uniform float vignette = 0.0;
 uniform float scanlines = 0.0;      // 0 = sem linhas
 uniform float mask = 0.0;           // máscara RGB de fósforo
+uniform bool levels_9bit = false;   // cores na grade de 9 bits (512 cores)
+
+// Os 8 níveis de saída por canal do DAC de um console de 16 bits (não são
+// lineares: os degraus do meio são mais curtos).
+const float LEVELS[8] = float[](0.0, 0.204, 0.341, 0.455, 0.565, 0.675, 0.808, 1.0);
+
+float to_level(float v) {
+	float best = 0.0;
+	float dist = 2.0;
+	for (int i = 0; i < 8; i++) {
+		float d = abs(v - LEVELS[i]);
+		if (d < dist) {
+			dist = d;
+			best = LEVELS[i];
+		}
+	}
+	return best;
+}
 
 float luma(vec3 c) {
 	return dot(c, vec3(0.299, 0.587, 0.114));
@@ -18,6 +37,10 @@ float luma(vec3 c) {
 
 void fragment() {
 	vec3 c = texture(screen_sharp, SCREEN_UV).rgb;
+	// A imagem do "console" vem primeiro; brilho e CRT são a "TV" depois.
+	if (levels_9bit) {
+		c = vec3(to_level(c.r), to_level(c.g), to_level(c.b));
+	}
 	// Tamanho de um pixel do jogo em coordenadas de tela.
 	vec2 texel = vec2(dFdx(SCREEN_UV.x) / dFdx(UV.x), dFdy(SCREEN_UV.y) / dFdy(UV.y)) / game_size;
 	if (bloom > 0.0) {

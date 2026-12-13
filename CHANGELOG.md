@@ -4,6 +4,9 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 
 ## [Não lançado]
 
+### Adicionado
+- Opções > Efeitos de tela ganha os modos **16 BITS** e **16 BITS + CRT**: a imagem final fica limitada às 512 cores de um console de 16 bits (8 níveis por canal, com os degraus não lineares do hardware), como as paletas de 9 bits estudadas na referência. As cores do jogo continuam originais; só a saída é reduzida.
+
 ### Alterado
 - Pista com quatro faixas; a IA escolhe entre os quatro centros de faixa.
 - Batidas punem menos: depois de bater num obstáculo o carro mantém até 45% da velocidade máxima (antes 20%); encostar na traseira de outro carro deixa 97% da velocidade dele (antes 90%).
