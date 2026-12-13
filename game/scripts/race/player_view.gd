@@ -97,7 +97,9 @@ func resize(view_size: Vector2i) -> void:
 
 ## Troca as cores do tema ([param theme_palette]), aplica o clima e o
 ## período do dia ([param period], com `from` e `to`; veja [DayTime]).
-func set_look(theme_palette: Dictionary, weather: Dictionary, period := {}) -> void:
+## [param theme] traz o fundo e o detalhe do chão do tema.
+func set_look(theme_palette: Dictionary, weather: Dictionary, period := {}, theme := {}) -> void:
+	road.set_theme_style(theme)
 	road.set_look(theme_palette, weather, period)
 	weather_fx.setup(String(weather.get("particles", "")), player_number)
 	var fx := String(weather.get("particles", ""))
@@ -185,9 +187,9 @@ func _map_dots(length: float) -> Array:
 		if r.is_player:
 			number += 1
 			dot.kind = MiniMap.Kind.ME if r == racer else MiniMap.Kind.PLAYER
-			dot.label = "J%d" % number
+			dot.label = "%dP" % number
 		elif r == leader:
 			dot.kind = MiniMap.Kind.LEADER
-			dot.label = "1º"
+			dot.label = "1ST"
 		dots.append(dot)
 	return dots

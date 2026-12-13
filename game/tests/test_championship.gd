@@ -213,3 +213,25 @@ func test_ai_drives_generated_tracks_on_the_road() -> void:
 		var label: String = c.race(ref[0], ref[1]).name
 		assert_true(rival.finished, "IA completa a volta em %s" % label)
 		assert_true(offroad < 60, "IA na pista em %s (%d quadros fora)" % [label, offroad])
+
+
+func test_first_race_has_harbor_scenery() -> void:
+	var c := _champ()
+	var theme := c.theme_for(0, 0)
+	assert_eq(theme.get("backdrop", ""), "harbor")
+	assert_true(theme.get("grass_detail", false), "gramado com tufos")
+	# As outras corridas da região continuam com o tema da região.
+	assert_eq(c.theme_for(0, 1), c.theme_for(0))
+	var track := c.build_track(0, 0)
+	var types := {}
+	var count := 0
+	for seg in track.segments:
+		for obj in seg.scenery:
+			if obj.type in ["shrub", "bush", "shrub_dry", "tire_stack"]:
+				types[obj.type] = true
+				count += 1
+	assert_eq(types.size(), 4, "arbustos grandes e pequenos e pilhas de pneus")
+	# Bem espaçados: no máximo um objeto a cada 9 segmentos por lado, em média.
+	assert_true(count <= track.segments.size() * 2 / 9, "decoração espaçada (%d)" % count)
+	for type in types:
+		assert_true(SceneryCatalog.TYPES.has(type), "sprite existe: %s" % type)

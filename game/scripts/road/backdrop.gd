@@ -3,11 +3,21 @@ extends RefCounted
 ## Fundo em camadas no estilo 16 bits: céu em degradê com pontilhado
 ## (dithering), serra distante com faces iluminadas e morros próximos com
 ## vegetação. As camadas são imagens geradas uma vez por paleta e repetidas
-## na horizontal com paralaxe.
+## na horizontal com paralaxe. O estilo "harbor" troca as serras por
+## colinas arredondadas com uma cidade (densa à esquerda, baixa e espaçada à
+## direita) na camada distante e, na próxima, uma ponte comprida sobre um rio
+## com barcos.
 
 const TILE_W := 512
 const FAR_H := 40
 const NEAR_H := 22
+const HARBOR_FAR_H := 56
+const HARBOR_NEAR_H := 22
+const HARBOR_WATER_H := 10
+## Cor de referência dos prédios de dia; quanto mais escura a paleta (tarde,
+## noite, tempestade), mais escuros os prédios e mais janelas acesas.
+const HARBOR_REF := Color("7f9e98")
+const WINDOW_LIT := Color("ffd98a")
 ## Matriz de Bayer 4x4 para o pontilhado do degradê.
 const BAYER := [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
 
@@ -17,12 +27,24 @@ var near: ImageTexture
 
 
 ## Gera as camadas. [param fog] (0 a 1) mistura tudo com [param fog_color].
+## [param style]: "" (serras) ou "harbor" (cidade, rio e porto).
 func build(
-	size: Vector2i, horizon: int, palette: Dictionary, fog: float, fog_color: Color, seed_value: int
+	size: Vector2i,
+	horizon: int,
+	palette: Dictionary,
+	fog: float,
+	fog_color: Color,
+	seed_value: int,
+	style := ""
 ) -> void:
 	sky = ImageTexture.create_from_image(_sky(size.x, horizon, palette))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
+	if style == "harbor":
+		var look := _HarborLook.new(palette, fog, fog_color)
+		far = ImageTexture.create_from_image(_skyline(look, rng))
+		near = ImageTexture.create_from_image(_harbor(look, rng))
+		return
 	far = ImageTexture.create_from_image(
 		_ridge(FAR_H, palette.hills_far, fog * 0.85, fog_color, rng, [2, 5, 9], 0.0)
 	)
@@ -111,3 +133,253 @@ func _ridge(
 				c = speck
 			img.set_pixel(x, y, c)
 	return img
+
+
+# --- Cidade, ponte e rio ----------------------------------------------------
+
+
+## Cores do porto a partir da paleta do momento (dia, tarde, noite, neblina).
+class _HarborLook:
+	var light := 1.0  ## Brilho relativo ao dia (0,12 a 1,25).
+	var night := 0.0  ## 0 de dia, 1 à noite (céu escuro): janelas acesas.
+	var palette: Dictionary
+	var fog: float
+	var fog_color: Color
+
+	func _init(p: Dictionary, f: float, fc: Color) -> void:
+		palette = p
+		fog = f
+		fog_color = fc
+		light = clampf(
+			(p.hills_far as Color).get_luminance() / HARBOR_REF.get_luminance(), 0.12, 1.25
+		)
+		night = clampf((0.2 - (p.sky_top as Color).get_luminance()) / 0.15, 0.0, 1.0)
+
+	## [param c] na luz do momento; [param haze] puxa para a cor do horizonte.
+	func tone(c: Color, haze := 0.0) -> Color:
+		var lit := Color(c.r * light, c.g * light, c.b * light)
+		lit = lit.lerp(palette.hills_far, 0.12).lerp(palette.sky_horizon, haze)
+		return lit.lerp(fog_color, fog)
+
+	## Luz própria (janela, farol): não escurece e, à noite, atravessa a escuridão.
+	func glow(c: Color) -> Color:
+		return c.lerp(fog_color, fog * 0.8 * (1.0 - night))
+
+
+static func _put(img: Image, x: int, y: int, c: Color) -> void:
+	if y >= 0 and y < img.get_height():
+		img.set_pixel(posmod(x, img.get_width()), y, c)
+
+
+static func _fill(img: Image, x: int, y: int, w: int, h: int, c: Color) -> void:
+	for yy in range(y, y + h):
+		for xx in range(x, x + w):
+			_put(img, xx, yy, c)
+
+
+## Colinas arredondadas ao longo do horizonte e, na frente delas, a cidade:
+## núcleo denso de prédios altos na primeira metade do quadro e blocos baixos
+## e espaçados no resto, deixando as colinas aparecerem.
+func _skyline(look: _HarborLook, rng: RandomNumberGenerator) -> Image:
+	var h := HARBOR_FAR_H
+	var img := Image.create(TILE_W, h, false, Image.FORMAT_RGBA8)
+	_hills(img, look, rng)
+	var tall: Array[Color] = [
+		Color("a3a7ab"), Color("b5ad9c"), Color("2c3036"), Color("2f5b5c"), Color("8e959c")
+	]
+	var low: Array[Color] = [Color("9da2a6"), Color("bdb39f"), Color("3a3e44")]
+	# Fileira de trás (mais apagada) e da frente, no núcleo denso.
+	for row in 2:
+		var haze := 0.28 if row == 0 else 0.06
+		var x := rng.randi_range(0, 4)
+		while x < 230:
+			var w := rng.randi_range(9, 20)
+			var top := rng.randi_range(2, 22) if row == 0 else rng.randi_range(14, 36)
+			# Mais alto no meio do núcleo, como um centro financeiro.
+			top = int(top * (0.7 + 0.6 * absf(x - 115.0) / 115.0))
+			_building(img, look, rng, x, top, w, h, tall[rng.randi() % tall.size()], haze, row == 1)
+			x += w + (rng.randi_range(-2, 1) if row == 0 else rng.randi_range(0, 3))
+	# Construção baixa e espaçada à direita.
+	var x := 230 + rng.randi_range(6, 14)
+	while x < TILE_W - 8:
+		var w := rng.randi_range(8, 18)
+		_building(
+			img,
+			look,
+			rng,
+			x,
+			rng.randi_range(22, 32),
+			w,
+			h,
+			low[rng.randi() % low.size()],
+			0.08,
+			true
+		)
+		x += w + rng.randi_range(10, 30)
+	return img
+
+
+func _hills(img: Image, look: _HarborLook, rng: RandomNumberGenerator) -> void:
+	var h := img.get_height()
+	var base := look.tone(Color("5f9a8a"), 0.2)
+	var lit := look.tone(Color("7bb3a0"), 0.2)
+	var dark := look.tone(Color("4c8074"), 0.2)
+	var heights := PackedFloat32Array()
+	heights.resize(TILE_W)
+	heights.fill(8.0)
+	# Morros como arcos largos que se somam (pontas arredondadas).
+	var x := -20
+	while x < TILE_W:
+		var r := rng.randf_range(30.0, 64.0)
+		var top := rng.randf_range(20.0, 36.0)
+		for i in range(int(x - r), int(x + r) + 1):
+			var u := (i - x) / r
+			var v := top * sqrt(maxf(0.0, 1.0 - u * u))
+			var k := posmod(i, TILE_W)
+			heights[k] = maxf(heights[k], v)
+		x += int(r * rng.randf_range(0.8, 1.3))
+	for i in TILE_W:
+		var top := h - int(heights[i])
+		var slope := heights[(i + 1) % TILE_W] - heights[(i - 1 + TILE_W) % TILE_W]
+		for y in range(top, h):
+			var c := base
+			var d := y - top
+			if slope > 0.05 and d < 6:
+				c = lit if d < 4 or (i + y) % 2 == 0 else base
+			elif slope < -0.05 and d < 6:
+				c = dark if d < 4 or (i + y) % 2 == 0 else base
+			if d == 0:
+				c = lit
+			img.set_pixel(i, y, c)
+
+
+func _building(
+	img: Image,
+	look: _HarborLook,
+	rng: RandomNumberGenerator,
+	x: int,
+	top: int,
+	w: int,
+	h: int,
+	base: Color,
+	haze: float,
+	detailed: bool
+) -> void:
+	var body := look.tone(base, haze)
+	var dark_body := base.get_luminance() < 0.3
+	var lit := look.tone(base.lightened(0.25 if dark_body else 0.18), haze)
+	var shade := look.tone(base.darkened(0.25), haze)
+	var mark := look.tone(base.lightened(0.45) if dark_body else base.darkened(0.4), haze)
+	_fill(img, x, top, w, h - top, body)
+	_fill(img, x, top, maxi(1, w / 5), h - top, lit)
+	_fill(img, x + w - maxi(1, w / 6), top, maxi(1, w / 6), h - top, shade)
+	match rng.randi() % 4:
+		1:
+			_fill(img, x + w / 4, top - 4, w / 2, 4, body)
+			_fill(img, x + w / 4, top - 4, w / 2, 1, lit)
+		2:
+			_fill(img, x + w / 2, top - 5, 1, 5, shade)
+		3:
+			_fill(img, x + w - w / 3, top - 5, w / 3, 5, body)
+	_fill(img, x, top, w, 1, lit)
+	# Janelas em pontos, faixas horizontais ou linhas verticais.
+	var style := rng.randi() % 3
+	for yy in range(top + 2, h - 1):
+		for xx in range(x + 1 + maxi(1, w / 5), x + w - 1 - maxi(1, w / 6)):
+			var on := false
+			match style:
+				0:
+					on = (yy - top) % 3 == 2 and (xx - x) % (2 if detailed else 3) == 0
+				1:
+					on = (yy - top) % 4 == 3
+				2:
+					on = (xx - x) % 3 == 1 and (yy - top) % 6 != 0
+			if not on:
+				continue
+			var c := mark
+			if rng.randf() < 0.04 + 0.4 * look.night:
+				c = look.glow(WINDOW_LIT)
+			_put(img, xx, yy, c)
+	_fill(img, x - 1, top, 1, h - top, look.tone(Color("1a1e26"), haze + 0.2))
+
+
+## Rio na base com ondulações brancas, margem distante, ponte comprida com
+## pilares e guarda-corpo pontilhado, e barcos pequenos com mastros.
+func _harbor(look: _HarborLook, rng: RandomNumberGenerator) -> Image:
+	var h := HARBOR_NEAR_H
+	var img := Image.create(TILE_W, h, false, Image.FORMAT_RGBA8)
+	var water_top := h - HARBOR_WATER_H
+	var deep := look.tone(Color("6ea7d4"), 0.05)
+	var light := deep.lerp(look.palette.sky_horizon, 0.3)
+	var foam := look.tone(Color("f4f8fb"), 0.05)
+	for y in range(water_top, h):
+		var t := float(y - water_top) / (HARBOR_WATER_H - 1)
+		for x in TILE_W:
+			var threshold: float = (BAYER[(y % 4) * 4 + (x % 4)] + 0.5) / 16.0
+			img.set_pixel(x, y, light if t > threshold else deep)
+	for i in 120:
+		var y := rng.randi_range(water_top + 1, h - 1)
+		_fill(img, rng.randi() % TILE_W, y, rng.randi_range(2, 7), 1, foam)
+	if look.night > 0.3:
+		var glint := look.glow(WINDOW_LIT).lerp(deep, 0.45)
+		for i in int(60 * look.night):
+			var y := rng.randi_range(water_top + 1, h - 1)
+			_fill(img, rng.randi() % TILE_W, y, rng.randi_range(1, 3), 1, glint)
+	# Margem do outro lado.
+	_fill(img, 0, water_top - 1, TILE_W, 1, look.tone(Color("6d8a6a")))
+	_fill(img, 0, water_top, TILE_W, 1, deep.darkened(0.2))
+	# Barcos (antes da ponte, que passa por cima dos mais altos).
+	for i in 7:
+		var bx := i * TILE_W / 7 + rng.randi_range(0, 50)
+		_boat(img, look, rng, bx, water_top + rng.randi_range(3, 8))
+	_bridge(img, look, rng, water_top)
+	return img
+
+
+func _bridge(img: Image, look: _HarborLook, rng: RandomNumberGenerator, water_top: int) -> void:
+	var deck := look.tone(Color("a9adb0"))
+	var under := look.tone(Color("6f7478"))
+	var rail := look.tone(Color("33373d"))
+	var y := water_top - 9  # tabuleiro
+	# Quase toda a largura; uma abertura curta para a emenda do quadro.
+	var gap_start := rng.randi_range(380, 440)
+	for x in TILE_W:
+		if x >= gap_start and x < gap_start + 36:
+			continue
+		_put(img, x, y - 1, rail if x % 4 == 0 else deck.lightened(0.1))
+		_put(img, x, y, deck)
+		_put(img, x, y + 1, deck)
+		_put(img, x, y + 2, under)
+		if x % 4 == 2:
+			_put(img, x, y + 1, rail)
+	# Pilares até a água, com sombra.
+	for x in range(8, TILE_W, 26):
+		if x >= gap_start - 3 and x < gap_start + 39:
+			continue
+		_fill(img, x, y + 3, 3, water_top - y - 2, under)
+		_fill(img, x + 2, y + 3, 1, water_top - y - 2, rail)
+		_fill(img, x - 1, water_top + 1, 5, 1, under.lerp(look.palette.sky_horizon, 0.3))
+	# Postes de luz em cima do tabuleiro.
+	for x in range(14, TILE_W, 52):
+		if x >= gap_start and x < gap_start + 36:
+			continue
+		_fill(img, x, y - 4, 1, 3, rail)
+		_put(img, x + 1, y - 4, look.glow(WINDOW_LIT) if look.night > 0.3 else rail)
+
+
+func _boat(img: Image, look: _HarborLook, rng: RandomNumberGenerator, x: int, y: int) -> void:
+	var white := rng.randf() < 0.6
+	var hull := look.tone(Color("f2f3f4") if white else Color("8f969c"))
+	var w := rng.randi_range(6, 11)
+	_fill(img, x, y - 1, w, 1, hull)
+	_fill(img, x + 1, y, w - 2, 1, hull.darkened(0.25))
+	var cabin := look.tone(Color("e4e7ea") if white else Color("6b7177"))
+	_fill(img, x + w / 3, y - 3, maxi(2, w / 3), 2, cabin)
+	if rng.randf() < 0.6:
+		# Mastro (veleiro ou estrutura alta).
+		var mast := rng.randi_range(5, 9)
+		_fill(img, x + w / 2, y - 1 - mast, 1, mast, look.tone(Color("5a5f66")))
+		if rng.randf() < 0.5:
+			for i in mast - 2:
+				_fill(img, x + w / 2 + 1, y - mast + i, 1 + i / 2, 1, look.tone(Color("f7f7f4")))
+	_fill(img, x + 1, y + 1, w - 2, 1, hull.lerp(look.palette.sky_horizon, 0.5))

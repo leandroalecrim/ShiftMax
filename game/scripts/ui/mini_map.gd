@@ -13,10 +13,10 @@ const TURN_PER_CURVE := 0.004  ## Radianos por unidade de curva por segmento.
 const LINE := Color(1, 1, 1, 0.85)
 const LINE_SHADOW := Color(0, 0, 0, 0.5)
 const RIVAL := Color("ff3b30")
-const PLAYER := Color("1e9bd7")
+const PLAYER := Color("e8231a")
 const START := Color("ffb000")
-const LEADER := Color("ffd23f")
-const OTHER_PLAYER := Color("39d353")
+const LEADER := Color("ffffff")
+const OTHER_PLAYER := Color("1e7fe0")
 const INK := Color("101018")
 
 var map_size := Vector2(56, 56)
@@ -92,27 +92,25 @@ func _draw() -> void:
 				_marker(p, PLAYER, dot.label)
 
 
-## Ponto com etiqueta em balão: pílula colorida com bisel, contorno escuro
-## e um bico apontando para o ponto. Fica acima do ponto quando cabe; se não
-## couber ou bater em outra etiqueta, vai para baixo ou para o lado.
+## Ponto preto com contorno claro e o rótulo em texto contornado logo
+## abaixo (ou acima/ao lado, se não couber ou bater em outro rótulo).
 func _marker(p: Vector2, color: Color, label: String) -> void:
 	p = p.round()
+	draw_rect(Rect2(p - Vector2(2, 2), Vector2(5, 5)), Color(1, 1, 1, 0.9))
+	draw_rect(Rect2(p - Vector2(1, 1), Vector2(3, 3)), INK)
 	if not label.is_empty():
 		_label(p, color, label)
-	draw_rect(Rect2(p - Vector2(2, 2), Vector2(5, 5)), INK)
-	draw_rect(Rect2(p - Vector2(1, 1), Vector2(3, 3)), color)
-	draw_rect(Rect2(p - Vector2(1, 1), Vector2(1, 1)), color.lightened(0.5))
 
 
 func _label(p: Vector2, color: Color, label: String) -> void:
 	var font := PixelFont.get_font()
 	var w := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x
-	var size := Vector2(w + 4, 9)
+	var size := Vector2(w + 2, 9)
 	var candidates := [
-		Vector2(p.x - floorf(size.x / 2.0), p.y - 5 - size.y),  # acima
-		Vector2(p.x - floorf(size.x / 2.0), p.y + 5),  # abaixo
-		Vector2(p.x + 5, p.y - floorf(size.y / 2.0)),  # direita
-		Vector2(p.x - 5 - size.x, p.y - floorf(size.y / 2.0)),  # esquerda
+		Vector2(p.x - floorf(size.x / 2.0), p.y + 3),  # abaixo
+		Vector2(p.x - floorf(size.x / 2.0), p.y - 3 - size.y),  # acima
+		Vector2(p.x + 4, p.y - floorf(size.y / 2.0)),  # direita
+		Vector2(p.x - 4 - size.x, p.y - floorf(size.y / 2.0)),  # esquerda
 	]
 	var box := Rect2(candidates[0], size)
 	for c: Vector2 in candidates:
@@ -123,30 +121,22 @@ func _label(p: Vector2, color: Color, label: String) -> void:
 			box = r
 			break
 	_placed.append(box)
-	_tail(p, box)
-	# Pílula: contorno sem os cantos, corpo, brilho em cima e sombra embaixo.
-	draw_rect(Rect2(box.position.x, box.position.y - 1, box.size.x, box.size.y + 2), INK)
-	draw_rect(Rect2(box.position.x - 1, box.position.y, box.size.x + 2, box.size.y), INK)
-	draw_rect(box, color)
-	draw_rect(Rect2(box.position, Vector2(box.size.x, 1)), color.lightened(0.45))
-	draw_rect(Rect2(box.position.x, box.end.y - 1, box.size.x, 1), color.darkened(0.35))
-	var text_color := INK if color.get_luminance() > 0.5 else Color.WHITE
-	draw_string(
-		font, box.position + Vector2(2, 8), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, text_color
-	)
-
-
-## Bico de 1 pixel ligando a etiqueta ao ponto.
-func _tail(p: Vector2, box: Rect2) -> void:
-	var anchor := Vector2(clampf(p.x, box.position.x + 1, box.end.x - 2), 0)
-	if box.end.y <= p.y:
-		anchor.y = box.end.y
-	elif box.position.y >= p.y:
-		anchor.y = box.position.y - 1
-	else:
-		anchor = Vector2(box.position.x - 1 if box.position.x > p.x else box.end.x, p.y)
-	draw_line(anchor, p, INK, 3.0)
-	draw_line(anchor, p, Color.WHITE, 1.0)
+	# Contorno de 1 pixel em volta das letras: claro para texto escuro/colorido,
+	# preto para texto branco.
+	var outline := INK if color.get_luminance() > 0.8 else Color("fff1ec")
+	var origin := box.position + Vector2(1, 8)
+	for d: Vector2 in [
+		Vector2(-1, 0),
+		Vector2(1, 0),
+		Vector2(0, -1),
+		Vector2(0, 1),
+		Vector2(-1, -1),
+		Vector2(1, -1),
+		Vector2(-1, 1),
+		Vector2(1, 1)
+	]:
+		draw_string(font, origin + d, label, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, outline)
+	draw_string(font, origin, label, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, color)
 
 
 func _point_at(z: float) -> Vector2:

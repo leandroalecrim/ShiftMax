@@ -10,6 +10,10 @@ const DRAW_DISTANCE := 200  ## Segmentos desenhados à frente (tela cheia).
 const BASE_ASPECT := 320.0 / 224.0  ## Proporção da tela cheia, mantida na tela dividida.
 const CAMERA_HEIGHT := 1000.0
 const FIELD_OF_VIEW := 100.0  ## Graus.
+## Faixa de segmento (fração da altura da tela) a partir da qual o gramado
+## fica liso com [member solid_near_grass].
+const NEAR_GRASS_BAND := 0.02
+const BOTTOM_BAR_H := 4.0
 
 ## Cores padrão; cada região pode trocar qualquer uma com [method set_palette].
 const DEFAULT_PALETTE := {
@@ -44,6 +48,14 @@ var sprite_dim := 0.0
 var night_level := 0.0
 ## Transição de período em andamento (0 = largada, 1 = chegada).
 var time_blend := 0.0
+## Fundo do tema ("" = serras; "harbor" = cidade com rio e porto).
+var backdrop_style := ""
+## Tufos de grama desenhados nas laterais (temas com gramado).
+var grass_detail := false
+## Gramado liso perto da câmera e faixas alternadas só ao fundo.
+var solid_near_grass := false
+## Barra preta contínua embaixo da cena.
+var bottom_bar := false
 
 var _track: Track
 var _position := 0.0
@@ -57,6 +69,16 @@ var _backdrop_key := ""
 ## Visual completo (paleta, neblina etc.) do período de largada e de chegada.
 var _look_from := {}
 var _look_to := {}
+
+
+## Usa o fundo e o detalhe de chão do tema (campos `backdrop`, `grass_detail`,
+## `solid_near_grass` e `bottom_bar`).
+func set_theme_style(theme: Dictionary) -> void:
+	backdrop_style = String(theme.get("backdrop", ""))
+	grass_detail = bool(theme.get("grass_detail", false))
+	solid_near_grass = bool(theme.get("solid_near_grass", false))
+	bottom_bar = bool(theme.get("bottom_bar", false))
+	_backdrop_key = ""
 
 
 ## Troca cores da paleta. [param overrides] mapeia nomes de [constant DEFAULT_PALETTE]
@@ -291,6 +313,8 @@ func _draw() -> void:
 		Tint.amount = maxf(fog_amount(i), sprite_dim)
 		_draw_scenery(_projected[i], size)
 	Tint.reset()
+	if bottom_bar:
+		draw_rect(Rect2(0, size.y - BOTTOM_BAR_H, size.x, BOTTOM_BAR_H), Color("0b0c10"))
 
 
 func _draw_sky(size: Vector2) -> void:
@@ -310,8 +334,9 @@ func _draw_sky(size: Vector2) -> void:
 ## Refaz as camadas de fundo quando paleta, clima ou tamanho mudam.
 func _ensure_backdrop(size: Vector2, horizon: float) -> void:
 	var key := (
-		"%s|%d|%s|%s|%.3f|%s|%s"
+		"%s|%s|%d|%s|%s|%.3f|%s|%s"
 		% [
+			backdrop_style,
 			size,
 			int(horizon),
 			palette.sky_top,
@@ -323,19 +348,36 @@ func _ensure_backdrop(size: Vector2, horizon: float) -> void:
 	)
 	if not _look_from.is_empty():
 		# Na transição as duas pontas ficam prontas e são misturadas no desenho.
-		key = "%s|%d|%s" % [size, int(horizon), "" if _track == null else _track.track_name]
+		key = (
+			"%s|%s|%d|%s"
+			% [backdrop_style, size, int(horizon), "" if _track == null else _track.track_name]
+		)
 	if key == _backdrop_key:
 		return
 	_backdrop_key = key
 	var seed_value := 7 if _track == null else hash(_track.track_name)
 	if _look_from.is_empty():
-		_backdrop.build(Vector2i(size), ceili(horizon), palette, _far_fog(), fog_color, seed_value)
+		_backdrop.build(
+			Vector2i(size),
+			ceili(horizon),
+			palette,
+			_far_fog(),
+			fog_color,
+			seed_value,
+			backdrop_style
+		)
 		return
 	for pair in [[_backdrop, _look_from], [_backdrop_to, _look_to]]:
 		var look: Dictionary = pair[1]
 		var far := _fog_at(look.fog_density, draw_distance)
 		(pair[0] as Backdrop).build(
-			Vector2i(size), ceili(horizon), look.palette, far, look.fog_color, seed_value
+			Vector2i(size),
+			ceili(horizon),
+			look.palette,
+			far,
+			look.fog_color,
+			seed_value,
+			backdrop_style
 		)
 
 
@@ -390,10 +432,12 @@ func _draw_segment(item: Dictionary, size: Vector2, fog := 0.0) -> void:
 	var dark: bool = seg.dark
 	var lanes := _track.lanes
 
-	draw_rect(
-		Rect2(0, p2.y, size.x, p1.y - p2.y),
-		_fogged(palette.grass_dark if dark else palette.grass_light, fog)
-	)
+	var grass: Color = palette.grass_dark if dark else palette.grass_light
+	if solid_near_grass and p1.y - p2.y > size.y * NEAR_GRASS_BAND:
+		grass = palette.grass_light.lerp(palette.grass_dark, 0.5)
+	draw_rect(Rect2(0, p2.y, size.x, p1.y - p2.y), _fogged(grass, fog))
+	if grass_detail:
+		_draw_grass_tufts(item, size, fog)
 
 	var r1: float = p1.w / maxf(6.0, 2.0 * lanes)
 	var r2: float = p2.w / maxf(6.0, 2.0 * lanes)
@@ -443,6 +487,46 @@ func _draw_segment(item: Dictionary, size: Vector2, fog := 0.0) -> void:
 			)
 			lx1 += lane_w1
 			lx2 += lane_w2
+
+
+## Tufos de grama e manchas claras ou de terra espalhados pelo gramado do segmento, em
+## posições fixas por segmento (não piscam com o movimento).
+func _draw_grass_tufts(item: Dictionary, size: Vector2, fog: float) -> void:
+	var p1: Dictionary = item.p1
+	var p2: Dictionary = item.p2
+	var band: float = p1.y - p2.y
+	var tuft: float = minf(p1.w * 0.06, 4.0)
+	if band < 1.0 or tuft < 0.8:
+		return
+	var base: Color = palette.grass_dark if item.seg.dark else palette.grass_light
+	var blade := _fogged(base.darkened(0.28), fog)
+	var tip := _fogged(base.lightened(0.22), fog)
+	var patch := _fogged(base.lightened(0.1), fog)
+	var earth := _fogged(base.lerp(Color("8a6a3f"), 0.55), fog)
+	var h := int(item.seg.index) * 2654435 + 977
+	for k in 16:
+		h = (h * 1103515245 + 12345) & 0x7fffffff
+		var r1 := float(h % 4096) / 4096.0
+		h = (h * 1103515245 + 12345) & 0x7fffffff
+		var r2 := float(h % 4096) / 4096.0
+		var side := -1.0 if k % 2 == 0 else 1.0
+		var t := 0.15 + r2 * 0.3
+		var y: float = lerpf(p1.y, p2.y, t)
+		var half: float = lerpf(p1.w, p2.w, t)
+		var x: float = lerpf(p1.x, p2.x, t) + half * side * (1.3 + r1 * r1 * 7.0)
+		if x < -tuft * 3.0 or x > size.x + tuft * 3.0:
+			continue
+		if k % 4 == 3:
+			var ph := maxf(1.0, band * 0.3)
+			draw_rect(Rect2(x - tuft * 2.0, y - ph, tuft * 4.0, ph), earth if k % 8 == 7 else patch)
+			continue
+		var th := clampf(tuft * 1.3, 1.0, band * 0.8)
+		var bw := maxf(1.0, tuft * 0.35)
+		draw_rect(Rect2(x - tuft * 0.6, y - th * 0.7, bw, th * 0.7), blade)
+		draw_rect(Rect2(x - bw * 0.5, y - th, bw, th), blade)
+		draw_rect(Rect2(x + tuft * 0.4, y - th * 0.8, bw, th * 0.8), blade)
+		if tuft > 1.6:
+			draw_rect(Rect2(x - bw * 0.5, y - th, bw, maxf(1.0, th * 0.25)), tip)
 
 
 ## Trapézio com base em [param y1] (x de [param bl] a [param br]) e topo em

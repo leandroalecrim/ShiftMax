@@ -24,6 +24,11 @@ const TYPES := {
 	"pyramid": {"w": 3200.0, "h": 2000.0, "solid": true},
 	"pagoda": {"w": 1400.0, "h": 2600.0, "solid": true},
 	"neon": {"w": 1200.0, "h": 1400.0, "solid": true},
+	"tire_stack": {"w": 520.0, "h": 620.0, "solid": true, "shadow": true},
+	"tire_stack_red": {"w": 520.0, "h": 620.0, "solid": true, "shadow": true},
+	"shrub": {"w": 1300.0, "h": 900.0, "solid": false, "shadow": true},
+	"shrub_dry": {"w": 800.0, "h": 440.0, "solid": false, "shadow": true},
+	"post_blue": {"w": 80.0, "h": 500.0, "solid": true},
 }
 
 const ATLAS_PATH := "res://assets/sprites/scenery.png"
@@ -59,6 +64,8 @@ static func draw(ci: CanvasItem, type: String, cx: float, bottom: float, k: floa
 	if ci.texture_filter != CanvasItem.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS:
 		ci.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
 	var dest := Rect2(cx - w / 2.0, bottom - h, w, h)
+	if TYPES[type].get("shadow", false) and w >= 3.0:
+		_shadow(ci, cx, bottom, w)
 	var src: Rect2 = _regions[type]
 	ci.draw_texture_rect_region(_texture, dest, src)
 	if Tint.amount > 0.0:
@@ -85,6 +92,18 @@ static func draw(ci: CanvasItem, type: String, cx: float, bottom: float, k: floa
 						h * 0.08
 					)
 					ci.draw_rect(bar, NEON_COLORS[i])
+
+
+## Sombra oval no chão, um pouco deslocada para a direita (luz da esquerda).
+static func _shadow(ci: CanvasItem, cx: float, bottom: float, w: float) -> void:
+	var pts := PackedVector2Array()
+	var rx := w * 0.62
+	var ry := maxf(1.0, w * 0.09)
+	var c := Vector2(cx + w * 0.12, bottom - ry * 0.3)
+	for i in 12:
+		var a := TAU * i / 12.0
+		pts.append(c + Vector2(cos(a) * rx, sin(a) * ry))
+	ci.draw_colored_polygon(pts, Color(0.02, 0.08, 0.03, 0.28))
 
 
 ## Cone de luz do poste até o chão e halo em volta da lâmpada (à noite).

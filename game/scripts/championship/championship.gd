@@ -45,8 +45,12 @@ func race(region_index: int, race_index: int) -> Dictionary:
 	return regions[region_index].races[race_index]
 
 
-func theme_for(region_index: int) -> Dictionary:
-	return themes.get(regions[region_index].get("theme", ""), {})
+## Tema da região; uma corrida pode ter um tema próprio no campo `theme`.
+func theme_for(region_index: int, race_index := -1) -> Dictionary:
+	var id: String = regions[region_index].get("theme", "")
+	if race_index >= 0:
+		id = race(region_index, race_index).get("theme", id)
+	return themes.get(id, {})
 
 
 ## Pontos pela colocação (1 = primeiro). Fora da tabela vale 0.
@@ -80,7 +84,9 @@ func weather_for(region_index: int, race_index: int) -> String:
 	var r := race(region_index, race_index)
 	if r.has("weather"):
 		return String(r.weather)
-	return Weather.pick(theme_for(region_index).get("weather", []), int(r.get("seed", 0)))
+	return Weather.pick(
+		theme_for(region_index, race_index).get("weather", []), int(r.get("seed", 0))
+	)
 
 
 ## Pista da corrida: arquivo desenhado à mão (`file`) ou gerada pela semente.
@@ -88,4 +94,4 @@ func build_track(region_index: int, race_index: int) -> Track:
 	var r := race(region_index, race_index)
 	if r.has("file"):
 		return Track.load_json(r.file)
-	return TrackGenerator.generate(r, theme_for(region_index))
+	return TrackGenerator.generate(r, theme_for(region_index, race_index))

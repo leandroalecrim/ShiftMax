@@ -26,7 +26,8 @@ SIZES = {  # mesmos tamanhos de SceneryCatalog.TYPES (largura, altura)
     "building": (1800, 2800), "palm": (900, 2200), "cactus": (400, 900),
     "snow_pine": (700, 2000), "lamp": (100, 1400), "barn": (1600, 1300),
     "windmill": (900, 2000), "pyramid": (3200, 2000), "pagoda": (1400, 2600),
-    "neon": (1200, 1400),
+    "neon": (1200, 1400), "tire_stack": (520, 620), "tire_stack_red": (520, 620),
+    "shrub": (1300, 900), "shrub_dry": (800, 440), "post_blue": (80, 500),
 }
 INK = (18, 20, 26)
 
@@ -330,8 +331,139 @@ def draw(kind, rng):
         c.rect(0, 0, w - 1, h * 0.5, frame[2])
         c.rect(0, 0, w - 1, 1, frame[0])
         c.rect(2, 2, w - 3, h * 0.5 - 2, frame[3])
+    elif kind in ("tire_stack", "tire_stack_red"):
+        _tire_stack(c, w, h, random.Random(77 if kind == "tire_stack" else 78), kind == "tire_stack_red")
+    elif kind == "shrub":
+        _dome_shrub(c, w, h, random.Random(91))
+    elif kind == "shrub_dry":
+        _shrub(c, w, h, random.Random(92), "8a6a3a", "5e4626", flowers=False)
+    elif kind == "post_blue":
+        white, blue = ramp(hexc("eef1f4")), ramp(hexc("2f6fd6"))
+        c.rect(0, 0, w - 1, h - 1, blue[2])
+        c.rect(w - 2, 0, w - 1, h - 1, blue[3])
+        c.rect(0, h * 0.12, w - 1, h * 0.24, white[2])
+        c.rect(w - 2, h * 0.12, w - 1, h * 0.24, white[3])
+        c.rect(0, h * 0.85, w - 1, h - 1, (40, 44, 52))
     c.outline()
     return c
+
+
+def _tire_stack(c, w, h, rng, painted):
+    """Pilha de 4 pneus vista um pouco de cima: cada pneu é um toro com o
+    meio estufado; o de cima mostra o furo escuro."""
+    rubber = ramp(hexc("383a42"))
+    paint = [ramp(hexc("eceef2")), ramp(hexc("d8392b"))]
+    m = w / 2
+    cap = max(6, int(h * 0.22))  # altura da elipse do topo
+    tire_h = (h - cap / 2) / 4
+    rx = w / 2 - 1.5
+    for i in range(4):  # de baixo para cima
+        cols = paint[i % 2] if painted else rubber
+        yb = h - 1 - i * tire_h  # base do pneu
+        yt = yb - tire_h
+        for y in range(int(yt), int(yb) + 1):
+            v = (y + 0.5 - yt) / tire_h  # 0 no alto, 1 embaixo
+            if not 0.0 <= v <= 1.0:
+                continue
+            bulge = math.sqrt(max(0.0, 1 - (2 * v - 1) ** 2))  # perfil redondo
+            half = rx - 3 + 3 * bulge
+            # a curva de baixo da elipse: o centro desce um pouco
+            for x in range(int(m - half), int(m + half) + 1):
+                u = (x + 0.5 - (m - half)) / (2 * half)
+                ellipse = (cap / 2) * math.sqrt(max(0.0, 1 - (2 * u - 1) ** 2))
+                vv = v - ellipse / tire_h * 0.45
+                lit = -0.9 * (2 * u - 1) * 0.5 - (vv - 0.35) * 1.6
+                idx = 0 if lit > 0.55 else 1 if lit > 0.2 else 2 if lit > -0.25 else 3 if lit > -0.7 else 4
+                col = cols[idx]
+                if not painted and 0.3 < vv < 0.7 and (x + i) % 3 == 0 and 0.12 < u < 0.88:
+                    col = rubber[min(4, idx + 1)]
+                if vv > 0.92 or vv < 0.0:
+                    col = rubber[4] if not painted else cols[4]
+                c.set(x, y, col)
+    # topo: borda do pneu de cima e o furo
+    cols = paint[1] if painted else rubber
+    cy = cap / 2
+    for y in range(0, int(cap) + 1):
+        for x in range(int(m - rx), int(m + rx) + 1):
+            dx, dy = (x + 0.5 - m) / rx, (y + 0.5 - cy) / (cap / 2)
+            if dx * dx + dy * dy > 1.0:
+                continue
+            inner = (dx / 0.5) ** 2 + (dy / 0.48) ** 2
+            if inner <= 1.0:
+                c.set(x, y, (10, 10, 14) if dy > -0.25 else cols[4])
+            else:
+                c.set(x, y, cols[0] if dy < -0.1 and dx < 0.3 else cols[1] if dy < 0.3 else cols[2])
+
+
+def _dome_shrub(c, w, h, rng):
+    """Arbusto grande em cúpula: folhagem verde em tufos com partes marrons
+    (galhos secos) embaixo e nas laterais; contorno preto vem do outline."""
+    green = ramp(hexc("3a9a3c"))
+    brown = ramp(hexc("8a6234"))
+    cx, base = w / 2, h - 1
+    rx, ry = w / 2 - 1, h - 2
+    for y in range(h):
+        for x in range(w):
+            dx, dy = (x + 0.5 - cx) / rx, (base - y) / ry
+            if dy < 0 or dx * dx + dy * dy > 1.0:
+                continue
+            # Superfície irregular: tufos ao longo da borda.
+            edge = math.sqrt(dx * dx + dy * dy)
+            if edge > 0.94 and rng.random() < (edge - 0.94) * 8:
+                continue
+            nz = math.sqrt(max(0.0, 1 - dx * dx - dy * dy))
+            light = -dx * 0.5 + dy * 0.55 + nz * 0.5 + rng.uniform(-0.18, 0.18)
+            idx = 0 if light > 0.85 else 1 if light > 0.55 else 2 if light > 0.2 else 3 if light > -0.1 else 4
+            col = green[idx]
+            # Marrom na base e salpicado nas laterais.
+            if dy < 0.1 + rng.uniform(-0.05, 0.05) or (abs(dx) > 0.55 and dy < 0.5 and rng.random() < 0.18):
+                col = brown[min(4, idx + 1)]
+            c.set(x, y, col)
+    # Tufos de folhas: pequenas bolas mais claras sobre a cúpula.
+    for _ in range(14):
+        a = rng.uniform(0.15, math.pi - 0.15)
+        r = rng.uniform(0.45, 0.85)
+        bx, by = cx + math.cos(a) * rx * r, base - math.sin(a) * ry * r
+        c.ball(bx, by, rng.uniform(w * 0.07, w * 0.11), green, rng, 0.12)
+    # Galhos aparentes embaixo.
+    for _ in range(4):
+        x = rng.uniform(w * 0.25, w * 0.75)
+        c.line(x, base, x + rng.uniform(-3, 3), base - h * 0.12, brown[4])
+
+
+def _shrub(c, w, h, rng, leaf="2f8f3a", shadow="226b30", flowers=True):
+    """Arbusto cheio, com folhas em tufos, sombra embaixo e algumas flores."""
+    leaves = ramp(hexc(leaf))
+    deep = ramp(hexc(shadow))
+    blobs = []
+    for _ in range(9):
+        r = rng.uniform(h * 0.26, h * 0.42)
+        bx = rng.uniform(r + 1, w - r - 2)
+        by = rng.uniform(h * 0.42, h - r * 0.6)
+        blobs.append((bx, by, r))
+    blobs.sort(key=lambda b: b[1])
+    for bx, by, r in blobs[:3]:
+        c.ball(bx, by + 2, r, deep, rng, 0.15)
+    for bx, by, r in blobs[3:]:
+        c.ball(bx, by, r, leaves, rng, 0.18)
+    # textura de folhas: pequenos pontos claros e escuros
+    for _ in range(int(w * h * 0.06)):
+        x, y = rng.randrange(w), rng.randrange(h)
+        p = c.get(x, y)
+        if p is not None and p in leaves:
+            i = leaves.index(p)
+            c.set(x, y, leaves[max(0, i - 1)] if rng.random() < 0.45 else leaves[min(4, i + 1)])
+    palette = [hexc("f2f0e6"), hexc("f5d142"), hexc("e8577a")]
+    fcol = rng.choice(palette)
+    for _ in range(7 if flowers else 0):
+        x, y = rng.randrange(2, w - 2), rng.randrange(2, int(h * 0.7))
+        if c.get(x, y) in (leaves[0], leaves[1], leaves[2]):
+            c.set(x, y, fcol)
+    # base apoiada no chão (sombra escura)
+    for x in range(w):
+        for y in range(h - 3, h):
+            if c.get(x, y) is not None:
+                c.set(x, y, deep[4])
 
 
 def main():

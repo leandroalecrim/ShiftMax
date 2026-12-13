@@ -63,8 +63,8 @@ func current_period() -> Dictionary:
 	return DayTime.pick(int(current_race().get("seed", 0)), current_weather())
 
 
-func current_palette() -> Dictionary:
-	return championship.theme_for(career.region_index).get("palette", {})
+func current_theme() -> Dictionary:
+	return championship.theme_for(career.region_index, career.race_index)
 
 
 func rival_power_scale() -> float:
@@ -114,9 +114,9 @@ func quick_build_track() -> Track:
 	return championship.build_track(ref[0], ref[1])
 
 
-func quick_palette() -> Dictionary:
+func quick_theme() -> Dictionary:
 	var ref := quick_track_ref(quick_track)
-	return {} if ref[0] < 0 else championship.theme_for(ref[0]).get("palette", {})
+	return {} if ref[0] < 0 else championship.theme_for(ref[0], ref[1])
 
 
 ## Clima da corrida rápida; "random" sorteia pelos pesos do tema (ou entre
@@ -126,6 +126,6 @@ func quick_resolve_weather() -> String:
 		return quick_weather
 	var ref := quick_track_ref(quick_track)
 	if ref[0] >= 0:
-		return Weather.pick(championship.theme_for(ref[0]).get("weather", []), randi())
+		return Weather.pick(championship.theme_for(ref[0], ref[1]).get("weather", []), randi())
 	var ids := Weather.ids()
 	return ids[randi() % ids.size()]
