@@ -171,7 +171,7 @@ func _other_cars() -> Array:
 					"x": r.car.x,
 					"color": r.color,
 					"braking": r.braking,
-					"lean": r.car.steer,
+					"lean": r.lean,
 					"model": r.model,
 					"wheel": CarSprite.wheel_phase(r.z(length)),
 				}
