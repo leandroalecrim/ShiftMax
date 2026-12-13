@@ -18,8 +18,8 @@ const DECEL := -MAX_SPEED / 14.0  ## Sem acelerar: ~7% da máxima por segundo.
 ## a curva fecha). CORNER_LOSS é a perda na curva mais fechada.
 const CORNER_LOSS := 0.25
 const CORNER_MAX_CURVE := 6.0
-const OVER_SPEED_RATE := 2.0
 const OVER_SPEED_RATE := 2.0  ## Por segundo: queda até o limite da curva.
+const ENGINE_BRAKE_RATE := 1.0  ## Por segundo: acima da máxima da marcha.
 ## Fora da pista: na referência o carro cai devagar até ~56% da máxima
 ## (de 132 para ~75 mph em ~5 s) e não passa disso.
 const OFFROAD_DECEL := -MAX_SPEED / 6.0
