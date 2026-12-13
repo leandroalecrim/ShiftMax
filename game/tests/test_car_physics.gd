@@ -122,3 +122,32 @@ func test_lateral_position_is_clamped() -> void:
 	car.speed = CarPhysics.MAX_SPEED
 	_run(car, _straight_track(), _input(1.0, 0.0, -1.0), 5.0)
 	assert_true(car.x >= -CarPhysics.X_LIMIT)
+
+
+func test_steering_ramps_in_and_out_smoothly() -> void:
+	var track := Track.new()
+	track.add_section(0, 400, 0, 0.0, 0.0)
+	var car := CarPhysics.new()
+	car.speed = CarPhysics.MAX_SPEED * 0.8
+	var dt := 1.0 / 60.0
+	car.update(dt, _input(1.0, 0.0, 1.0), track, 0.0)
+	assert_true(car.steer < 0.1, "o volante não salta para o fim (%.2f)" % car.steer)
+	for i in 30:
+		car.update(dt, _input(1.0, 0.0, 1.0), track, 0.0)
+	assert_near(car.steer, 1.0, 0.001, "chega ao fim em ~1/3 s")
+	car.update(dt, _input(1.0), track, 0.0)
+	assert_true(car.steer > 0.9, "solta devagar também")
+
+
+func test_side_push_is_gradual() -> void:
+	var track := Track.new()
+	track.add_section(0, 400, 0, 0.0, 0.0)
+	var car := CarPhysics.new()
+	car.speed = CarPhysics.MAX_SPEED * 0.5
+	car.push_sideways(0.06)
+	var dt := 1.0 / 60.0
+	car.update(dt, _input(1.0), track, 0.0)
+	assert_true(car.x > 0.0 and car.x < 0.02, "o empurrão não teleporta (%.3f)" % car.x)
+	for i in 60:
+		car.update(dt, _input(1.0), track, 0.0)
+	assert_near(car.x, 0.06, 0.01, "assenta perto do deslocamento pedido")
