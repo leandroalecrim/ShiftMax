@@ -4,11 +4,14 @@ extends Control
 
 const TEXT := Color("ffffff")
 const TEXT_SHADOW := Color(0, 0, 0, 0.7)
-const ACCENT := Color("ffb000")
+const ACCENT := Color("ffd23f")
 const PANEL := Color(0, 0, 0, 0.65)
 const RESULT_ROWS := 10
 
 var finish_hint := "START / ENTER: correr de novo"
+## Onde centralizar volta e posição: logo abaixo do mini-mapa, no canto
+## superior direito (definido pela [PlayerView]).
+var info_anchor := Vector2(290, 64)
 var _race: Race
 var _player: Racer
 
@@ -24,26 +27,7 @@ func _draw() -> void:
 		return
 	var font := ThemeDB.fallback_font
 	var size := get_viewport_rect().size
-	var total := _race.racers.size()
-	var pos := _race.position_of(_player)
-	PixelFont.draw_outlined(self, Vector2(6, 22), str(pos), 20, ACCENT)
-	var w := PixelFont.get_font().get_string_size(str(pos), HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
-	PixelFont.draw_outlined(self, Vector2(8 + w, 13), "º", 8, ACCENT)
-	PixelFont.draw_outlined(self, Vector2(8 + w, 22), "/%d" % total, 8, TEXT)
-	var lap := clampi(_player.lap, 1, _race.laps)
-	PixelFont.draw_outlined(self, Vector2(6, 35), "VOLTA", 8, ACCENT)
-	PixelFont.draw_outlined(self, Vector2(40, 35), "%d/%d" % [lap, _race.laps], 8, TEXT)
-	PixelFont.draw_outlined(
-		self, Vector2(6, 46), format_time(_player.current_lap_time(_race.clock)), 8, TEXT
-	)
-	var right := size.x - 6
-	PixelFont.draw_outlined(
-		self, Vector2(right, 12), "TOTAL " + format_time(_race.clock), 8, TEXT, 1
-	)
-	if _player.best_lap_time > 0.0:
-		var best := "MELHOR " + format_time(_player.best_lap_time)
-		PixelFont.draw_outlined(self, Vector2(right, 23), best, 8, ACCENT, 1)
-
+	_draw_standing(size)
 	if _race.state == Race.State.COUNTDOWN:
 		var n := ceili(_race.countdown)
 		PixelFont.draw_outlined(self, size / 2.0 + Vector2(0, -20), str(n), 32, ACCENT, 0)
@@ -52,6 +36,30 @@ func _draw() -> void:
 
 	if _player.finished:
 		_draw_results(font, size)
+
+
+## Volta e posição centralizadas sob o mini-mapa; tempos menores embaixo
+## quando há altura (fora da tela dividida).
+func _draw_standing(size: Vector2) -> void:
+	var x := info_anchor.x
+	var y := info_anchor.y
+	var lap := clampi(_player.lap, 1, _race.laps)
+	var lap_text := "VOLTA %d/%d" % [lap, _race.laps]
+	PixelFont.draw_outlined(self, Vector2(x, y + 7), lap_text, 8, TEXT, 0)
+	var place := ordinal(_race.position_of(_player))
+	UiKit.bold_outlined(self, Vector2(x, y + 25), place, 16, ACCENT, 0)
+	if size.y < 150.0:
+		return
+	var lap_time := format_time(_player.current_lap_time(_race.clock))
+	PixelFont.draw_outlined(self, Vector2(x, y + 36), lap_time, 8, TEXT, 0)
+	if _player.best_lap_time > 0.0:
+		var best := "MELHOR " + format_time(_player.best_lap_time)
+		PixelFont.draw_outlined(self, Vector2(x, y + 46), best, 8, ACCENT, 0)
+
+
+## Posição como ordinal: 1º, 2º, 20º.
+static func ordinal(n: int) -> String:
+	return "%dº" % n
 
 
 func _draw_results(font: Font, size: Vector2) -> void:

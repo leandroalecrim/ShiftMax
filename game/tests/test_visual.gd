@@ -122,3 +122,8 @@ func test_cores_de_16_bits_caem_na_grade_de_9_bits() -> void:
 		assert_true(near, "nível fora da grade: %s" % v)
 	assert_eq(ScreenFx.to_9bit(Color.BLACK), Color.BLACK)
 	assert_eq(ScreenFx.to_9bit(Color.WHITE), Color.WHITE)
+
+
+func test_posicao_no_hud_usa_ordinal() -> void:
+	assert_eq(RaceOverlay.ordinal(1), "1º")
+	assert_eq(RaceOverlay.ordinal(20), "20º")

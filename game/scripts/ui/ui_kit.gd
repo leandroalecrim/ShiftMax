@@ -176,6 +176,32 @@ static func bold(
 	ci.draw_string(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
 
 
+## Como [method bold], mas com contorno preto em volta das letras
+## ([param thickness] pixels), para texto sobre a pista (posição, PAUSE).
+static func bold_outlined(
+	ci: CanvasItem,
+	pos: Vector2,
+	text: String,
+	font_size: int,
+	color: Color,
+	align := -1,
+	thickness := 1
+) -> void:
+	var font := font_for(font_size)
+	var size := display_size(font_size)
+	if align != -1:
+		var w := _width(text, font_size)
+		pos.x -= w if align == 1 else floorf(w / 2.0)
+	pos = pos.floor()
+	for dy in range(-thickness, thickness + 2):
+		for dx in range(-thickness, thickness + 1):
+			if dx != 0 or dy != 0:
+				ci.draw_string(
+					font, pos + Vector2(dx, dy), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, INK
+				)
+	ci.draw_string(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
+
+
 ## Fonte usada por [method bold]: a de destaque de 15 em diante, a pequena
 ## abaixo disso.
 static func font_for(font_size: int) -> FontFile:

@@ -142,6 +142,8 @@ func _layout(screen: Vector2i) -> void:
 		_divider.size = Vector2(screen.x, DIVIDER)
 	if _pause:
 		_pause.size = Vector2(screen)
+		var ratio := PlayerView.SPLIT_HORIZON if views.size() > 1 else 0.5
+		_pause.horizon_y = area.position.y + view_h * ratio
 	if _perf_label:
 		_perf_label.position = Vector2(screen.x / 2.0 - 30, 2)
 
