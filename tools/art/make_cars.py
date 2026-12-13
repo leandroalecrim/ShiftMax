@@ -8,7 +8,7 @@ torno do eixo traseiro. Assim as curvas mostram a lateral e as rodas em
 perspectiva, em vez de só entortar o desenho.
 
 Animação:
-  - 17 ângulos (de 3,75 em 3,75 graus) para as curvas e trocas de faixa;
+  - 17 ângulos (de 2,5 em 2,5 graus, até 20) para as curvas e trocas de faixa;
   - 4 fases de roda por ângulo: a banda de rodagem dos pneus e os raios das
     rodas giram, então o carro parece rodar de verdade na pista.
 
@@ -43,10 +43,10 @@ FW, FH = 176, 72  # quadro em 1x (folga para os ângulos de curva)
 ANCHOR = (88, 62)  # centro da base (pneus traseiros) dentro do quadro
 BASE_WIDTH = 80.0  # largura da traseira, em pixels, na escala 1
 SS = 4  # superamostragem
-YAWS = [round(-30 + 3.75 * i, 2) for i in range(17)]  # + = frente p/ a direita
+YAWS = [round(-20 + 2.5 * i, 2) for i in range(17)]  # + = frente p/ a direita
 WHEEL_PHASES = 4
 TREAD_GROOVES = 12  # sulcos da banda de rodagem por volta
-BODY_DROP = 0.05  # metros: carroceria rebaixada em relação às rodas
+BODY_DROP = 0.09  # metros: carroceria rebaixada em relação às rodas
 WHEEL_MATS = {"tire", "groove", "tire_side", "rim", "rim_hi", "rim_lo", "rim_dark", "caliper"}
 PITCH = math.radians(10)  # câmera acima do carro
 CAM_DIST = 9.0  # metros atrás da traseira (perspectiva leve)
@@ -362,7 +362,6 @@ def model_sport(phase):
     m.rear_poly([(-0.19, 0.615), (0.19, 0.615), (0.19, 0.705), (-0.19, 0.705)], z - 0.008, "plate")
     # Para-choque e difusor escuro.
     m.box(-0.66, 0.66, 0.3, 0.48, zr - 0.06, zr + 0.18, "body", {"bottom": "black"})
-    diffuser(m, 0.4, zr - 0.02, 0.34, fins=4)
     # Uma ponteira de escapamento de cada lado.
     exhausts = [(-0.54, 0.24), (0.54, 0.24)]
     for x, y in exhausts:
@@ -408,7 +407,6 @@ def model_gt(phase):
     rear = [(-0.68, 0.61), (-0.2, 0.61), (0.2, 0.61), (0.68, 0.61)]
     plate(m, 0.49, z)
     m.box(-0.68, 0.68, 0.3, 0.45, zr - 0.05, zr + 0.16, "body", {"bottom": "black"})
-    diffuser(m, 0.62, zr - 0.02, 0.32, fins=6)
     exhausts = [(-0.42, 0.23), (0.42, 0.23)]
     for x, y in exhausts:
         pipe(m, x, y, zr - 0.04, r=0.1, ry=0.05, sides=12)
@@ -458,7 +456,6 @@ def model_muscle(phase):
     m.rear_poly([(-0.14, 0.64), (0.14, 0.64), (0.14, 0.68), (-0.14, 0.68)], z - 0.004, "chrome")
     plate(m, 0.46, z)
     m.box(-0.66, 0.66, 0.32, 0.48, zr - 0.06, zr + 0.12, "body", {"bottom": "black"})
-    diffuser(m, 0.55, zr - 0.02, 0.35, fins=4)
     exhausts = [(-0.5, 0.26), (0.5, 0.26)]
     for x, y in exhausts:
         pipe(m, x, y, zr - 0.03, r=0.075)
@@ -519,7 +516,6 @@ def model_wedge(phase):
         rear.append((side * 0.74, 0.585))
     plate(m, 0.39, z, 0.18)
     m.box(-0.68, 0.68, 0.3, 0.44, zr - 0.05, zr + 0.15, "body", {"bottom": "black"})
-    diffuser(m, 0.62, zr - 0.04, 0.34, fins=7, mat="carbon")
     exhausts = [(-0.1, 0.39), (0.1, 0.39)]
     for x, y in exhausts:
         pipe(m, x, y, zr - 0.07, r=0.075)
