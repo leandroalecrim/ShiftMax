@@ -316,10 +316,11 @@ def pipe(m, x, y, z, r=0.055, ry=None, sides=10):
 
 
 def model_sport(phase):
-    """Brasa RS (carro inicial): cupê esportivo moderno de quatro lugares.
-    Traseira larga com para-lamas musculosos, lanternas finas em L com LED,
-    teto escuro de fibra, defletor no porta-malas, difusor e quatro
-    escapamentos em pares nas pontas."""
+    """Brasa RS (carro inicial): cupê esportivo moderno vermelho-alaranjado,
+    de sombreado mais escuro (mais volume). Traseira larga, aileron alto
+    sobre a tampa e o vidro escuro, lanternas retangulares com contorno
+    escuro ladeando a placa branca lisa, um escapamento de cada lado e rodas
+    escuras com aros cinza."""
     m = Mesh()
     w, zr, zf = 0.94, -0.74, 3.55
     secs = [
@@ -339,40 +340,31 @@ def model_sport(phase):
             (1.4, 0.72, 0.58, 0.84, 1.3),
             (2.2, 0.74, 0.6, 0.82, 0.86),
         ],
-        roof="carbon",
     )
     add_mirrors(m, 0.86, 0.9, 2.0)
-    # Defletor de fibra na borda do porta-malas.
-    m.box(-0.62, 0.62, 0.82, 0.87, zr + 0.02, zr + 0.24, "carbon", {"back": "carbon_hi", "top": "carbon"})
-    # Aerofólio de fibra sobre dois pedestais.
-    add_wing(m, 0.74, 0.98, zr + 0.02, 0.26, "carbon", posts=(0.42,), base_y=0.82, end_plates=True)
-    add_wheels(m, 0.95, 0.31, 2.6, 0.24, phase, rim=0.74, spokes=5, caliper=True)
+    # Aileron alto na cor do carro, bem acima da tampa e do vidro traseiro.
+    add_wing(m, 0.86, 1.14, zr - 0.02, 0.3, "body", posts=(0.5,), base_y=0.8, post_mat="black", end_plates=True)
+    add_wheels(m, 0.95, 0.31, 2.6, 0.24, phase, rim=0.74, spokes=5)
     z = zr - 0.012
     rear = []
-    # Lanternas em L: caixa fumê (l3), corpo (l2) e filetes de LED (l1).
-    house = [(0.38, 0.58), (0.86, 0.6), (0.86, 0.74), (0.32, 0.72)]
-    m.rear_pair(house, z, "black")
-    m.rear_pair([(0.4, 0.6), (0.84, 0.62), (0.84, 0.72), (0.35, 0.7)], z - 0.002, "l3")
-    m.rear_pair([(0.46, 0.63), (0.8, 0.645), (0.8, 0.69), (0.44, 0.675)], z - 0.004, "l2")
-    # Filete superior e perna vertical do L, junto da borda.
-    m.rear_pair([(0.42, 0.685), (0.82, 0.7), (0.82, 0.715), (0.41, 0.70)], z - 0.006, "l1")
-    m.rear_pair([(0.76, 0.615), (0.82, 0.615), (0.82, 0.7), (0.76, 0.7)], z - 0.006, "l1")
+    # Lanternas retangulares com contorno escuro (l3 borda, l2 corpo, l1 filete).
+    m.rear_pair([(0.38, 0.57), (0.88, 0.57), (0.88, 0.75), (0.38, 0.75)], z, "black")
+    m.rear_pair([(0.41, 0.59), (0.85, 0.59), (0.85, 0.73), (0.41, 0.73)], z - 0.002, "l3")
+    m.rear_pair([(0.45, 0.615), (0.81, 0.615), (0.81, 0.705), (0.45, 0.705)], z - 0.004, "l2")
+    m.rear_pair([(0.47, 0.675), (0.79, 0.675), (0.79, 0.695), (0.47, 0.695)], z - 0.006, "l1")
     for side in (-1, 1):
-        rear.append((side * 0.62, 0.66))
-    # Tampa do porta-malas: vinco escuro e placa.
-    m.rear_poly([(-0.32, 0.7), (0.32, 0.7), (0.32, 0.715), (-0.32, 0.715)], z - 0.002, "black")
-    plate(m, 0.6, z)
-    # Para-choque: corpo, refletores verticais nas pontas e difusor.
+        rear.append((side * 0.63, 0.66))
+    # Seção central escura entre as lanternas, com a placa branca lisa.
+    m.rear_poly([(-0.38, 0.57), (0.38, 0.57), (0.38, 0.75), (-0.38, 0.75)], z, "black")
+    m.rear_poly([(-0.22, 0.6), (0.22, 0.6), (0.22, 0.72), (-0.22, 0.72)], z - 0.004, "plate_ink")
+    m.rear_poly([(-0.19, 0.615), (0.19, 0.615), (0.19, 0.705), (-0.19, 0.705)], z - 0.008, "plate")
+    # Para-choque e difusor escuro.
     m.box(-0.66, 0.66, 0.3, 0.48, zr - 0.06, zr + 0.18, "body", {"bottom": "black"})
-    for side in (-1, 1):
-        m.rear_poly([(0.7, 0.5), (0.8, 0.5), (0.8, 0.53), (0.7, 0.53)], zr - 0.016, "reflector", side < 0)
-    diffuser(m, 0.58, zr - 0.02, 0.34, fins=5, mat="carbon")
-    exhausts = []
-    for side in (-1, 1):
-        for x in (0.44, 0.58):
-            exhausts.append((side * x, 0.25))
+    diffuser(m, 0.4, zr - 0.02, 0.34, fins=4)
+    # Uma ponteira de escapamento de cada lado.
+    exhausts = [(-0.54, 0.24), (0.54, 0.24)]
     for x, y in exhausts:
-        pipe(m, x, y, zr - 0.04, r=0.055)
+        pipe(m, x, y, zr - 0.04, r=0.075)
     return m, rear, exhausts
 
 
@@ -535,9 +527,15 @@ def model_wedge(phase):
 MODELS = [("sport", model_sport), ("gt", model_gt), ("muscle", model_muscle), ("wedge", model_wedge)]
 
 
+SHADE_BIAS = {"sport": 0.1}  # modelos com sombreado mais escuro (mais volume)
+_bias = 0.0
+
+
 def shade(mat, n):
     """Cor final (RGB) de um material com a normal [param n] da câmera."""
     lit = float(np.dot(n, LIGHT))
+    if mat in ("body", "rear"):
+        lit -= _bias
     if mat in ("body", "rear"):
         if mat == "rear":
             lit = min(lit, 0.62)
@@ -695,7 +693,9 @@ def build_sheet():
         "lights": {},
         "exhausts": {},
     }
+    global _bias
     for mi, (name, build) in enumerate(MODELS):
+        _bias = SHADE_BIAS.get(name, 0.0)
         for ph in range(WHEEL_PHASES):
             mesh, lights, exhausts = build(ph / WHEEL_PHASES)
             row = mi * WHEEL_PHASES + ph
@@ -751,7 +751,7 @@ def main():
 
 def preview(sheet, path):
     """Folha recolorida (vermelho, azul...) ampliada, para conferir o desenho."""
-    colors = ["d0202a", "1e9bd7", "2f3a46", "f4c430"]
+    colors = ["ff4a1c", "1e9bd7", "2f3a46", "f4c430"]
     img = sheet.copy()
     rgb = img[..., :3].astype(int)
     for mi in range(len(MODELS)):
