@@ -10,19 +10,22 @@ const PATTERN_PATH := "res://assets/ui/pattern.png"
 const ICONS_PATH := "res://assets/ui/icons.png"
 const ICON_REGIONS_PATH := "res://data/ui_icons.json"
 
-const INK := Color("0a0f1f")
-const GOLD := Color("ffc21a")
-const GOLD_DARK := Color("b06a00")
-const WHITE := Color("f4f6fb")
-const DIM := Color("8b9bc4")
+# Paleta dos menus: fundo grafite quase preto, texto branco gelo e destaques
+# em vermelho-alaranjado (o mesmo tom do logotipo).
+const INK := Color("040507")
+const ICE := Color("e6f0f7")  ## Texto principal: branco gelo.
+const ACCENT := Color("ff5a24")  ## Vermelho-alaranjado: cantos, etiquetas, seleção.
+const ACCENT_DARK := Color("a8300f")
+const WHITE := ICE
+const DIM := Color("8794a6")
 const GOOD := Color("7ee081")
 const BAD := Color("ff6b6b")
-const BAR_TOP := Color("2f5fd0")
-const BAR_BOTTOM := Color("142d7a")
-const BAR_EDGE := Color("dfe8ff")
-const SELECT := Color("ff3b30")
-const PANEL := Color(0.04, 0.07, 0.17, 0.88)
-const PANEL_EDGE := Color("4a78e0")
+const BAR_TOP := Color("262a33")
+const BAR_BOTTOM := Color("14161b")
+const BAR_EDGE := Color("4d5563")
+const SELECT := ACCENT
+const PANEL := Color(0.03, 0.035, 0.045, 0.92)
+const PANEL_EDGE := Color("3a414e")
 
 static var _textures := {}
 static var _icon_regions := {}
@@ -69,7 +72,8 @@ static func logo(ci: CanvasItem, center_x: float, top: float, half := false) -> 
 	ci.draw_texture_rect(tex, Rect2(Vector2(roundf(center_x - s.x / 2.0), top), s), false)
 
 
-## Moldura: fundo escuro, contorno preto, filete azul e cantos dourados.
+## Moldura: fundo escuro, contorno preto, filete grafite e cantos
+## vermelho-alaranjados.
 static func panel(ci: CanvasItem, rect: Rect2, title := "") -> void:
 	rect = Rect2(rect.position.round(), rect.size.round())
 	ci.draw_rect(rect.grow(2), INK)
@@ -81,13 +85,13 @@ static func panel(ci: CanvasItem, rect: Rect2, title := "") -> void:
 		Vector2(rect.position.x, rect.end.y - 3),
 		rect.end - Vector2(3, 3)
 	]:
-		ci.draw_rect(Rect2(corner - Vector2(1, 1), Vector2(4, 4)), GOLD)
+		ci.draw_rect(Rect2(corner - Vector2(1, 1), Vector2(4, 4)), ACCENT)
 	if not title.is_empty():
 		var w := _width(title, 8) + 10
 		var tag := Rect2(rect.position.x + 8, rect.position.y - 6, w, 11)
 		ci.draw_rect(tag.grow(1), INK)
-		ci.draw_rect(tag, GOLD)
-		ci.draw_rect(Rect2(tag.position, Vector2(tag.size.x, 1)), GOLD.lightened(0.5))
+		ci.draw_rect(tag, ACCENT)
+		ci.draw_rect(Rect2(tag.position, Vector2(tag.size.x, 1)), ACCENT.lightened(0.4))
 		ci.draw_string(
 			PixelFont.get_font(),
 			tag.position + Vector2(5, 9),
@@ -99,8 +103,8 @@ static func panel(ci: CanvasItem, rect: Rect2, title := "") -> void:
 		)
 
 
-## Botão em barra: faixa azul em dois tons com filete claro e rebites; o
-## selecionado ganha borda vermelha e setas que pulsam.
+## Botão em barra: faixa grafite em dois tons com filete claro e rebites; o
+## selecionado ganha borda vermelho-alaranjada e setas que pulsam.
 static func bar(
 	ci: CanvasItem, rect: Rect2, text: String, selected: bool, time := 0.0, enabled := true
 ) -> void:
@@ -118,13 +122,13 @@ static func bar(
 		Rect2(rect.position + Vector2(0, half), Vector2(rect.size.x, rect.size.y - half)), bottom
 	)
 	ci.draw_rect(Rect2(rect.position, Vector2(rect.size.x, 1)), top.lightened(0.35))
-	var color := GOLD if enabled else DIM
+	var color := ICE if enabled else DIM
 	var size := 16 if rect.size.y >= 17 else 8
 	# Rebites só quando sobra espaço: em barras estreitas eles colavam no texto.
 	if rect.size.x - _width(text, size) >= 28:
 		for x in [rect.position.x + 4, rect.end.x - 6]:
-			ci.draw_rect(Rect2(x, rect.position.y + 2, 2, 1), GOLD)
-			ci.draw_rect(Rect2(x, rect.end.y - 3, 2, 1), GOLD)
+			ci.draw_rect(Rect2(x, rect.position.y + 2, 2, 1), ACCENT)
+			ci.draw_rect(Rect2(x, rect.end.y - 3, 2, 1), ACCENT)
 	# Maiúsculas de 9 px (destaque) ou 7 px centradas; acentos e cedilha
 	# cabem nas sobras de cima e de baixo.
 	var baseline := floorf(rect.get_center().y) + (5.0 if size == 16 else 4.0)
@@ -138,14 +142,14 @@ static func bar(
 		_arrow(ci, Vector2(rect.end.x + 8 + pulse, cy), -1)
 
 
-## Placa de nome (região, cidade): fundo azul-escuro, borda dourada e texto
-## claro com contorno.
+## Placa de nome (região, cidade): fundo grafite, borda vermelho-alaranjada e
+## texto branco gelo com contorno.
 static func plate(ci: CanvasItem, center: Vector2, text: String, font_size := 16) -> Rect2:
 	var w := _width(text, font_size) + 14
 	var h := 19.0 if font_size >= 15 else 12.0
 	var rect := Rect2((center - Vector2(w, h) / 2.0).round(), Vector2(w, h))
 	ci.draw_rect(rect.grow(2), INK)
-	ci.draw_rect(rect.grow(1), GOLD)
+	ci.draw_rect(rect.grow(1), ACCENT)
 	ci.draw_rect(rect, BAR_BOTTOM)
 	ci.draw_rect(Rect2(rect.position, Vector2(rect.size.x, floorf(h / 2.0))), BAR_TOP.darkened(0.2))
 	if font_size >= 15:
@@ -214,7 +218,7 @@ static func _arrow(ci: CanvasItem, tip: Vector2, dir: int) -> void:
 	for i in 4:
 		var x := tip.x - dir * i
 		ci.draw_rect(Rect2(x - dir * 1, tip.y - i - 1, 1, i * 2 + 2), INK)
-		ci.draw_rect(Rect2(x, tip.y - i, 1, i * 2 + 1), GOLD)
+		ci.draw_rect(Rect2(x, tip.y - i, 1, i * 2 + 1), ACCENT)
 
 
 static func _width(text: String, font_size: int) -> float:

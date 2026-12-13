@@ -10,11 +10,11 @@ enum Screen { SLOTS, CAR, HUB, GARAGE, RESULT, STANDINGS, REGION_END, CHAMPION }
 
 const RACE := "res://scenes/race.tscn"
 const MAIN_MENU := "res://scenes/main_menu.tscn"
-const BG := Color("14213d")
+const BG := Color("101216")
 const PANEL := Color(0, 0, 0, 0.35)
-const TEXT := Color("ffffff")
+const TEXT := UiKit.ICE
 const DIM := Color(1, 1, 1, 0.55)
-const ACCENT := Color("ffb000")
+const ACCENT := Color("ff8052")  # vermelho-alaranjado claro, legível no escuro
 const GOOD := Color("7ee081")
 const BAD := Color("ff6b6b")
 const HUB_OPTIONS: Array[String] = ["CORRER", "PNEUS", "OFICINA", "SAIR"]
@@ -295,11 +295,11 @@ func _draw_hub(size: Vector2) -> void:
 	var km := int(race.length) * Track.SEGMENT_LENGTH / 100000.0
 	var info_y := 124.0
 	var course := ("%d × %.1f km" % [int(race.laps), km]).replace(".", ",")
-	UiKit.bold(self, Vector2(132, info_y), "VOLTAS", 8, ACCENT)
+	UiKit.bold(self, Vector2(132, info_y), "VOLTAS", 8, TEXT)
 	UiKit.bold(self, Vector2(300, info_y), course, 8, TEXT, 1)
-	UiKit.bold(self, Vector2(132, info_y + 10), "HORÁRIO", 8, ACCENT)
+	UiKit.bold(self, Vector2(132, info_y + 10), "HORÁRIO", 8, TEXT)
 	UiKit.bold(self, Vector2(300, info_y + 10), DayTime.label(Session.current_period()), 8, TEXT, 1)
-	UiKit.bold(self, Vector2(132, info_y + 20), "CORRIDA", 8, ACCENT)
+	UiKit.bold(self, Vector2(132, info_y + 20), "CORRIDA", 8, TEXT)
 	for i in champ.races_per_region():
 		var pip := Rect2(258 + i * 11, info_y + 13, 8, 7)
 		draw_rect(pip.grow(1), UiKit.INK)
@@ -312,7 +312,7 @@ func _draw_hub(size: Vector2) -> void:
 	var place := c.player_region_place()
 	var pts := int(c.points.get(c.player_name, 0))
 	var points := "%dº  %d pts" % [place, pts] if pts > 0 else "-"
-	UiKit.bold(self, Vector2(132, info_y + 30), "PONTOS", 8, ACCENT)
+	UiKit.bold(self, Vector2(132, info_y + 30), "PONTOS", 8, TEXT)
 	UiKit.bold(self, Vector2(300, info_y + 30), points, 8, TEXT, 1)
 	# Clima e pneus.
 	var weather := Session.current_weather()
@@ -367,7 +367,7 @@ func _draw_panorama(rect: Rect2) -> void:
 		SceneryCatalog.draw(self, obj[0], x, obj[2], obj[3])
 	Tint.reset()
 	draw_rect(Rect2(rect.position.x, rect.end.y, rect.size.x, 2), UiKit.INK)
-	draw_rect(Rect2(rect.position.x, rect.end.y - 1, rect.size.x, 1), UiKit.GOLD)
+	draw_rect(Rect2(rect.position.x, rect.end.y - 1, rect.size.x, 1), UiKit.ACCENT)
 
 
 func _build_panorama(rect: Rect2, key: String) -> void:
@@ -501,7 +501,7 @@ func _draw_part_card(box: Rect2, entry: Dictionary) -> void:
 	var top := cat.max_level(id)
 	UiKit.panel(self, box, String(entry.name).to_upper())
 	UiKit.icon(self, id, box.position + Vector2(8, 10), 2)
-	UiKit.bold(self, Vector2(box.position.x + 64, box.position.y + 22), "NÍVEL", 8, ACCENT)
+	UiKit.bold(self, Vector2(box.position.x + 64, box.position.y + 22), "NÍVEL", 8, TEXT)
 	UiKit.bold(
 		self, Vector2(box.position.x + 64, box.position.y + 40), "%d/%d" % [level, top], 16, TEXT
 	)
@@ -517,7 +517,7 @@ func _draw_part_card(box: Rect2, entry: Dictionary) -> void:
 		var owned := k < level
 		var is_next := k == level
 		var edge := (
-			UiKit.GOLD if owned else (UiKit.SELECT if is_next else UiKit.BAR_EDGE.darkened(0.5))
+			UiKit.ICE if owned else (UiKit.SELECT if is_next else UiKit.BAR_EDGE.darkened(0.5))
 		)
 		draw_rect(card.grow(2), UiKit.INK)
 		draw_rect(card.grow(1), edge)
@@ -545,7 +545,7 @@ func _draw_repair_card(box: Rect2) -> void:
 	var c := Session.career
 	UiKit.panel(self, box, "REPARO")
 	UiKit.icon(self, "repair", box.position + Vector2(8, 10), 2)
-	UiKit.bold(self, Vector2(box.position.x + 64, box.position.y + 22), "DANO", 8, ACCENT)
+	UiKit.bold(self, Vector2(box.position.x + 64, box.position.y + 22), "DANO", 8, TEXT)
 	UiKit.bold(
 		self,
 		Vector2(box.position.x + 64, box.position.y + 40),

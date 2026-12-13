@@ -4,7 +4,7 @@ extends Control
 ## aviso de fora da pista. Posição, voltas, tempos e mini-mapa ficam em
 ## [RaceOverlay] e [MiniMap].
 
-const TEXT := Color("ffffff")
+const TEXT := UiKit.ICE
 const ACCENT := Color("ffc21a")
 const OUTLINE := Color("101018")
 const ARC_OFF := Color("2a2f3d")
