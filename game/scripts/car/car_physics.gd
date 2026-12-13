@@ -6,19 +6,30 @@ extends RefCounted
 ## [member x] em meias larguras (±1 = bordas), [member speed] em unidades/s.
 
 const MAX_SPEED := Track.SEGMENT_LENGTH * 60.0  ## Um segmento por quadro a 60 FPS.
-const ACCEL := MAX_SPEED / 5.0
-const BRAKING := -MAX_SPEED
-const DECEL := -MAX_SPEED / 5.0
+## Aceleração como na referência: forte no começo e cada vez menor perto da
+## máxima (0 a 100 mph em ~3,5 s, máxima em ~11 s). Em fração da máxima
+## por segundo: ACCEL × (1 − v/máx)^ACCEL_CURVE, mais fraca na arrancada.
+const ACCEL := MAX_SPEED * 0.36
+const ACCEL_CURVE := 0.8
+const ACCEL_LAUNCH := 0.55  ## Fração da aceleração na arrancada (sobe até 1 em ~15% da máx).
+const BRAKING := -MAX_SPEED * 0.62  ## Referência: de 132 mph a 0 em ~1,6 s.
+const DECEL := -MAX_SPEED / 14.0  ## Sem acelerar: ~7% da máxima por segundo.
+## Curvas seguram a velocidade (referência: 92%, 87% e 75% da máxima conforme
+## a curva fecha). CORNER_LOSS é a perda na curva mais fechada.
+const CORNER_LOSS := 0.25
+const CORNER_MAX_CURVE := 6.0
+const OVER_SPEED_RATE := 2.0
+const ENGINE_BRAKE_RATE := 1.0  ## Por segundo: acima da máxima da marcha.  ## Por segundo: quão rápido cai até o limite da curva.
 ## Fora da pista: na referência o carro cai devagar até ~56% da máxima
 ## (de 132 para ~75 mph em ~5 s) e não passa disso.
 const OFFROAD_DECEL := -MAX_SPEED / 6.0
 const OFFROAD_LIMIT := MAX_SPEED * 0.56
 const CENTRIFUGAL := 0.3
 const STEER_RATE := 2.0
-## Por segundo: quão rápido o volante chega ao comando. Na referência o
-## volante leva ~0,5 s para ir do centro ao fim (rampa linear nos dois
-## sentidos); aqui ~0,33 s, para não perder a resposta no controle.
-const STEER_RESPONSE := 3.0
+## Por segundo: quão rápido o volante chega ao comando. Como na referência,
+## o volante (e a inclinação do carro) leva ~0,53 s (32 quadros) do centro ao
+## fim e o mesmo para voltar, em rampa linear.
+const STEER_RESPONSE := 60.0 / 32.0
 const X_LIMIT := 3.0
 const CAR_WIDTH := 0.25  ## Em meias larguras de pista (mesma largura do desenho).
 const NUDGE_TIME := 0.25  ## Segundos que um empurrão lateral leva para assentar.
@@ -29,7 +40,8 @@ const CRASH_COOLDOWN := 0.4  ## Segundos em que o mesmo obstáculo não pune de 
 
 const NITRO_DURATION := 3.0
 const NITRO_SPEED := 1.24  ## Multiplicador da velocidade máxima (referência: 165/132 mph).
-const NITRO_ACCEL := 1.6  ## Multiplicador da aceleração.
+## Com nitro a aceleração é constante (referência: de 132 a 165 mph em ~1,7 s).
+const NITRO_ACCEL := MAX_SPEED * 0.15
 const DEFAULT_NITRO_CHARGES := 3
 const KMH_AT_MAX_SPEED := 212.0  ## Referência: carro de fábrica a 132 mph.
 ## Perda de velocidade máxima com dano total. Na referência o dano quase não
@@ -93,6 +105,19 @@ func rpm() -> float:
 	return gearbox.rpm(speed, MAX_SPEED)
 
 
+## Fração da velocidade máxima que a curva [param curve] deixa atingir.
+static func corner_factor(curve: float) -> float:
+	var k := clampf(absf(curve) / CORNER_MAX_CURVE, 0.0, 1.0)
+	return 1.0 - CORNER_LOSS * pow(k, 1.5)
+
+
+## Aceleração (unidades/s²) na fração [param ratio] da velocidade máxima.
+static func _accel(ratio: float) -> float:
+	var r := clampf(ratio, 0.0, 1.0)
+	var launch := minf(1.0, ACCEL_LAUNCH + r * 3.0)
+	return ACCEL * pow(1.0 - r, ACCEL_CURVE) * launch
+
+
 ## Empurra o carro [param distance] meias larguras para o lado, ao longo de
 ## [constant NUDGE_TIME] segundos (em vez de teleportar).
 func push_sideways(distance: float) -> void:
@@ -134,11 +159,11 @@ func update(dt: float, input: CarInput, track: Track, player_z: float) -> void:
 		nitro_charges -= 1
 		nitro_time = NITRO_DURATION
 	var top_speed := MAX_SPEED * power * (1.0 - DAMAGE_SPEED_LOSS * damage)
-	var accel := ACCEL * power * accel_mult
-	if is_nitro_active():
+	top_speed *= corner_factor(seg.curve)
+	var nitro := is_nitro_active()
+	if nitro:
 		nitro_time = maxf(nitro_time - dt, 0.0)
 		top_speed *= NITRO_SPEED
-		accel *= NITRO_ACCEL
 
 	var start_speed := speed
 	gearbox.update(dt, speed, top_speed, input.gear_up, input.gear_down)
@@ -147,11 +172,20 @@ func update(dt: float, input: CarInput, track: Track, player_z: float) -> void:
 		# Pouca aderência também alonga a frenagem.
 		speed += BRAKING * input.brake * clampf(current_grip(), 0.6, 1.0) * dt
 	elif speed > gear_top:
-		# Fim do nitro ou marcha reduzida: perde velocidade sem tranco.
-		speed = maxf(gear_top, speed + DECEL * dt)
+		# Fim do nitro, curva ou marcha reduzida: perde velocidade sem tranco.
+		# Marcha reduzida: freio-motor; curva ou fim do nitro: cai mais rápido.
+		var drop := maxf(-DECEL, (speed - gear_top) * ENGINE_BRAKE_RATE)
+		if speed > top_speed:
+			drop = maxf(drop, (speed - top_speed) * OVER_SPEED_RATE)
+		speed = maxf(gear_top, speed - drop * dt)
 	elif input.accelerate > 0.0:
-		var factor := gearbox.accel_factor(speed, top_speed)
-		speed = minf(speed + accel * factor * input.accelerate * dt, gear_top)
+		var gain: float
+		if nitro:
+			gain = NITRO_ACCEL * power
+		else:
+			gain = _accel(speed / top_speed) * power * accel_mult
+		gain *= gearbox.accel_factor(speed, top_speed)
+		speed = minf(speed + gain * input.accelerate * dt, gear_top)
 	else:
 		speed += DECEL * dt
 

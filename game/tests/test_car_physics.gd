@@ -35,8 +35,8 @@ func test_accelerates_up_to_max_speed() -> void:
 	var track := _straight_track()
 	_run(car, track, _input(1.0), 1.0)
 	assert_true(car.speed > 0.0, "deve ganhar velocidade")
-	_run(car, track, _input(1.0), 10.0)
-	assert_near(car.speed, CarPhysics.MAX_SPEED, 1.0)
+	_run(car, track, _input(1.0), 14.0)
+	assert_near(car.speed, CarPhysics.MAX_SPEED, 30.0)
 	assert_eq(car.speed_kmh(), 212)
 
 
@@ -48,7 +48,7 @@ func test_coasting_and_braking_slow_down() -> void:
 	var coasting := car.speed
 	assert_true(coasting < CarPhysics.MAX_SPEED)
 	_run(car, track, _input(0.0, 1.0), 0.5)
-	assert_true(car.speed < coasting - CarPhysics.MAX_SPEED * 0.4, "freio deve ser forte")
+	assert_true(car.speed < coasting - CarPhysics.MAX_SPEED * 0.28, "freio deve ser forte")
 
 
 func test_centrifugal_force_pushes_outward() -> void:
@@ -73,6 +73,7 @@ func test_offroad_limits_speed() -> void:
 
 func test_nitro_uses_charge_and_boosts() -> void:
 	var car := CarPhysics.new()
+	car.gearbox.gear = car.gearbox.gear_count()
 	var track := _straight_track()
 	car.speed = CarPhysics.MAX_SPEED
 	car.update(DT, _input(1.0, 0.0, 0.0, true), track, PLAYER_Z)
@@ -135,7 +136,10 @@ func test_steering_ramps_in_and_out_smoothly() -> void:
 	assert_true(car.steer < 0.1, "o volante não salta para o fim (%.2f)" % car.steer)
 	for i in 30:
 		car.update(dt, _input(1.0, 0.0, 1.0), track, 0.0)
-	assert_near(car.steer, 1.0, 0.001, "chega ao fim em ~1/3 s")
+	assert_true(car.steer < 1.0, "leva mais de meio segundo, como na referência")
+	for i in 3:
+		car.update(dt, _input(1.0, 0.0, 1.0), track, 0.0)
+	assert_near(car.steer, 1.0, 0.001, "chega ao fim em ~0,53 s")
 	car.update(dt, _input(1.0), track, 0.0)
 	assert_true(car.steer > 0.9, "solta devagar também")
 
@@ -169,9 +173,33 @@ func test_offroad_slows_down_to_reference_limit() -> void:
 func test_nitro_top_speed_matches_reference() -> void:
 	var track := _straight_track()
 	var car := CarPhysics.new()
+	car.gearbox.gear = car.gearbox.gear_count()
 	car.speed = CarPhysics.MAX_SPEED
 	var input := _input(1.0, 0.0, 0.0, true)
 	for i in int(2.9 / DT):
 		car.update(DT, input, track, PLAYER_Z)
 		input.nitro = false
 	assert_near(car.speed_kmh(), 263, 3, "nitro leva de 212 a ~263 km/h")
+
+
+func test_acceleration_curve_matches_reference() -> void:
+	var track := Track.new()
+	track.add_section(0, 3000, 0, 0.0, 0.0)
+	var car := CarPhysics.new()
+	var t := 0.0
+	while car.speed_percent() < 0.76 and t < 20.0:
+		car.update(DT, _input(1.0), track, PLAYER_Z)
+		t += DT
+	assert_true(t > 4.0 and t < 5.0, "0 a 76%% em ~4,5 s, como na referência (%.2f)" % t)
+
+
+func test_curve_holds_speed_down() -> void:
+	var car := CarPhysics.new()
+	car.gearbox.gear = car.gearbox.gear_count()
+	car.speed = CarPhysics.MAX_SPEED
+	var track := _curve_track(6.0)
+	for i in int(3.0 / DT):
+		car.x = 0.0  # Segura o carro na pista: só a curva freia.
+		car.update(DT, _input(1.0), track, PLAYER_Z)
+	assert_near(car.speed_percent(), 0.75, 0.03, "curva fechada segura em ~75%")
+	assert_near(CarPhysics.corner_factor(0.0), 1.0, 0.0001)

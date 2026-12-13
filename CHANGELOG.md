@@ -15,6 +15,9 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 - Batidas iguais às da referência (medido no dump da RAM): bater num obstáculo ou na traseira de outro carro deixa 5/8 (62,5%) da própria velocidade. Antes: obstáculo limitava a 45% da máxima e encostar deixava 97% da velocidade do carro da frente. O obstáculo pune uma vez por batida (antes podia somar dano a cada quadro) e o carro escorrega para o lado da pista.
 - Dano: +9% por batida em obstáculo e +6% por encostada (referência: ~11 batidas até o máximo), sem depender da velocidade. Dano total tira 10% da velocidade máxima (antes 25%); na referência o dano é quase só aviso. Conserto completo custa 5.000 (antes 8.000).
 - Limites de velocidade iguais aos da referência (medidos no dump da RAM): carro de fábrica a 212 km/h (132 mph; antes 240), nitro até +24% (165 mph; antes +30%), fora da pista o carro cai devagar até 56% da máxima (~75 mph; antes 25%, e caía bem mais rápido).
+- Aceleração como na referência: forte no começo e cada vez menor perto da máxima (0 a 76% em ~4,5 s, máxima em ~10,5 s; antes chegava em ~6 s). Sem acelerar o carro perde ~7% da máxima por segundo (antes 20%) e o freio leva de 212 a 0 em ~1,6 s (antes ~1 s). Nitro acelera de forma constante (212 a 263 km/h em ~1,7 s).
+- Curvas seguram a velocidade: quanto mais fechada, menor a máxima (até 75% na mais fechada), como na referência (92%, 87% e 75%).
+- Volante e inclinação do carro levam ~0,53 s (32 quadros) para ir do centro ao fim e para voltar, como na referência (antes ~0,33 s).
 
 ## [1.2.0] - 2026-12-12 — M7 Visual moderno
 
