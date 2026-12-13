@@ -24,15 +24,51 @@ func test_folha_de_carros_tem_todos_os_modelos_e_angulos() -> void:
 	img.clear_mipmaps()
 	var size := CarSprite.frame_size()
 	assert_eq(img.get_width(), int(size.x) * CarSprite.frame_count())
-	assert_eq(img.get_height(), int(size.y) * CarSprite.model_count())
-	assert_true(CarSprite.model_count() >= 3, "poucos modelos")
+	var wheels := CarSprite.wheel_frames()
+	assert_eq(img.get_height(), int(size.y) * CarSprite.model_count() * wheels)
+	assert_true(CarSprite.model_count() >= 4, "poucos modelos")
+	assert_true(CarSprite.frame_count() >= 13, "poucos ângulos")
+	assert_true(wheels >= 4, "poucas fases de roda")
 	for m in CarSprite.model_count():
 		for f in CarSprite.frame_count():
-			var used := img.get_region(Rect2i(Vector2i(f, m) * Vector2i(size), Vector2i(size)))
-			assert_true(not used.is_invisible(), "quadro vazio: modelo %d, ângulo %d" % [m, f])
+			for w in wheels:
+				var cell := Vector2i(f, m * wheels + w) * Vector2i(size)
+				var used := img.get_region(Rect2i(cell, Vector2i(size)))
+				assert_true(not used.is_invisible(), "quadro vazio: modelo %d, ângulo %d" % [m, f])
 		# Lanternas e escapamentos para o brilho e a chama do nitro.
 		assert_true(CarSprite.points("lights", m, 0.0).size() >= 2)
 		assert_true(CarSprite.points("exhausts", m, 0.0).size() >= 2)
+
+
+func test_rodas_giram_entre_as_fases() -> void:
+	var img := CarSprite.sheet().get_image()
+	img.clear_mipmaps()
+	var size := Vector2i(CarSprite.frame_size())
+	var f := CarSprite.frame_for(0.0)
+	for m in CarSprite.model_count():
+		var a := img.get_region(Rect2i(Vector2i(f, m * CarSprite.wheel_frames()) * size, size))
+		var b := img.get_region(Rect2i(Vector2i(f, m * CarSprite.wheel_frames() + 1) * size, size))
+		assert_true(a.get_data() != b.get_data(), "rodas paradas no modelo %d" % m)
+	# A fase avança com a distância percorrida e dá a volta.
+	assert_eq(CarSprite.wheel_phase(0.0), 0)
+	assert_eq(CarSprite.wheel_phase(CarSprite.WHEEL_STEP * 1.5), 1)
+	var full := CarSprite.WHEEL_STEP * CarSprite.wheel_frames()
+	assert_eq(CarSprite.wheel_phase(full), 0)
+
+
+func test_mipmaps_prontos_mantem_cores_marcador() -> void:
+	# Imagem nova: sem GPU, get_image() devolve a mesma que outros testes mexem.
+	var img := CarSprite._sheet_image()
+	assert_true(img.has_mipmaps(), "folha sem mipmaps")
+	var level := img.get_mipmap_count() / 2
+	var data := img.get_data()
+	var start := img.get_mipmap_offset(level)
+	var end := img.get_mipmap_offset(level + 1)
+	var markers := 0
+	for i in range(start, end, 4):
+		if data[i + 3] == 255 and data[i] == 250 and data[i + 1] == 0 and data[i + 2] == 250:
+			markers += 1
+	assert_true(markers > 0, "cor-marcador sumiu nos mipmaps")
 
 
 func test_carro_gira_para_o_lado_da_curva() -> void:

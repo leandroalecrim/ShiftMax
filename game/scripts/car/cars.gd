@@ -1,9 +1,11 @@
 class_name Cars
 extends RefCounted
-## Carros que o jogador pode escolher (`data/cars.json`).
+## Carros que o jogador pode escolher (`data/cars.json`). Só o carro inicial
+## ([constant DEFAULT_ID]) vem liberado; os outros são comprados na
+## concessionária do campeonato.
 
 const DEFAULT_PATH := "res://data/cars.json"
-const DEFAULT_ID := "vento"
+const DEFAULT_ID := "brasa"
 
 static var _list: Array = []
 
@@ -30,6 +32,25 @@ static func get_car(id: String) -> Dictionary:
 		if c.id == id:
 			return c
 	return all()[0]
+
+
+## Preço na concessionária (0 = carro inicial, já liberado).
+static func price_of(id: String) -> int:
+	return int(get_car(id).get("price", 0))
+
+
+## Carros liberados em qualquer slot de salvamento do campeonato (usados na
+## corrida rápida), sempre com o carro inicial primeiro.
+static func unlocked_anywhere() -> Array[String]:
+	var out: Array[String] = [DEFAULT_ID]
+	for i in CareerState.SLOT_COUNT:
+		var s := CareerState.load_slot(i)
+		if s == null:
+			continue
+		for id in s.owned_cars:
+			if not id in out:
+				out.append(id)
+	return out
 
 
 static func color_of(id: String, alt := false) -> Color:

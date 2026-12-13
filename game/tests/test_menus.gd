@@ -36,6 +36,41 @@ func test_career_keeps_car_in_save() -> void:
 	assert_eq(copy.car_id, "faisca")
 
 
+func test_so_o_carro_inicial_vem_liberado() -> void:
+	assert_eq(Cars.DEFAULT_ID, "brasa")
+	assert_eq(Cars.price_of(Cars.DEFAULT_ID), 0)
+	for id in Cars.ids():
+		if id != Cars.DEFAULT_ID:
+			assert_true(Cars.price_of(id) > 0, "carro sem preço: " + id)
+	var s := CareerState.new_career(Championship.load_file(), 0)
+	assert_eq(s.car_id, Cars.DEFAULT_ID)
+	assert_eq(s.owned_cars, [Cars.DEFAULT_ID] as Array[String])
+
+
+func test_compra_de_carro_na_concessionaria() -> void:
+	var s := CareerState.new_career(Championship.load_file(), 0)
+	var price := Cars.price_of("vento")
+	s.money = price - 1
+	assert_true(not Dealer.take_car(s, "vento"), "comprou sem dinheiro")
+	assert_eq(s.car_id, Cars.DEFAULT_ID)
+	s.money = price + 10
+	assert_true(Dealer.take_car(s, "vento"))
+	assert_eq(s.money, 10)
+	assert_eq(s.car_id, "vento")
+	assert_true(Dealer.take_car(s, Cars.DEFAULT_ID))
+	assert_true(Dealer.take_car(s, "vento"), "voltar a um carro comprado é de graça")
+	assert_eq(s.money, 10)
+	var copy := CareerState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict())))
+	assert_true("vento" in copy.owned_cars)
+
+
+func test_save_antigo_mantem_o_carro_escolhido() -> void:
+	var s := CareerState.from_dict({"car_id": "trovao", "money": 100})
+	assert_eq(s.car_id, "trovao")
+	assert_true("trovao" in s.owned_cars)
+	assert_true(not "faisca" in s.owned_cars)
+
+
 func test_settings_roundtrip() -> void:
 	var settings = SettingsScript.new()
 	settings.music_volume = 0.3

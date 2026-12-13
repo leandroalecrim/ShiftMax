@@ -1,38 +1,53 @@
 {
-	"_comment": "Carros do Shift Max (fictícios). top: velocidade máxima, accel: aceleração, grip: aderência. Multiplicam a física junto com os upgrades.",
+	"_comment": "Carros do Shift Max (fictícios). top: velocidade máxima, accel: aceleração, grip: aderência (multiplicam a física junto com os upgrades). price: preço na concessionária do campeonato; o primeiro carro (price 0) já vem liberado.",
 	"cars": [
 		{
-			"id": "vento",
-			"model": "gt",
-			"name": "Vento GT",
-			"description": "Equilibrado. Bom para começar.",
-			"color": "1e9bd7",
-			"alt_color": "7fd3f5",
+			"id": "brasa",
+			"model": "sport",
+			"name": "Brasa RS",
+			"description": "Cupê esportivo de seis cilindros. Seu primeiro carro.",
+			"color": "d0202a",
+			"alt_color": "e9edf2",
+			"price": 0,
 			"top": 1.0,
 			"accel": 1.0,
 			"grip": 1.0
 		},
 		{
+			"id": "vento",
+			"model": "gt",
+			"name": "Vento GT",
+			"description": "Gran turismo macio e veloz. Ótimo em tudo.",
+			"color": "1e9bd7",
+			"alt_color": "7fd3f5",
+			"price": 45000,
+			"top": 1.04,
+			"accel": 1.05,
+			"grip": 1.05
+		},
+		{
 			"id": "trovao",
 			"model": "muscle",
 			"name": "Trovão V8",
-			"description": "Mais veloz nas retas, demora a embalar.",
-			"color": "d7263d",
+			"description": "Monstro das retas, demora a embalar.",
+			"color": "2f3a46",
 			"alt_color": "f2848f",
-			"top": 1.05,
-			"accel": 0.86,
-			"grip": 0.94
+			"price": 70000,
+			"top": 1.1,
+			"accel": 0.94,
+			"grip": 0.98
 		},
 		{
 			"id": "faisca",
 			"model": "wedge",
 			"name": "Faísca R",
-			"description": "Arranca forte e segura nas curvas.",
+			"description": "Superesportivo: arranca forte e gruda nas curvas.",
 			"color": "f4c430",
 			"alt_color": "9be22d",
-			"top": 0.96,
-			"accel": 1.15,
-			"grip": 1.08
+			"price": 110000,
+			"top": 1.08,
+			"accel": 1.16,
+			"grip": 1.12
 		}
 	]
 }
