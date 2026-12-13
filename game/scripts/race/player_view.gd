@@ -89,8 +89,12 @@ func resize(view_size: Vector2i) -> void:
 	_viewport.size = view_size
 	for control in [hud, overlay]:
 		control.size = view_size
-	# Canto inferior esquerdo: o direito é do conta-giros.
-	mini_map.position = Vector2(4, view_size.y - mini_map.map_size.y - (4 if _split else 8))
+	# Canto superior direito, com volta e posição centralizadas embaixo; o
+	# esquerdo é do conta-giros e do câmbio.
+	var map := mini_map.map_size
+	var right := float(view_size.x) - (6.0 if _split else 8.0)
+	mini_map.position = Vector2(right - map.x, 5 if _split else 7)
+	overlay.info_anchor = Vector2(roundf(right - map.x / 2.0), mini_map.position.y + map.y + 1)
 	car_view.car_scale = road.player_car_scale()
 	racer.offset = road.player_distance()
 

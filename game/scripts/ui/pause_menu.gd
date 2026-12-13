@@ -7,12 +7,15 @@ signal resumed
 signal restart_requested
 signal quit_requested
 
-const SHADE := Color(0.02, 0.03, 0.08, 0.7)
-const ACCENT := Color("ff8052")
-const DIM := Color(1, 1, 1, 0.6)
+const SHADE := Color(0.02, 0.03, 0.08, 0.25)
+const TITLE := Color("ffd23f")
+const PLATE := Color(0.02, 0.03, 0.08, 0.6)
+const DIM := Color(1, 1, 1, 0.75)
 
 var options: Array[String] = ["CONTINUAR", "RECOMEÇAR", "SAIR"]
 var selected := 0
+## Altura do horizonte na tela (definida pela corrida); 0 = meio da tela.
+var horizon_y := 0.0
 
 
 func _ready() -> void:
@@ -63,20 +66,22 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _draw() -> void:
 	var size := get_viewport_rect().size
+	# Leve escurecida: a corrida continua visível atrás do aviso.
 	draw_rect(Rect2(Vector2.ZERO, size), SHADE)
-	var font := ThemeDB.fallback_font
-	_center(font, Vector2(size.x / 2, size.y / 2 - 30), "PAUSA", 18, ACCENT)
+	var cx := size.x / 2.0
+	# "PAUSE" grande sobre o horizonte (o da visão de cima, na tela dividida).
+	var horizon := horizon_y if horizon_y > 0.0 else size.y / 2.0
+	UiKit.bold_outlined(self, Vector2(cx, horizon - 6), "PAUSE", 32, TITLE, 0, 2)
+	var top := horizon + (14 if horizon < size.y * 0.35 else 22)
+	var row := 12.0
+	var plate := Rect2(cx - 52, top - 10, 104, options.size() * row + 6)
+	draw_rect(plate.grow(1), Color(UiKit.INK, 0.8))
+	draw_rect(plate, PLATE)
 	for i in options.size():
 		var sel := i == selected
 		var label := ("> %s <" if sel else "%s") % options[i]
-		_center(font, Vector2(size.x / 2, size.y / 2 + i * 16), label, 11, ACCENT if sel else DIM)
-
-
-func _center(font: Font, pos: Vector2, text: String, font_size: int, color: Color) -> void:
-	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
-	draw_string(
-		font, pos - Vector2(w / 2, 0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color
-	)
+		var color := TITLE if sel else DIM
+		PixelFont.draw_outlined(self, Vector2(cx, top + i * row), label, 8, color, 0)
 
 
 ## A cena pode ter saído da árvore (troca de cena) durante o tratamento.
