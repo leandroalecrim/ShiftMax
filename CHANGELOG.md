@@ -12,6 +12,8 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 - Largada com mais espaço: o dobro da distância entre filas e colunas mais afastadas.
 - Desvios mais suaves: o volante leva ~1/3 s para ir do centro ao fim e para voltar (antes ~0,14 s), em rampa como na referência; empurrões de batida entre carros deslizam o carro para o lado em vez de teleportar.
 - IA dos rivais refeita: em vez de saltar entre faixas, cada rival desliza devagar de um lado para o outro (velocidade lateral própria, viradas suaves perto da borda e às vezes no meio da pista, mais para o lado do jogador que vem atrás quanto mais agressivo o piloto). Ao alcançar um carro mais lento, vai para a faixa mais livre ou tira o pé. Compensa a curva olhando um pouco à frente.
+- Batidas iguais às da referência (medido no dump da RAM): bater num obstáculo ou na traseira de outro carro deixa 5/8 (62,5%) da própria velocidade. Antes: obstáculo limitava a 45% da máxima e encostar deixava 97% da velocidade do carro da frente. O obstáculo pune uma vez por batida (antes podia somar dano a cada quadro) e o carro escorrega para o lado da pista.
+- Dano: +9% por batida em obstáculo e +6% por encostada (referência: ~11 batidas até o máximo), sem depender da velocidade. Dano total tira 10% da velocidade máxima (antes 25%); na referência o dano é quase só aviso. Conserto completo custa 5.000 (antes 8.000).
 
 ## [1.2.0] - 2026-12-12 — M7 Visual moderno
 

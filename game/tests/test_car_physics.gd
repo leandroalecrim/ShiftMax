@@ -103,7 +103,8 @@ func test_crash_into_solid_scenery() -> void:
 	car.speed = CarPhysics.MAX_SPEED
 	car.update(DT, _input(1.0), track, PLAYER_Z)
 	assert_true(car.crashed)
-	assert_true(car.speed <= CarPhysics.CRASH_SPEED)
+	assert_near(car.speed, CarPhysics.MAX_SPEED * CarPhysics.CRASH_SPEED_KEEP, 200.0)
+	assert_true(car.nudge < 0.0, "escorrega para o lado da pista")
 
 
 func test_bush_is_not_solid() -> void:

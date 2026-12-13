@@ -80,7 +80,7 @@ func test_rear_end_collision_slows_car_behind() -> void:
 	behind.car.speed = CarPhysics.MAX_SPEED
 	ahead.car.speed = CarPhysics.MAX_SPEED * 0.5
 	race._resolve_car_collisions(length)
-	assert_near(behind.car.speed, ahead.car.speed * Race.BUMP_SPEED_KEEP)
+	assert_near(behind.car.speed, CarPhysics.MAX_SPEED * Race.BUMP_SPEED_KEEP)
 	assert_true(behind.car.crashed)
 
 
