@@ -15,7 +15,8 @@ const POST_OFFSET := 1.25
 ## [param race]: `seed`, `length` (segmentos), `curviness` e `hilliness`
 ## (0 a 1), `laps`, `name`. [param theme]: `scenery` = [[tipo, peso], ...];
 ## opcionais `scenery_gap` (segmentos entre objetos, [mín, máx]) e
-## `scenery_offset` (distância da pista em meias larguras, [mín, máx]).
+## `scenery_offset` (distância da pista em meias larguras, [mín, máx]) e
+## `post_type` (balizador da beira da pista).
 static func generate(race: Dictionary, theme: Dictionary) -> Track:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(race.get("seed", 1))
@@ -54,9 +55,10 @@ static func generate(race: Dictionary, theme: Dictionary) -> Track:
 	sections.append({"enter": 0, "hold": 30, "leave": 0, "curve": 0, "hill": 0})
 	total += 30
 
+	var post := str(theme.get("post_type", "post"))
 	var scenery := [
-		{"from": 0, "to": total, "every": POST_EVERY, "type": "post", "offset": -POST_OFFSET},
-		{"from": 5, "to": total, "every": POST_EVERY, "type": "post", "offset": POST_OFFSET},
+		{"from": 0, "to": total, "every": POST_EVERY, "type": post, "offset": -POST_OFFSET},
+		{"from": 5, "to": total, "every": POST_EVERY, "type": post, "offset": POST_OFFSET},
 	]
 	_add_theme_scenery(scenery, theme, rng, total)
 	for cs in curve_starts:

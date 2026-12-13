@@ -34,18 +34,19 @@
 	},
 	"themes": {
 		"harbor": {
-			"_comment": "Primeira pista: gramado com tufos, pilhas de pneus e arbustos bem espaçados; ao fundo, prédios com um rio e um porto na frente.",
+			"_comment": "Primeira pista: margem de gramado com tufos, arbustos verdes e castanhos e pilhas de pneus bem espaçados, balizadores azuis; ao fundo, céu claro, colinas, cidade, ponte e rio com barcos.",
 			"backdrop": "harbor",
 			"grass_detail": true,
+			"post_type": "post_blue",
 			"palette": {
 				"grass_light": "52ad4c",
 				"grass_dark": "48a044",
-				"hills_far": "8796a8",
-				"hills_near": "6f7a86",
-				"sky_top": "2f6bc8",
-				"sky_horizon": "bfe2f4"
+				"hills_far": "7f9e98",
+				"hills_near": "6f8f88",
+				"sky_top": "a3b4ea",
+				"sky_horizon": "c8cff2"
 			},
-			"scenery": [["shrub", 5], ["tire_stack", 3], ["tire_stack_red", 2]],
+			"scenery": [["shrub", 5], ["shrub_dry", 3], ["tire_stack", 2], ["tire_stack_red", 1]],
 			"scenery_gap": [9, 26],
 			"scenery_offset": [1.7, 4.5],
 			"weather": [["clear", 5], ["cloudy", 2], ["rain", 1], ["night", 1]]

@@ -27,6 +27,8 @@ const TYPES := {
 	"tire_stack": {"w": 520.0, "h": 620.0, "solid": true, "shadow": true},
 	"tire_stack_red": {"w": 520.0, "h": 620.0, "solid": true, "shadow": true},
 	"shrub": {"w": 900.0, "h": 560.0, "solid": false, "shadow": true},
+	"shrub_dry": {"w": 800.0, "h": 440.0, "solid": false, "shadow": true},
+	"post_blue": {"w": 80.0, "h": 500.0, "solid": true},
 }
 
 const ATLAS_PATH := "res://assets/sprites/scenery.png"

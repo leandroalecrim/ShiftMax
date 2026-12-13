@@ -476,19 +476,20 @@ func _draw_segment(item: Dictionary, size: Vector2, fog := 0.0) -> void:
 			lx2 += lane_w2
 
 
-## Tufos de grama e manchas claras espalhados pelo gramado do segmento, em
+## Tufos de grama e manchas claras ou de terra espalhados pelo gramado do segmento, em
 ## posições fixas por segmento (não piscam com o movimento).
 func _draw_grass_tufts(item: Dictionary, size: Vector2, fog: float) -> void:
 	var p1: Dictionary = item.p1
 	var p2: Dictionary = item.p2
 	var band: float = p1.y - p2.y
-	var tuft: float = p1.w * 0.06
+	var tuft: float = minf(p1.w * 0.06, 4.0)
 	if band < 1.0 or tuft < 0.8:
 		return
 	var base: Color = palette.grass_dark if item.seg.dark else palette.grass_light
 	var blade := _fogged(base.darkened(0.28), fog)
 	var tip := _fogged(base.lightened(0.22), fog)
 	var patch := _fogged(base.lightened(0.1), fog)
+	var earth := _fogged(base.lerp(Color("8a6a3f"), 0.55), fog)
 	var h := int(item.seg.index) * 2654435 + 977
 	for k in 16:
 		h = (h * 1103515245 + 12345) & 0x7fffffff
@@ -504,7 +505,7 @@ func _draw_grass_tufts(item: Dictionary, size: Vector2, fog: float) -> void:
 			continue
 		if k % 4 == 3:
 			var ph := maxf(1.0, band * 0.3)
-			draw_rect(Rect2(x - tuft * 2.0, y - ph, tuft * 4.0, ph), patch)
+			draw_rect(Rect2(x - tuft * 2.0, y - ph, tuft * 4.0, ph), earth if k % 8 == 7 else patch)
 			continue
 		var th := clampf(tuft * 1.3, 1.0, band * 0.8)
 		var bw := maxf(1.0, tuft * 0.35)

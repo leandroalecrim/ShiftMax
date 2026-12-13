@@ -227,10 +227,10 @@ func test_first_race_has_harbor_scenery() -> void:
 	var count := 0
 	for seg in track.segments:
 		for obj in seg.scenery:
-			if obj.type in ["shrub", "tire_stack", "tire_stack_red"]:
+			if obj.type in ["shrub", "shrub_dry", "tire_stack", "tire_stack_red"]:
 				types[obj.type] = true
 				count += 1
-	assert_eq(types.size(), 3, "arbustos e os dois tipos de pilha de pneus")
+	assert_eq(types.size(), 4, "arbustos verdes e castanhos e pilhas de pneus")
 	# Bem espaçados: no máximo um objeto a cada 9 segmentos por lado, em média.
 	assert_true(count <= track.segments.size() * 2 / 9, "decoração espaçada (%d)" % count)
 	for type in types:
