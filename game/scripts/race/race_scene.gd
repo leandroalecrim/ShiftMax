@@ -89,9 +89,8 @@ func start_race() -> void:
 		add_child(view)
 		view.setup(race, players[i], i + 1, Vector2i(screen.x, view_h))
 		view.position = Vector2(0, i * (view_h + DIVIDER))
-		view.set_look(
-			Session.current_palette() if champ else Session.quick_palette(), weather, period
-		)
+		var theme: Dictionary = Session.current_theme() if champ else Session.quick_theme()
+		view.set_look(theme.get("palette", {}), weather, period, theme)
 		if champ:
 			view.overlay.finish_hint = "START / ENTER: continuar"
 		views.append(view)

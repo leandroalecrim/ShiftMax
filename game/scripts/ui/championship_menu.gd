@@ -417,10 +417,10 @@ func _draw_panorama(rect: Rect2) -> void:
 
 func _build_panorama(rect: Rect2, key: String) -> void:
 	_pano_key = key
-	var c := Session.career
+	var theme := Session.current_theme()
 	var road := RoadRenderer.new()
 	road.set_look(
-		Session.current_palette(),
+		theme.get("palette", {}),
 		Weather.get_weather(Session.current_weather()),
 		Session.current_period()
 	)
@@ -428,8 +428,9 @@ func _build_panorama(rect: Rect2, key: String) -> void:
 	var fog := road.fog_color
 	road.free()
 	var horizon := int(rect.size.y - 16)
-	_pano.build(Vector2i(rect.size), horizon, palette, 0.0, fog, hash(key))
-	var theme := Session.championship.theme_for(c.region_index)
+	_pano.build(
+		Vector2i(rect.size), horizon, palette, 0.0, fog, hash(key), theme.get("backdrop", "")
+	)
 	var types: Array = []
 	for entry: Array in theme.get("scenery", [["tree", 1]]):
 		if entry[0] in ["post", "sign_left", "sign_right"]:

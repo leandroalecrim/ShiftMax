@@ -33,6 +33,23 @@
 		"starting_money": 5000
 	},
 	"themes": {
+		"harbor": {
+			"_comment": "Primeira pista: gramado com tufos, pilhas de pneus e arbustos bem espaçados; ao fundo, prédios com um rio e um porto na frente.",
+			"backdrop": "harbor",
+			"grass_detail": true,
+			"palette": {
+				"grass_light": "52ad4c",
+				"grass_dark": "48a044",
+				"hills_far": "8796a8",
+				"hills_near": "6f7a86",
+				"sky_top": "2f6bc8",
+				"sky_horizon": "bfe2f4"
+			},
+			"scenery": [["shrub", 5], ["tire_stack", 3], ["tire_stack_red", 2]],
+			"scenery_gap": [9, 26],
+			"scenery_offset": [1.7, 4.5],
+			"weather": [["clear", 5], ["cloudy", 2], ["rain", 1], ["night", 1]]
+		},
 		"countryside": {
 			"palette": {
 				"grass_light": "47a854",
@@ -680,6 +697,7 @@
 			"races": [
 				{
 					"name": "Las Vegas",
+					"theme": "harbor",
 					"seed": 1000,
 					"length": 800,
 					"curviness": 0.35,
