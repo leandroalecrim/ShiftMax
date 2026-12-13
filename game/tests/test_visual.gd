@@ -124,11 +124,6 @@ func test_cores_de_16_bits_caem_na_grade_de_9_bits() -> void:
 	assert_eq(ScreenFx.to_9bit(Color.WHITE), Color.WHITE)
 
 
-func test_posicao_no_hud_usa_ordinal_em_ingles() -> void:
-	assert_eq(RaceOverlay.ordinal(1), "1ST")
-	assert_eq(RaceOverlay.ordinal(2), "2ND")
-	assert_eq(RaceOverlay.ordinal(3), "3RD")
-	assert_eq(RaceOverlay.ordinal(4), "4TH")
-	assert_eq(RaceOverlay.ordinal(11), "11TH")
-	assert_eq(RaceOverlay.ordinal(12), "12TH")
-	assert_eq(RaceOverlay.ordinal(21), "21ST")
+func test_posicao_no_hud_usa_ordinal() -> void:
+	assert_eq(RaceOverlay.ordinal(1), "1º")
+	assert_eq(RaceOverlay.ordinal(20), "20º")

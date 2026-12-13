@@ -69,9 +69,9 @@ func _draw() -> void:
 	# Leve escurecida: a corrida continua visível atrás do aviso.
 	draw_rect(Rect2(Vector2.ZERO, size), SHADE)
 	var cx := size.x / 2.0
-	# "PAUSE" grande sobre o horizonte (o da visão de cima, na tela dividida).
+	# "PAUSA" grande sobre o horizonte (o da visão de cima, na tela dividida).
 	var horizon := horizon_y if horizon_y > 0.0 else size.y / 2.0
-	UiKit.bold_outlined(self, Vector2(cx, horizon - 6), "PAUSE", 32, TITLE, 0, 2)
+	UiKit.bold_outlined(self, Vector2(cx, horizon - 6), "PAUSA", 32, TITLE, 0, 2)
 	var top := horizon + (14 if horizon < size.y * 0.35 else 22)
 	var row := 12.0
 	var plate := Rect2(cx - 52, top - 10, 104, options.size() * row + 6)

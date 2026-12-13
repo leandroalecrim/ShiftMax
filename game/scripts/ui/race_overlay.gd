@@ -44,7 +44,7 @@ func _draw_standing(size: Vector2) -> void:
 	var x := info_anchor.x
 	var y := info_anchor.y
 	var lap := clampi(_player.lap, 1, _race.laps)
-	var lap_text := "LAP %d/%d" % [lap, _race.laps]
+	var lap_text := "VOLTA %d/%d" % [lap, _race.laps]
 	PixelFont.draw_outlined(self, Vector2(x, y + 7), lap_text, 8, TEXT, 0)
 	var place := ordinal(_race.position_of(_player))
 	UiKit.bold_outlined(self, Vector2(x, y + 25), place, 16, ACCENT, 0)
@@ -57,18 +57,9 @@ func _draw_standing(size: Vector2) -> void:
 		PixelFont.draw_outlined(self, Vector2(x, y + 46), best, 8, ACCENT, 0)
 
 
-## Posição no estilo dos placares: 1ST, 2ND, 3RD, 4TH... 11TH, 21ST.
+## Posição como ordinal: 1º, 2º, 20º.
 static func ordinal(n: int) -> String:
-	var suffix := "TH"
-	if n % 100 < 11 or n % 100 > 13:
-		match n % 10:
-			1:
-				suffix = "ST"
-			2:
-				suffix = "ND"
-			3:
-				suffix = "RD"
-	return str(n) + suffix
+	return "%dº" % n
 
 
 func _draw_results(font: Font, size: Vector2) -> void:
