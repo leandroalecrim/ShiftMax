@@ -34,7 +34,9 @@ func test_auto_shifts_up_to_top_gear() -> void:
 	var car := CarPhysics.new()
 	var t := _time_to(car, 0.99, false)
 	assert_eq(car.gearbox.gear, 5)
-	assert_true(t > 4.0 and t < 8.0, "0 a 240 km/h entre 4 e 8 s (foi %.2f s)" % t)
+	assert_true(
+		t > 8.0 and t < 12.0, "0 a 99%% entre 8 e 12 s, como na referência (foi %.2f s)" % t
+	)
 
 
 func test_auto_shifts_down_when_slowing() -> void:

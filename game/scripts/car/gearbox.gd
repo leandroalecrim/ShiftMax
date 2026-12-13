@@ -9,7 +9,8 @@ extends RefCounted
 enum Mode { AUTO, MANUAL }
 
 const GEAR_TOP: Array[float] = [0.3, 0.5, 0.68, 0.85, 1.0]
-const GEAR_ACCEL: Array[float] = [1.3, 1.15, 1.0, 0.85, 0.75]
+## A curva de aceleração já vem do motor (CarPhysics._accel); marchas não mudam.
+const GEAR_ACCEL: Array[float] = [1.0, 1.0, 1.0, 1.0, 1.0]
 const SHIFT_TIME_AUTO := 0.3
 const SHIFT_TIME_MANUAL := 0.1
 const AUTO_UP_AT := 0.97  ## Fração da máxima da marcha em que o automático sobe.

@@ -17,7 +17,7 @@ extends RefCounted
 const LANES: Array[float] = [-0.75, -0.25, 0.25, 0.75]  ## Centros das quatro faixas.
 const LOOK_AHEAD_SEGMENTS := 12
 const BRAKE_LOOK_AHEAD := 25
-const CORNER_MARGIN := 1.15  ## Quanto a IA aceita de curva além do limite.
+const CORNER_MARGIN := 1.0  ## Quanto a IA aceita de curva além do limite.
 
 const EDGE := 0.68  ## Até onde o ziguezague vai antes de virar (meias larguras).
 const WEAVE_SLOW := 0.15  ## Velocidade lateral do ziguezague (meias larguras/s).
@@ -25,7 +25,7 @@ const WEAVE_FAST := 0.30
 const LATERAL_ACCEL := 0.9  ## Meias larguras/s²: viradas sem tranco.
 const DODGE_SPEED := 0.75  ## Velocidade lateral máxima ao desviar de um carro.
 const DODGE_GAIN := 2.0
-const STEER_LEAD := 0.16  ## Segundos à frente para compensar a curva (atraso do volante).
+const STEER_LEAD := 0.27  ## Segundos à frente para compensar a curva (atraso do volante).
 const TRACK_GAIN := 2.5  ## Correção do volante para o carro seguir a trajetória planejada.
 const HOLD_TIME := 1.2  ## Segundos na faixa escolhida antes de voltar ao ziguezague.
 const START_HOLD := 2.5  ## Segundos na coluna do grid depois da largada.

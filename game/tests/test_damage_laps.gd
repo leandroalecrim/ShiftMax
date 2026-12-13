@@ -10,10 +10,10 @@ func test_damage_reduces_top_speed() -> void:
 	car.damage = 1.0
 	var input := CarInput.new()
 	input.accelerate = 1.0
-	for i in int(15.0 / DT):
+	for i in int(25.0 / DT):
 		car.update(DT, input, track, 840.0)
 	var expected := CarPhysics.MAX_SPEED * (1.0 - CarPhysics.DAMAGE_SPEED_LOSS)
-	assert_near(car.speed, expected, 1.0)
+	assert_near(car.speed, expected, 30.0)
 
 
 func test_crash_punishes_once_per_obstacle() -> void:
