@@ -6,7 +6,7 @@ extends RefCounted
 ## fechadas (conforme [member skill]), desvia de carros mais lentos e usa nitro
 ## em retas (conforme [member aggression]).
 
-const LANES: Array[float] = [-0.6, 0.0, 0.6]
+const LANES: Array[float] = [-0.75, -0.25, 0.25, 0.75]  ## Centros das quatro faixas.
 const LOOK_AHEAD_SEGMENTS := 12
 const BRAKE_LOOK_AHEAD := 25
 const STEER_GAIN := 2.5

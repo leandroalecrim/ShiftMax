@@ -44,7 +44,7 @@ func _ready() -> void:
 ## Atualiza a animação a partir do estado da física.
 func update_from(car: CarPhysics, braking: bool, delta: float) -> void:
 	_time += delta
-	_steer = lerpf(_steer, car.steer, minf(delta * 10.0, 1.0))
+	_steer = lerpf(_steer, car.steer, minf(delta * 8.0, 1.0))
 	_braking = braking
 	_nitro = car.is_nitro_active()
 	_damage = car.damage

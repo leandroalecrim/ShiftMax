@@ -13,9 +13,10 @@ const OFFROAD_DECEL := -MAX_SPEED / 2.0
 const OFFROAD_LIMIT := MAX_SPEED / 4.0
 const CENTRIFUGAL := 0.3
 const STEER_RATE := 2.0
+const STEER_RESPONSE := 7.0  ## Por segundo: quão rápido o volante chega ao comando.
 const X_LIMIT := 3.0
 const CAR_WIDTH := 0.25  ## Em meias larguras de pista (mesma largura do desenho).
-const CRASH_SPEED := MAX_SPEED / 5.0
+const CRASH_SPEED := MAX_SPEED * 0.45  ## Teto de velocidade depois de bater num obstáculo.
 
 const NITRO_DURATION := 3.0
 const NITRO_SPEED := 1.3  ## Multiplicador da velocidade máxima.
@@ -33,7 +34,7 @@ var nitro_charges := DEFAULT_NITRO_CHARGES
 var nitro_time := 0.0
 var offroad := false
 var crashed := false  ## Bateu em algo neste quadro.
-var steer := 0.0  ## Último comando de direção (para a animação).
+var steer := 0.0  ## Direção suavizada (move o carro e anima o desenho).
 var gearbox := Gearbox.new()
 var power := 1.0  ## Multiplica velocidade máxima e aceleração (carro, IA, upgrades).
 var damage := 0.0  ## 0 (inteiro) a 1 (destruído). Reparado entre corridas (M4).
@@ -93,11 +94,12 @@ func update(dt: float, input: CarInput, track: Track, player_z: float) -> void:
 	var seg := track.find_segment(position + player_z)
 	var percent := speed_percent()
 	var dx := dt * STEER_RATE * percent
-	steer = input.steer
+	# O volante gira até o comando em vez de saltar (curvas e trocas de faixa suaves).
+	steer = move_toward(steer, clampf(input.steer, -1.0, 1.0), STEER_RESPONSE * dt)
 	crashed = false
 
 	position = fposmod(position + speed * dt, track.length())
-	x += dx * input.steer
+	x += dx * steer
 	x -= dx * percent * seg.curve * CENTRIFUGAL / current_grip()
 
 	if input.nitro and nitro_charges > 0 and not is_nitro_active():
