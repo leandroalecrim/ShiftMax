@@ -33,12 +33,13 @@ LETTERS = {
     "X": ["##..##", "##..##", ".####.", "..##..", ".####.", "##..##", "##..##"],
 }
 CELL = 4
-HOT = [hexc("fff27a"), hexc("ffd23f"), hexc("ffa51f"), hexc("ff6a1a"), hexc("e8361c"), hexc("b81d1d")]
-CHROME = [hexc("ffffff"), hexc("d8ecff"), hexc("9fd0ff"), hexc("4a9be8"), hexc("2a6cc4"), hexc("1d4a9a")]
+# Vermelho-alaranjado nas duas palavras; MAX um tom mais fundo para separá-las.
+HOT = [hexc("ffc09a"), hexc("ff9460"), hexc("ff6a32"), hexc("f04a1e"), hexc("cf3216"), hexc("9c1f10")]
+DEEP = [hexc("ffa47a"), hexc("ff7442"), hexc("f2501f"), hexc("d83a17"), hexc("b02812"), hexc("7e170c")]
 
 
 def logo():
-    words = [("SHIFT", HOT), ("MAX", CHROME)]
+    words = [("SHIFT", HOT), ("MAX", DEEP)]
     cols = []
     for wi, (word, grad) in enumerate(words):
         for li, ch in enumerate(word):
@@ -72,7 +73,7 @@ def logo():
                     for px in range(CELL):
                         x = x0 + rx * CELL + px + skew
                         c.set(x, y, tone)
-                        shadow.set(x + 3, y + 3, hexc("0b1430"))
+                        shadow.set(x + 3, y + 3, hexc("1a0904"))
         x0 += len(rows[0]) * CELL
     # Brilho no topo de cada traço.
     for y in range(H):
@@ -92,7 +93,7 @@ def logo():
 # --- Ladrilho de fundo --------------------------------------------------------
 def pattern():
     n = 32
-    base, band, mark = hexc("0d1838"), hexc("111f47"), hexc("1a2d63")
+    base, band, mark = hexc("0b0c0f"), hexc("0f1115"), hexc("1a1d23")
     c = Canvas(n, n)
     for y in range(n):
         for x in range(n):

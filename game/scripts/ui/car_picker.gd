@@ -4,9 +4,9 @@ extends RefCounted
 ## campeonato. Esquerda/direita troca o carro (ou o câmbio na segunda linha),
 ## cima/baixo troca a linha, confirmar avança e cancelar volta.
 
-const TEXT := Color("ffffff")
+const TEXT := UiKit.ICE
 const DIM := Color(1, 1, 1, 0.55)
-const ACCENT := Color("ffb000")
+const ACCENT := Color("ff8052")  # vermelho-alaranjado claro, legível no escuro
 const BAR_BG := Color(1, 1, 1, 0.15)
 const STATS := [["Velocidade", "top"], ["Aceleração", "accel"], ["Aderência", "grip"]]
 
@@ -55,10 +55,10 @@ func draw(ci: CanvasItem, size: Vector2, title: String) -> void:
 	# Vitrine do carro: moldura com piso e holofote.
 	var stage := Rect2(40, 24, size.x - 80, 92)
 	UiKit.panel(ci, stage)
-	ci.draw_rect(Rect2(stage.position.x, stage.end.y - 22, stage.size.x, 22), Color("1a2347"))
+	ci.draw_rect(Rect2(stage.position.x, stage.end.y - 22, stage.size.x, 22), Color("15171c"))
 	for i in 6:
 		ci.draw_rect(
-			Rect2(stage.position.x, stage.end.y - 22 + i * 4, stage.size.x, 1), Color("232f5c")
+			Rect2(stage.position.x, stage.end.y - 22 + i * 4, stage.size.x, 1), Color("22262e")
 		)
 	var bob := roundf(sin(_time * 3.0) * 1.0)
 	CarSprite.draw(
@@ -81,7 +81,7 @@ func draw(ci: CanvasItem, size: Vector2, title: String) -> void:
 	var y := 146.0
 	for stat in STATS:
 		var value := float(car.get(stat[1], 1.0))
-		_text(ci, Vector2(64, y), String(stat[0]).to_upper(), 8, ACCENT)
+		_text(ci, Vector2(64, y), String(stat[0]).to_upper(), 8, TEXT)
 		var bar := Rect2(150, y - 7, 104, 7)
 		ci.draw_rect(bar.grow(1), UiKit.INK)
 		ci.draw_rect(bar, UiKit.BAR_BOTTOM)

@@ -8,7 +8,7 @@ signal restart_requested
 signal quit_requested
 
 const SHADE := Color(0.02, 0.03, 0.08, 0.7)
-const ACCENT := Color("ffb000")
+const ACCENT := Color("ff8052")
 const DIM := Color(1, 1, 1, 0.6)
 
 var options: Array[String] = ["CONTINUAR", "RECOMEÇAR", "SAIR"]

@@ -9,9 +9,9 @@ enum Screen { TITLE, MAIN, QUICK, CARS, OPTIONS, CONTROLS }
 
 const RACE := "res://scenes/race.tscn"
 const CHAMPIONSHIP := "res://scenes/championship.tscn"
-const TEXT := Color("ffffff")
+const TEXT := UiKit.ICE
 const DIM := Color(1, 1, 1, 0.6)
-const ACCENT := Color("ffb000")
+const ACCENT := Color("ff8052")  # vermelho-alaranjado claro, legível no escuro
 const SHADE := Color(0.03, 0.05, 0.12, 0.72)
 const MAIN_OPTIONS: Array[String] = ["CAMPEONATO", "CORRIDA RÁPIDA", "OPÇÕES", "SAIR"]
 const QUICK_ROWS := 5  ## Jogadores, pista, clima, continuar, voltar.
@@ -301,7 +301,7 @@ func _draw() -> void:
 
 ## Fundo da tela "pressione start": escuro, com linhas de velocidade.
 func _draw_title_back(size: Vector2) -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), Color("05070f"))
+	draw_rect(Rect2(Vector2.ZERO, size), UiKit.INK)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 77
 	for i in 28:
@@ -309,7 +309,7 @@ func _draw_title_back(size: Vector2) -> void:
 		var speed := rng.randf_range(120, 420)
 		var length := rng.randf_range(10, 50)
 		var x := fposmod(rng.randf() * size.x * 2 - _time * speed, size.x + length) - length
-		var c := Color("1d3f8f") if i % 3 else Color("7a2a12")
+		var c := Color("23272f") if i % 3 else Color("7a2410")
 		draw_rect(Rect2(floorf(x), y, floorf(length), 1), c)
 
 
@@ -321,13 +321,13 @@ func _draw_title(size: Vector2) -> void:
 	UiKit.logo(self, logo_x, 62)
 	if t >= 1.0:
 		if fmod(_title_time, 1.0) < 0.65:
-			UiKit.bold(self, Vector2(size.x / 2, 154), "PRESSIONE START", 16, ACCENT, 0)
+			UiKit.bold(self, Vector2(size.x / 2, 154), "PRESSIONE START", 16, TEXT, 0)
 	var credits := [
 		"JOGO ORIGINAL DE CÓDIGO ABERTO",
 		"FEITO COM GODOT ENGINE",
 	]
 	for i in credits.size():
-		_center(Vector2(size.x / 2, 194 + i * 11), credits[i], 8, Color("5f8fe8"))
+		_center(Vector2(size.x / 2, 194 + i * 11), credits[i], 8, UiKit.DIM)
 
 
 ## Lista de botões em barra, centrada.

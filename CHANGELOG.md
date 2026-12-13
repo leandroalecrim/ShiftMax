@@ -8,6 +8,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 - Opções > Efeitos de tela ganha os modos **16 BITS** e **16 BITS + CRT**: a imagem final fica limitada às 512 cores de um console de 16 bits (8 níveis por canal, com os degraus não lineares do hardware), como as paletas de 9 bits estudadas na referência. As cores do jogo continuam originais; só a saída é reduzida.
 
 ### Alterado
+- Menus com fundo escuro (grafite quase preto), texto em branco gelo e destaques em vermelho-alaranjado: botões, molduras, placas, seleção e tela de título. O logotipo SHIFT MAX passa a ser todo vermelho-alaranjado (MAX num tom mais fundo). Textos brancos do HUD também usam o branco gelo.
 - Pista com quatro faixas; a IA escolhe entre os quatro centros de faixa.
 - Batidas punem menos: depois de bater num obstáculo o carro mantém até 45% da velocidade máxima (antes 20%); encostar na traseira de outro carro deixa 97% da velocidade dele (antes 90%).
 - Curvas mais suaves: o volante gira até o comando em vez de saltar, e o desenho do carro acompanha com mais suavidade.
