@@ -52,6 +52,8 @@ var time_blend := 0.0
 var backdrop_style := ""
 ## Tufos de grama desenhados nas laterais (temas com gramado).
 var grass_detail := false
+## Pedrinhas e manchas de terra nas laterais (temas de terra).
+var dirt_detail := false
 ## Gramado liso perto da câmera e faixas alternadas só ao fundo.
 var solid_near_grass := false
 ## Barra preta contínua embaixo da cena.
@@ -72,10 +74,12 @@ var _look_to := {}
 
 
 ## Usa o fundo e o detalhe de chão do tema (campos `backdrop`, `grass_detail`,
+## `dirt_detail`,
 ## `solid_near_grass` e `bottom_bar`).
 func set_theme_style(theme: Dictionary) -> void:
 	backdrop_style = String(theme.get("backdrop", ""))
 	grass_detail = bool(theme.get("grass_detail", false))
+	dirt_detail = bool(theme.get("dirt_detail", false))
 	solid_near_grass = bool(theme.get("solid_near_grass", false))
 	bottom_bar = bool(theme.get("bottom_bar", false))
 	_backdrop_key = ""
@@ -436,7 +440,7 @@ func _draw_segment(item: Dictionary, size: Vector2, fog := 0.0) -> void:
 	if solid_near_grass and p1.y - p2.y > size.y * NEAR_GRASS_BAND:
 		grass = palette.grass_light.lerp(palette.grass_dark, 0.5)
 	draw_rect(Rect2(0, p2.y, size.x, p1.y - p2.y), _fogged(grass, fog))
-	if grass_detail:
+	if grass_detail or dirt_detail:
 		_draw_grass_tufts(item, size, fog)
 
 	var r1: float = p1.w / maxf(6.0, 2.0 * lanes)
@@ -519,6 +523,11 @@ func _draw_grass_tufts(item: Dictionary, size: Vector2, fog: float) -> void:
 		if k % 4 == 3:
 			var ph := maxf(1.0, band * 0.3)
 			draw_rect(Rect2(x - tuft * 2.0, y - ph, tuft * 4.0, ph), earth if k % 8 == 7 else patch)
+			continue
+		if dirt_detail:
+			var stone := _fogged(base.darkened(0.35 if k % 3 else 0.55), fog)
+			var sw := maxf(1.0, tuft * 0.8)
+			draw_rect(Rect2(x - sw / 2.0, y - maxf(1.0, sw * 0.5), sw, maxf(1.0, sw * 0.5)), stone)
 			continue
 		var th := clampf(tuft * 1.3, 1.0, band * 0.8)
 		var bw := maxf(1.0, tuft * 0.35)
