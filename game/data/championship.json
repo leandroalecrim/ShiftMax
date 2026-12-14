@@ -137,6 +137,31 @@
 			"scenery_offset": [1.5, 3.5],
 			"weather": [["rain", 1]]
 		},
+		"gray_flats": {
+			"_comment": "Quinta pista: rodovia reta num dia encoberto, zebras vermelhas e cinza-claro, laterais de areia bege-acinzentada, postes altos com braço curvo e luz amarelada à direita e vegetação baixa à esquerda; horizonte limpo e céu cinza uniforme.",
+			"backdrop": "plain",
+			"period": "day",
+			"keep_sky": true,
+			"bottom_bar": true,
+			"post_type": "none",
+			"palette": {
+				"grass_light": "b0a892",
+				"grass_dark": "a69e89",
+				"rumble_light": "d6d8da",
+				"rumble_dark": "c4322b",
+				"lane": "e6e8ea",
+				"road_light": "77787d",
+				"road_dark": "717277",
+				"hills_far": "8e9196",
+				"hills_near": "8e9196",
+				"sky_top": "8a8d91",
+				"sky_horizon": "989a9d"
+			},
+			"scenery": [["lamp_arm", 3, 1], ["shrub_dry", 2, -1], ["bush", 1, -1]],
+			"scenery_gap": [14, 32],
+			"scenery_offset": [1.4, 2.6],
+			"weather": [["cloudy", 1]]
+		},
 		"countryside": {
 			"palette": {
 				"grass_light": "47a854",
@@ -833,10 +858,11 @@
 			"races": [
 				{
 					"name": "Vancouver",
+					"theme": "gray_flats",
 					"seed": 1148,
 					"length": 1300,
-					"curviness": 0.39,
-					"hilliness": 0.57,
+					"curviness": 0.1,
+					"hilliness": 0.0,
 					"laps": 3
 				},
 				{

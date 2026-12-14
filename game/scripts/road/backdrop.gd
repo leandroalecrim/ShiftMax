@@ -13,7 +13,8 @@ extends RefCounted
 ## esquerda, silhuetas verticais pequenas rente ao horizonte. O estilo
 ## "rain_city" é uma cidade de prédios baixos e médios cinza e pretos,
 ## agrupados à direita e esparsos à esquerda, com uma ponte metálica em arco
-## no extremo direito, sob céu nublado.
+## no extremo direito, sob céu nublado. O estilo "plain" deixa o horizonte
+## limpo, só com o céu.
 
 const TILE_W := 512
 const FAR_H := 40
@@ -58,6 +59,11 @@ func build(
 	sky = ImageTexture.create_from_image(_sky(size.x, horizon, palette))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
+	if style == "plain":
+		# Horizonte limpo: só o céu, sem serras nem prédios.
+		far = ImageTexture.create_from_image(Image.create(TILE_W, 1, false, Image.FORMAT_RGBA8))
+		near = far
+		return
 	if style == "rain_city":
 		var rain_look := _HarborLook.new(palette, fog * 0.3, fog_color)
 		far = ImageTexture.create_from_image(_rain_city(rain_look, rng))

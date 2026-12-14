@@ -22,7 +22,8 @@ const LAYOUT_SPREAD := 22
 ## desenho em vez do sorteio. [param theme]: `scenery` = [[tipo, peso], ...];
 ## opcionais `scenery_gap` (segmentos entre objetos, [mín, máx]) e
 ## `scenery_offset` (distância da pista em meias larguras, [mín, máx]),
-## `scenery_sides` (lados com decoração: -1 esquerda, 1 direita) e
+## `scenery_sides` (lados com decoração: -1 esquerda, 1 direita; uma entrada
+## de `scenery` com terceiro valor só aparece naquele lado) e
 ## `post_type` (balizador da beira da pista; "none" = sem balizadores).
 static func generate(race: Dictionary, theme: Dictionary) -> Track:
 	var rng := RandomNumberGenerator.new()
@@ -172,13 +173,17 @@ static func _layout_sections(
 static func _add_theme_scenery(
 	scenery: Array, theme: Dictionary, rng: RandomNumberGenerator, total: int
 ) -> void:
-	var pool: Array = theme.get("scenery", [["tree", 1]])
-	var weight_sum := 0.0
-	for entry in pool:
-		weight_sum += float(entry[1])
+	var all: Array = theme.get("scenery", [["tree", 1]])
 	var gap: Array = theme.get("scenery_gap", [4, 9])
 	var spread: Array = theme.get("scenery_offset", [1.8, 3.2])
 	for side in theme.get("scenery_sides", [-1.0, 1.0]):
+		# Uma entrada [tipo, peso, lado] só aparece naquele lado (-1 ou 1).
+		var pool := all.filter(func(e): return e.size() < 3 or float(e[2]) == float(side))
+		if pool.is_empty():
+			continue
+		var weight_sum := 0.0
+		for entry in pool:
+			weight_sum += float(entry[1])
 		var i := rng.randi_range(0, int(gap[0]))
 		while i < total:
 			var pick := rng.randf() * weight_sum
