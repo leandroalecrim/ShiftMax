@@ -77,3 +77,15 @@ func test_sixth_race_follows_drawn_layout() -> void:
 		sharpest = maxf(sharpest, absf(seg.curve))
 	assert_near(turn, TAU, 0.05)
 	assert_true(sharpest < TrackGenerator.MAX_CURVE, "grampo jogável (%.1f)" % sharpest)
+
+
+func test_seventh_race_is_a_figure_eight() -> void:
+	var c := _champ()
+	assert_eq(c.theme_for(1, 2).get("backdrop", ""), "metro")
+	var t := c.build_track(1, 2)
+	var turn := 0.0
+	for seg in t.segments:
+		turn += float(seg.turn)
+	assert_near(turn, 0.0, 0.05)  # o traçado se cruza: a volta soma 0°
+	var path := MiniMap.compute_path(t)
+	assert_true(path[0].distance_to(path[-1]) < 2.0, "minimapa fecha o circuito")

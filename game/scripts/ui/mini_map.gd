@@ -32,7 +32,11 @@ static func compute_path(track: Track) -> PackedVector2Array:
 	var total_turn := 0.0
 	for seg in track.segments:
 		total_turn += _turn(seg)
-	var extra_turn := (TAU - total_turn) / count
+	# Traçados desenhados podem se cruzar (oito): a volta soma 0° ou 360°.
+	var target := TAU
+	if track.segments[0].has("turn"):
+		target = TAU * roundf(total_turn / TAU)
+	var extra_turn := (target - total_turn) / count
 	var raw := PackedVector2Array()
 	var pos := Vector2.ZERO
 	var heading := track.map_heading

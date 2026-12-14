@@ -16,7 +16,9 @@ extends RefCounted
 ## no extremo direito, sob céu nublado. O estilo "plain" deixa o horizonte
 ## limpo, só com o céu. O estilo "city_strip" é uma fileira contínua de
 ## prédios baixos e médios (cinza, laranja-bege, castanho e preto, com
-## janelas) e, logo abaixo, uma faixa estreita azul-clara e lilás.
+## janelas) e, logo abaixo, uma faixa estreita azul-clara e lilás. O estilo
+## "metro" é uma cidade densa de ponta a ponta, com arranha-céus, e colinas
+## suaves verde-acinzentadas atrás dos prédios no centro-esquerda.
 
 const TILE_W := 512
 const FAR_H := 40
@@ -36,6 +38,7 @@ const RAIN_CITY_FAR_H := 40
 const RAIN_CITY_NEAR_H := 3
 const STRIP_FAR_H := 34
 const STRIP_BAND_H := 5
+const METRO_FAR_H := 60
 const MIDNIGHT_NEAR_H := 10
 ## Pontos e reflexos da encosta noturna (azul-arroxeado e índigo).
 const INDIGO: Array[Color] = [Color("8a7cf0"), Color("5d52c8"), Color("3b3a8c")]
@@ -63,20 +66,7 @@ func build(
 	sky = ImageTexture.create_from_image(_sky(size.x, horizon, palette))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
-	if style == "city_strip":
-		var strip_look := _HarborLook.new(palette, fog * 0.3, fog_color)
-		far = ImageTexture.create_from_image(_city_row(strip_look, rng))
-		near = ImageTexture.create_from_image(_city_band(strip_look, rng))
-		return
-	if style == "plain":
-		# Horizonte limpo: só o céu, sem serras nem prédios.
-		far = ImageTexture.create_from_image(Image.create(TILE_W, 1, false, Image.FORMAT_RGBA8))
-		near = far
-		return
-	if style == "rain_city":
-		var rain_look := _HarborLook.new(palette, fog * 0.3, fog_color)
-		far = ImageTexture.create_from_image(_rain_city(rain_look, rng))
-		near = ImageTexture.create_from_image(_rain_ground(rain_look))
+	if _build_city(style, palette, fog, fog_color, rng):
 		return
 	if style == "midnight":
 		var night_look := _HarborLook.new(palette, fog * 0.25, fog_color)
@@ -99,6 +89,31 @@ func build(
 	near = ImageTexture.create_from_image(
 		_ridge(NEAR_H, palette.hills_near, fog * 0.7, fog_color, rng, [3, 7, 11], 1.0)
 	)
+
+
+## Fundos de cidade e de horizonte limpo; false se [param style] não é um deles.
+func _build_city(
+	style: String, palette: Dictionary, fog: float, fog_color: Color, rng: RandomNumberGenerator
+) -> bool:
+	var look := _HarborLook.new(palette, fog * 0.3, fog_color)
+	var empty := Image.create(TILE_W, 1, false, Image.FORMAT_RGBA8)
+	match style:
+		"metro":
+			far = ImageTexture.create_from_image(_metro(look, rng))
+			near = ImageTexture.create_from_image(empty)
+		"city_strip":
+			far = ImageTexture.create_from_image(_city_row(look, rng))
+			near = ImageTexture.create_from_image(_city_band(look, rng))
+		"plain":
+			# Horizonte limpo: só o céu, sem serras nem prédios.
+			far = ImageTexture.create_from_image(empty)
+			near = far
+		"rain_city":
+			far = ImageTexture.create_from_image(_rain_city(look, rng))
+			near = ImageTexture.create_from_image(_rain_ground(look))
+		_:
+			return false
+	return true
 
 
 ## Desenha uma camada repetida, com a base em [param base_y].
@@ -723,4 +738,48 @@ func _city_band(look: _HarborLook, rng: RandomNumberGenerator) -> Image:
 	var ink := look.tone(Color("2a2c34"))
 	for i in 70:
 		_fill(img, rng.randi() % TILE_W, rng.randi_range(1, h - 2), rng.randi_range(1, 3), 1, ink)
+	return img
+
+
+# --- Metrópole ---------------------------------------------------------------
+
+
+## Colinas suaves verde-acinzentadas no centro-esquerda do quadro e, na
+## frente, uma cidade densa de ponta a ponta: prédios médios e arranha-céus
+## em cinza, castanho, bege, laranja e lilás.
+func _metro(look: _HarborLook, rng: RandomNumberGenerator) -> Image:
+	var h := METRO_FAR_H
+	var img := Image.create(TILE_W, h, false, Image.FORMAT_RGBA8)
+	var hill := look.tone(Color("8aa39a"), 0.25)
+	var hill_lit := look.tone(Color("9db5ab"), 0.25)
+	for x in TILE_W:
+		var u := (x - 150.0) / 140.0
+		if absf(u) >= 1.0:
+			continue
+		var top := h - int(52.0 * (1.0 - u * u) + 4.0 * sin(x * 0.09))
+		for y in range(maxi(top, 0), h):
+			img.set_pixel(x, y, hill_lit if y - top < 2 and u < 0.0 else hill)
+	var tones: Array[Color] = [
+		Color("9a9ea4"),
+		Color("7a5a40"),
+		Color("cbb592"),
+		Color("d9904e"),
+		Color("a896c8"),
+		Color("5f646b"),
+		Color("2e3036")
+	]
+	for row in 2:
+		var x := rng.randi_range(-4, 2)
+		while x < TILE_W:
+			var w := rng.randi_range(7, 16)
+			var top := 0
+			if row == 0:
+				# Arranha-céus espalhados na fileira de trás.
+				top = rng.randi_range(4, 16) if rng.randf() < 0.35 else rng.randi_range(18, 30)
+			else:
+				top = rng.randi_range(28, 46)
+			var haze := 0.22 if row == 0 else 0.04
+			var tone := tones[rng.randi() % tones.size()]
+			_building(img, look, rng, x, top, w, h, tone, haze, row == 1)
+			x += w + (rng.randi_range(-1, 2) if row == 0 else rng.randi_range(-1, 1))
 	return img
