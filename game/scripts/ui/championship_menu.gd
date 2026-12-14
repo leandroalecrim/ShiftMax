@@ -419,6 +419,7 @@ func _build_panorama(rect: Rect2, key: String) -> void:
 	_pano_key = key
 	var theme := Session.current_theme()
 	var road := RoadRenderer.new()
+	road.set_theme_style(theme)
 	road.set_look(
 		theme.get("palette", {}),
 		Weather.get_weather(Session.current_weather()),

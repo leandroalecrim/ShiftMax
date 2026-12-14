@@ -8,6 +8,9 @@ extends RefCounted
 ## direita) na camada distante e, na próxima, uma ponte comprida sobre um rio
 ## com barcos. O estilo "mesa" mostra um grande monólito de rocha no centro
 ## e, à frente, árvores de copa achatada sobre uma faixa de terra detalhada.
+## O estilo "midnight" é um horizonte noturno quase todo escuro: à direita,
+## uma encosta escura com textura e pontos índigo no topo e nas vertentes; à
+## esquerda, silhuetas verticais pequenas rente ao horizonte.
 
 const TILE_W := 512
 const FAR_H := 40
@@ -22,6 +25,10 @@ const WINDOW_LIT := Color("ffd98a")
 const MESA_FAR_H := 58
 const MESA_NEAR_H := 16
 const MESA_BAND_H := 5
+const MIDNIGHT_FAR_H := 52
+const MIDNIGHT_NEAR_H := 10
+## Pontos e reflexos da encosta noturna (azul-arroxeado e índigo).
+const INDIGO: Array[Color] = [Color("8a7cf0"), Color("5d52c8"), Color("3b3a8c")]
 ## Matriz de Bayer 4x4 para o pontilhado do degradê.
 const BAYER := [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
 
@@ -31,8 +38,9 @@ var near: ImageTexture
 
 
 ## Gera as camadas. [param fog] (0 a 1) mistura tudo com [param fog_color].
-## [param style]: "" (serras), "harbor" (cidade, ponte e rio) ou "mesa"
-## (monólito de rocha com árvores na frente).
+## [param style]: "" (serras), "harbor" (cidade, ponte e rio), "mesa"
+## (monólito de rocha com árvores na frente) ou "midnight" (encosta escura
+## com pontos índigo e silhuetas no horizonte).
 func build(
 	size: Vector2i,
 	horizon: int,
@@ -45,6 +53,11 @@ func build(
 	sky = ImageTexture.create_from_image(_sky(size.x, horizon, palette))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
+	if style == "midnight":
+		var night_look := _HarborLook.new(palette, fog * 0.25, fog_color)
+		far = ImageTexture.create_from_image(_night_slope(night_look, rng))
+		near = ImageTexture.create_from_image(_night_marks(night_look, rng))
+		return
 	if style == "mesa":
 		var mesa_look := _HarborLook.new(palette, fog * 0.4, fog_color)
 		far = ImageTexture.create_from_image(_monolith(mesa_look, rng))
@@ -493,4 +506,85 @@ func _savanna(look: _HarborLook, rng: RandomNumberGenerator) -> Image:
 			_fill(img, x + 1, band_top - 2, bw - 2, 1, bc[0])
 			_fill(img, x, band_top - 1, bw, 1, bc[1])
 			x += bw + rng.randi_range(2, 10)
+	return img
+
+
+# --- Horizonte noturno -------------------------------------------------------
+
+
+## Encosta escura à direita do quadro: sobe devagar a partir do centro, tem o
+## topo irregular e desce mais rápido. Textura em pontos e, no topo e nas
+## vertentes, reflexos em azul-arroxeado e índigo que não somem na escuridão.
+func _night_slope(look: _HarborLook, rng: RandomNumberGenerator) -> Image:
+	var h := MIDNIGHT_FAR_H
+	var img := Image.create(TILE_W, h, false, Image.FORMAT_RGBA8)
+	var base: Color = (look.palette.hills_far as Color).lerp(look.fog_color, look.fog)
+	var dark := base.darkened(0.45)
+	var grain := base.lightened(0.12)
+	var start := 150.0
+	var peak := 290.0
+	var stop := 372.0
+	var heights := PackedFloat32Array()
+	heights.resize(TILE_W)
+	for x in TILE_W:
+		var v := 0.0
+		if x > start and x < stop:
+			if x <= peak:
+				v = pow((x - start) / (peak - start), 1.6)
+			else:
+				v = 1.0 - pow((x - peak) / (stop - peak), 1.3)
+			v *= h - 6
+			v += 1.5 * sin(x * 0.37) + 1.2 * sin(x * 0.11 + 0.6)
+		# Um morrote baixo e distante no outro lado do quadro.
+		var u := (x - 450.0) / 34.0
+		if absf(u) < 1.0:
+			v = maxf(v, 7.0 * sqrt(1.0 - u * u))
+		heights[x] = maxf(v, 0.0)
+	for x in TILE_W:
+		var top := h - int(roundf(heights[x]))
+		if heights[x] < 1.0:
+			continue
+		var slope := heights[(x + 1) % TILE_W] - heights[(x - 1 + TILE_W) % TILE_W]
+		for y in range(top, h):
+			var d := y - top
+			var c := base
+			# Face voltada para a direita na sombra; textura em pontos.
+			if slope < -0.3 and d < 10:
+				c = dark
+			elif (x * 7 + y * 13) % 17 == 0 or rng.randf() < 0.05:
+				c = grain
+			elif rng.randf() < 0.08:
+				c = dark
+			img.set_pixel(x, y, c)
+		# Reflexos índigo: densos no topo, espalhados pelas vertentes.
+		if rng.randf() < 0.55:
+			_put(img, x, top, look.glow(INDIGO[rng.randi() % 2]))
+		if heights[x] > 8.0 and rng.randf() < 0.35:
+			var yy := top + rng.randi_range(1, mini(16, h - top - 1))
+			_put(img, x, yy, look.glow(INDIGO[1 + rng.randi() % 2]))
+	return img
+
+
+## Silhuetas verticais discretas rente ao horizonte, na metade esquerda do
+## quadro (postes, mastros, árvores finas), mais escuras que o céu.
+func _night_marks(look: _HarborLook, rng: RandomNumberGenerator) -> Image:
+	var h := MIDNIGHT_NEAR_H
+	var img := Image.create(TILE_W, h, false, Image.FORMAT_RGBA8)
+	var ink := Color("040508")
+	var dim := (look.palette.hills_near as Color).lerp(look.fog_color, look.fog)
+	var x := rng.randi_range(8, 16)
+	while x < 130:
+		var tall := rng.randi_range(3, h - 1)
+		var c := ink if rng.randf() < 0.6 else dim
+		_fill(img, x, h - tall, 1, tall, c)
+		match rng.randi() % 3:
+			0:
+				_fill(img, x - 1, h - tall, 3, 1, c)  # poste com travessa
+			1:
+				_fill(img, x - 1, h - tall + 1, 3, 2, c)  # árvore fina
+		x += rng.randi_range(6, 20)
+	# Um ou outro ponto escuro mais à direita, quase invisível.
+	for i in 6:
+		var mx := rng.randi_range(380, TILE_W - 4)
+		_fill(img, mx, h - 2, 1, 2, ink)
 	return img

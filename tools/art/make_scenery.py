@@ -28,7 +28,7 @@ SIZES = {  # mesmos tamanhos de SceneryCatalog.TYPES (largura, altura)
     "windmill": (900, 2000), "pyramid": (3200, 2000), "pagoda": (1400, 2600),
     "neon": (1200, 1400), "tire_stack": (520, 620), "tire_stack_red": (520, 620),
     "shrub": (1300, 900), "shrub_dry": (800, 440), "post_blue": (80, 500),
-    "post_dark": (90, 420),
+    "post_dark": (90, 420), "tire_stack_gray": (520, 620),
 }
 INK = (18, 20, 26)
 
@@ -334,6 +334,8 @@ def draw(kind, rng):
         c.rect(2, 2, w - 3, h * 0.5 - 2, frame[3])
     elif kind in ("tire_stack", "tire_stack_red"):
         _tire_stack(c, w, h, random.Random(77 if kind == "tire_stack" else 78), kind == "tire_stack_red")
+    elif kind == "tire_stack_gray":
+        _tire_stack(c, w, h, random.Random(79), True, ("c4c8cf", "2a2c33"))
     elif kind == "shrub":
         _dome_shrub(c, w, h, random.Random(91))
     elif kind == "shrub_dry":
@@ -357,11 +359,12 @@ def draw(kind, rng):
     return c
 
 
-def _tire_stack(c, w, h, rng, painted):
+def _tire_stack(c, w, h, rng, painted, colors=("eceef2", "d8392b")):
     """Pilha de 4 pneus vista um pouco de cima: cada pneu é um toro com o
-    meio estufado; o de cima mostra o furo escuro."""
+    meio estufado; o de cima mostra o furo escuro. Pintada, alterna as duas
+    [colors] (de baixo para cima)."""
     rubber = ramp(hexc("383a42"))
-    paint = [ramp(hexc("eceef2")), ramp(hexc("d8392b"))]
+    paint = [ramp(hexc(colors[0])), ramp(hexc(colors[1]))]
     m = w / 2
     cap = max(6, int(h * 0.22))  # altura da elipse do topo
     tire_h = (h - cap / 2) / 4
