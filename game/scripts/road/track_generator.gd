@@ -10,10 +10,16 @@ const START_STRAIGHT := 40
 const SIGN_MIN_CURVE := 3.5
 const POST_EVERY := 10
 const POST_OFFSET := 1.25
+## Passadas de suavização do contorno e alcance (segmentos para cada lado) da
+## média móvel da curvatura num traçado desenhado (`layout`).
+const LAYOUT_SMOOTHING := 3
+const LAYOUT_SPREAD := 22
 
 
 ## [param race]: `seed`, `length` (segmentos), `curviness` e `hilliness`
-## (0 a 1), `laps`, `name`. [param theme]: `scenery` = [[tipo, peso], ...];
+## (0 a 1), `laps`, `name`. Com `layout` (pontos [x, y] do traçado visto de
+## cima, em sentido horário, começando na largada), as curvas seguem esse
+## desenho em vez do sorteio. [param theme]: `scenery` = [[tipo, peso], ...];
 ## opcionais `scenery_gap` (segmentos entre objetos, [mín, máx]) e
 ## `scenery_offset` (distância da pista em meias larguras, [mín, máx]),
 ## `scenery_sides` (lados com decoração: -1 esquerda, 1 direita) e
@@ -29,7 +35,14 @@ static func generate(race: Dictionary, theme: Dictionary) -> Track:
 	var curve_starts := []  # [segmento, curva]
 	var total := START_STRAIGHT
 	var height := 0.0
-	while total < target - 60:
+	var heading := 0.0
+	if race.has("layout"):
+		var layout := _layout_sections(race.layout, target, hilliness, rng)
+		sections = layout.sections
+		curve_starts = layout.curve_starts
+		total = target
+		heading = layout.heading
+	while total < target - 60 and not race.has("layout"):
 		var enter := rng.randi_range(10, 30)
 		var hold := rng.randi_range(10, 50)
 		var leave := rng.randi_range(10, 30)
@@ -53,8 +66,9 @@ static func generate(race: Dictionary, theme: Dictionary) -> Track:
 			{"enter": enter, "hold": hold, "leave": leave, "curve": curve, "hill": hill}
 		)
 		total += enter + hold + leave
-	sections.append({"enter": 0, "hold": 30, "leave": 0, "curve": 0, "hill": 0})
-	total += 30
+	if not race.has("layout"):
+		sections.append({"enter": 0, "hold": 30, "leave": 0, "curve": 0, "hill": 0})
+		total += 30
 
 	var post := str(theme.get("post_type", "post"))
 	var scenery := []
@@ -80,7 +94,79 @@ static func generate(race: Dictionary, theme: Dictionary) -> Track:
 		"sections": sections,
 		"scenery": scenery,
 	}
-	return Track.from_dict(data)
+	var track := Track.from_dict(data)
+	track.map_heading = heading
+	return track
+
+
+## Curvas de cada segmento a partir do traçado desenhado: suaviza o contorno,
+## reamostra em [param count] pontos igualmente espaçados e converte a
+## mudança de direção em curva (na mesma escala do minimapa). A curvatura é
+## espalhada (média móvel) para as curvas fechadas do desenho virarem curvas
+## jogáveis; a soma das voltas continua 360°. Morros suaves fecham na volta.
+static func _layout_sections(
+	points: Array, count: int, hilliness: float, rng: RandomNumberGenerator
+) -> Dictionary:
+	var path: Array[Vector2] = []
+	for p in points:
+		path.append(Vector2(float(p[0]), float(p[1])))
+	for i in LAYOUT_SMOOTHING:
+		var next: Array[Vector2] = []
+		for k in path.size():
+			var a := path[k]
+			var b := path[(k + 1) % path.size()]
+			next.append(a.lerp(b, 0.25))
+			next.append(a.lerp(b, 0.75))
+		path = next
+	var lengths := PackedFloat32Array([0.0])
+	for k in path.size():
+		lengths.append(lengths[-1] + path[k].distance_to(path[(k + 1) % path.size()]))
+	var perimeter: float = lengths[-1]
+	# O primeiro ponto do desenho é a largada; o segmento 0 começa nele.
+	var samples: Array[Vector2] = []
+	var j := 0
+	for k in count:
+		var d := perimeter * k / count
+		while lengths[j + 1] < d:
+			j += 1
+		var t := (d - lengths[j]) / maxf(lengths[j + 1] - lengths[j], 0.001)
+		samples.append(path[j].lerp(path[(j + 1) % path.size()], t))
+	var headings := PackedFloat32Array()
+	for k in count:
+		headings.append((samples[(k + 1) % count] - samples[k]).angle())
+	var curves := PackedFloat32Array()
+	curves.resize(count)
+	for k in count:
+		curves[k] = wrapf(headings[k] - headings[k - 1], -PI, PI) / MiniMap.TURN_PER_CURVE
+	for pass_i in 2:
+		var smooth := PackedFloat32Array()
+		smooth.resize(count)
+		for k in count:
+			var sum := 0.0
+			for o in range(-LAYOUT_SPREAD, LAYOUT_SPREAD + 1):
+				sum += curves[posmod(k + o, count)]
+			smooth[k] = sum / (2 * LAYOUT_SPREAD + 1)
+		curves = smooth
+	# Morros: duas ondas que fecham na volta (sem desnível na largada).
+	var waves := [rng.randi_range(2, 3), rng.randi_range(4, 6)]
+	var phase := rng.randf() * TAU
+	var amp := 40.0 * hilliness
+	var sections := []
+	var curve_starts := []
+	var prev_h := 0.0
+	var was_sharp := false
+	for k in count:
+		var u := (k + 1.0) / count
+		var h := amp * (sin(TAU * waves[0] * u + phase) - sin(phase))
+		h += amp * 0.4 * sin(TAU * waves[1] * u)
+		var curve := 0.0 if k < START_STRAIGHT else curves[k]
+		sections.append({"enter": 0, "hold": 1, "leave": 0, "curve": curve, "hill": h - prev_h})
+		prev_h = h
+		var sharp := absf(curve) >= SIGN_MIN_CURVE
+		if sharp and not was_sharp:
+			curve_starts.append([k, curve])
+		was_sharp = sharp
+	return {"sections": sections, "curve_starts": curve_starts, "heading": headings[0]}
 
 
 static func _add_theme_scenery(

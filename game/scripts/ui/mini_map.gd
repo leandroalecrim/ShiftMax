@@ -35,7 +35,7 @@ static func compute_path(track: Track) -> PackedVector2Array:
 	var extra_turn := (TAU - total_turn) / count
 	var raw := PackedVector2Array()
 	var pos := Vector2.ZERO
-	var heading := 0.0
+	var heading := track.map_heading
 	for seg in track.segments:
 		raw.append(pos)
 		heading += seg.curve * TURN_PER_CURVE + extra_turn

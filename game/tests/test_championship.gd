@@ -270,3 +270,21 @@ func test_third_race_has_midnight_scenery() -> void:
 			assert_true(obj.type != "post", "sem balizadores")
 	assert_true(count > 5, "pilhas de pneus (%d)" % count)
 	assert_true(SceneryCatalog.TYPES.has("tire_stack_gray"))
+
+
+func test_second_race_follows_drawn_layout() -> void:
+	var c := _champ()
+	var t := c.build_track(0, 1)
+	assert_eq(t.segments.size(), int(c.race(0, 1).length))
+	# Largada reta, indo para a esquerda no desenho.
+	for i in TrackGenerator.START_STRAIGHT:
+		assert_near(t.segments[i].curve, 0.0)
+	assert_near(absf(t.map_heading), PI, 0.2)
+	var turn := 0.0
+	var sharpest := 0.0
+	for seg in t.segments:
+		turn += seg.curve * MiniMap.TURN_PER_CURVE
+		sharpest = maxf(sharpest, absf(seg.curve))
+	assert_near(turn, TAU, 0.1)
+	assert_true(sharpest < 7.0, "curva mais fechada jogável (%.1f)" % sharpest)
+	assert_near(t.segments[-1].y2, 0.0, 0.5)
