@@ -10,6 +10,8 @@ enum Screen { SLOTS, CAR, HUB, GARAGE, DEALER, RESULT, STANDINGS, REGION_END, CH
 
 const RACE := "res://scenes/race.tscn"
 const MAIN_MENU := "res://scenes/main_menu.tscn"
+const GLOBE_PATH := "res://assets/ui/globe.png"  ## tools/art/make_globe.py
+const GLOBE_RISE := 0.9  ## Segundos para o globo subir ao entrar na troca de país.
 const BG := Color("101216")
 const PANEL := Color(0, 0, 0, 0.35)
 const TEXT := UiKit.ICE
@@ -28,6 +30,7 @@ var region_name := ""
 var picker: CarPicker
 var _new_slot := 0
 var _time := 0.0
+var _screen_time := 0.0  ## Segundos desde a última troca de tela.
 var _pano := Backdrop.new()
 var _pano_key := ""
 var _pano_scenery: Array = []  ## [tipo, x, base, k] do panorama.
@@ -48,6 +51,7 @@ func _ready() -> void:
 func _go(next: Screen) -> void:
 	screen = next
 	selected = 0
+	_screen_time = 0.0
 	slot_new_game = false
 	queue_redraw()
 
@@ -74,7 +78,10 @@ func _close_region() -> void:
 
 func _process(delta: float) -> void:
 	_time += delta
+	_screen_time += delta
 	if screen in [Screen.HUB, Screen.GARAGE, Screen.SLOTS]:
+		queue_redraw()
+	if screen == Screen.REGION_END and _screen_time < GLOBE_RISE + 0.1:
 		queue_redraw()
 	if screen in [Screen.CAR, Screen.DEALER]:
 		picker.tick(delta)
@@ -254,7 +261,10 @@ func _garage_confirm() -> void:
 
 func _draw() -> void:
 	var full := get_viewport_rect().size
-	UiKit.background(self, full, _time)
+	if screen == Screen.REGION_END:
+		_draw_globe_backdrop(full)
+	else:
+		UiKit.background(self, full, _time)
 	var size := UiKit.begin_content(self, full)
 	match screen:
 		Screen.SLOTS:
@@ -678,27 +688,37 @@ func _standing_row(size: Vector2, y: float, place: int, row: Array, top: int) ->
 
 
 func _draw_region_end(size: Vector2) -> void:
-	UiKit.panel(self, Rect2(22, 12, size.x - 44, size.y - 36))
 	var c := Session.career
 	if region_qualified:
-		_center(Vector2(size.x / 2, 60), "CLASSIFICADO!", 22, GOOD)
-		_center(Vector2(size.x / 2, 84), "%dº lugar em %s" % [region_place, region_name], 10, TEXT)
+		_center(Vector2(size.x / 2, 40), "CLASSIFICADO!", 22, GOOD)
+		_center(Vector2(size.x / 2, 62), "%dº lugar em %s" % [region_place, region_name], 10, TEXT)
 		if not c.champion:
 			var next := String(Session.current_region().name)
-			_center(Vector2(size.x / 2, 116), "Próxima região: %s" % next, 11, ACCENT)
-			_center(Vector2(size.x / 2, 134), "Checkpoint salvo.", 8, DIM)
+			_center(Vector2(size.x / 2, 86), "Próxima região: %s" % next, 11, ACCENT)
+			_center(Vector2(size.x / 2, 100), "Checkpoint salvo.", 8, DIM)
 	else:
-		_center(Vector2(size.x / 2, 60), "NÃO CLASSIFICOU", 20, BAD)
-		_center(Vector2(size.x / 2, 84), "%dº lugar em %s" % [region_place, region_name], 10, TEXT)
+		_center(Vector2(size.x / 2, 40), "NÃO CLASSIFICOU", 20, BAD)
+		_center(Vector2(size.x / 2, 62), "%dº lugar em %s" % [region_place, region_name], 10, TEXT)
 		_center(
-			Vector2(size.x / 2, 112),
+			Vector2(size.x / 2, 82),
 			"Precisa ficar entre os %d primeiros." % Session.championship.qualify_position(),
 			9,
 			TEXT
 		)
-		_center(Vector2(size.x / 2, 130), "Voltando ao checkpoint: início da região,", 8, DIM)
-		_center(Vector2(size.x / 2, 142), "com o dinheiro e os upgrades de antes.", 8, DIM)
+		_center(Vector2(size.x / 2, 98), "Voltando ao checkpoint: início da região,", 8, DIM)
+		_center(Vector2(size.x / 2, 109), "com o dinheiro e os upgrades de antes.", 8, DIM)
 	_center(Vector2(size.x / 2, size.y - 10), "START / ENTER: continuar", 8, ACCENT)
+
+
+## Fundo da troca de país: espaço preto e o topo do globo recortado na base
+## da tela, subindo devagar quando a tela abre.
+func _draw_globe_backdrop(full: Vector2) -> void:
+	draw_rect(Rect2(Vector2.ZERO, full), UiKit.INK)
+	var globe := UiKit.texture(GLOBE_PATH)
+	var t := clampf(_screen_time / GLOBE_RISE, 0.0, 1.0)
+	var rise := (1.0 - t) * (1.0 - t) * 40.0
+	var pos := Vector2(floorf((full.x - globe.get_width()) / 2.0), full.y - globe.get_height() + rise)
+	draw_texture(globe, pos.floor())
 
 
 func _draw_champion(size: Vector2) -> void:
