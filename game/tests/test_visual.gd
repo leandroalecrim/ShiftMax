@@ -71,6 +71,14 @@ func test_mipmaps_prontos_mantem_cores_marcador() -> void:
 	assert_true(markers > 0, "cor-marcador sumiu nos mipmaps")
 
 
+func test_rival_quase_nao_inclina_em_curva_leve() -> void:
+	assert_eq(CarSprite.rival_lean(0.2), 0.0)
+	assert_eq(CarSprite.rival_lean(-0.2), 0.0)
+	assert_true(CarSprite.rival_lean(1.0) > 0.0)
+	assert_true(CarSprite.rival_lean(1.0) < 1.0, "rival inclina menos que o jogador")
+	assert_true(CarSprite.rival_lean(-1.0) < 0.0)
+
+
 func test_carro_gira_para_o_lado_da_curva() -> void:
 	var center := CarSprite.frame_for(0.0)
 	assert_eq(center, (CarSprite.frame_count() - 1) / 2)

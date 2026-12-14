@@ -46,7 +46,7 @@ SS = 4  # superamostragem
 YAWS = [round(-20 + 2.5 * i, 2) for i in range(17)]  # + = frente p/ a direita
 WHEEL_PHASES = 4
 TREAD_GROOVES = 12  # sulcos da banda de rodagem por volta
-BODY_DROP = 0.09  # metros: carroceria rebaixada em relação às rodas
+BODY_DROP = 0.12  # metros: carroceria rebaixada em relação às rodas
 WHEEL_MATS = {"tire", "groove", "tire_side", "rim", "rim_hi", "rim_lo", "rim_dark", "caliper"}
 PITCH = math.radians(10)  # câmera acima do carro
 CAM_DIST = 9.0  # metros atrás da traseira (perspectiva leve)

@@ -584,7 +584,7 @@ func _draw_cars(item: Dictionary, cars: Array, size: Vector2) -> void:
 			CarPhysics.CAR_WIDTH * Track.ROAD_WIDTH * px_per_unit / CarSprite.BASE_WIDTH
 		)
 		# Carros dos lados da tela aparecem um pouco de lado (perspectiva).
-		var view_lean := clampf((cx - size.x / 2.0) / (size.x / 2.0), -1.0, 1.0) * 0.35
+		var view_lean := clampf((cx - size.x / 2.0) / (size.x / 2.0), -1.0, 1.0) * 0.2
 		var lean := clampf(car.lean + view_lean, -1.0, 1.0)
 		var model: int = car.get("model", 0)
 		var wheel: int = car.get("wheel", 0)
