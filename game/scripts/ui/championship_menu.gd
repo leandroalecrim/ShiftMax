@@ -1,12 +1,13 @@
 extends Control
-## Telas do campeonato entre as corridas: slots, região, oficina,
-## concessionária, resultado, classificação, fim de região e campeão.
+## Telas do campeonato entre as corridas: slots, boxes (opções), próxima
+## corrida, oficina, concessionária, resultado, classificação, fim de região
+## e campeão.
 ##
-## Cima/baixo escolhe, esquerda/direita alterna, Enter/Start/A confirma e
-## Esc/B volta. Todo o estado fica em `Session.career`; esta tela só mostra e
-## chama as regras.
+## Cima/baixo (setas ou WASD) escolhe, esquerda/direita alterna, Enter/Start/A
+## confirma e Esc/B volta. Nos boxes o mouse também escolhe e confirma. Todo
+## o estado fica em `Session.career`; esta tela só mostra e chama as regras.
 
-enum Screen { SLOTS, CAR, HUB, GARAGE, DEALER, RESULT, STANDINGS, REGION_END, CHAMPION }
+enum Screen { SLOTS, CAR, PITS, HUB, GARAGE, DEALER, RESULT, STANDINGS, REGION_END, CHAMPION }
 
 const RACE := "res://scenes/race.tscn"
 const MAIN_MENU := "res://scenes/main_menu.tscn"
@@ -23,7 +24,12 @@ const DIM := Color(1, 1, 1, 0.55)
 const ACCENT := Color("ff8052")  # vermelho-alaranjado claro, legível no escuro
 const GOOD := Color("7ee081")
 const BAD := Color("ff6b6b")
-const HUB_OPTIONS: Array[String] = ["CORRER", "PNEUS", "OFICINA", "CARROS", "SAIR"]
+const PIT_OPTIONS: Array[String] = ["CORRER", "PNEUS", "OFICINA", "CARROS", "SAIR"]
+const PIT_TIRES := 1  ## Índice da opção PNEUS (esquerda/direita alterna).
+## WASD também navega nos menus do campeonato (setas já vêm em ui_*).
+const WASD := {
+	KEY_W: Vector2i.UP, KEY_S: Vector2i.DOWN, KEY_A: Vector2i.LEFT, KEY_D: Vector2i.RIGHT
+}
 
 var screen := Screen.SLOTS
 var selected := 0
@@ -39,6 +45,8 @@ var _pano := Backdrop.new()
 var _pano_key := ""
 var _pano_scenery: Array = []  ## [tipo, x, base, k] do panorama.
 var _track_path := PackedVector2Array()
+var _pit_rects: Array[Rect2] = []  ## Botões dos boxes, em coordenadas do conteúdo.
+var _content_offset := Vector2.ZERO  ## Deslocamento do conteúdo centrado na tela.
 
 
 func _ready() -> void:
@@ -67,7 +75,7 @@ func _go_hub_or_region_end() -> void:
 	elif c.is_region_complete(Session.championship):
 		_close_region()
 	else:
-		_go(Screen.HUB)
+		_go(Screen.PITS)
 
 
 ## Calcula a classificação final, depois avança ou volta ao checkpoint (e salva).
@@ -83,7 +91,7 @@ func _close_region() -> void:
 func _process(delta: float) -> void:
 	_time += delta
 	_screen_time += delta
-	if screen in [Screen.HUB, Screen.GARAGE, Screen.SLOTS, Screen.RESULT]:
+	if screen in [Screen.PITS, Screen.HUB, Screen.GARAGE, Screen.SLOTS, Screen.RESULT]:
 		queue_redraw()
 	if screen == Screen.REGION_END and _screen_time < GLOBE_RISE + 0.1:
 		queue_redraw()
@@ -95,6 +103,8 @@ func _process(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_pressed() and not event.is_echo():
 		Audio.menu_sound(event)
+		if _wasd(event) != Vector2i.ZERO and screen not in [Screen.CAR, Screen.DEALER]:
+			Audio.play("menu_move")
 	if screen == Screen.CAR:
 		_car_input(event)
 		_mark_handled()
@@ -103,23 +113,63 @@ func _unhandled_input(event: InputEvent) -> void:
 		_dealer_input(event)
 		_mark_handled()
 		return
+	if screen == Screen.PITS and event is InputEventMouse:
+		if _pit_mouse(event):
+			_mark_handled()
+		return
+	var dir := _wasd(event)
 	if event.is_action_pressed("ui_accept") or event.is_action_pressed("ui_start"):
 		_confirm()
 	elif event.is_action_pressed("ui_cancel"):
 		_back()
-	elif event.is_action_pressed("ui_up"):
+	elif event.is_action_pressed("ui_up") or dir == Vector2i.UP:
 		_move(-1)
-	elif event.is_action_pressed("ui_down"):
+	elif event.is_action_pressed("ui_down") or dir == Vector2i.DOWN:
 		_move(1)
-	elif event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right"):
+	elif event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right") or dir.x != 0:
 		if screen == Screen.SLOTS and selected < CareerState.SLOT_COUNT:
 			slot_new_game = not slot_new_game
 			queue_redraw()
-		elif screen == Screen.HUB and selected == 1:
+		elif screen == Screen.PITS and selected == PIT_TIRES:
 			_toggle_tires()
 	else:
 		return
 	_mark_handled()
+
+
+## O Control recebe o mouse antes de _unhandled_input (mouse_filter STOP).
+func _gui_input(event: InputEvent) -> void:
+	if screen == Screen.PITS and event is InputEventMouse and _pit_mouse(event):
+		accept_event()
+
+
+## Direção de W/A/S/D num aperto de tecla (ZERO para o resto).
+static func _wasd(event: InputEvent) -> Vector2i:
+	if event is InputEventKey and event.pressed and not event.echo:
+		return WASD.get(event.physical_keycode, Vector2i.ZERO)
+	return Vector2i.ZERO
+
+
+## Mouse nos boxes: passar por cima escolhe, clicar confirma (em PNEUS,
+## clicar alterna). Devolve true se o evento caiu num botão.
+func _pit_mouse(event: InputEventMouse) -> bool:
+	var at := get_local_mouse_position() - _content_offset
+	for i in _pit_rects.size():
+		if not _pit_rects[i].grow(2).has_point(at):
+			continue
+		if i != selected:
+			selected = i
+			Audio.play("menu_move")
+			queue_redraw()
+		if (
+			event is InputEventMouseButton
+			and event.pressed
+			and event.button_index == MOUSE_BUTTON_LEFT
+		):
+			Audio.play("menu_ok")
+			_confirm()
+		return true
+	return false
 
 
 func _move(dir: int) -> void:
@@ -127,8 +177,8 @@ func _move(dir: int) -> void:
 	match screen:
 		Screen.SLOTS:
 			count = CareerState.SLOT_COUNT + 1
-		Screen.HUB:
-			count = HUB_OPTIONS.size()
+		Screen.PITS:
+			count = PIT_OPTIONS.size()
 		Screen.GARAGE:
 			count = Session.catalog.categories.size() + 2
 	if count > 0:
@@ -150,18 +200,20 @@ func _confirm() -> void:
 				picker = CarPicker.new(1, Cars.DEFAULT_ID, Settings.manual_gearbox[0])
 				picker.owned = [Cars.DEFAULT_ID]
 				_go(Screen.CAR)
-		Screen.HUB:
+		Screen.PITS:
 			match selected:
 				0:
-					get_tree().change_scene_to_file(RACE)
-				1:
+					_go(Screen.HUB)
+				PIT_TIRES:
 					_toggle_tires()
 				2:
 					_go(Screen.GARAGE)
 				3:
 					_open_dealer()
 				4:
-					_back()
+					_exit_to_menu()
+		Screen.HUB:
+			get_tree().change_scene_to_file(RACE)
 		Screen.GARAGE:
 			_garage_confirm()
 		Screen.RESULT:
@@ -178,9 +230,11 @@ func _confirm() -> void:
 func _back() -> void:
 	match screen:
 		Screen.GARAGE:
-			_go(Screen.HUB)
+			_go(Screen.PITS)
 			selected = 2
-		Screen.SLOTS, Screen.HUB:
+		Screen.HUB:
+			_go(Screen.PITS)
+		Screen.SLOTS, Screen.PITS:
 			_exit_to_menu()
 
 
@@ -190,7 +244,7 @@ func _car_input(event: InputEvent) -> void:
 			Settings.manual_gearbox[0] = picker.manual
 			Settings.save()
 			Session.start_career(_new_slot, picker.car_id())
-			_go(Screen.HUB)
+			_go(Screen.PITS)
 		"back":
 			_go(Screen.SLOTS)
 			selected = _new_slot
@@ -229,7 +283,7 @@ func _dealer_input(event: InputEvent) -> void:
 			c.save()
 			_sync_dealer()
 		"back":
-			_go(Screen.HUB)
+			_go(Screen.PITS)
 			selected = 3
 	queue_redraw()
 
@@ -272,11 +326,14 @@ func _draw() -> void:
 	else:
 		UiKit.background(self, full, _time)
 	var size := UiKit.begin_content(self, full)
+	_content_offset = Display.center_offset(full, size)
 	match screen:
 		Screen.SLOTS:
 			_draw_slots(size)
 		Screen.CAR:
 			picker.draw(self, size, "NOVO CAMPEONATO - ESCOLHA O CARRO")
+		Screen.PITS:
+			_draw_pits(size)
 		Screen.HUB:
 			_draw_hub(size)
 		Screen.GARAGE:
@@ -345,7 +402,7 @@ func _draw_hub(size: Vector2) -> void:
 	var dmg := "DANO %d%%" % roundi(c.damage * 100)
 	PixelFont.draw_outlined(self, Vector2(size.x - 6, 22), dmg, 8, _damage_color(), 1)
 	# Mapa da pista atual.
-	var map_box := Rect2(10, 84, 104, 82)
+	var map_box := Rect2(10, 84, 104, 112)
 	UiKit.panel(self, map_box, "PISTA")
 	_draw_track_map(map_box.grow(-10))
 	# Placas e dados da corrida.
@@ -382,16 +439,62 @@ func _draw_hub(size: Vector2) -> void:
 	_info_box(
 		Rect2(224, 167, 82, 30), "PNEUS", tire_icon, "CHUVA" if Session.rain_tires else "SECO"
 	)
-	# Ações (grade de 2 colunas, navegação em ordem).
-	for i in HUB_OPTIONS.size():
-		var rect := Rect2(14 + (i % 2) * 54, 170 + (i / 2) * 15, 48, 13)
-		var label := HUB_OPTIONS[i]
-		UiKit.bar(self, rect, label, i == selected, _time)
-	var top := champ.qualify_position()
+	var blink := fmod(_time, 1.0) < 0.6
 	PixelFont.draw_outlined(
 		self,
 		Vector2(size.x / 2, size.y - 5),
-		"Termine a região entre os %d primeiros" % top,
+		"START / ENTER: correr   ESC: voltar aos boxes",
+		8,
+		ACCENT if blink else UiKit.DIM,
+		0
+	)
+
+
+## Boxes: entre a classificação e a próxima corrida. Opções à esquerda e um
+## resumo (dinheiro, dano, clima e pneus) à direita.
+func _draw_pits(size: Vector2) -> void:
+	var c := Session.career
+	var champ := Session.championship
+	UiKit.plate(self, Vector2(size.x / 2, 18), "BOXES", 16)
+	var region := String(Session.current_region().name).to_upper()
+	var next := (
+		"Próxima: %d. %s - %s" % [c.race_index + 1, String(Session.current_race().name), region]
+	)
+	_center(Vector2(size.x / 2, 42), next, 8, TEXT)
+	_pit_rects.clear()
+	for i in PIT_OPTIONS.size():
+		var rect := Rect2(28, 56 + i * 26, 120, 18)
+		_pit_rects.append(rect)
+		var label := PIT_OPTIONS[i]
+		if i == PIT_TIRES:
+			label = "PNEUS: %s" % ("CHUVA" if Session.rain_tires else "SECO")
+		UiKit.bar(self, rect, label, i == selected, _time)
+	var info := Rect2(176, 56, 122, 104)
+	UiKit.panel(self, info, "EQUIPE")
+	var rows := [
+		["REGIÃO", "%d/%d" % [c.region_index + 1, champ.region_count()], TEXT],
+		["CORRIDA", "%d/%d" % [c.race_index + 1, champ.races_per_region()], TEXT],
+		["DINHEIRO", money(c.money), GOOD],
+		["DANO", "%d%%" % roundi(c.damage * 100), _damage_color()],
+	]
+	var y := info.position.y + 14
+	for row in rows:
+		PixelFont.draw_outlined(self, Vector2(info.position.x + 8, y), row[0], 8, UiKit.DIM)
+		PixelFont.draw_outlined(self, Vector2(info.end.x - 8, y), row[1], 8, row[2], 1)
+		y += 12
+	var weather := Session.current_weather()
+	_info_box(
+		Rect2(info.position.x + 6, y + 4, info.size.x - 12, 30),
+		"CLIMA",
+		"w_" + weather,
+		Weather.display_name(weather)
+	)
+	var tip := "Termine a região entre os %d primeiros" % champ.qualify_position()
+	PixelFont.draw_outlined(self, Vector2(size.x / 2, size.y - 16), tip, 8, UiKit.DIM, 0)
+	PixelFont.draw_outlined(
+		self,
+		Vector2(size.x / 2, size.y - 5),
+		"Setas / WASD / mouse escolhem - ENTER confirma",
 		8,
 		UiKit.DIM,
 		0
