@@ -188,6 +188,32 @@
 			"scenery_offset": [1.4, 2.4],
 			"weather": [["clear", 1]]
 		},
+		"metro": {
+			"_comment": "Sétima pista: dia claro, zebras azuis e cinza-claro, gramado verde-escuro em faixas, arbustos escuros espalhados à esquerda; ao fundo, céu azul-aço, cidade densa com arranha-céus de ponta a ponta e colinas verde-acinzentadas atrás.",
+			"backdrop": "metro",
+			"period": "day",
+			"keep_sky": true,
+			"bottom_bar": true,
+			"post_type": "none",
+			"palette": {
+				"grass_light": "3f8a3a",
+				"grass_dark": "2f702e",
+				"rumble_light": "d3d7dc",
+				"rumble_dark": "2f68c8",
+				"lane": "e4e7ea",
+				"road_light": "5f6168",
+				"road_dark": "5a5c63",
+				"hills_far": "7f9e98",
+				"hills_near": "6f8f88",
+				"sky_top": "6f86a6",
+				"sky_horizon": "a2b2c6"
+			},
+			"scenery": [["bush", 3, -1], ["shrub", 1, -1]],
+			"scenery_sides": [-1],
+			"scenery_gap": [8, 22],
+			"scenery_offset": [1.5, 4.5],
+			"weather": [["clear", 1]]
+		},
 		"countryside": {
 			"palette": {
 				"grass_light": "47a854",
@@ -910,11 +936,15 @@
 				},
 				{
 					"name": "Toronto",
+					"theme": "metro",
+					"_layout": "Traçado desenhado pelo Leandro (visto de cima, começa na largada, marcada em vermelho). A pista se cruza (viaduto) entre a reta de baixo e a subida da largada; a volta soma 0°.",
+					"layout": [[668, 420], [668, 330], [650, 285], [600, 268], [510, 262], [482, 230], [482, 175], [520, 132], [700, 130], [925, 132], [958, 165], [960, 245], [990, 270], [1100, 275], [1140, 300], [1145, 400], [1145, 500], [1120, 545], [1000, 550], [800, 550], [600, 550], [545, 545], [527, 520], [525, 430], [500, 402], [400, 400], [260, 400], [215, 415], [205, 470], [205, 570], [230, 605], [350, 612], [560, 612], [650, 608], [675, 585], [668, 520]],
+					"start_straight": 0,
 					"seed": 1222,
-					"length": 1430,
+					"length": 1600,
 					"curviness": 0.49,
-					"hilliness": 0.86,
-					"laps": 4
+					"hilliness": 0.1,
+					"laps": 3
 				},
 				{
 					"name": "Montreal",
