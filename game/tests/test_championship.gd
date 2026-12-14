@@ -272,14 +272,20 @@ func test_third_race_has_midnight_scenery() -> void:
 	assert_true(SceneryCatalog.TYPES.has("tire_stack_gray"))
 
 
-func test_second_race_follows_drawn_layout() -> void:
+func test_races_follow_drawn_layout() -> void:
+	_check_layout(1, PI)  # segunda pista: largada para a esquerda
+	_check_layout(2, 0.0)  # terceira pista: largada para a direita
+
+
+## Pista com traçado desenhado: largada reta na direção [param heading] do
+## desenho, voltas somando 360°, curvas jogáveis e circuito fechado.
+func _check_layout(race_index: int, heading: float) -> void:
 	var c := _champ()
-	var t := c.build_track(0, 1)
-	assert_eq(t.segments.size(), int(c.race(0, 1).length))
-	# Largada reta, indo para a esquerda no desenho.
+	var t := c.build_track(0, race_index)
+	assert_eq(t.segments.size(), int(c.race(0, race_index).length))
 	for i in TrackGenerator.START_STRAIGHT:
 		assert_near(t.segments[i].curve, 0.0)
-	assert_near(absf(t.map_heading), PI, 0.2)
+	assert_near(absf(wrapf(t.map_heading - heading, -PI, PI)), 0.0, 0.2)
 	var turn := 0.0
 	var sharpest := 0.0
 	for seg in t.segments:
