@@ -14,6 +14,12 @@ extends RefCounted
 const BASE_WIDTH := 80.0  ## Largura da traseira (sem contorno) na escala 1.
 ## Por segundo: quão rápido o desenho acompanha o volante (inclinação suave).
 const LEAN_SMOOTH := 4.0
+## Rivais: o desenho segue o volante mais devagar e só inclina de verdade em
+## curvas fortes (correções leves da IA ficam quase retas).
+const RIVAL_LEAN_SMOOTH := 2.0
+const RIVAL_LEAN_DEADZONE := 0.25
+const RIVAL_LEAN_SCALE := 0.6
+
 const SHEET_PATH := "res://assets/sprites/car_rear.png"
 const MIPS_PATH := "res://assets/sprites/car_rear_mips.png"
 ## Distância (em unidades da pista) que a roda percorre entre duas fases.
@@ -76,6 +82,12 @@ static func draw(
 		var fog := Tint.color
 		fog.a = CarSprite.safe_alpha(Tint.amount)
 		ci.draw_texture_rect_region(_silhouette_texture(), dest, src, fog)
+
+
+## Inclinação desejada do desenho de um rival para o volante [param steer].
+static func rival_lean(steer: float) -> float:
+	var k := maxf(0.0, absf(steer) - RIVAL_LEAN_DEADZONE) / (1.0 - RIVAL_LEAN_DEADZONE)
+	return signf(steer) * k * RIVAL_LEAN_SCALE
 
 
 ## Quadro do ângulo para [param lean] de -1 a 1 (o do meio é de frente).
