@@ -273,6 +273,7 @@ func test_third_race_has_midnight_scenery() -> void:
 
 
 func test_races_follow_drawn_layout() -> void:
+	_check_layout(0, -PI / 2.0)  # primeira pista: largada para cima
 	_check_layout(1, PI)  # segunda pista: largada para a esquerda
 	_check_layout(2, 0.0)  # terceira pista: largada para a direita
 
@@ -291,6 +292,7 @@ func _check_layout(race_index: int, heading: float) -> void:
 	for seg in t.segments:
 		turn += seg.curve * MiniMap.TURN_PER_CURVE
 		sharpest = maxf(sharpest, absf(seg.curve))
-	assert_near(turn, TAU, 0.1)
+	# A reta de largada zera a curva que a suavização traz da primeira curva.
+	assert_near(turn, TAU, 0.15)
 	assert_true(sharpest < 7.0, "curva mais fechada jogável (%.1f)" % sharpest)
 	assert_near(t.segments[-1].y2, 0.0, 0.5)
