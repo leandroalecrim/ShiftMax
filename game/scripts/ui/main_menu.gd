@@ -61,11 +61,17 @@ func _go(next: Screen, row := 0) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	# InputEventAction vem dos botões de toque (TouchControls).
 	if not (
-		event is InputEventKey or event is InputEventJoypadButton or event is InputEventJoypadMotion
+		event is InputEventKey
+		or event is InputEventJoypadButton
+		or event is InputEventJoypadMotion
+		or event is InputEventAction
 	):
 		return
 	if not event.is_pressed() or event.is_echo():
+		return
+	if capturing and event is InputEventAction:
 		return
 	if capturing:
 		_capture(event)

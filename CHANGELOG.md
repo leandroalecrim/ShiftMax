@@ -38,6 +38,9 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 - Curvas seguram a velocidade: quanto mais fechada, menor a máxima (até 75% na mais fechada), como na referência (92%, 87% e 75%).
 - Volante e inclinação do carro levam ~0,53 s (32 quadros) para ir do centro ao fim e para voltar, como na referência (antes ~0,33 s).
 
+### Corrigido
+- No celular, os botões de toque não funcionavam no menu principal (o jogo ficava parado em "Pressione Start"): o menu só aceitava teclado e controle.
+
 ## [1.2.0] - 2026-12-12 — M7 Visual moderno
 
 ### Adicionado
