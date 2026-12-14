@@ -143,3 +143,13 @@ func test_globo_da_troca_de_pais_cobre_a_base_da_tela() -> void:
 	# Topo do globo transparente, centro da base preenchido.
 	assert_eq(img.get_pixel(0, 0).a, 0.0, "canto de cima deve ser espaço vazio")
 	assert_eq(img.get_pixel(img.get_width() / 2, img.get_height() - 1).a, 1.0)
+
+
+func test_portico_de_chegada_vermelho_sobre_pilares_cinza() -> void:
+	assert_true(FinishGate.BAR.r > FinishGate.BAR.g * 3.0, "travessa vermelho-escura")
+	assert_true(FinishGate.BAR_EDGE.get_luminance() < FinishGate.BAR.get_luminance())
+	assert_near(FinishGate.PILLAR.r, FinishGate.PILLAR.b, 0.05)  # cinza
+	assert_true(FinishGate.PILLAR_OFFSET > 1.0, "pilares fora do asfalto")
+	assert_true(
+		FinishGate.BAR_BOTTOM > RoadRenderer.CAMERA_HEIGHT, "travessa acima da altura do carro"
+	)
