@@ -221,7 +221,7 @@ func test_first_race_has_harbor_scenery() -> void:
 	assert_eq(theme.get("backdrop", ""), "harbor")
 	assert_true(theme.get("grass_detail", false), "gramado com tufos")
 	# As outras corridas da região continuam com o tema da região.
-	assert_eq(c.theme_for(1, 1), c.theme_for(1))
+	assert_eq(c.theme_for(1, 2), c.theme_for(1))
 	var track := c.build_track(0, 0)
 	var types := {}
 	var count := 0
@@ -242,7 +242,7 @@ func test_second_race_has_mesa_scenery() -> void:
 	var theme := c.theme_for(0, 1)
 	assert_eq(theme.get("backdrop", ""), "mesa")
 	assert_true(theme.get("dirt_detail", false), "laterais de terra")
-	assert_eq(c.theme_for(1, 1), c.theme_for(1))
+	assert_eq(c.theme_for(1, 2), c.theme_for(1))
 	var found := {}
 	for seg in c.build_track(0, 1).segments:
 		for obj in seg.scenery:
@@ -260,7 +260,7 @@ func test_third_race_has_midnight_scenery() -> void:
 	var period := DayTime.for_theme(theme, 1074, "night")
 	assert_eq(period.from, "night")
 	assert_eq(period.to, "night", "fica noite a corrida toda")
-	assert_eq(c.theme_for(1, 1), c.theme_for(1))
+	assert_eq(c.theme_for(1, 2), c.theme_for(1))
 	var count := 0
 	for seg in c.build_track(0, 2).segments:
 		for obj in seg.scenery:

@@ -51,3 +51,29 @@ func test_fifth_race_follows_drawn_layout() -> void:
 	# O grid (atrás da linha) fica na reta, só com o começo suave da curva.
 	for i in range(t.segments.size() - 120, t.segments.size()):
 		assert_true(absf(t.segments[i].curve) < 5.0, "grid sem curva fechada (%d)" % i)
+
+
+func test_sixth_race_has_steel_city_scenery() -> void:
+	var c := _champ()
+	var theme := c.theme_for(1, 1)
+	assert_eq(theme.get("backdrop", ""), "city_strip")
+	assert_eq(c.weather_for(1, 1), "clear")
+	var marks := 0
+	for seg in c.build_track(1, 1).segments:
+		for obj in seg.scenery:
+			if obj.type == "post_pair":
+				marks += 1
+				assert_true(obj.offset < 0.0, "marcadores só à esquerda")
+	assert_true(marks > 5, "marcadores (%d)" % marks)
+
+
+func test_sixth_race_follows_drawn_layout() -> void:
+	var t := _champ().build_track(1, 1)
+	assert_eq(t.segments.size(), 1600)
+	var turn := 0.0
+	var sharpest := 0.0
+	for seg in t.segments:
+		turn += float(seg.turn)
+		sharpest = maxf(sharpest, absf(seg.curve))
+	assert_near(turn, TAU, 0.05)
+	assert_true(sharpest < TrackGenerator.MAX_CURVE, "grampo jogável (%.1f)" % sharpest)

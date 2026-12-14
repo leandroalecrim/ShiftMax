@@ -29,6 +29,7 @@ SIZES = {  # mesmos tamanhos de SceneryCatalog.TYPES (largura, altura)
     "neon": (1200, 1400), "tire_stack": (520, 620), "tire_stack_red": (520, 620),
     "shrub": (1300, 900), "shrub_dry": (800, 440), "post_blue": (80, 500),
     "post_dark": (90, 420), "tire_stack_gray": (520, 620), "lamp_arm": (420, 1500),
+    "post_pair": (260, 520),
 }
 INK = (18, 20, 26)
 
@@ -269,6 +270,13 @@ def draw(kind, rng):
         c.rect(0, 0, w - 1, h - 1, pole[2])
         c.rect(w - 2, 0, w - 1, h - 1, pole[3])
         c.rect(0, 0, 0, h - 1, pole[1])
+    elif kind == "post_pair":
+        # Dois marcadores pretos lado a lado, com um brilho cinza na quina.
+        dark = ramp(hexc("2a2c30"))
+        for x0 in (1, w - 7):
+            c.rect(x0, 0, x0 + 5, h - 1, dark[3])
+            c.rect(x0, 0, x0 + 1, h - 1, dark[1])
+            c.rect(x0, 0, x0 + 5, 1, dark[0])
     elif kind == "lamp_arm":
         # Poste alto à direita do quadro; o braço curva para a esquerda (para
         # a pista, quando o poste fica à direita) e termina numa luz amarelada.
