@@ -162,6 +162,32 @@
 			"scenery_offset": [1.4, 2.6],
 			"weather": [["cloudy", 1]]
 		},
+		"steel_city": {
+			"_comment": "Sexta pista: dia claro, zebras azuis e cinza-claro, gramado verde em faixas claras e escuras, marcadores pretos duplos à esquerda; ao fundo, céu azul-aço, fileira de prédios baixos e médios e uma faixa azul-clara e lilás sob a cidade.",
+			"backdrop": "city_strip",
+			"period": "day",
+			"keep_sky": true,
+			"bottom_bar": true,
+			"post_type": "none",
+			"palette": {
+				"grass_light": "58a447",
+				"grass_dark": "3f8a3a",
+				"rumble_light": "d3d7dc",
+				"rumble_dark": "2f68c8",
+				"lane": "e4e7ea",
+				"road_light": "76787f",
+				"road_dark": "707279",
+				"hills_far": "7f9e98",
+				"hills_near": "6f8f88",
+				"sky_top": "6f86a6",
+				"sky_horizon": "9aaac0"
+			},
+			"scenery": [["post_pair", 1, -1]],
+			"scenery_sides": [-1],
+			"scenery_gap": [12, 30],
+			"scenery_offset": [1.4, 2.4],
+			"weather": [["clear", 1]]
+		},
 		"countryside": {
 			"palette": {
 				"grass_light": "47a854",
@@ -872,10 +898,11 @@
 				},
 				{
 					"name": "Calgary",
+					"theme": "steel_city",
 					"seed": 1185,
 					"length": 1040,
 					"curviness": 0.44,
-					"hilliness": 0.71,
+					"hilliness": 0.15,
 					"laps": 3
 				},
 				{
