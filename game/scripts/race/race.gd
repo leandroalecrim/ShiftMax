@@ -7,7 +7,7 @@ enum State { COUNTDOWN, RUNNING, FINISHED }
 
 const COUNTDOWN_TIME := 3.0
 const GRID_FIRST := -2.0 * Track.SEGMENT_LENGTH  ## Pole position, atrás da linha.
-const GRID_ROW_GAP := 8.0 * Track.SEGMENT_LENGTH
+const GRID_ROW_GAP := 12.0 * Track.SEGMENT_LENGTH
 const GRID_COLUMNS: Array[float] = [-0.5, 0.5]  ## Entre as faixas do meio, longe das bordas.
 const CAR_LENGTH := 3.0 * Track.SEGMENT_LENGTH
 ## Quem bate por trás perde 3/8 da própria velocidade (como na referência).
