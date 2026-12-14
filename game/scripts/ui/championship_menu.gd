@@ -38,6 +38,7 @@ var region_qualified := false
 var region_place := 0
 var region_name := ""
 var picker: CarPicker
+var garage: GarageView
 var _new_slot := 0
 var _time := 0.0
 var _screen_time := 0.0  ## Segundos desde a última troca de tela.
@@ -93,6 +94,8 @@ func _process(delta: float) -> void:
 	_screen_time += delta
 	if screen in [Screen.PITS, Screen.HUB, Screen.GARAGE, Screen.SLOTS, Screen.RESULT]:
 		queue_redraw()
+	if screen == Screen.GARAGE:
+		garage.tick(delta)
 	if screen == Screen.REGION_END and _screen_time < GLOBE_RISE + 0.1:
 		queue_redraw()
 	if screen in [Screen.CAR, Screen.DEALER]:
@@ -103,7 +106,10 @@ func _process(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_pressed() and not event.is_echo():
 		Audio.menu_sound(event)
-		if _wasd(event) != Vector2i.ZERO and screen not in [Screen.CAR, Screen.DEALER]:
+		if (
+			_wasd(event) != Vector2i.ZERO
+			and screen not in [Screen.CAR, Screen.DEALER, Screen.GARAGE]
+		):
 			Audio.play("menu_move")
 	if screen == Screen.CAR:
 		_car_input(event)
@@ -111,6 +117,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if screen == Screen.DEALER:
 		_dealer_input(event)
+		_mark_handled()
+		return
+	if screen == Screen.GARAGE:
+		_garage_input(event)
 		_mark_handled()
 		return
 	if screen == Screen.PITS and event is InputEventMouse:
@@ -179,8 +189,6 @@ func _move(dir: int) -> void:
 			count = CareerState.SLOT_COUNT + 1
 		Screen.PITS:
 			count = PIT_OPTIONS.size()
-		Screen.GARAGE:
-			count = Session.catalog.categories.size() + 2
 	if count > 0:
 		selected = wrapi(selected + dir, 0, count)
 		slot_new_game = false
@@ -207,6 +215,7 @@ func _confirm() -> void:
 				PIT_TIRES:
 					_toggle_tires()
 				2:
+					garage = GarageView.new(Session.catalog, Session.career, Session.championship)
 					_go(Screen.GARAGE)
 				3:
 					_open_dealer()
@@ -214,8 +223,6 @@ func _confirm() -> void:
 					_exit_to_menu()
 		Screen.HUB:
 			get_tree().change_scene_to_file(RACE)
-		Screen.GARAGE:
-			_garage_confirm()
 		Screen.RESULT:
 			Session.last_result = {}
 			_go(Screen.STANDINGS)
@@ -229,9 +236,6 @@ func _confirm() -> void:
 
 func _back() -> void:
 	match screen:
-		Screen.GARAGE:
-			_go(Screen.PITS)
-			selected = 2
 		Screen.HUB:
 			_go(Screen.PITS)
 		Screen.SLOTS, Screen.PITS:
@@ -298,19 +302,36 @@ func _exit_to_menu() -> void:
 	get_tree().change_scene_to_file(MAIN_MENU)
 
 
-func _garage_confirm() -> void:
+## Oficina: compra o nível sob o cursor (só o próximo da fila) ou conserta.
+func _garage_input(event: InputEvent) -> void:
 	var c := Session.career
-	var cats := Session.catalog.categories
-	if selected < cats.size():
-		if c.buy_upgrade(Session.catalog, String(cats[selected].id)):
-			Audio.play("coin")
-	elif selected == cats.size():
-		if c.repair(Session.championship) > 0:
-			Audio.play("coin")
-	else:
-		_back()
-		return
-	c.save()
+	match garage.handle(event):
+		"back":
+			_go(Screen.PITS)
+			selected = 2
+			return
+		"buy":
+			var id := String(garage.category().id)
+			var level := c.upgrade_level(id)
+			if garage.cursor <= level:
+				garage.say("JÁ INSTALADO")
+				Audio.play("beep", 0.6)
+			elif garage.cursor > level + 1:
+				garage.say("COMPRE O NÍVEL %d" % (level + 1))
+				Audio.play("beep", 0.6)
+			elif c.buy_upgrade(Session.catalog, id):
+				Audio.play("coin")
+				c.save()
+			else:
+				garage.say("SEM DINHEIRO")
+				Audio.play("beep", 0.6)
+		"repair":
+			if c.repair(Session.championship) > 0:
+				Audio.play("coin")
+				c.save()
+			elif c.damage > 0.0:
+				garage.say("SEM DINHEIRO")
+				Audio.play("beep", 0.6)
 	queue_redraw()
 
 
@@ -323,6 +344,8 @@ func _draw() -> void:
 		_draw_globe_backdrop(full)
 	elif screen == Screen.RESULT:
 		_draw_result_backdrop(full)
+	elif screen == Screen.GARAGE:
+		draw_rect(Rect2(Vector2.ZERO, full), Color.BLACK)
 	else:
 		UiKit.background(self, full, _time)
 	var size := UiKit.begin_content(self, full)
@@ -337,7 +360,7 @@ func _draw() -> void:
 		Screen.HUB:
 			_draw_hub(size)
 		Screen.GARAGE:
-			_draw_garage(size)
+			garage.draw(self, size)
 		Screen.DEALER:
 			picker.draw(self, size, "CONCESSIONÁRIA")
 		Screen.RESULT:
@@ -633,127 +656,6 @@ func _weather_icon(at: Vector2, id: String) -> void:
 					draw_rect(Rect2(at.x + 3 + k * 3.5, at.y + 11 + (k % 2), 1.5, 1.5), Color.WHITE)
 
 
-func _draw_garage(size: Vector2) -> void:
-	var c := Session.career
-	var cat := Session.catalog
-	UiKit.plate(self, Vector2(size.x / 2, 14), "OFICINA", 16)
-	PixelFont.draw_outlined(self, Vector2(size.x - 6, 12), money(c.money), 8, GOOD, 1)
-	var items: Array[String] = []
-	for entry: Dictionary in cat.categories:
-		items.append(String(entry.name).to_upper())
-	items.append("REPARO")
-	items.append("VOLTAR")
-	for i in items.size():
-		var rect := Rect2(12, 34 + i * 18, 112, 13)
-		UiKit.bar(self, rect, items[i], i == selected, _time)
-	var box := Rect2(138, 36, 170, 146)
-	if selected < cat.categories.size():
-		_draw_part_card(box, cat.categories[selected])
-	elif selected == cat.categories.size():
-		_draw_repair_card(box)
-	else:
-		UiKit.panel(self, box, "VOLTAR")
-		UiKit.icon(self, "back", box.get_center() - Vector2(24, 24), 2)
-	PixelFont.draw_outlined(self, Vector2(size.x / 2, size.y - 6), _garage_hint(), 8, UiKit.DIM, 0)
-
-
-## Cartão da peça: ícone grande, nível atual e um cartão por melhoria com o
-## preço (comprado, próximo da fila ou ainda bloqueado).
-func _draw_part_card(box: Rect2, entry: Dictionary) -> void:
-	var c := Session.career
-	var cat := Session.catalog
-	var id := String(entry.id)
-	var level := c.upgrade_level(id)
-	var top := cat.max_level(id)
-	UiKit.panel(self, box, String(entry.name).to_upper())
-	UiKit.icon(self, id, box.position + Vector2(8, 10), 2)
-	UiKit.bold(self, Vector2(box.position.x + 64, box.position.y + 22), "NÍVEL", 8, TEXT)
-	UiKit.bold(
-		self, Vector2(box.position.x + 64, box.position.y + 40), "%d/%d" % [level, top], 16, TEXT
-	)
-	var price := cat.next_price(id, level)
-	var status := "COMPLETO" if price < 0 else ("COMPRAR " + money(price))
-	var color := UiKit.DIM if price < 0 else (GOOD if price <= c.money else BAD)
-	UiKit.bold(self, Vector2(box.position.x + 64, box.position.y + 56), status, 8, color)
-	# Cartões de melhoria.
-	var card_w := 36.0
-	var gap := (box.size.x - 12 - card_w * top) / maxf(top - 1, 1)
-	for k in top:
-		var card := Rect2(box.position.x + 6 + k * (card_w + gap), box.position.y + 72, card_w, 64)
-		var owned := k < level
-		var is_next := k == level
-		var edge := (
-			UiKit.ICE if owned else (UiKit.SELECT if is_next else UiKit.BAR_EDGE.darkened(0.5))
-		)
-		draw_rect(card.grow(2), UiKit.INK)
-		draw_rect(card.grow(1), edge)
-		draw_rect(Rect2(card.position, Vector2(card.size.x, 30)), UiKit.BAR_TOP)
-		draw_rect(
-			Rect2(card.position + Vector2(0, 30), Vector2(card.size.x, card.size.y - 30)),
-			UiKit.BAR_BOTTOM
-		)
-		UiKit.icon(self, id, card.position + Vector2(6, 4))
-		if not owned and not is_next:
-			draw_rect(card, Color(0, 0, 0, 0.5))
-		var label := "+%d" % (k + 1)
-		PixelFont.draw_outlined(
-			self, Vector2(card.get_center().x, card.position.y + 40), label, 8, TEXT, 0
-		)
-		var cost := cat.next_price(id, k)
-		var cost_label := "✓" if owned else "$%dk" % roundi(cost / 1000.0)
-		var cost_color := GOOD if owned else (ACCENT if is_next else UiKit.DIM)
-		PixelFont.draw_outlined(
-			self, Vector2(card.get_center().x, card.position.y + 55), cost_label, 8, cost_color, 0
-		)
-
-
-func _draw_repair_card(box: Rect2) -> void:
-	var c := Session.career
-	UiKit.panel(self, box, "REPARO")
-	UiKit.icon(self, "repair", box.position + Vector2(8, 10), 2)
-	UiKit.bold(self, Vector2(box.position.x + 64, box.position.y + 22), "DANO", 8, TEXT)
-	UiKit.bold(
-		self,
-		Vector2(box.position.x + 64, box.position.y + 40),
-		"%d%%" % roundi(c.damage * 100),
-		16,
-		_damage_color()
-	)
-	var bar := Rect2(box.position.x + 10, box.position.y + 80, box.size.x - 20, 10)
-	draw_rect(bar.grow(1), UiKit.INK)
-	draw_rect(bar, UiKit.BAR_BOTTOM)
-	draw_rect(
-		Rect2(bar.position, Vector2(ceilf(bar.size.x * c.damage), bar.size.y)), _damage_color()
-	)
-	var cost := c.repair_cost(Session.championship)
-	var label := "NADA A CONSERTAR" if cost == 0 else "CONSERTAR " + money(cost)
-	UiKit.bold(
-		self,
-		Vector2(box.get_center().x, box.position.y + 112),
-		label,
-		8,
-		GOOD if cost <= c.money else BAD,
-		0
-	)
-
-
-func _garage_hint() -> String:
-	var cats := Session.catalog.categories
-	if selected >= cats.size():
-		return "Dano reduz a velocidade máxima"
-	var hints := {
-		"engine": "Mais velocidade máxima e aceleração",
-		"gearbox": "Aceleração mais forte",
-		"dry_tires": "Segura melhor nas curvas no seco",
-		"wet_tires": "Segura melhor na chuva e na neve",
-		"nitro": "Mais cargas de nitro por corrida",
-		"body": "Recebe menos dano nas batidas",
-	}
-	return hints.get(String(cats[selected].id), "")
-
-
-## Resultado da corrida: painel com jogador, posição, pontos e prêmio e, logo
-## abaixo, uma faixa com a situação na classificação da região.
 func _draw_result(size: Vector2) -> void:
 	var r := Session.last_result
 	var c := Session.career
