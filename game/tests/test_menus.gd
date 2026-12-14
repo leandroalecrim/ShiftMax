@@ -113,3 +113,61 @@ func test_settings_keep_bindings() -> void:
 	assert_true(other.key_bindings["1"].is_empty(), "dado inválido vira padrão")
 	settings.free()
 	other.free()
+
+
+func _press(view: GarageView, action: String) -> String:
+	if not InputMap.has_action("ui_start"):
+		InputMap.add_action("ui_start")
+	var ev := InputEventAction.new()
+	ev.action = action
+	ev.pressed = true
+	return view.handle(ev)
+
+
+func test_oficina_navega_entre_pecas_e_niveis() -> void:
+	var champ := Championship.load_file()
+	var catalog := Upgrades.load_file()
+	var career := CareerState.new_career(champ, 0)
+	career.upgrades["engine"] = 1
+	var view := GarageView.new(catalog, career, champ)
+	assert_eq(view.cursor, GarageView.TITLE)
+	assert_eq(String(view.category().id), "engine")
+	# Entrar na grade começa no próximo nível a comprar.
+	assert_eq(_press(view, "ui_down"), "")
+	assert_eq(view.cursor, 2)
+	_press(view, "ui_right")
+	assert_eq(view.cursor, 3)
+	_press(view, "ui_up")
+	assert_eq(view.cursor, 1)
+	assert_eq(_press(view, "ui_accept"), "buy")
+	_press(view, "ui_up")
+	assert_eq(view.cursor, GarageView.TITLE)
+	# Esquerda no título dá a volta até o reparo.
+	_press(view, "ui_left")
+	assert_true(view.is_repair(), "última página é o reparo")
+	_press(view, "ui_down")
+	assert_eq(_press(view, "ui_accept"), "repair")
+	_press(view, "ui_cancel")
+	assert_eq(_press(view, "ui_cancel"), "back")
+
+
+func test_oficina_nao_anda_para_nivel_inexistente() -> void:
+	var champ := Championship.load_file()
+	var catalog := Upgrades.load_file()
+	var view := GarageView.new(catalog, CareerState.new_career(champ, 0), champ)
+	view.page = catalog.ids().find("dry_tires")
+	assert_eq(view.cell_count(), 3)
+	_press(view, "ui_down")
+	assert_eq(view.cursor, 1)
+	_press(view, "ui_down")
+	_press(view, "ui_right")
+	assert_eq(view.cursor, 1, "o 4º quadro de pneus está vazio")
+
+
+func test_artes_da_oficina_cobrem_todas_as_pecas() -> void:
+	var meta: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(GarageView.PARTS_META))
+	for id in Upgrades.load_file().ids():
+		assert_true(meta.rows.has(id), "sem ilustração: " + id)
+		assert_true(int(meta.levels) > Upgrades.load_file().max_level(id), "níveis: " + id)
+	var side := load(GarageView.SIDE_PATH) as Texture2D
+	assert_eq(side.get_height(), int(GarageView.SIDE_FRAME.y) * CarSprite.model_count())
