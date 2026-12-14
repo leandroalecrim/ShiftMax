@@ -135,3 +135,11 @@ func test_cores_de_16_bits_caem_na_grade_de_9_bits() -> void:
 func test_posicao_no_hud_usa_ordinal() -> void:
 	assert_eq(RaceOverlay.ordinal(1), "1º")
 	assert_eq(RaceOverlay.ordinal(20), "20º")
+
+
+func test_globo_da_troca_de_pais_cobre_a_base_da_tela() -> void:
+	var img: Image = load("res://assets/ui/globe.png").get_image()
+	assert_true(img.get_width() >= Display.WIDE_SIZE.x, "globo mais estreito que a tela 16:9")
+	# Topo do globo transparente, centro da base preenchido.
+	assert_eq(img.get_pixel(0, 0).a, 0.0, "canto de cima deve ser espaço vazio")
+	assert_eq(img.get_pixel(img.get_width() / 2, img.get_height() - 1).a, 1.0)
