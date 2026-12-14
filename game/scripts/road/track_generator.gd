@@ -14,12 +14,16 @@ const POST_OFFSET := 1.25
 ## média móvel da curvatura num traçado desenhado (`layout`).
 const LAYOUT_SMOOTHING := 3
 const LAYOUT_SPREAD := 22
+## Curva máxima (teto suave) de um traçado desenhado.
+const MAX_CURVE := 7.0
 
 
 ## [param race]: `seed`, `length` (segmentos), `curviness` e `hilliness`
 ## (0 a 1), `laps`, `name`. Com `layout` (pontos [x, y] do traçado visto de
 ## cima, em sentido horário, começando na largada), as curvas seguem esse
-## desenho em vez do sorteio. [param theme]: `scenery` = [[tipo, peso], ...];
+## desenho em vez do sorteio; opcionais `layout_spread` (suavização das
+## curvas, em segmentos para cada lado) e `start_straight` (segmentos retos
+## depois da largada). [param theme]: `scenery` = [[tipo, peso], ...];
 ## opcionais `scenery_gap` (segmentos entre objetos, [mín, máx]) e
 ## `scenery_offset` (distância da pista em meias larguras, [mín, máx]),
 ## `scenery_sides` (lados com decoração: -1 esquerda, 1 direita; uma entrada
@@ -37,12 +41,14 @@ static func generate(race: Dictionary, theme: Dictionary) -> Track:
 	var total := START_STRAIGHT
 	var height := 0.0
 	var heading := 0.0
+	var turns := PackedFloat32Array()
 	if race.has("layout"):
-		var layout := _layout_sections(race.layout, target, hilliness, rng)
+		var layout := _layout_sections(race, target, hilliness, rng)
 		sections = layout.sections
 		curve_starts = layout.curve_starts
 		total = target
 		heading = layout.heading
+		turns = layout.turns
 	while total < target - 60 and not race.has("layout"):
 		var enter := rng.randi_range(10, 30)
 		var hold := rng.randi_range(10, 50)
@@ -97,6 +103,8 @@ static func generate(race: Dictionary, theme: Dictionary) -> Track:
 	}
 	var track := Track.from_dict(data)
 	track.map_heading = heading
+	for k in turns.size():
+		track.segments[k]["turn"] = turns[k]
 	return track
 
 
@@ -106,10 +114,12 @@ static func generate(race: Dictionary, theme: Dictionary) -> Track:
 ## espalhada (média móvel) para as curvas fechadas do desenho virarem curvas
 ## jogáveis; a soma das voltas continua 360°. Morros suaves fecham na volta.
 static func _layout_sections(
-	points: Array, count: int, hilliness: float, rng: RandomNumberGenerator
+	race: Dictionary, count: int, hilliness: float, rng: RandomNumberGenerator
 ) -> Dictionary:
+	var spread := int(race.get("layout_spread", LAYOUT_SPREAD))
+	var straight := int(race.get("start_straight", START_STRAIGHT))
 	var path: Array[Vector2] = []
-	for p in points:
+	for p in race.layout:
 		path.append(Vector2(float(p[0]), float(p[1])))
 	for i in LAYOUT_SMOOTHING:
 		var next: Array[Vector2] = []
@@ -144,9 +154,9 @@ static func _layout_sections(
 		smooth.resize(count)
 		for k in count:
 			var sum := 0.0
-			for o in range(-LAYOUT_SPREAD, LAYOUT_SPREAD + 1):
+			for o in range(-spread, spread + 1):
 				sum += curves[posmod(k + o, count)]
-			smooth[k] = sum / (2 * LAYOUT_SPREAD + 1)
+			smooth[k] = sum / (2 * spread + 1)
 		curves = smooth
 	# Morros: duas ondas que fecham na volta (sem desnível na largada).
 	var waves := [rng.randi_range(2, 3), rng.randi_range(4, 6)]
@@ -160,14 +170,24 @@ static func _layout_sections(
 		var u := (k + 1.0) / count
 		var h := amp * (sin(TAU * waves[0] * u + phase) - sin(phase))
 		h += amp * 0.4 * sin(TAU * waves[1] * u)
-		var curve := 0.0 if k < START_STRAIGHT else curves[k]
+		# Curvas fechadas do desenho ficam jogáveis (teto suave); o minimapa
+		# usa a volta verdadeira de cada segmento (`turn`).
+		var curve := 0.0 if k < straight else MAX_CURVE * tanh(curves[k] / MAX_CURVE)
 		sections.append({"enter": 0, "hold": 1, "leave": 0, "curve": curve, "hill": h - prev_h})
 		prev_h = h
 		var sharp := absf(curve) >= SIGN_MIN_CURVE
 		if sharp and not was_sharp:
 			curve_starts.append([k, curve])
 		was_sharp = sharp
-	return {"sections": sections, "curve_starts": curve_starts, "heading": headings[0]}
+	var turns := PackedFloat32Array()
+	for k in count:
+		turns.append(curves[k] * MiniMap.TURN_PER_CURVE)
+	return {
+		"sections": sections,
+		"curve_starts": curve_starts,
+		"heading": headings[0],
+		"turns": turns,
+	}
 
 
 static func _add_theme_scenery(
