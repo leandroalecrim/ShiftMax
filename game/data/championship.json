@@ -109,6 +109,34 @@
 			"scenery_offset": [1.45, 2.4],
 			"weather": [["night", 1]]
 		},
+		"rain_city": {
+			"_comment": "Quarta pista: rodovia na chuva, zebras vermelhas e cinza-claro, gramado verde-escuro e oliva em faixas, arbustos escuros à direita; ao fundo, céu cinza fechado, prédios cinza e pretos agrupados à direita e uma ponte metálica em arco.",
+			"backdrop": "rain_city",
+			"period": "day",
+			"keep_sky": true,
+			"grass_detail": true,
+			"bottom_bar": true,
+			"post_type": "none",
+			"rain_color": "6f9aa0b0",
+			"palette": {
+				"grass_light": "5f6a34",
+				"grass_dark": "3d5227",
+				"rumble_light": "d3d6da",
+				"rumble_dark": "c8302a",
+				"lane": "d6d9dd",
+				"road_light": "6d6f76",
+				"road_dark": "676970",
+				"hills_far": "7a8088",
+				"hills_near": "4c5a3a",
+				"sky_top": "6a6e74",
+				"sky_horizon": "8e9297"
+			},
+			"scenery": [["shrub", 2], ["bush", 3]],
+			"scenery_sides": [1],
+			"scenery_gap": [14, 36],
+			"scenery_offset": [1.5, 3.5],
+			"weather": [["rain", 1]]
+		},
 		"countryside": {
 			"palette": {
 				"grass_light": "47a854",
@@ -789,10 +817,11 @@
 				},
 				{
 					"name": "Nova York",
+					"theme": "rain_city",
 					"seed": 1111,
 					"length": 1560,
-					"curviness": 0.5,
-					"hilliness": 0.43,
+					"curviness": 0.35,
+					"hilliness": 0.1,
 					"laps": 4
 				}
 			]

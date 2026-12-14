@@ -12,6 +12,7 @@ const RAIN_COLOR := Color(0.8, 0.85, 0.95, 0.45)
 const SNOW_COLOR := Color(1, 1, 1, 0.85)
 
 var kind := ""  ## "", "rain", "storm" ou "snow".
+var rain_color := RAIN_COLOR  ## Cor dos pingos (o tema pode trocar).
 var speed_factor := 0.0  ## 0 a 1: velocidade do carro, inclina a chuva.
 var _drops: Array[Vector3] = []  ## x, y, fase/velocidade.
 var _flash := 0.0
@@ -81,6 +82,6 @@ func _draw() -> void:
 	var slant := -3.0 - 4.0 * speed_factor
 	for d in _drops:
 		var length := 6.0 + 4.0 * d.z
-		draw_line(Vector2(d.x, d.y), Vector2(d.x - slant, d.y - length), RAIN_COLOR, 1.0)
+		draw_line(Vector2(d.x, d.y), Vector2(d.x - slant, d.y - length), rain_color, 1.0)
 	if _flash > 0.0:
 		draw_rect(Rect2(Vector2.ZERO, _size()), Color(1, 1, 1, 0.5 * _flash))

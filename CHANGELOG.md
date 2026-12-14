@@ -5,6 +5,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 ## [Não lançado]
 
 ### Adicionado
+- Cenário novo na quarta pista do campeonato (EUA, corrida 4): rodovia sempre na chuva (pingos azul-acinzentados caindo para a esquerda), asfalto cinza, faixas tracejadas cinza-claro, zebras vermelhas e cinza-claro, gramado verde-escuro e oliva em faixas com tufos e arbustos escuros só à direita. Ao fundo, céu cinza fechado, prédios baixos e médios cinza e pretos agrupados à direita e esparsos à esquerda, e uma ponte metálica em arco. Temas podem manter o próprio céu com o clima (`keep_sky`) e trocar a cor da chuva (`rain_color`).
 - A primeira pista do campeonato (EUA, corrida 1) segue um traçado desenhado: largada subindo pela esquerda, curva para a esquerda até o canto de cima, reta comprida no alto, descida pela direita com uma dobra para dentro e volta pela parte de baixo. O minimapa mostra o mesmo desenho.
 - A terceira pista do campeonato (EUA, corrida 3, noturna) segue um traçado desenhado: reta de largada, diagonal subindo, curva larga no alto à direita, descida pela direita, reta comprida embaixo e subida pela esquerda. O minimapa mostra o mesmo desenho.
 - A segunda pista do campeonato (EUA, corrida 2) segue um traçado desenhado (visto de cima): reta de largada, curva à esquerda do mapa, reta de volta, subida em diagonal, curva larga no alto e descida pela direita. O minimapa mostra o mesmo desenho. Corridas podem definir o traçado com `layout` (pontos [x, y] em sentido horário, começando na largada).
