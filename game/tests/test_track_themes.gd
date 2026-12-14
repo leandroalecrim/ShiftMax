@@ -89,3 +89,30 @@ func test_seventh_race_is_a_figure_eight() -> void:
 	assert_near(turn, 0.0, 0.05)  # o traçado se cruza: a volta soma 0°
 	var path := MiniMap.compute_path(t)
 	assert_true(path[0].distance_to(path[-1]) < 2.0, "minimapa fecha o circuito")
+
+
+func test_eighth_race_has_treeline_scenery() -> void:
+	var c := _champ()
+	var theme := c.theme_for(1, 3)
+	assert_eq(theme.get("backdrop", ""), "treeline")
+	assert_eq(c.weather_for(1, 3), "clear")
+	var cones := 0
+	var left := 0
+	for seg in c.build_track(1, 3).segments:
+		for obj in seg.scenery:
+			if obj.type == "cone_marker":
+				cones += 1
+				assert_true(obj.offset > 0.0, "marcadores brancos e vermelhos só à direita")
+			elif obj.type == "bush" and obj.offset < 0.0:
+				left += 1
+	assert_true(cones > 5, "marcadores (%d)" % cones)
+	assert_true(left > 5, "arbustos à esquerda (%d)" % left)
+	var t := c.build_track(1, 3)
+	assert_eq(t.segments.size(), 1600)
+	assert_near(t.map_heading, 0.0, 0.3)  # largada indo para a direita no desenho
+	var turn := 0.0
+	for seg in t.segments:
+		turn += float(seg.turn)
+	assert_near(turn, TAU, 0.05)
+	var path := MiniMap.compute_path(t)
+	assert_true(path[0].distance_to(path[-1]) < 2.0, "minimapa fecha o circuito")

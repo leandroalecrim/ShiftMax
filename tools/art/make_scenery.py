@@ -29,7 +29,7 @@ SIZES = {  # mesmos tamanhos de SceneryCatalog.TYPES (largura, altura)
     "neon": (1200, 1400), "tire_stack": (520, 620), "tire_stack_red": (520, 620),
     "shrub": (1300, 900), "shrub_dry": (800, 440), "post_blue": (80, 500),
     "post_dark": (90, 420), "tire_stack_gray": (520, 620), "lamp_arm": (420, 1500),
-    "post_pair": (260, 520),
+    "post_pair": (260, 520), "cone_marker": (320, 440),
 }
 INK = (18, 20, 26)
 
@@ -277,6 +277,21 @@ def draw(kind, rng):
             c.rect(x0, 0, x0 + 5, h - 1, dark[3])
             c.rect(x0, 0, x0 + 1, h - 1, dark[1])
             c.rect(x0, 0, x0 + 5, 1, dark[0])
+    elif kind == "cone_marker":
+        # Marcador branco baixo com o centro vermelho, sobre uma base larga.
+        white = ramp(hexc("e8ecef"))
+        red = ramp(hexc("d8332a"))
+        top = 2
+        for y in range(top, h - 2):
+            u = (y - top) / (h - 3 - top)
+            half = 1.5 + u * (w / 2 - 2.5)
+            for x in range(int(m - half), int(m + half) + 1):
+                band = 0.35 < u < 0.7
+                col = red if band else white
+                k = 1 if x < m - half * 0.4 else 3 if x > m + half * 0.45 else 2
+                c.set(x, y, col[k])
+        c.rect(1, h - 2, w - 2, h - 1, white[3])
+        c.outline()
     elif kind == "lamp_arm":
         # Poste alto à direita do quadro; o braço curva para a esquerda (para
         # a pista, quando o poste fica à direita) e termina numa luz amarelada.
