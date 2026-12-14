@@ -36,15 +36,15 @@ Cada mecânica traz: **o que observamos na referência** (só como inspiração 
   - **16 regiões × 4 corridas = 64 corridas**, na nossa ordem: EUA, Canadá, América do Sul, Grã-Bretanha, Irlanda, França, Espanha, Itália, Suíça, Alemanha, Escandinávia, Grécia, Egito, Índia, Japão e Oceania.
   - Cada corrida leva o nome de uma cidade real, mas o traçado é **nosso**: gerado por semente (`TrackGenerator`) com sinuosidade, relevo, tamanho e voltas próprios. Uma pista desenhada à mão pode substituir a gerada com o campo `file`.
   - Cada região tem um tema visual (paleta e cenário).
-  - Pontos por posição: 1º 20, 2º 15, 3º 12, 4º 10, 5º 8, 6º 6, 7º 4, 8º 3, 9º 2, 10º 1.
-  - Para avançar é preciso terminar a região entre os **5 primeiros em pontos**. Os pontos zeram a cada região.
+  - Pontos por posição: 1º 25, 2º 20, 3º 16, 4º 13, 5º 11, 6º 10, 7º 9, 8º 8, 9º 7, 10º 6, 11º 5, 12º 4, 13º 3, 14º 2, 15º 1.
+  - Para avançar é preciso terminar a região entre os **10 primeiros em pontos**. Os pontos zeram a cada região.
   - Os rivais ganham +1,4% de potência por região (ajustado com a simulação `tools/sim/balance.gd`).
 - **Checkpoints (no lugar de senhas):**
   - O jogo salva sozinho em `user://save_N.json` (3 slots) no início de cada região e depois de cada corrida.
   - O início da região é o checkpoint. Se o jogador não se classificar, volta a ele: mesmo dinheiro, upgrades e dano de quando a região começou.
 
 ## 2.6 Economia e prêmios
-- Prêmio pelas posições 1º a 10º: $12.000, 9.000, 7.000, 5.500, 4.500, 3.500, 2.500, 2.000, 1.500, 1.000.
+- Prêmio pelas posições 1º a 15º: $12.000, 9.000, 7.000, 5.500, 4.500, 3.800, 3.200, 2.700, 2.300, 2.000 (até o 10º, zona de classificação) e $1.000, 800, 600, 400, 200 do 11º ao 15º.
 - Começa com $5.000.
 - Reparo entre corridas: dano total custa $8.000 (proporcional). Sem dinheiro suficiente, conserta só o que der.
 - Bônus coletáveis na pista ficam para depois.
