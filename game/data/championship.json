@@ -109,6 +109,59 @@
 			"scenery_offset": [1.45, 2.4],
 			"weather": [["night", 1]]
 		},
+		"rain_city": {
+			"_comment": "Quarta pista: rodovia na chuva, zebras vermelhas e cinza-claro, gramado verde-escuro e oliva em faixas, arbustos escuros à direita; ao fundo, céu cinza fechado, prédios cinza e pretos agrupados à direita e uma ponte metálica em arco.",
+			"backdrop": "rain_city",
+			"period": "day",
+			"keep_sky": true,
+			"grass_detail": true,
+			"bottom_bar": true,
+			"post_type": "none",
+			"rain_color": "6f9aa0b0",
+			"palette": {
+				"grass_light": "5f6a34",
+				"grass_dark": "3d5227",
+				"rumble_light": "d3d6da",
+				"rumble_dark": "c8302a",
+				"lane": "d6d9dd",
+				"road_light": "6d6f76",
+				"road_dark": "676970",
+				"hills_far": "7a8088",
+				"hills_near": "4c5a3a",
+				"sky_top": "6a6e74",
+				"sky_horizon": "8e9297"
+			},
+			"scenery": [["shrub", 2], ["bush", 3]],
+			"scenery_sides": [1],
+			"scenery_gap": [14, 36],
+			"scenery_offset": [1.5, 3.5],
+			"weather": [["rain", 1]]
+		},
+		"gray_flats": {
+			"_comment": "Quinta pista: rodovia reta num dia encoberto, zebras vermelhas e cinza-claro, laterais de areia bege-acinzentada, postes altos com braço curvo e luz amarelada à direita e vegetação baixa à esquerda; horizonte limpo e céu cinza uniforme.",
+			"backdrop": "plain",
+			"period": "day",
+			"keep_sky": true,
+			"bottom_bar": true,
+			"post_type": "none",
+			"palette": {
+				"grass_light": "b0a892",
+				"grass_dark": "a69e89",
+				"rumble_light": "d6d8da",
+				"rumble_dark": "c4322b",
+				"lane": "e6e8ea",
+				"road_light": "77787d",
+				"road_dark": "717277",
+				"hills_far": "8e9196",
+				"hills_near": "8e9196",
+				"sky_top": "8a8d91",
+				"sky_horizon": "989a9d"
+			},
+			"scenery": [["lamp_arm", 3, 1], ["shrub_dry", 2, -1], ["bush", 1, -1]],
+			"scenery_gap": [14, 32],
+			"scenery_offset": [1.4, 2.6],
+			"weather": [["cloudy", 1]]
+		},
 		"countryside": {
 			"palette": {
 				"grass_light": "47a854",
@@ -757,8 +810,10 @@
 				{
 					"name": "Las Vegas",
 					"theme": "harbor",
+					"_layout": "Traçado desenhado pelo Leandro (visto de cima, sentido horário, começa na largada).",
+					"layout": [[370, 650], [370, 420], [330, 350], [230, 310], [130, 280], [70, 240], [65, 150], [120, 90], [220, 70], [450, 68], [720, 70], [870, 95], [960, 140], [1030, 210], [1050, 290], [1050, 400], [1010, 470], [970, 540], [955, 620], [955, 760], [930, 830], [850, 845], [740, 835], [640, 800], [520, 770], [420, 745], [370, 700]],
 					"seed": 1000,
-					"length": 1040,
+					"length": 1300,
 					"curviness": 0.6,
 					"hilliness": 0.0,
 					"laps": 4
@@ -777,19 +832,24 @@
 				{
 					"name": "Chicago",
 					"theme": "midnight",
+					"_layout": "Traçado desenhado pelo Leandro (visto de cima, sentido horário, começa na largada).",
+					"layout": [[250, 425], [380, 420], [470, 405], [520, 360], [580, 290], [632, 235], [640, 180], [690, 130], [790, 125], [850, 165], [900, 220], [960, 270], [985, 330], [980, 400], [940, 460], [925, 540], [900, 620], [875, 690], [820, 730], [720, 760], [630, 785], [450, 808], [250, 808], [160, 800], [110, 770], [75, 700], [75, 500], [85, 450], [130, 425]],
 					"seed": 1074,
-					"length": 1170,
+					"length": 1400,
 					"curviness": 0.2,
 					"hilliness": 0.0,
 					"laps": 3
 				},
 				{
 					"name": "Nova York",
+					"theme": "rain_city",
+					"_layout": "Traçado desenhado pelo Leandro (visto de cima, sentido horário, começa na largada, marcada em vermelho).",
+					"layout": [[705, 275], [790, 292], [880, 290], [930, 258], [980, 238], [1080, 240], [1150, 285], [1205, 350], [1228, 410], [1150, 440], [1000, 462], [820, 490], [700, 508], [600, 522], [520, 540], [465, 525], [400, 470], [360, 420], [352, 382], [400, 362], [500, 380], [600, 415], [680, 458], [745, 440], [748, 395], [700, 352], [620, 322], [450, 315], [280, 312], [245, 260], [258, 200], [310, 158], [420, 140], [500, 110], [600, 96], [870, 97], [950, 125], [1000, 165], [985, 195], [900, 198], [700, 198], [625, 210], [650, 248]],
 					"seed": 1111,
-					"length": 1560,
-					"curviness": 0.5,
-					"hilliness": 0.43,
-					"laps": 4
+					"length": 2000,
+					"curviness": 0.35,
+					"hilliness": 0.1,
+					"laps": 3
 				}
 			]
 		},
@@ -800,10 +860,14 @@
 			"races": [
 				{
 					"name": "Vancouver",
+					"theme": "gray_flats",
+					"_layout": "Traçado desenhado pelo Leandro (visto de cima, sentido horário, começa na largada, marcada em vermelho). O grid fica na reta antes da largada.",
+					"layout": [[1155, 358], [1160, 400], [1200, 425], [1245, 450], [1250, 480], [1200, 505], [1100, 505], [1020, 505], [985, 530], [980, 600], [960, 640], [900, 655], [780, 650], [650, 630], [500, 610], [320, 595], [220, 580], [160, 545], [140, 500], [160, 455], [220, 420], [300, 395], [450, 385], [520, 370], [600, 340], [700, 310], [790, 300], [808, 250], [808, 150], [850, 115], [960, 95], [1080, 110], [1150, 140], [1155, 250]],
+					"start_straight": 0,
 					"seed": 1148,
-					"length": 1300,
-					"curviness": 0.39,
-					"hilliness": 0.57,
+					"length": 1800,
+					"curviness": 0.1,
+					"hilliness": 0.0,
 					"laps": 3
 				},
 				{

@@ -61,6 +61,8 @@ var bottom_bar := false
 ## Ajustes do tema para a noite: `tint` (quanto a noite escurece a paleta) e
 ## `fog_density` (até onde a pista aparece). Vazio = valores do período.
 var night_look := {}
+## O céu do tema vale mesmo com o clima (ex.: cinza próprio na chuva).
+var keep_sky := false
 
 var _track: Track
 var _position := 0.0
@@ -77,7 +79,7 @@ var _look_to := {}
 
 
 ## Usa o fundo e o detalhe de chão do tema (campos `backdrop`, `grass_detail`,
-## `dirt_detail`, `solid_near_grass`, `bottom_bar` e `night_look`).
+## `dirt_detail`, `solid_near_grass`, `bottom_bar`, `night_look` e `keep_sky`).
 func set_theme_style(theme: Dictionary) -> void:
 	backdrop_style = String(theme.get("backdrop", ""))
 	grass_detail = bool(theme.get("grass_detail", false))
@@ -85,6 +87,7 @@ func set_theme_style(theme: Dictionary) -> void:
 	solid_near_grass = bool(theme.get("solid_near_grass", false))
 	bottom_bar = bool(theme.get("bottom_bar", false))
 	night_look = theme.get("night_look", {})
+	keep_sky = bool(theme.get("keep_sky", false))
 	_backdrop_key = ""
 
 
@@ -113,6 +116,8 @@ func apply_weather(weather: Dictionary) -> void:
 				palette[key] = palette[key].lerp(tint_color, float(tint.amount))
 	var overrides: Dictionary = weather.get("palette", {})
 	for key in overrides:
+		if keep_sky and key in ["sky_top", "sky_horizon"]:
+			continue
 		if palette.has(key):
 			palette[key] = Color(str(overrides[key]))
 	var fog: Dictionary = weather.get("fog", {})

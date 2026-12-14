@@ -28,7 +28,7 @@ SIZES = {  # mesmos tamanhos de SceneryCatalog.TYPES (largura, altura)
     "windmill": (900, 2000), "pyramid": (3200, 2000), "pagoda": (1400, 2600),
     "neon": (1200, 1400), "tire_stack": (520, 620), "tire_stack_red": (520, 620),
     "shrub": (1300, 900), "shrub_dry": (800, 440), "post_blue": (80, 500),
-    "post_dark": (90, 420), "tire_stack_gray": (520, 620),
+    "post_dark": (90, 420), "tire_stack_gray": (520, 620), "lamp_arm": (420, 1500),
 }
 INK = (18, 20, 26)
 
@@ -269,6 +269,25 @@ def draw(kind, rng):
         c.rect(0, 0, w - 1, h - 1, pole[2])
         c.rect(w - 2, 0, w - 1, h - 1, pole[3])
         c.rect(0, 0, 0, h - 1, pole[1])
+    elif kind == "lamp_arm":
+        # Poste alto à direita do quadro; o braço curva para a esquerda (para
+        # a pista, quando o poste fica à direita) e termina numa luz amarelada.
+        pole = ramp(hexc("8c9096"))
+        px0 = w - 5
+        c.rect(px0, 8, px0 + 2, h - 1, pole[2])
+        c.rect(px0, 8, px0, h - 1, pole[1])
+        c.rect(px0 + 2, 8, px0 + 2, h - 1, pole[3])
+        c.rect(px0 - 1, h - 6, px0 + 3, h - 1, pole[3])  # base
+        for i in range(0, px0 - 3):
+            u = i / (px0 - 4)  # 0 no poste, 1 na ponta
+            y = 2 + 7 * (1 - math.sqrt(max(0.0, 1 - (1 - u) ** 2)))
+            x = px0 - i
+            c.set(x, y, pole[1])
+            c.set(x, y + 1, pole[3])
+        lamp = ramp(hexc("e8cf6a"))
+        c.rect(1, 2, 8, 3, pole[3])
+        c.rect(2, 4, 7, 5, lamp[1])
+        c.rect(3, 4, 6, 4, lamp[0])
     elif kind == "barn":
         red, trim, roof = ramp(hexc("a8322d")), ramp(hexc("f1e9da")), ramp(hexc("4a3a34"))
         c.rect(4, h * 0.38, w - 5, h - 1, red[2])

@@ -221,7 +221,7 @@ func test_first_race_has_harbor_scenery() -> void:
 	assert_eq(theme.get("backdrop", ""), "harbor")
 	assert_true(theme.get("grass_detail", false), "gramado com tufos")
 	# As outras corridas da região continuam com o tema da região.
-	assert_eq(c.theme_for(0, 3), c.theme_for(0))
+	assert_eq(c.theme_for(1, 1), c.theme_for(1))
 	var track := c.build_track(0, 0)
 	var types := {}
 	var count := 0
@@ -242,7 +242,7 @@ func test_second_race_has_mesa_scenery() -> void:
 	var theme := c.theme_for(0, 1)
 	assert_eq(theme.get("backdrop", ""), "mesa")
 	assert_true(theme.get("dirt_detail", false), "laterais de terra")
-	assert_eq(c.theme_for(0, 3), c.theme_for(0))
+	assert_eq(c.theme_for(1, 1), c.theme_for(1))
 	var found := {}
 	for seg in c.build_track(0, 1).segments:
 		for obj in seg.scenery:
@@ -260,7 +260,7 @@ func test_third_race_has_midnight_scenery() -> void:
 	var period := DayTime.for_theme(theme, 1074, "night")
 	assert_eq(period.from, "night")
 	assert_eq(period.to, "night", "fica noite a corrida toda")
-	assert_eq(c.theme_for(0, 3), c.theme_for(0))
+	assert_eq(c.theme_for(1, 1), c.theme_for(1))
 	var count := 0
 	for seg in c.build_track(0, 2).segments:
 		for obj in seg.scenery:
@@ -272,19 +272,27 @@ func test_third_race_has_midnight_scenery() -> void:
 	assert_true(SceneryCatalog.TYPES.has("tire_stack_gray"))
 
 
-func test_second_race_follows_drawn_layout() -> void:
+func test_races_follow_drawn_layout() -> void:
+	_check_layout(0, -PI / 2.0)  # primeira pista: largada para cima
+	_check_layout(1, PI)  # segunda pista: largada para a esquerda
+	_check_layout(2, 0.0)  # terceira pista: largada para a direita
+	_check_layout(3, 0.2)  # quarta pista: largada para a direita
+
+
+## Pista com traçado desenhado: largada reta na direção [param heading] do
+## desenho, voltas somando 360°, curvas jogáveis e circuito fechado.
+func _check_layout(race_index: int, heading: float) -> void:
 	var c := _champ()
-	var t := c.build_track(0, 1)
-	assert_eq(t.segments.size(), int(c.race(0, 1).length))
-	# Largada reta, indo para a esquerda no desenho.
+	var t := c.build_track(0, race_index)
+	assert_eq(t.segments.size(), int(c.race(0, race_index).length))
 	for i in TrackGenerator.START_STRAIGHT:
 		assert_near(t.segments[i].curve, 0.0)
-	assert_near(absf(t.map_heading), PI, 0.2)
+	assert_near(absf(wrapf(t.map_heading - heading, -PI, PI)), 0.0, 0.2)
 	var turn := 0.0
 	var sharpest := 0.0
 	for seg in t.segments:
-		turn += seg.curve * MiniMap.TURN_PER_CURVE
+		turn += float(seg.turn)
 		sharpest = maxf(sharpest, absf(seg.curve))
-	assert_near(turn, TAU, 0.1)
+	assert_near(turn, TAU, 0.05)
 	assert_true(sharpest < 7.0, "curva mais fechada jogável (%.1f)" % sharpest)
 	assert_near(t.segments[-1].y2, 0.0, 0.5)

@@ -31,20 +31,26 @@ static func compute_path(track: Track) -> PackedVector2Array:
 	var count := track.segments.size()
 	var total_turn := 0.0
 	for seg in track.segments:
-		total_turn += seg.curve * TURN_PER_CURVE
+		total_turn += _turn(seg)
 	var extra_turn := (TAU - total_turn) / count
 	var raw := PackedVector2Array()
 	var pos := Vector2.ZERO
 	var heading := track.map_heading
 	for seg in track.segments:
 		raw.append(pos)
-		heading += seg.curve * TURN_PER_CURVE + extra_turn
+		heading += _turn(seg) + extra_turn
 		pos += Vector2(cos(heading), sin(heading))
 	# Fecha o circuito distribuindo o desvio final.
 	var drift := pos
 	for i in count:
 		raw[i] -= drift * (i / float(count))
 	return raw
+
+
+## Quanto o segmento vira no mapa: a volta do desenho (`turn`), quando a pista
+## vem de um traçado desenhado, ou a curva na escala do mapa.
+static func _turn(seg: Dictionary) -> float:
+	return float(seg.get("turn", seg.curve * TURN_PER_CURVE))
 
 
 func set_track(track: Track) -> void:

@@ -105,6 +105,7 @@ func resize(view_size: Vector2i) -> void:
 func set_look(theme_palette: Dictionary, weather: Dictionary, period := {}, theme := {}) -> void:
 	road.set_theme_style(theme)
 	road.set_look(theme_palette, weather, period)
+	weather_fx.rain_color = Color(str(theme.get("rain_color", WeatherOverlay.RAIN_COLOR.to_html())))
 	weather_fx.setup(String(weather.get("particles", "")), player_number)
 	var fx := String(weather.get("particles", ""))
 	car_view.wet = fx in ["rain", "storm"]

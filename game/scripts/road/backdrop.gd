@@ -10,7 +10,11 @@ extends RefCounted
 ## e, à frente, árvores de copa achatada sobre uma faixa de terra detalhada.
 ## O estilo "midnight" é um horizonte noturno quase todo escuro: à direita,
 ## uma encosta escura com textura e pontos índigo no topo e nas vertentes; à
-## esquerda, silhuetas verticais pequenas rente ao horizonte.
+## esquerda, silhuetas verticais pequenas rente ao horizonte. O estilo
+## "rain_city" é uma cidade de prédios baixos e médios cinza e pretos,
+## agrupados à direita e esparsos à esquerda, com uma ponte metálica em arco
+## no extremo direito, sob céu nublado. O estilo "plain" deixa o horizonte
+## limpo, só com o céu.
 
 const TILE_W := 512
 const FAR_H := 40
@@ -26,6 +30,8 @@ const MESA_FAR_H := 58
 const MESA_NEAR_H := 16
 const MESA_BAND_H := 5
 const MIDNIGHT_FAR_H := 52
+const RAIN_CITY_FAR_H := 40
+const RAIN_CITY_NEAR_H := 3
 const MIDNIGHT_NEAR_H := 10
 ## Pontos e reflexos da encosta noturna (azul-arroxeado e índigo).
 const INDIGO: Array[Color] = [Color("8a7cf0"), Color("5d52c8"), Color("3b3a8c")]
@@ -53,6 +59,16 @@ func build(
 	sky = ImageTexture.create_from_image(_sky(size.x, horizon, palette))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
+	if style == "plain":
+		# Horizonte limpo: só o céu, sem serras nem prédios.
+		far = ImageTexture.create_from_image(Image.create(TILE_W, 1, false, Image.FORMAT_RGBA8))
+		near = far
+		return
+	if style == "rain_city":
+		var rain_look := _HarborLook.new(palette, fog * 0.3, fog_color)
+		far = ImageTexture.create_from_image(_rain_city(rain_look, rng))
+		near = ImageTexture.create_from_image(_rain_ground(rain_look))
+		return
 	if style == "midnight":
 		var night_look := _HarborLook.new(palette, fog * 0.25, fog_color)
 		far = ImageTexture.create_from_image(_night_slope(night_look, rng))
@@ -587,4 +603,67 @@ func _night_marks(look: _HarborLook, rng: RandomNumberGenerator) -> Image:
 	for i in 6:
 		var mx := rng.randi_range(380, TILE_W - 4)
 		_fill(img, mx, h - 2, 1, 2, ink)
+	return img
+
+
+# --- Cidade na chuva ---------------------------------------------------------
+
+
+## Prédios baixos e médios em cinza e preto: esparsos na metade esquerda do
+## quadro, agrupados à direita, e uma ponte metálica em arco logo depois.
+func _rain_city(look: _HarborLook, rng: RandomNumberGenerator) -> Image:
+	var h := RAIN_CITY_FAR_H
+	var img := Image.create(TILE_W, h, false, Image.FORMAT_RGBA8)
+	var tones: Array[Color] = [
+		Color("8c9096"), Color("6b7076"), Color("2a2d32"), Color("4a4e55"), Color("a2a6aa")
+	]
+	# Esparsos à esquerda (e depois da ponte, para a emenda do quadro).
+	for span in [[4, 160], [360, TILE_W - 6]]:
+		var x: int = span[0] + rng.randi_range(0, 10)
+		while x < span[1]:
+			var w := rng.randi_range(6, 14)
+			var top := rng.randi_range(h - 14, h - 5)
+			_building(img, look, rng, x, top, w, h, tones[rng.randi() % tones.size()], 0.2, false)
+			x += w + rng.randi_range(8, 30)
+	# Grupo denso à direita: duas fileiras, a de trás mais apagada.
+	for row in 2:
+		var x := 168 + rng.randi_range(0, 6)
+		while x < 268:
+			var w := rng.randi_range(7, 16)
+			var top := rng.randi_range(4, 18) if row == 0 else rng.randi_range(12, 28)
+			var haze := 0.3 if row == 0 else 0.08
+			_building(
+				img, look, rng, x, top, w, h, tones[rng.randi() % tones.size()], haze, row == 1
+			)
+			x += w + (rng.randi_range(-2, 1) if row == 0 else rng.randi_range(0, 4))
+	_arch_bridge(img, look, 276, 350, h)
+	return img
+
+
+## Ponte metálica: arco treliçado sobre um tabuleiro reto, com pendurais.
+func _arch_bridge(img: Image, look: _HarborLook, x0: int, x1: int, h: int) -> void:
+	var steel := look.tone(Color("9ba1a8"), 0.15)
+	var dark := look.tone(Color("5b6068"), 0.15)
+	var deck_y := h - 6
+	var rise := 16.0
+	for x in range(x0, x1 + 1):
+		var u := (x - x0) / float(x1 - x0) * 2.0 - 1.0
+		var top := deck_y - int(roundf(rise * (1.0 - u * u)))
+		_put(img, x, top, steel)
+		_put(img, x, top + 1, dark)
+		if x % 5 == 0 and top + 2 < deck_y:
+			_fill(img, x, top + 2, 1, deck_y - top - 2, dark)
+		_put(img, x, deck_y, steel)
+		_put(img, x, deck_y + 1, dark)
+	# Pilares nas pontas até o chão.
+	for px in [x0, x1]:
+		_fill(img, px - 1, deck_y, 3, h - deck_y, dark)
+
+
+## Faixa fina de chão escuro no horizonte, por baixo dos prédios.
+func _rain_ground(look: _HarborLook) -> Image:
+	var img := Image.create(TILE_W, RAIN_CITY_NEAR_H, false, Image.FORMAT_RGBA8)
+	var ground := look.tone(Color("3c4630"), 0.1)
+	_fill(img, 0, 0, TILE_W, RAIN_CITY_NEAR_H, ground)
+	_fill(img, 0, 0, TILE_W, 1, ground.darkened(0.3))
 	return img
