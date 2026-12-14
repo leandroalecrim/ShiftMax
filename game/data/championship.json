@@ -899,8 +899,11 @@
 				{
 					"name": "Calgary",
 					"theme": "steel_city",
+					"_layout": "Traçado desenhado pelo Leandro (visto de cima, sentido horário, começa na largada, marcada em vermelho). A largada fica logo depois do grampo; o grid fica na reta antes dela.",
+					"layout": [[822, 282], [792, 312], [790, 345], [830, 370], [950, 378], [1050, 390], [1110, 405], [1145, 440], [1110, 475], [1030, 510], [960, 540], [860, 548], [760, 540], [680, 512], [600, 485], [530, 478], [490, 500], [470, 535], [420, 560], [300, 565], [245, 545], [232, 480], [228, 400], [250, 360], [300, 320], [330, 285], [400, 265], [560, 262], [700, 255], [760, 228], [850, 190], [960, 150], [1050, 115], [1110, 115], [1135, 145], [1100, 180], [1020, 210], [930, 240], [870, 265]],
+					"start_straight": 0,
 					"seed": 1185,
-					"length": 1040,
+					"length": 1600,
 					"curviness": 0.44,
 					"hilliness": 0.15,
 					"laps": 3

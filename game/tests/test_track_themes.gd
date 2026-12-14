@@ -65,3 +65,15 @@ func test_sixth_race_has_steel_city_scenery() -> void:
 				marks += 1
 				assert_true(obj.offset < 0.0, "marcadores só à esquerda")
 	assert_true(marks > 5, "marcadores (%d)" % marks)
+
+
+func test_sixth_race_follows_drawn_layout() -> void:
+	var t := _champ().build_track(1, 1)
+	assert_eq(t.segments.size(), 1600)
+	var turn := 0.0
+	var sharpest := 0.0
+	for seg in t.segments:
+		turn += float(seg.turn)
+		sharpest = maxf(sharpest, absf(seg.curve))
+	assert_near(turn, TAU, 0.05)
+	assert_true(sharpest < TrackGenerator.MAX_CURVE, "grampo jogável (%.1f)" % sharpest)
