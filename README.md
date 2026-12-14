@@ -8,7 +8,13 @@ As mecânicas são inspiradas nos clássicos de corrida dos consoles 16-bit (ref
 
 Os executáveis de **Windows**, **Linux** e **Web** ficam anexados a cada [release](https://github.com/tjsp-lalecrim/ShiftMax/releases). Baixe o `.zip` da sua plataforma, descompacte e rode `ShiftMax.exe` (Windows) ou `ShiftMax.x86_64` (Linux). A versão Web é uma pasta com `index.html`; sirva-a por um servidor HTTP (não abre direto do disco).
 
-Para testar a versão em desenvolvimento (atualizada a cada merge na `develop`), use o pré-lançamento [dev-latest](https://github.com/tjsp-lalecrim/ShiftMax/releases/tag/dev-latest): [Windows](https://github.com/tjsp-lalecrim/ShiftMax/releases/download/dev-latest/ShiftMax-dev-windows.zip) · [Linux](https://github.com/tjsp-lalecrim/ShiftMax/releases/download/dev-latest/ShiftMax-dev-linux.zip) · [Web](https://github.com/tjsp-lalecrim/ShiftMax/releases/download/dev-latest/ShiftMax-dev-web.zip).
+Para testar a versão em desenvolvimento (atualizada a cada merge na `develop`), use o pré-lançamento [dev-latest](https://github.com/tjsp-lalecrim/ShiftMax/releases/tag/dev-latest): [Windows](https://github.com/tjsp-lalecrim/ShiftMax/releases/download/dev-latest/ShiftMax-dev-windows.zip) · [Linux](https://github.com/tjsp-lalecrim/ShiftMax/releases/download/dev-latest/ShiftMax-dev-linux.zip) · [Web](https://github.com/tjsp-lalecrim/ShiftMax/releases/download/dev-latest/ShiftMax-dev-web.zip) · [Android (APK)](https://github.com/tjsp-lalecrim/ShiftMax/releases/download/dev-latest/ShiftMax-dev-android.apk).
+
+### Celular (Android)
+
+Abra o link do APK no celular, baixe e toque no arquivo para instalar. Na primeira vez o Android pede para permitir a instalação de apps daquela fonte (o navegador ou o gerenciador de arquivos). Os botões de toque aparecem sozinhos: direcional (volante e marchas), ACEL, FREIO, NITRO e PAUSA. O botão/gesto "voltar" do Android pausa a corrida e volta nos menus. Funciona deitado ou em pé; deitado a estrada fica maior.
+
+**iPhone:** não há instalação direta de arquivos no iOS. As opções são a versão Web (no Safari) ou, no futuro, a App Store/TestFlight, que exigem conta de desenvolvedor da Apple (US$ 99/ano) e um Mac para gerar o build.
 
 ## Documentação
 

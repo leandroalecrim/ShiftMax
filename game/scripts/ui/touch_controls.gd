@@ -67,6 +67,25 @@ func _ready() -> void:
 	set_shown(forced or DisplayServer.is_touchscreen_available())
 
 
+## Botão/gesto "voltar" do Android: pausa a corrida ou volta nos menus
+## (com `quit_on_go_back` desligado, o jogo não fecha sozinho).
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		tap_action("ui_start" if is_race_layout() else "ui_cancel")
+
+
+## Aperta e solta [param action] de uma vez.
+func tap_action(action: String) -> void:
+	if not InputMap.has_action(action):
+		return
+	for down in [true, false]:
+		var ev := InputEventAction.new()
+		ev.action = action
+		ev.pressed = down
+		ev.strength = 1.0 if down else 0.0
+		Input.parse_input_event(ev)
+
+
 func set_shown(value: bool) -> void:
 	shown = value
 	visible = value

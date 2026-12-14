@@ -13,4 +13,4 @@ func test_presets_incluem_json_de_dados() -> void:
 			var include: String = cfg.get_value(section, "include_filter")
 			assert_true(include.contains("data/*.json"), "%s sem data/*.json" % section)
 			assert_true(include.contains("data/tracks/*.json"), "%s sem data/tracks" % section)
-	assert_eq(count, 3, "esperava 3 presets")
+	assert_eq(count, 4, "esperava 4 presets (Linux, Windows, Web, Android)")

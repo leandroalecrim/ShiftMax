@@ -1,12 +1,20 @@
 name: Builds
 
-# Gera os executáveis de Windows, Linux e Web.
+# Gera os executáveis de Windows, Linux e Web e o APK de Android.
 # - Em PRs: só confere que a exportação funciona.
 # - Em push na main e manualmente: guarda os arquivos como artefatos.
 # - Ao publicar um release no GitHub: anexa os .zip ao release.
 # - Em push na develop (a cada merge): atualiza o pré-lançamento contínuo
 #   "dev-latest", com links fixos, por exemplo:
 #   https://github.com/tjsp-lalecrim/ShiftMax/releases/download/dev-latest/ShiftMax-dev-windows.zip
+#   https://github.com/tjsp-lalecrim/ShiftMax/releases/download/dev-latest/ShiftMax-dev-android.apk
+#
+# Assinatura do APK: o Android só instala uma versão nova por cima da antiga
+# se as duas tiverem a mesma chave. Se existirem os secrets
+# ANDROID_KEYSTORE_BASE64 (arquivo .keystore em base64) e
+# ANDROID_KEYSTORE_PASSWORD (alias "shiftmax"), eles são usados. Sem eles, a
+# chave é gerada uma vez e guardada no cache do Actions (vale enquanto o cache
+# existir; se ele expirar, é preciso desinstalar o jogo antes de atualizar).
 
 on:
   pull_request:
@@ -41,6 +49,8 @@ jobs:
             dir: windows
           - preset: Web
             dir: web
+          - preset: Android
+            dir: android
     steps:
       - uses: actions/checkout@v4
       - name: Cache do Godot e dos templates
@@ -63,6 +73,47 @@ jobs:
           dest=~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
           mkdir -p "$dest"
           unzip -q templates.tpz -d /tmp/tpl && mv /tmp/tpl/templates/* "$dest"/ && rm templates.tpz
+      - name: Preparar o Android (SDK, Java e chave)
+        if: matrix.dir == 'android'
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          mkdir -p ~/.config/godot ~/android-key
+          cat > ~/.config/godot/editor_settings-${GODOT_VERSION%.*}.tres <<EOF
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/android_sdk_path = "$ANDROID_SDK_ROOT"
+          export/android/java_sdk_path = "$JAVA_HOME_17_X64"
+          EOF
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > ~/android-key/release.keystore
+            echo "ANDROID_KEY_PASS=$KEYSTORE_PASS" >> "$GITHUB_ENV"
+            echo "KEY_FROM_SECRET=1" >> "$GITHUB_ENV"
+          else
+            echo "ANDROID_KEY_PASS=shiftmax-ci" >> "$GITHUB_ENV"
+          fi
+      - name: Chave do Android guardada no cache
+        if: matrix.dir == 'android' && env.KEY_FROM_SECRET != '1'
+        uses: actions/cache@v4
+        with:
+          path: ~/android-key
+          key: android-keystore-v1
+      - name: Gerar a chave do Android (só na primeira vez)
+        if: matrix.dir == 'android'
+        run: |
+          if [ ! -f ~/android-key/release.keystore ]; then
+            "$JAVA_HOME_17_X64/bin/keytool" -genkeypair -keystore ~/android-key/release.keystore \
+              -alias shiftmax -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass "$ANDROID_KEY_PASS" -keypass "$ANDROID_KEY_PASS" \
+              -dname "CN=Shift Max" > /dev/null
+          fi
+          {
+            echo "GODOT_ANDROID_KEYSTORE_RELEASE_PATH=$HOME/android-key/release.keystore"
+            echo "GODOT_ANDROID_KEYSTORE_RELEASE_USER=shiftmax"
+            echo "GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=$ANDROID_KEY_PASS"
+          } >> "$GITHUB_ENV"
       - name: Importar o projeto
         run: ~/godot/godot --headless --path game --import
       - name: Exportar ${{ matrix.preset }}
@@ -75,6 +126,12 @@ jobs:
       - name: Empacotar
         run: |
           version=$(grep -oP 'config/version="\K[^"]+' game/project.godot)
+          if [ "${{ matrix.dir }}" = android ]; then
+            # O APK vai direto (o celular instala sem descompactar).
+            mv build/android/ShiftMax.apk "ShiftMax-v${version}-android.apk"
+            echo "ZIP=ShiftMax-v${version}-android.apk" >> "$GITHUB_ENV"
+            exit 0
+          fi
           cd build/${{ matrix.dir }}
           zip -qr "../../ShiftMax-v${version}-${{ matrix.dir }}.zip" .
           echo "ZIP=ShiftMax-v${version}-${{ matrix.dir }}.zip" >> "$GITHUB_ENV"
@@ -107,7 +164,7 @@ jobs:
       - name: Renomear com nome fixo
         run: |
           cd dist
-          for f in ShiftMax-v*-*.zip; do
+          for f in ShiftMax-v*-*; do
             dir="${f##*-}"
             mv "$f" "ShiftMax-dev-${dir}"
           done
@@ -119,7 +176,7 @@ jobs:
           SHA: ${{ github.sha }}
         run: |
           short="${SHA:0:7}"
-          notes="Build automático da branch develop (commit ${short}), gerado a cada merge. Versão em desenvolvimento: pode ter erros. Para versões estáveis, use o último release."
+          notes="Build automático da branch develop (commit ${short}), gerado a cada merge. Versão em desenvolvimento: pode ter erros. Para versões estáveis, use o último release. Android: baixe o ShiftMax-dev-android.apk no celular e permita instalar apps desta fonte."
           if gh api "repos/$REPO/git/refs/tags/dev-latest" > /dev/null 2>&1; then
             gh api -X PATCH "repos/$REPO/git/refs/tags/dev-latest" -f sha="$SHA" -F force=true > /dev/null
           else
@@ -130,4 +187,4 @@ jobs:
           else
             gh release create dev-latest -R "$REPO" --prerelease --latest=false --title "Develop (${short})" --notes "$notes"
           fi
-          gh release upload dev-latest -R "$REPO" dist/ShiftMax-dev-*.zip --clobber
+          gh release upload dev-latest -R "$REPO" dist/ShiftMax-dev-* --clobber
