@@ -18,7 +18,9 @@ extends RefCounted
 ## prédios baixos e médios (cinza, laranja-bege, castanho e preto, com
 ## janelas) e, logo abaixo, uma faixa estreita azul-clara e lilás. O estilo
 ## "metro" é uma cidade densa de ponta a ponta, com arranha-céus, e colinas
-## suaves verde-acinzentadas atrás dos prédios no centro-esquerda.
+## suaves verde-acinzentadas atrás dos prédios no centro-esquerda. O estilo
+## "treeline" tem colinas suaves verdes, verde-oliva e verde-acinzentadas
+## com textura e, rente ao gramado, uma faixa contínua de árvores densas.
 
 const TILE_W := 512
 const FAR_H := 40
@@ -39,6 +41,8 @@ const RAIN_CITY_NEAR_H := 3
 const STRIP_FAR_H := 34
 const STRIP_BAND_H := 5
 const METRO_FAR_H := 60
+const TREELINE_FAR_H := 44
+const TREELINE_NEAR_H := 12
 const MIDNIGHT_NEAR_H := 10
 ## Pontos e reflexos da encosta noturna (azul-arroxeado e índigo).
 const INDIGO: Array[Color] = [Color("8a7cf0"), Color("5d52c8"), Color("3b3a8c")]
@@ -91,7 +95,8 @@ func build(
 	)
 
 
-## Fundos de cidade e de horizonte limpo; false se [param style] não é um deles.
+## Fundos de cidade, de horizonte limpo e de colinas com árvores;
+## false se [param style] não é um deles.
 func _build_city(
 	style: String, palette: Dictionary, fog: float, fog_color: Color, rng: RandomNumberGenerator
 ) -> bool:
@@ -111,6 +116,9 @@ func _build_city(
 		"rain_city":
 			far = ImageTexture.create_from_image(_rain_city(look, rng))
 			near = ImageTexture.create_from_image(_rain_ground(look))
+		"treeline":
+			far = ImageTexture.create_from_image(_soft_hills(look, rng))
+			near = ImageTexture.create_from_image(_tree_band(look, rng))
 		_:
 			return false
 	return true
@@ -782,4 +790,77 @@ func _metro(look: _HarborLook, rng: RandomNumberGenerator) -> Image:
 			var tone := tones[rng.randi() % tones.size()]
 			_building(img, look, rng, x, top, w, h, tone, haze, row == 1)
 			x += w + (rng.randi_range(-1, 2) if row == 0 else rng.randi_range(-1, 1))
+	return img
+
+
+# --- Colinas e faixa de árvores ---------------------------------------------
+
+
+## Colinas suaves e largas ao longo de todo o horizonte, em verde, verde-oliva
+## e verde-acinzentado (as de trás mais apagadas), com pontilhado de textura.
+func _soft_hills(look: _HarborLook, rng: RandomNumberGenerator) -> Image:
+	var h := TREELINE_FAR_H
+	var img := Image.create(TILE_W, h, false, Image.FORMAT_RGBA8)
+	var layers := [
+		[Color("8fa89a"), 0.3, 40.0, [1, 3]],
+		[Color("7e9a5a"), 0.15, 30.0, [2, 5]],
+		[Color("5f8f4a"), 0.0, 20.0, [3, 7]],
+	]
+	for layer in layers:
+		var base: Color = layer[0]
+		var top_h: float = layer[2]
+		var f0: float = layer[3][0]
+		var f1: float = layer[3][1]
+		var mid := look.tone(base, layer[1])
+		var lit := look.tone(base.lightened(0.14), layer[1])
+		var dark := look.tone(base.darkened(0.18), layer[1])
+		var p0 := rng.randf() * TAU
+		var p1 := rng.randf() * TAU
+		for x in TILE_W:
+			var a := TAU * x / TILE_W
+			var v := 0.5 + 0.32 * sin(f0 * a + p0) + 0.18 * sin(f1 * a + p1)
+			var top := h - int(roundf(top_h * clampf(v, 0.08, 1.0)))
+			var slope := cos(f0 * a + p0) * f0 + 0.5 * cos(f1 * a + p1) * f1
+			for y in range(top, h):
+				var c := mid
+				var d := y - top
+				if d == 0:
+					c = lit
+				elif slope > 0.0 and d < 8 and (x + y) % 2 == 0:
+					c = lit
+				elif slope < 0.0 and d < 8 and (x + y) % 2 == 0:
+					c = dark
+				elif (x * 7 + y * 13) % 23 == 0:
+					c = dark
+				img.set_pixel(x, y, c)
+	return img
+
+
+## Faixa contínua de copas densas rente ao gramado: verde-escuro com topos
+## verde-claros e sombras pretas entre as árvores.
+func _tree_band(look: _HarborLook, rng: RandomNumberGenerator) -> Image:
+	var h := TREELINE_NEAR_H
+	var img := Image.create(TILE_W, h, false, Image.FORMAT_RGBA8)
+	var shadow := look.tone(Color("0f1a10"))
+	var dark := look.tone(Color("1f4a22"))
+	var mid := look.tone(Color("2f6e2c"))
+	var lit := look.tone(Color("6fae4a"))
+	_fill(img, 0, h - 4, TILE_W, 4, shadow)
+	var x := -3
+	while x < TILE_W + 3:
+		var r := rng.randi_range(3, 6)
+		var top := rng.randi_range(0, 4)
+		for i in range(-r, r + 1):
+			var u := float(i) / r
+			var cap := top + int(roundf(r * 0.8 * (1.0 - sqrt(1.0 - u * u))))
+			for y in range(cap, h - 2):
+				var c := mid
+				if y - cap < 2 and u < 0.3:
+					c = lit if (x + i + y) % 2 == 0 or y == cap else mid
+				elif u > 0.55 or y > h - 5:
+					c = dark
+				_put(img, x + i, y, c)
+		x += r + rng.randi_range(1, 4)
+	for i in 120:
+		_put(img, rng.randi() % TILE_W, rng.randi_range(4, h - 3), shadow)
 	return img

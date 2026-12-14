@@ -33,6 +33,7 @@ const TYPES := {
 	"tire_stack_gray": {"w": 520.0, "h": 620.0, "solid": true, "shadow": true},
 	"lamp_arm": {"w": 420.0, "h": 1500.0, "solid": true},
 	"post_pair": {"w": 260.0, "h": 520.0, "solid": true},
+	"cone_marker": {"w": 320.0, "h": 440.0, "solid": true},
 }
 
 const ATLAS_PATH := "res://assets/sprites/scenery.png"
