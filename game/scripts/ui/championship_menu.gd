@@ -717,7 +717,9 @@ func _draw_globe_backdrop(full: Vector2) -> void:
 	var globe := UiKit.texture(GLOBE_PATH)
 	var t := clampf(_screen_time / GLOBE_RISE, 0.0, 1.0)
 	var rise := (1.0 - t) * (1.0 - t) * 40.0
-	var pos := Vector2(floorf((full.x - globe.get_width()) / 2.0), full.y - globe.get_height() + rise)
+	var pos := Vector2(
+		floorf((full.x - globe.get_width()) / 2.0), full.y - globe.get_height() + rise
+	)
 	draw_texture(globe, pos.floor())
 
 
