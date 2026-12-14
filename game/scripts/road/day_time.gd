@@ -63,6 +63,15 @@ static func pick(seed_value: int, weather_id := "") -> Dictionary:
 	return {"from": from, "to": to}
 
 
+## Período da corrida num tema: o campo `period` do tema fixa largada e
+## chegada (sem transição); sem ele, sorteia como [method pick].
+static func for_theme(theme: Dictionary, seed_value: int, weather_id := "") -> Dictionary:
+	if theme.has("period"):
+		var id := String(theme.period)
+		return {"from": id, "to": id}
+	return pick(seed_value, weather_id)
+
+
 static func _weighted(rng: RandomNumberGenerator) -> String:
 	var weights: Dictionary = data().get("weights", {})
 	var total := 0.0

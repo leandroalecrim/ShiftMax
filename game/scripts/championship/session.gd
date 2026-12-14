@@ -60,7 +60,7 @@ func current_weather() -> String:
 
 ## Período do dia da corrida atual (largada e chegada), fixo pela semente.
 func current_period() -> Dictionary:
-	return DayTime.pick(int(current_race().get("seed", 0)), current_weather())
+	return DayTime.for_theme(current_theme(), int(current_race().get("seed", 0)), current_weather())
 
 
 func current_theme() -> Dictionary:

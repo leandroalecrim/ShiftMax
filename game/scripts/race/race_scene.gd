@@ -44,7 +44,7 @@ func _ready() -> void:
 	else:
 		track = Session.quick_build_track()
 		weather_id = Session.quick_resolve_weather()
-		period = DayTime.pick(randi(), weather_id)
+		period = DayTime.for_theme(Session.quick_theme(), randi(), weather_id)
 	Display.size_changed.connect(_layout)
 	start_race()
 

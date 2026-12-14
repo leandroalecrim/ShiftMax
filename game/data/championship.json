@@ -83,6 +83,32 @@
 			"scenery_offset": [1.6, 4.2],
 			"weather": [["clear", 6], ["cloudy", 1], ["night", 1]]
 		},
+		"midnight": {
+			"_comment": "Terceira pista: rodovia à noite quase reta, zebras azuis e cinza-claro, faixas que se apagam ao longe, laterais escuras e pilhas de pneus com faixas claras e escuras só à direita; ao fundo, céu azul-marinho, encosta escura com pontos índigo à direita e silhuetas pequenas à esquerda.",
+			"backdrop": "midnight",
+			"period": "night",
+			"night_look": {"tint": 0.22, "fog_density": 2.2},
+			"bottom_bar": true,
+			"post_type": "none",
+			"palette": {
+				"grass_light": "121520",
+				"grass_dark": "0e1019",
+				"rumble_light": "d3d7de",
+				"rumble_dark": "2f62d6",
+				"lane": "c9cdd4",
+				"road_light": "5d6069",
+				"road_dark": "585b64",
+				"hills_far": "1d2233",
+				"hills_near": "141826",
+				"sky_top": "04050c",
+				"sky_horizon": "141a36"
+			},
+			"scenery": [["tire_stack_gray", 1]],
+			"scenery_sides": [1],
+			"scenery_gap": [16, 40],
+			"scenery_offset": [1.45, 2.4],
+			"weather": [["night", 1]]
+		},
 		"countryside": {
 			"palette": {
 				"grass_light": "47a854",
@@ -748,10 +774,11 @@
 				},
 				{
 					"name": "Chicago",
+					"theme": "midnight",
 					"seed": 1074,
 					"length": 900,
-					"curviness": 0.45,
-					"hilliness": 0.29,
+					"curviness": 0.2,
+					"hilliness": 0.0,
 					"laps": 3
 				},
 				{

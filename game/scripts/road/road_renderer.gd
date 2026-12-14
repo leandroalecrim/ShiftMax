@@ -58,6 +58,9 @@ var dirt_detail := false
 var solid_near_grass := false
 ## Barra preta contínua embaixo da cena.
 var bottom_bar := false
+## Ajustes do tema para a noite: `tint` (quanto a noite escurece a paleta) e
+## `fog_density` (até onde a pista aparece). Vazio = valores do período.
+var night_look := {}
 
 var _track: Track
 var _position := 0.0
@@ -74,14 +77,14 @@ var _look_to := {}
 
 
 ## Usa o fundo e o detalhe de chão do tema (campos `backdrop`, `grass_detail`,
-## `dirt_detail`,
-## `solid_near_grass` e `bottom_bar`).
+## `dirt_detail`, `solid_near_grass`, `bottom_bar` e `night_look`).
 func set_theme_style(theme: Dictionary) -> void:
 	backdrop_style = String(theme.get("backdrop", ""))
 	grass_detail = bool(theme.get("grass_detail", false))
 	dirt_detail = bool(theme.get("dirt_detail", false))
 	solid_near_grass = bool(theme.get("solid_near_grass", false))
 	bottom_bar = bool(theme.get("bottom_bar", false))
+	night_look = theme.get("night_look", {})
 	_backdrop_key = ""
 
 
@@ -165,6 +168,9 @@ func _compose(theme_palette: Dictionary, weather: Dictionary, period: Dictionary
 	var weather_palette: Dictionary = weather.get("palette", {})
 	var tint: Dictionary = period.get("tint", {})
 	var amount := float(tint.get("amount", 0.0))
+	var is_night := float(period.get("night", 0.0)) > 0.0
+	if is_night and night_look.has("tint"):
+		amount = float(night_look.tint)
 	if amount > 0.0:
 		var tint_color := Color(str(tint.color))
 		for key in palette:
@@ -182,7 +188,10 @@ func _compose(theme_palette: Dictionary, weather: Dictionary, period: Dictionary
 		fog_color = Color(str(fog.color))
 	elif not weather_fog.has("color"):
 		fog_color = palette.sky_horizon
-	fog_density = maxf(fog_density, float(fog.get("density", 0.0)))
+	var period_density := float(fog.get("density", 0.0))
+	if is_night and night_look.has("fog_density"):
+		period_density = float(night_look.fog_density)
+	fog_density = maxf(fog_density, period_density)
 	var night := float(period.get("night", 0.0))
 	# Estrelas só com céu limpo (o clima não troca a cor do céu).
 	var clear_sky := not weather_palette.has("sky_top")

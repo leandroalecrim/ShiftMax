@@ -15,8 +15,9 @@ const POST_OFFSET := 1.25
 ## [param race]: `seed`, `length` (segmentos), `curviness` e `hilliness`
 ## (0 a 1), `laps`, `name`. [param theme]: `scenery` = [[tipo, peso], ...];
 ## opcionais `scenery_gap` (segmentos entre objetos, [mín, máx]) e
-## `scenery_offset` (distância da pista em meias larguras, [mín, máx]) e
-## `post_type` (balizador da beira da pista).
+## `scenery_offset` (distância da pista em meias larguras, [mín, máx]),
+## `scenery_sides` (lados com decoração: -1 esquerda, 1 direita) e
+## `post_type` (balizador da beira da pista; "none" = sem balizadores).
 static func generate(race: Dictionary, theme: Dictionary) -> Track:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(race.get("seed", 1))
@@ -56,10 +57,12 @@ static func generate(race: Dictionary, theme: Dictionary) -> Track:
 	total += 30
 
 	var post := str(theme.get("post_type", "post"))
-	var scenery := [
-		{"from": 0, "to": total, "every": POST_EVERY, "type": post, "offset": -POST_OFFSET},
-		{"from": 5, "to": total, "every": POST_EVERY, "type": post, "offset": POST_OFFSET},
-	]
+	var scenery := []
+	if post != "none":
+		scenery = [
+			{"from": 0, "to": total, "every": POST_EVERY, "type": post, "offset": -POST_OFFSET},
+			{"from": 5, "to": total, "every": POST_EVERY, "type": post, "offset": POST_OFFSET},
+		]
 	_add_theme_scenery(scenery, theme, rng, total)
 	for cs in curve_starts:
 		if absf(cs[1]) >= SIGN_MIN_CURVE:
@@ -89,7 +92,7 @@ static func _add_theme_scenery(
 		weight_sum += float(entry[1])
 	var gap: Array = theme.get("scenery_gap", [4, 9])
 	var spread: Array = theme.get("scenery_offset", [1.8, 3.2])
-	for side in [-1.0, 1.0]:
+	for side in theme.get("scenery_sides", [-1.0, 1.0]):
 		var i := rng.randi_range(0, int(gap[0]))
 		while i < total:
 			var pick := rng.randf() * weight_sum
@@ -99,6 +102,6 @@ static func _add_theme_scenery(
 				if pick <= 0.0:
 					type = str(entry[0])
 					break
-			var offset: float = side * rng.randf_range(float(spread[0]), float(spread[1]))
+			var offset: float = float(side) * rng.randf_range(float(spread[0]), float(spread[1]))
 			scenery.append({"segment": i, "type": type, "offset": offset})
 			i += rng.randi_range(int(gap[0]), int(gap[1]))

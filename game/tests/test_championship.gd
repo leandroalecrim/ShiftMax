@@ -242,7 +242,7 @@ func test_second_race_has_mesa_scenery() -> void:
 	var theme := c.theme_for(0, 1)
 	assert_eq(theme.get("backdrop", ""), "mesa")
 	assert_true(theme.get("dirt_detail", false), "laterais de terra")
-	assert_eq(c.theme_for(0, 2), c.theme_for(0))
+	assert_eq(c.theme_for(0, 3), c.theme_for(0))
 	var found := {}
 	for seg in c.build_track(0, 1).segments:
 		for obj in seg.scenery:
@@ -250,3 +250,23 @@ func test_second_race_has_mesa_scenery() -> void:
 	for type in ["tire_stack", "rock", "post_dark"]:
 		assert_true(found.has(type), "tem %s" % type)
 		assert_true(SceneryCatalog.TYPES.has(type), "sprite existe: %s" % type)
+
+
+func test_third_race_has_midnight_scenery() -> void:
+	var c := _champ()
+	var theme := c.theme_for(0, 2)
+	assert_eq(theme.get("backdrop", ""), "midnight")
+	assert_eq(c.weather_for(0, 2), "night")
+	var period := DayTime.for_theme(theme, 1074, "night")
+	assert_eq(period.from, "night")
+	assert_eq(period.to, "night", "fica noite a corrida toda")
+	assert_eq(c.theme_for(0, 3), c.theme_for(0))
+	var count := 0
+	for seg in c.build_track(0, 2).segments:
+		for obj in seg.scenery:
+			if obj.type == "tire_stack_gray":
+				count += 1
+				assert_true(obj.offset > 0.0, "pneus só à direita")
+			assert_true(obj.type != "post", "sem balizadores")
+	assert_true(count > 5, "pilhas de pneus (%d)" % count)
+	assert_true(SceneryCatalog.TYPES.has("tire_stack_gray"))
