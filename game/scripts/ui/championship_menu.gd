@@ -12,6 +12,10 @@ const RACE := "res://scenes/race.tscn"
 const MAIN_MENU := "res://scenes/main_menu.tscn"
 const GLOBE_PATH := "res://assets/ui/globe.png"  ## tools/art/make_globe.py
 const GLOBE_RISE := 0.9  ## Segundos para o globo subir ao entrar na troca de país.
+const RESULT_PATTERN_PATH := "res://assets/ui/result_pattern.png"  ## tools/art/make_ui.py
+const RESULT_EDGE := Color("6fe3ff")  ## Contorno ciano dos painéis do resultado.
+const RESULT_TOP := Color("2448c8")  ## Azul-royal no alto dos painéis.
+const RESULT_BOTTOM := Color("0a1658")  ## Azul-escuro embaixo.
 const BG := Color("101216")
 const PANEL := Color(0, 0, 0, 0.35)
 const TEXT := UiKit.ICE
@@ -79,7 +83,7 @@ func _close_region() -> void:
 func _process(delta: float) -> void:
 	_time += delta
 	_screen_time += delta
-	if screen in [Screen.HUB, Screen.GARAGE, Screen.SLOTS]:
+	if screen in [Screen.HUB, Screen.GARAGE, Screen.SLOTS, Screen.RESULT]:
 		queue_redraw()
 	if screen == Screen.REGION_END and _screen_time < GLOBE_RISE + 0.1:
 		queue_redraw()
@@ -263,6 +267,8 @@ func _draw() -> void:
 	var full := get_viewport_rect().size
 	if screen == Screen.REGION_END:
 		_draw_globe_backdrop(full)
+	elif screen == Screen.RESULT:
+		_draw_result_backdrop(full)
 	else:
 		UiKit.background(self, full, _time)
 	var size := UiKit.begin_content(self, full)
@@ -643,18 +649,130 @@ func _garage_hint() -> String:
 	return hints.get(String(cats[selected].id), "")
 
 
+## Resultado da corrida: painel com jogador, posição, pontos e prêmio e, logo
+## abaixo, uma faixa com a situação na classificação da região.
 func _draw_result(size: Vector2) -> void:
-	UiKit.panel(self, Rect2(22, 12, size.x - 44, size.y - 36))
 	var r := Session.last_result
 	var c := Session.career
 	var race := Session.championship.race(c.region_index, c.race_index - 1)
-	_center(Vector2(size.x / 2, 34), String(race.name).to_upper(), 12, DIM)
 	var place := int(r.get("place", 0))
-	_center(Vector2(size.x / 2, 80), "%dº LUGAR" % place, 28, ACCENT if place <= 3 else TEXT)
-	_center(Vector2(size.x / 2, 112), "+%d pontos" % int(r.get("points", 0)), 12, TEXT)
-	_center(Vector2(size.x / 2, 132), "+%s de prêmio" % money(int(r.get("prize", 0))), 12, GOOD)
-	_center(Vector2(size.x / 2, 160), "Saldo: %s" % money(c.money), 9, DIM)
-	_center(Vector2(size.x / 2, size.y - 10), "START / ENTER: continuar", 8, ACCENT)
+	var points := int(r.get("points", 0))
+	var cx := size.x / 2
+	_center(Vector2(cx, 44), String(race.name).to_upper(), 10, TEXT)
+
+	var top := Rect2(cx - 120, 62, 240, 46)
+	_result_panel(top, 3)
+	var left := top.position.x + 12
+	var right := top.end.x - 12
+	var line1 := top.position.y + 18
+	var line2 := top.position.y + 38
+	var name := "JOGADOR 1"
+	UiKit.bold_outlined(self, Vector2(left, line1), name, 15, TEXT)
+	var pos_text := RaceOverlay.ordinal(place) if place > 0 else "-"
+	UiKit.bold_outlined(self, Vector2(right, line1), pos_text, 15, TEXT, 1)
+	# Reticências do nome até a posição, como numa ficha.
+	var dots_from := left + UiKit.text_width(name, 15) + 5
+	var dots_to := right - UiKit.text_width(pos_text, 15) - 6
+	var x := dots_from
+	while x < dots_to:
+		draw_rect(Rect2(Vector2(x, line1 - 2).floor(), Vector2(2, 2)), TEXT)
+		draw_rect(Rect2(Vector2(x + 2, line1 - 2).floor(), Vector2(1, 2)), UiKit.INK)
+		x += 5
+	var pts := "%d PONTO" % points if points == 1 else "%d PONTOS" % points
+	UiKit.bold_outlined(self, Vector2(left, line2), pts, 15, TEXT)
+	UiKit.bold_outlined(self, Vector2(right, line2), money(int(r.get("prize", 0))), 15, TEXT, 1)
+
+	var band := Rect2(cx - 104, top.end.y + 8, 208, 22)
+	_result_panel(band, 2)
+	UiKit.bold_outlined(self, Vector2(cx, band.position.y + 16), result_status(), 15, TEXT, 0)
+
+	_center(Vector2(cx, band.end.y + 18), "Saldo: %s" % money(c.money), 9, TEXT)
+	_center(Vector2(cx, size.y - 10), "START / ENTER: continuar", 8, ACCENT)
+
+
+## Frase da faixa de baixo: na última corrida da região diz se classificou;
+## antes disso, se a posição atual na região já classificaria.
+func result_status() -> String:
+	var c := Session.career
+	var champ := Session.championship
+	var qualified := c.is_qualified(champ)
+	if c.is_region_complete(champ):
+		return "VOCÊ SE CLASSIFICOU" if qualified else "NÃO SE CLASSIFICOU"
+	return "VOCÊ ESTÁ CLASSIFICADO" if qualified else "FORA DA CLASSIFICAÇÃO"
+
+
+## Painel azul do resultado: contorno preto e ciano, degradê azul-royal para
+## azul-escuro e faixas inclinadas claras e escuras por dentro.
+func _result_panel(rect: Rect2, stripes: int) -> void:
+	rect = Rect2(rect.position.round(), rect.size.round())
+	draw_rect(rect.grow(3), UiKit.INK)
+	draw_rect(rect.grow(2), RESULT_EDGE)
+	draw_rect(rect.grow(1), RESULT_EDGE.darkened(0.45))
+	var rows := int(rect.size.y)
+	for i in rows:
+		var col := RESULT_TOP.lerp(RESULT_BOTTOM, float(i) / maxf(1.0, rows - 1.0))
+		draw_rect(Rect2(rect.position + Vector2(0, i), Vector2(rect.size.x, 1)), col)
+	var box := PackedVector2Array(
+		[
+			rect.position,
+			Vector2(rect.end.x, rect.position.y),
+			rect.end,
+			Vector2(rect.position.x, rect.end.y)
+		]
+	)
+	var h := rect.size.y
+	var slant := h * 0.8
+	# Faixas largas inclinadas, alternando um azul mais claro e um mais escuro.
+	for i in stripes:
+		var x0 := rect.position.x + rect.size.x * (0.12 + 0.8 * i / maxf(1.0, stripes - 0.5))
+		var w := 14.0 + 10.0 * (i % 2)
+		var tone := Color(0.45, 0.65, 1.0, 0.16) if i % 2 == 0 else Color(0.0, 0.02, 0.12, 0.45)
+		_clipped(
+			box,
+			[
+				Vector2(x0, rect.position.y),
+				Vector2(x0 + w, rect.position.y),
+				Vector2(x0 + w - slant, rect.end.y),
+				Vector2(x0 - slant, rect.end.y)
+			],
+			tone
+		)
+	# Chevrons escuros no canto direito e um filete claro na borda de cima.
+	for k in 3:
+		var x := rect.end.x - 10 - k * 7
+		_clipped(
+			box,
+			[
+				Vector2(x, rect.position.y + 3),
+				Vector2(x + 3, rect.position.y + 3),
+				Vector2(x - 2, rect.position.y + h / 2),
+				Vector2(x + 3, rect.end.y - 3),
+				Vector2(x, rect.end.y - 3),
+				Vector2(x - 5, rect.position.y + h / 2)
+			],
+			Color(0.0, 0.02, 0.1, 0.5)
+		)
+	draw_rect(Rect2(rect.position, Vector2(rect.size.x, 1)), Color(0.7, 0.85, 1.0, 0.35))
+
+
+func _clipped(box: PackedVector2Array, shape: Array, color: Color) -> void:
+	for piece in Geometry2D.intersect_polygons(PackedVector2Array(shape), box):
+		draw_colored_polygon(piece, color)
+
+
+## Fundo do resultado: preto com o nome do jogo repetido em azul-escuro,
+## correndo devagar para a esquerda.
+func _draw_result_backdrop(full: Vector2) -> void:
+	draw_rect(Rect2(Vector2.ZERO, full), Color.BLACK)
+	var tile := UiKit.texture(RESULT_PATTERN_PATH)
+	var step := tile.get_size()
+	var y := 0.0
+	while y < full.y:
+		var x := -fposmod(_time * 8.0, step.x)
+		while x < full.x:
+			draw_texture(tile, Vector2(x, y).floor())
+			x += step.x
+		y += step.y
 
 
 func _draw_standings(size: Vector2) -> void:
