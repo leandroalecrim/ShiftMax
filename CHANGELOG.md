@@ -5,6 +5,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 ## [Não lançado]
 
 ### Adicionado
+- A segunda pista do campeonato (EUA, corrida 2) segue um traçado desenhado (visto de cima): reta de largada, curva à esquerda do mapa, reta de volta, subida em diagonal, curva larga no alto e descida pela direita. O minimapa mostra o mesmo desenho. Corridas podem definir o traçado com `layout` (pontos [x, y] em sentido horário, começando na largada).
 - Cenário novo na terceira pista do campeonato (EUA, corrida 3): rodovia à noite quase reta, asfalto cinza, faixas tracejadas cinza-claro que vão se apagando ao longe, zebras alternando azul e cinza-claro e laterais quase pretas. Pilhas de pneus com faixas claras e escuras só à direita, perto da margem. Ao fundo, céu azul-marinho quase preto, uma encosta escura com textura e pontos índigo à direita e pequenas silhuetas verticais à esquerda no horizonte. A corrida é sempre à noite (sem troca de período). Temas podem fixar o período (`period`), ajustar a noite (`night_look`), escolher os lados da decoração (`scenery_sides`) e tirar os balizadores (`post_type: "none"`).
 - Versão para **Android**: APK gerado a cada merge na develop (pré-lançamento dev-latest, `ShiftMax-dev-android.apk`) e anexado aos releases. Tela cheia, gira entre deitado e em pé, usa os botões de toque e o "voltar" do Android pausa a corrida ou volta nos menus (em vez de fechar o jogo).
 - Cenário novo na segunda pista do campeonato (EUA, corrida 2): traçado mais sinuoso, zebras roxas e cinza-claro, laterais de terra liso perto e em faixas marrom e bege ao fundo, com pedrinhas; pilhas de pneus, pedras, arbustos secos e marcadores escuros espaçados. Ao fundo, céu lavanda, um grande monólito de rocha em ferrugem e ocre com sulcos, árvores de copa achatada, arbustos baixos e uma faixa de terra detalhada no horizonte.
@@ -16,6 +17,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 - Opções > Efeitos de tela ganha os modos **16 BITS** e **16 BITS + CRT**: a imagem final fica limitada às 512 cores de um console de 16 bits (8 níveis por canal, com os degraus não lineares do hardware), como as paletas de 9 bits estudadas na referência. As cores do jogo continuam originais; só a saída é reduzida.
 
 ### Alterado
+- Pistas do campeonato 30% mais longas, para as corridas durarem mais.
 - Rivais mais espaçados: o grid tem 12 segmentos entre filas (antes 8), e a potência dos rivais vai de 1,02 (pole) a 0,84 (último), em degraus de 0,01. Quem larga na frente é um pouco mais rápido, e o pelotão se espalha ao longo da corrida, com bem menos batidas entre rivais.
 - Rivais inclinam bem menos: correções leves de volante da IA deixam o carro reto, o desenho acompanha o volante mais devagar e inclina no máximo 60% do que o jogador inclina; a inclinação de perspectiva nos lados da tela caiu de 35% para 20%.
 - Carros com a carroceria 12 cm mais baixa em relação às rodas (antes 9) e sem o bloco preto do difusor entre os escapamentos. Inclinação nas curvas menor e mais suave: até 20° (antes 30°), em 17 ângulos, e o carro (inclusive os rivais) acompanha o volante mais devagar.

@@ -758,7 +758,7 @@
 					"name": "Las Vegas",
 					"theme": "harbor",
 					"seed": 1000,
-					"length": 800,
+					"length": 1040,
 					"curviness": 0.6,
 					"hilliness": 0.0,
 					"laps": 4
@@ -766,8 +766,10 @@
 				{
 					"name": "Los Angeles",
 					"theme": "mesa",
+					"_layout": "Traçado desenhado pelo Leandro (visto de cima, sentido horário, começa na largada).",
+					"layout": [[560, 615], [430, 622], [280, 627], [215, 612], [202, 560], [203, 440], [222, 398], [280, 388], [545, 383], [620, 350], [700, 250], [770, 150], [840, 92], [1060, 88], [1118, 110], [1135, 160], [1132, 220], [1095, 270], [1085, 330], [1082, 400], [1050, 460], [980, 520], [860, 555], [700, 575], [640, 585], [605, 608]],
 					"seed": 1037,
-					"length": 1100,
+					"length": 1500,
 					"curviness": 0.75,
 					"hilliness": 0.14,
 					"laps": 3
@@ -776,7 +778,7 @@
 					"name": "Chicago",
 					"theme": "midnight",
 					"seed": 1074,
-					"length": 900,
+					"length": 1170,
 					"curviness": 0.2,
 					"hilliness": 0.0,
 					"laps": 3
@@ -784,7 +786,7 @@
 				{
 					"name": "Nova York",
 					"seed": 1111,
-					"length": 1200,
+					"length": 1560,
 					"curviness": 0.5,
 					"hilliness": 0.43,
 					"laps": 4
@@ -799,7 +801,7 @@
 				{
 					"name": "Vancouver",
 					"seed": 1148,
-					"length": 1000,
+					"length": 1300,
 					"curviness": 0.39,
 					"hilliness": 0.57,
 					"laps": 3
@@ -807,7 +809,7 @@
 				{
 					"name": "Calgary",
 					"seed": 1185,
-					"length": 800,
+					"length": 1040,
 					"curviness": 0.44,
 					"hilliness": 0.71,
 					"laps": 3
@@ -815,7 +817,7 @@
 				{
 					"name": "Toronto",
 					"seed": 1222,
-					"length": 1100,
+					"length": 1430,
 					"curviness": 0.49,
 					"hilliness": 0.86,
 					"laps": 4
@@ -823,7 +825,7 @@
 				{
 					"name": "Montreal",
 					"seed": 1259,
-					"length": 900,
+					"length": 1170,
 					"curviness": 0.54,
 					"hilliness": 0.0,
 					"laps": 3
@@ -838,7 +840,7 @@
 				{
 					"name": "Rio de Janeiro",
 					"seed": 1296,
-					"length": 1200,
+					"length": 1560,
 					"curviness": 0.43,
 					"hilliness": 0.14,
 					"laps": 3
@@ -846,7 +848,7 @@
 				{
 					"name": "São Paulo",
 					"seed": 1333,
-					"length": 1000,
+					"length": 1300,
 					"curviness": 0.48,
 					"hilliness": 0.29,
 					"laps": 4
@@ -854,7 +856,7 @@
 				{
 					"name": "Buenos Aires",
 					"seed": 1370,
-					"length": 800,
+					"length": 1040,
 					"curviness": 0.53,
 					"hilliness": 0.43,
 					"laps": 3
@@ -862,7 +864,7 @@
 				{
 					"name": "Santiago",
 					"seed": 1407,
-					"length": 1100,
+					"length": 1430,
 					"curviness": 0.58,
 					"hilliness": 0.57,
 					"laps": 3
@@ -877,7 +879,7 @@
 				{
 					"name": "Londres",
 					"seed": 1444,
-					"length": 900,
+					"length": 1170,
 					"curviness": 0.47,
 					"hilliness": 0.71,
 					"laps": 4
@@ -885,7 +887,7 @@
 				{
 					"name": "Birmingham",
 					"seed": 1481,
-					"length": 1200,
+					"length": 1560,
 					"curviness": 0.52,
 					"hilliness": 0.86,
 					"laps": 3
@@ -893,7 +895,7 @@
 				{
 					"name": "Edimburgo",
 					"seed": 1518,
-					"length": 1000,
+					"length": 1300,
 					"curviness": 0.57,
 					"hilliness": 0.0,
 					"laps": 3
@@ -901,7 +903,7 @@
 				{
 					"name": "Cardiff",
 					"seed": 1555,
-					"length": 800,
+					"length": 1040,
 					"curviness": 0.62,
 					"hilliness": 0.14,
 					"laps": 4
@@ -916,7 +918,7 @@
 				{
 					"name": "Dublin",
 					"seed": 1592,
-					"length": 1100,
+					"length": 1430,
 					"curviness": 0.51,
 					"hilliness": 0.29,
 					"laps": 3
@@ -924,7 +926,7 @@
 				{
 					"name": "Cork",
 					"seed": 1629,
-					"length": 900,
+					"length": 1170,
 					"curviness": 0.56,
 					"hilliness": 0.43,
 					"laps": 3
@@ -932,7 +934,7 @@
 				{
 					"name": "Galway",
 					"seed": 1666,
-					"length": 1200,
+					"length": 1560,
 					"curviness": 0.61,
 					"hilliness": 0.57,
 					"laps": 4
@@ -940,7 +942,7 @@
 				{
 					"name": "Belfast",
 					"seed": 1703,
-					"length": 1000,
+					"length": 1300,
 					"curviness": 0.66,
 					"hilliness": 0.71,
 					"laps": 3
@@ -955,7 +957,7 @@
 				{
 					"name": "Paris",
 					"seed": 1740,
-					"length": 800,
+					"length": 1040,
 					"curviness": 0.55,
 					"hilliness": 0.86,
 					"laps": 3
@@ -963,7 +965,7 @@
 				{
 					"name": "Lyon",
 					"seed": 1777,
-					"length": 1100,
+					"length": 1430,
 					"curviness": 0.6,
 					"hilliness": 0.0,
 					"laps": 4
@@ -971,7 +973,7 @@
 				{
 					"name": "Marselha",
 					"seed": 1814,
-					"length": 900,
+					"length": 1170,
 					"curviness": 0.65,
 					"hilliness": 0.14,
 					"laps": 3
@@ -979,7 +981,7 @@
 				{
 					"name": "Bordeaux",
 					"seed": 1851,
-					"length": 1200,
+					"length": 1560,
 					"curviness": 0.7,
 					"hilliness": 0.29,
 					"laps": 3
@@ -994,7 +996,7 @@
 				{
 					"name": "Madri",
 					"seed": 1888,
-					"length": 1000,
+					"length": 1300,
 					"curviness": 0.59,
 					"hilliness": 0.43,
 					"laps": 4
@@ -1002,7 +1004,7 @@
 				{
 					"name": "Barcelona",
 					"seed": 1925,
-					"length": 800,
+					"length": 1040,
 					"curviness": 0.64,
 					"hilliness": 0.57,
 					"laps": 3
@@ -1010,7 +1012,7 @@
 				{
 					"name": "Sevilha",
 					"seed": 1962,
-					"length": 1100,
+					"length": 1430,
 					"curviness": 0.69,
 					"hilliness": 0.71,
 					"laps": 3
@@ -1018,7 +1020,7 @@
 				{
 					"name": "Valência",
 					"seed": 1999,
-					"length": 900,
+					"length": 1170,
 					"curviness": 0.74,
 					"hilliness": 0.86,
 					"laps": 4
@@ -1033,7 +1035,7 @@
 				{
 					"name": "Roma",
 					"seed": 2036,
-					"length": 1200,
+					"length": 1560,
 					"curviness": 0.63,
 					"hilliness": 0.0,
 					"laps": 3
@@ -1041,7 +1043,7 @@
 				{
 					"name": "Milão",
 					"seed": 2073,
-					"length": 1000,
+					"length": 1300,
 					"curviness": 0.68,
 					"hilliness": 0.14,
 					"laps": 3
@@ -1049,7 +1051,7 @@
 				{
 					"name": "Nápoles",
 					"seed": 2110,
-					"length": 800,
+					"length": 1040,
 					"curviness": 0.73,
 					"hilliness": 0.29,
 					"laps": 4
@@ -1057,7 +1059,7 @@
 				{
 					"name": "Florença",
 					"seed": 2147,
-					"length": 1100,
+					"length": 1430,
 					"curviness": 0.78,
 					"hilliness": 0.43,
 					"laps": 3
@@ -1072,7 +1074,7 @@
 				{
 					"name": "Genebra",
 					"seed": 2184,
-					"length": 900,
+					"length": 1170,
 					"curviness": 0.67,
 					"hilliness": 0.57,
 					"laps": 3
@@ -1080,7 +1082,7 @@
 				{
 					"name": "Zurique",
 					"seed": 2221,
-					"length": 1200,
+					"length": 1560,
 					"curviness": 0.72,
 					"hilliness": 0.71,
 					"laps": 4
@@ -1088,7 +1090,7 @@
 				{
 					"name": "Berna",
 					"seed": 2258,
-					"length": 1000,
+					"length": 1300,
 					"curviness": 0.77,
 					"hilliness": 0.86,
 					"laps": 3
@@ -1096,7 +1098,7 @@
 				{
 					"name": "Lucerna",
 					"seed": 2295,
-					"length": 800,
+					"length": 1040,
 					"curviness": 0.82,
 					"hilliness": 0.0,
 					"laps": 3
@@ -1111,7 +1113,7 @@
 				{
 					"name": "Berlim",
 					"seed": 2332,
-					"length": 1100,
+					"length": 1430,
 					"curviness": 0.71,
 					"hilliness": 0.14,
 					"laps": 4
@@ -1119,7 +1121,7 @@
 				{
 					"name": "Munique",
 					"seed": 2369,
-					"length": 900,
+					"length": 1170,
 					"curviness": 0.76,
 					"hilliness": 0.29,
 					"laps": 3
@@ -1127,7 +1129,7 @@
 				{
 					"name": "Hamburgo",
 					"seed": 2406,
-					"length": 1200,
+					"length": 1560,
 					"curviness": 0.81,
 					"hilliness": 0.43,
 					"laps": 3
@@ -1135,7 +1137,7 @@
 				{
 					"name": "Colônia",
 					"seed": 2443,
-					"length": 1000,
+					"length": 1300,
 					"curviness": 0.86,
 					"hilliness": 0.57,
 					"laps": 4
@@ -1150,7 +1152,7 @@
 				{
 					"name": "Oslo",
 					"seed": 2480,
-					"length": 800,
+					"length": 1040,
 					"curviness": 0.75,
 					"hilliness": 0.71,
 					"laps": 3
@@ -1158,7 +1160,7 @@
 				{
 					"name": "Estocolmo",
 					"seed": 2517,
-					"length": 1100,
+					"length": 1430,
 					"curviness": 0.8,
 					"hilliness": 0.86,
 					"laps": 3
@@ -1166,7 +1168,7 @@
 				{
 					"name": "Copenhague",
 					"seed": 2554,
-					"length": 900,
+					"length": 1170,
 					"curviness": 0.85,
 					"hilliness": 0.0,
 					"laps": 4
@@ -1174,7 +1176,7 @@
 				{
 					"name": "Helsinque",
 					"seed": 2591,
-					"length": 1200,
+					"length": 1560,
 					"curviness": 0.9,
 					"hilliness": 0.14,
 					"laps": 3
@@ -1189,7 +1191,7 @@
 				{
 					"name": "Atenas",
 					"seed": 2628,
-					"length": 1000,
+					"length": 1300,
 					"curviness": 0.79,
 					"hilliness": 0.29,
 					"laps": 3
@@ -1197,7 +1199,7 @@
 				{
 					"name": "Tessalônica",
 					"seed": 2665,
-					"length": 800,
+					"length": 1040,
 					"curviness": 0.84,
 					"hilliness": 0.43,
 					"laps": 4
@@ -1205,7 +1207,7 @@
 				{
 					"name": "Patras",
 					"seed": 2702,
-					"length": 1100,
+					"length": 1430,
 					"curviness": 0.89,
 					"hilliness": 0.57,
 					"laps": 3
@@ -1213,7 +1215,7 @@
 				{
 					"name": "Heraclião",
 					"seed": 2739,
-					"length": 900,
+					"length": 1170,
 					"curviness": 0.94,
 					"hilliness": 0.71,
 					"laps": 3
@@ -1228,7 +1230,7 @@
 				{
 					"name": "Cairo",
 					"seed": 2776,
-					"length": 1200,
+					"length": 1560,
 					"curviness": 0.83,
 					"hilliness": 0.86,
 					"laps": 4
@@ -1236,7 +1238,7 @@
 				{
 					"name": "Alexandria",
 					"seed": 2813,
-					"length": 1000,
+					"length": 1300,
 					"curviness": 0.88,
 					"hilliness": 0.0,
 					"laps": 3
@@ -1244,7 +1246,7 @@
 				{
 					"name": "Luxor",
 					"seed": 2850,
-					"length": 800,
+					"length": 1040,
 					"curviness": 0.93,
 					"hilliness": 0.14,
 					"laps": 3
@@ -1252,7 +1254,7 @@
 				{
 					"name": "Assuã",
 					"seed": 2887,
-					"length": 1100,
+					"length": 1430,
 					"curviness": 0.95,
 					"hilliness": 0.29,
 					"laps": 4
@@ -1267,7 +1269,7 @@
 				{
 					"name": "Mumbai",
 					"seed": 2924,
-					"length": 900,
+					"length": 1170,
 					"curviness": 0.87,
 					"hilliness": 0.43,
 					"laps": 3
@@ -1275,7 +1277,7 @@
 				{
 					"name": "Délhi",
 					"seed": 2961,
-					"length": 1200,
+					"length": 1560,
 					"curviness": 0.92,
 					"hilliness": 0.57,
 					"laps": 3
@@ -1283,7 +1285,7 @@
 				{
 					"name": "Bangalore",
 					"seed": 2998,
-					"length": 1000,
+					"length": 1300,
 					"curviness": 0.95,
 					"hilliness": 0.71,
 					"laps": 4
@@ -1291,7 +1293,7 @@
 				{
 					"name": "Calcutá",
 					"seed": 3035,
-					"length": 800,
+					"length": 1040,
 					"curviness": 0.95,
 					"hilliness": 0.86,
 					"laps": 3
@@ -1306,7 +1308,7 @@
 				{
 					"name": "Tóquio",
 					"seed": 3072,
-					"length": 1100,
+					"length": 1430,
 					"curviness": 0.91,
 					"hilliness": 0.0,
 					"laps": 3
@@ -1314,7 +1316,7 @@
 				{
 					"name": "Osaka",
 					"seed": 3109,
-					"length": 900,
+					"length": 1170,
 					"curviness": 0.95,
 					"hilliness": 0.14,
 					"laps": 4,
@@ -1323,7 +1325,7 @@
 				{
 					"name": "Kyoto",
 					"seed": 3146,
-					"length": 1200,
+					"length": 1560,
 					"curviness": 0.95,
 					"hilliness": 0.29,
 					"laps": 3
@@ -1331,7 +1333,7 @@
 				{
 					"name": "Sapporo",
 					"seed": 3183,
-					"length": 1000,
+					"length": 1300,
 					"curviness": 0.95,
 					"hilliness": 0.43,
 					"laps": 3
@@ -1346,7 +1348,7 @@
 				{
 					"name": "Sydney",
 					"seed": 3220,
-					"length": 800,
+					"length": 1040,
 					"curviness": 0.95,
 					"hilliness": 0.57,
 					"laps": 4
@@ -1354,7 +1356,7 @@
 				{
 					"name": "Melbourne",
 					"seed": 3257,
-					"length": 1100,
+					"length": 1430,
 					"curviness": 0.95,
 					"hilliness": 0.71,
 					"laps": 3
@@ -1362,7 +1364,7 @@
 				{
 					"name": "Perth",
 					"seed": 3294,
-					"length": 900,
+					"length": 1170,
 					"curviness": 0.95,
 					"hilliness": 0.86,
 					"laps": 3
@@ -1370,7 +1372,7 @@
 				{
 					"name": "Auckland",
 					"seed": 3331,
-					"length": 1200,
+					"length": 1560,
 					"curviness": 0.95,
 					"hilliness": 0.0,
 					"laps": 4

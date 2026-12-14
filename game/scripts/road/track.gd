@@ -14,6 +14,8 @@ const DEFAULT_LANES := 4
 var track_name := ""
 var laps := 3
 var lanes := DEFAULT_LANES
+## Direção da largada no minimapa (radianos; 0 = para a direita).
+var map_heading := 0.0
 var segments: Array[Dictionary] = []
 
 
