@@ -4,6 +4,7 @@
 Saídas (em game/):
   assets/ui/logo.png       logotipo SHIFT MAX (letras em bloco, itálico)
   assets/ui/pattern.png    ladrilho do fundo dos menus (32x32)
+  assets/ui/result_pattern.png  ladrilho do fundo do resultado (152x64)
   assets/ui/icons.png      ícones 24x24 (peças da oficina e clima)
   data/ui_icons.json       posição de cada ícone no atlas
 
@@ -104,6 +105,67 @@ def pattern():
             for k in (0, 4):
                 c.set(ox + i + k, oy + i, mark)
                 c.set(ox + i + k, oy + 6 - i, mark)
+    return c
+
+
+# --- Ladrilho do resultado da corrida ---------------------------------------
+def result_pattern():
+    """Fundo preto com SHIFT MAX vazado em azul-escuro, entre réguas técnicas.
+
+    Duas linhas por ladrilho, a segunda deslocada meia largura, para o nome
+    se repetir em tijolinho quando o ladrilho é repetido."""
+    W, H, cell = 152, 64, 2
+    black, line, faint, letter = hexc("000000"), hexc("15286e"), hexc("0a1540"), hexc("1a3590")
+    c = Canvas(W, H)
+    for y in range(H):
+        for x in range(W):
+            c.set(x, y, black)
+
+    def put(x, y, col):
+        c.set(x % W, y % H, col)
+
+    word = ["S", "H", "I", "F", "T", None, "M", "A", "X"]
+    text_w = sum((len(LETTERS[ch][0]) + 1) * cell if ch else 3 * cell for ch in word) - cell
+    for row, (oy, ox) in enumerate(((8, 0), (40, 76))):
+        # Réguas: filete em cima e embaixo, com marcas a cada 8 px.
+        for x in range(W):
+            put(ox + x, oy - 4, line)
+            put(ox + x, oy + 7 * cell + 3, line)
+            if x % 8 == 0:
+                put(ox + x, oy - 5, faint)
+                put(ox + x, oy - 6, faint)
+            if x % 16 == 4:
+                put(ox + x, oy + 7 * cell + 4, faint)
+        # Diagonal fina ligando as réguas e um losango, no vão entre nomes.
+        gx = ox + text_w + 10
+        for i in range(7 * cell + 6):
+            put(gx + i // 3, oy - 3 + i, faint)
+        cx, cy = gx + 20, oy + 7
+        for i in range(4):
+            for dx, dy in ((i, -3 + i), (3 - i, i), (-i, 3 - i), (-3 + i, -i)):
+                put(cx + dx, cy + dy, line)
+        # Letras vazadas: só o contorno de cada bloco, em azul.
+        shape = Canvas(W, H)
+        x0 = 4
+        for ch in word:
+            if ch is None:
+                x0 += 3 * cell
+                continue
+            rows = LETTERS[ch]
+            for ry, r in enumerate(rows):
+                for rx, v in enumerate(r):
+                    if v == "#":
+                        for py in range(cell):
+                            for px in range(cell):
+                                shape.set(x0 + rx * cell + px, oy + ry * cell + py, letter)
+            x0 += (len(rows[0]) + 1) * cell
+        for y in range(H):
+            for x in range(W):
+                if shape.get(x, y) is None:
+                    continue
+                edge = any(shape.get(x + dx, y + dy) is None
+                           for dx in (-1, 0, 1) for dy in (-1, 0, 1))
+                put(ox + x, y, letter if edge else faint)
     return c
 
 
@@ -264,6 +326,7 @@ def main():
     ui = ROOT / "assets/ui"
     lg = save(logo(), ui / "logo.png")
     save(pattern(), ui / "pattern.png")
+    save(result_pattern(), ui / "result_pattern.png")
     cols = 8
     sheet = Image.new("RGBA", (cols * 24, ((len(ICONS) + cols - 1) // cols) * 24), (0, 0, 0, 0))
     regions = {}

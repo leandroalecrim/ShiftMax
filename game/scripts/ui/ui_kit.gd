@@ -247,6 +247,11 @@ static func _arrow(ci: CanvasItem, tip: Vector2, dir: int) -> void:
 		ci.draw_rect(Rect2(x, tip.y - i, 1, i * 2 + 1), ACCENT)
 
 
+## Largura de [param text] desenhado com [method bold] em [param font_size].
+static func text_width(text: String, font_size: int) -> float:
+	return _width(text, font_size)
+
+
 static func _width(text: String, font_size: int) -> float:
 	var size := display_size(font_size)
 	return font_for(font_size).get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
