@@ -32,7 +32,8 @@ func test_crash_punishes_once_per_obstacle() -> void:
 		if car.crashed:
 			hits += 1
 	assert_eq(hits, 1, "uma batida, não uma por quadro")
-	assert_near(car.damage, CarPhysics.DAMAGE_PER_CRASH, 0.0001)
+	# De frente na máxima: capota, e o dano da capotagem conta uma vez só.
+	assert_near(car.damage, CarPhysics.FLIP_DAMAGE, 0.0001)
 	assert_true(
 		car.position + 840.0 > 22 * Track.SEGMENT_LENGTH, "escorrega e passa pelo obstáculo"
 	)

@@ -605,6 +605,20 @@ func _draw_cars(item: Dictionary, cars: Array, size: Vector2) -> void:
 		var lean := clampf(car.lean + view_lean, -1.0, 1.0)
 		var model: int = car.get("model", 0)
 		var wheel: int = car.get("wheel", 0)
+		var tumble: int = car.get("tumble", CarPhysics.Tumble.NONE)
+		if tumble != CarPhysics.Tumble.NONE:
+			CarTumble.draw(
+				self,
+				cx,
+				by,
+				sprite_scale,
+				car.color,
+				tumble,
+				car.get("tumble_progress", 0.0),
+				car.get("tumble_dir", 1.0),
+				model
+			)
+			continue
 		CarSprite.draw(self, cx, by, sprite_scale, car.color, lean, car.braking, -1.0, model, wheel)
 		if night_level > 0.05:
 			CarSprite.draw_tail_glow(

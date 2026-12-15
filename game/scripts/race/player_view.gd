@@ -175,6 +175,9 @@ func _other_cars() -> Array:
 					"lean": r.lean,
 					"model": r.model,
 					"wheel": CarSprite.wheel_phase(r.z(length)),
+					"tumble": r.car.tumble,
+					"tumble_progress": r.car.tumble_progress(),
+					"tumble_dir": r.car.tumble_dir,
 				}
 			)
 		)

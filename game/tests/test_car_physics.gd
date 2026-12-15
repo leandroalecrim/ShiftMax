@@ -108,6 +108,56 @@ func test_crash_into_solid_scenery() -> void:
 	assert_true(car.nudge < 0.0, "escorrega para o lado da pista")
 
 
+func _crash_at(impact: float, offset := 1.6, car_x := 1.6) -> CarPhysics:
+	var track := _straight_track()
+	for i in track.segments.size():
+		track.add_scenery(i, "tree", offset)
+	var car := CarPhysics.new()
+	car.x = car_x
+	car.speed = CarPhysics.MAX_SPEED * impact
+	car.update(DT, _input(1.0), track, PLAYER_Z)
+	return car
+
+
+func test_fast_head_on_crash_flips_the_car() -> void:
+	var car := _crash_at(0.95)
+	assert_true(car.crashed)
+	assert_eq(car.tumble, CarPhysics.Tumble.FLIP)
+	assert_true(car.tumble_dir < 0.0, "gira para o lado da pista")
+	assert_near(car.damage, CarPhysics.FLIP_DAMAGE, 0.0001, "capotagem dá mais dano")
+
+
+func test_crash_outcome_by_speed() -> void:
+	assert_eq(_crash_at(0.5).tumble, CarPhysics.Tumble.NONE, "lenta: só tranco")
+	assert_near(_crash_at(0.5).damage, CarPhysics.DAMAGE_PER_CRASH, 0.0001)
+	assert_eq(_crash_at(0.65, -1.6, -1.6).tumble, CarPhysics.Tumble.SPIN)
+	assert_true(_crash_at(0.65, -1.6, -1.6).tumble_dir > 0.0)
+	assert_eq(_crash_at(0.83).tumble, CarPhysics.Tumble.SPIN_LONG)
+
+
+func test_graze_never_flips() -> void:
+	# Pega só a ponta do obstáculo: no máximo o rodopio curto.
+	var reach := (CarPhysics.CAR_WIDTH + SceneryCatalog.width_in_road_units("tree")) / 2.0
+	var car := _crash_at(0.95, 1.6, 1.6 - reach + 0.02)
+	assert_true(car.crashed)
+	assert_eq(car.tumble, CarPhysics.Tumble.SPIN)
+
+
+func test_tumble_takes_away_control_then_ends() -> void:
+	var car := CarPhysics.new()
+	var impact := 0.95
+	car.speed = CarPhysics.MAX_SPEED * impact * CarPhysics.CRASH_SPEED_KEEP
+	car.start_tumble(impact, 1.0)
+	_run(car, _straight_track(), _input(1.0, 0.0, 1.0), CarPhysics.FLIP_TIME * 0.5)
+	assert_near(car.steer, 0.0, 0.0001, "sem volante durante a capotagem")
+	_run(car, _straight_track(), _input(1.0), CarPhysics.FLIP_TIME * 0.5 - DT)
+	assert_near(
+		car.speed, CarPhysics.MAX_SPEED * impact * CarPhysics.FLIP_KEEP, 300.0, "sobra ~37%"
+	)
+	_run(car, _straight_track(), _input(1.0), 0.1)
+	assert_true(not car.is_tumbling())
+
+
 func test_bush_is_not_solid() -> void:
 	var track := _straight_track()
 	for i in track.segments.size():
