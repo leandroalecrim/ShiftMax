@@ -18,7 +18,7 @@ const FLIP_META_PATH := "res://data/car_flip.json"
 ## Capotagem (segundos): 3 cambalhotas para a frente, cada uma um pulinho que
 ## volta a tocar o chão, inclinadas no sentido anti-horário, horário e
 ## anti-horário; depois quica até assentar. O carro fica no centro da tela.
-const FLIP_HOP := 0.45
+const FLIP_HOP := 0.55
 const FLIP_HOPS := 3
 const FLIP_HOP_HEIGHT := 18.0  ## Pulinho acima do necessário (pixels na escala 1).
 ## Quiques depois da última cambalhota (altura em pixels na escala 1).
