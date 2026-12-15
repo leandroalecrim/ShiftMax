@@ -65,7 +65,7 @@ const FLIP_SPEED := 0.87
 const GRAZE := 0.4
 const SPIN_TIME := 58.0 / 60.0  ## Uma volta no chão, em ritmo constante.
 const SPIN_LONG_TIME := 118.0 / 60.0  ## Duas voltas.
-const FLIP_TIME := 115.0 / 60.0  ## Vira de lado, 3 cambalhotas e um giro no chão.
+const FLIP_TIME := 2.25  ## 3 cambalhotas de 0,55 s e os quiques até assentar.
 ## Fração da velocidade do impacto que sobra quando o controle volta (a
 ## velocidade cai em ritmo constante durante a animação).
 const SPIN_KEEP := 0.3

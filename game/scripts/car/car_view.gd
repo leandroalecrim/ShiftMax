@@ -188,8 +188,6 @@ func _emit_tumble(base: Vector2, delta: float) -> void:
 		if landings > _landings:
 			_landings = landings
 			_land_burst(base)
-		# No giro final, de novo no chão, sai fumaça dos pneus.
-		spinning = landings >= CarTumble.FLIP_HOPS
 	if spinning and _tumble_progress < 0.95 and p.chance(delta * 40.0):
 		var side := p.randf_range(-1.0, 1.0)
 		p.emit(

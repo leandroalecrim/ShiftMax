@@ -145,23 +145,33 @@ func test_globo_da_troca_de_pais_cobre_a_base_da_tela() -> void:
 	assert_eq(img.get_pixel(img.get_width() / 2, img.get_height() - 1).a, 1.0)
 
 
-func test_capotagem_tres_cambalhotas_e_termina_de_costas() -> void:
+func test_capotagem_tres_cambalhotas_alternando_inclinacao() -> void:
 	var flip := CarPhysics.Tumble.FLIP
-	var t_hop := CarTumble.FLIP_TURN_IN + CarTumble.FLIP_HOP / 2.0
-	var top := CarTumble.pose(flip, t_hop / CarPhysics.FLIP_TIME, 1.0)
-	assert_true(top.height >= CarTumble.FLIP_HOP_HEIGHT, "meio do pulo no alto")
-	assert_near(top.yaw, 90.0, 0.01, "de perfil no ar")
+	var mirrors := []
+	for hop in CarTumble.FLIP_HOPS:
+		var t := (hop + 0.5) * CarTumble.FLIP_HOP / CarPhysics.FLIP_TIME
+		var mid := CarTumble.pose(flip, t, 1.0)
+		assert_true(mid.height > 0.0, "no ar no meio da cambalhota")
+		assert_true(mid.frame > 0, "girando")
+		mirrors.append(mid.mirror)
+	assert_eq(mirrors, [false, true, false], "anti-horário, horário, anti-horário")
 	assert_eq(CarTumble.flip_landings(0.0), 0)
 	assert_eq(CarTumble.flip_landings(1.0), CarTumble.FLIP_HOPS)
 	var end := CarTumble.pose(flip, 1.0, -1.0)
-	assert_near(fposmod(end.yaw, 360.0), 0.0, 0.01, "de costas para a câmera")
+	assert_eq(end.frame, 0, "de costas para a câmera")
 	assert_near(end.height, 0.0, 0.01)
 	assert_near(end.scale, 1.0, 0.01)
+	var m: Dictionary = CarTumble.flip_meta()
+	assert_eq(m.models, CarSprite.meta().models, "mesmos modelos da folha normal")
 
 
 func test_rodopios_de_uma_e_duas_voltas() -> void:
-	assert_near(CarTumble.pose(CarPhysics.Tumble.SPIN, 1.0, -1.0).yaw, -360.0, 0.01)
-	assert_near(CarTumble.pose(CarPhysics.Tumble.SPIN_LONG, 1.0, 1.0).yaw, 720.0, 0.01)
+	var frames := int(CarTumble.spin_meta().frames)
+	var spin := CarPhysics.Tumble.SPIN
+	var spin2 := CarPhysics.Tumble.SPIN_LONG
+	assert_eq(CarTumble.pose(spin, 0.25, 1.0).frame, frames / 4, "um quarto de volta")
+	assert_eq(CarTumble.pose(spin, 0.25, -1.0).frame, frames * 3 / 4, "para o outro lado")
+	assert_eq(CarTumble.pose(spin2, 0.25, 1.0).frame, frames / 2, "duas voltas: meia volta")
 	var m: Dictionary = CarTumble.spin_meta()
 	assert_eq(int(m.frames), 24)
 	assert_eq(m.models, CarSprite.meta().models, "mesmos modelos da folha normal")
