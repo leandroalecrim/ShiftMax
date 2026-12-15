@@ -26,6 +26,10 @@ const GOOD := Color("7ee081")
 const BAD := Color("ff6b6b")
 const PIT_OPTIONS: Array[String] = ["CORRER", "PNEUS", "OFICINA", "CARROS", "SAIR"]
 const PIT_TIRES := 1  ## Índice da opção PNEUS (esquerda/direita alterna).
+const PIT_BAR := Vector2(150, 20)  ## Tamanho das barras dos boxes.
+const PIT_STEP := 28.0  ## Distância vertical entre as barras.
+const PIT_GOLD := Color("ffd23c")  ## Texto dourado das opções dos boxes.
+const NUMERAL_PATH := "res://assets/ui/numeral_1.png"  ## tools/art/make_ui.py
 ## WASD também navega nos menus do campeonato (setas já vêm em ui_*).
 const WASD := {
 	KEY_W: Vector2i.UP, KEY_S: Vector2i.DOWN, KEY_A: Vector2i.LEFT, KEY_D: Vector2i.RIGHT
@@ -344,7 +348,7 @@ func _draw() -> void:
 		_draw_globe_backdrop(full)
 	elif screen == Screen.RESULT:
 		_draw_result_backdrop(full)
-	elif screen == Screen.GARAGE:
+	elif screen in [Screen.GARAGE, Screen.PITS]:
 		draw_rect(Rect2(Vector2.ZERO, full), Color.BLACK)
 	else:
 		UiKit.background(self, full, _time)
@@ -473,55 +477,41 @@ func _draw_hub(size: Vector2) -> void:
 	)
 
 
-## Boxes: entre a classificação e a próxima corrida. Opções à esquerda e um
-## resumo (dinheiro, dano, clima e pneus) à direita.
+## Boxes: entre a classificação e a próxima corrida. Fundo preto, o "1" do
+## jogador grande à esquerda e as cinco opções em barras com texto dourado.
 func _draw_pits(size: Vector2) -> void:
 	var c := Session.career
-	var champ := Session.championship
-	UiKit.plate(self, Vector2(size.x / 2, 18), "BOXES", 16)
-	var region := String(Session.current_region().name).to_upper()
-	var next := (
-		"Próxima: %d. %s - %s" % [c.race_index + 1, String(Session.current_race().name), region]
-	)
-	_center(Vector2(size.x / 2, 42), next, 8, TEXT)
+	var numeral := UiKit.texture(NUMERAL_PATH)
+	var list_h := (PIT_OPTIONS.size() - 1) * PIT_STEP + PIT_BAR.y
+	var top := floorf((size.y - list_h) / 2.0) - 4
+	var total_w := numeral.get_width() + 28 + PIT_BAR.x
+	var left := floorf((size.x - total_w) / 2.0)
+	var num_pos := Vector2(left, floorf((size.y - numeral.get_height()) / 2.0) - 6)
+	draw_texture(numeral, num_pos)
 	_pit_rects.clear()
+	var bar_x := left + numeral.get_width() + 28
 	for i in PIT_OPTIONS.size():
-		var rect := Rect2(28, 56 + i * 26, 120, 18)
+		var rect := Rect2(Vector2(bar_x, top + i * PIT_STEP), PIT_BAR)
 		_pit_rects.append(rect)
 		var label := PIT_OPTIONS[i]
 		if i == PIT_TIRES:
 			label = "PNEUS: %s" % ("CHUVA" if Session.rain_tires else "SECO")
-		UiKit.bar(self, rect, label, i == selected, _time)
-	var info := Rect2(176, 56, 122, 104)
-	UiKit.panel(self, info, "EQUIPE")
-	var rows := [
-		["REGIÃO", "%d/%d" % [c.region_index + 1, champ.region_count()], TEXT],
-		["CORRIDA", "%d/%d" % [c.race_index + 1, champ.races_per_region()], TEXT],
-		["DINHEIRO", money(c.money), GOOD],
-		["DANO", "%d%%" % roundi(c.damage * 100), _damage_color()],
-	]
-	var y := info.position.y + 14
-	for row in rows:
-		PixelFont.draw_outlined(self, Vector2(info.position.x + 8, y), row[0], 8, UiKit.DIM)
-		PixelFont.draw_outlined(self, Vector2(info.end.x - 8, y), row[1], 8, row[2], 1)
-		y += 12
-	var weather := Session.current_weather()
-	_info_box(
-		Rect2(info.position.x + 6, y + 4, info.size.x - 12, 30),
-		"CLIMA",
-		"w_" + weather,
-		Weather.display_name(weather)
+		UiKit.bar(self, rect, "", i == selected, _time)
+		var base := floorf(rect.get_center().y) + 5.0
+		UiKit.bold_outlined(self, Vector2(rect.get_center().x, base), label, 16, PIT_GOLD, 0)
+	# Uma linha discreta com o que pesa na escolha (clima para os pneus).
+	var weather := Weather.display_name(Session.current_weather())
+	var info := (
+		"%d. %s  -  Clima: %s  -  %s  -  Dano %d%%"
+		% [
+			c.race_index + 1,
+			String(Session.current_race().name),
+			weather,
+			money(c.money),
+			roundi(c.damage * 100)
+		]
 	)
-	var tip := "Termine a região entre os %d primeiros" % champ.qualify_position()
-	PixelFont.draw_outlined(self, Vector2(size.x / 2, size.y - 16), tip, 8, UiKit.DIM, 0)
-	PixelFont.draw_outlined(
-		self,
-		Vector2(size.x / 2, size.y - 5),
-		"Setas / WASD / mouse escolhem - ENTER confirma",
-		8,
-		UiKit.DIM,
-		0
-	)
+	PixelFont.draw_outlined(self, Vector2(size.x / 2, size.y - 8), info, 8, UiKit.DIM, 0)
 
 
 ## Caixa com título, ícone 24x24 e legenda.
