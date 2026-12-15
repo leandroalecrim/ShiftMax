@@ -22,8 +22,10 @@ var race: Race
 var players: Array[Racer] = []
 var views: Array[PlayerView] = []
 
-## Tempo gasto por quadro (ms) na simulação e no desenho, para a E5-03.
+## Tempo gasto (ms) num tique de simulação e no preparo do desenho de um
+## quadro, para a E5-03 (F3 mostra os dois).
 var last_update_ms := 0.0
+var last_render_ms := 0.0
 var weather_id := Weather.CLEAR
 ## Período do dia da corrida: `from` na largada e `to` no fim da última volta.
 var period := {"from": DayTime.DAY, "to": DayTime.DAY}
@@ -259,8 +261,23 @@ func _physics_process(delta: float) -> void:
 	for view in views:
 		view.refresh(delta)
 	last_update_ms = (Time.get_ticks_usec() - started) / 1000.0
+
+
+## Desenho a cada quadro de tela, entre os tiques de física (veja
+## [method PlayerView.render]).
+func _process(delta: float) -> void:
+	if race == null or views.is_empty():
+		return
+	var started := Time.get_ticks_usec()
+	var alpha := Engine.get_physics_interpolation_fraction()
+	for view in views:
+		view.render(delta, alpha)
+	last_render_ms = (Time.get_ticks_usec() - started) / 1000.0
 	if _perf_label.visible:
-		_perf_label.text = "%d FPS  %.1f ms" % [Engine.get_frames_per_second(), last_update_ms]
+		_perf_label.text = (
+			"%d FPS  %.1f+%.1f ms"
+			% [Engine.get_frames_per_second(), last_update_ms, last_render_ms]
+		)
 
 
 ## A cena pode ter saído da árvore (troca de cena) durante o tratamento.

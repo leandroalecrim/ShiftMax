@@ -148,3 +148,31 @@ func test_two_players_race_until_both_finish() -> void:
 	assert_true(p2.finished)
 	assert_eq(race.state, Race.State.FINISHED)
 	assert_eq(race.standings()[0], p1)
+
+
+func test_desenho_interpola_entre_tiques_sem_voltar_na_linha() -> void:
+	var r := Racer.new()
+	var length := 1000.0
+	r.car.position = 990.0
+	r.car.x = 0.0
+	r.save_previous()
+	r.car.position = 10.0  # Cruzou a linha de chegada neste tique.
+	r.car.x = 0.4
+	assert_near(r.render_position(0.0, length), 990.0)
+	assert_near(r.render_position(0.5, length), 0.0)
+	assert_near(r.render_position(1.0, length), 10.0)
+	assert_near(r.render_x(0.25), 0.1)
+
+
+func test_update_guarda_posicao_anterior_para_o_desenho() -> void:
+	var race := Race.new(_track())
+	var player := race.add_player("P1", Color.RED, 0.0)
+	race.setup_grid()
+	race.state = Race.State.RUNNING
+	var length := race.track.length()
+	var before := player.car.position
+	race.update(DT, {player: _full()})
+	race.update(DT, {player: _full()})
+	var mid := player.render_position(0.5, length)
+	assert_true(mid > before, "interpolado deve ficar à frente do início")
+	assert_true(mid < player.car.position, "e atrás da posição atual")

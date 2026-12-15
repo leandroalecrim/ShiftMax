@@ -69,6 +69,15 @@ var _position := 0.0
 var _camera_x := 0.0
 var _sky_offset := 0.0
 var _projected: Array[Dictionary] = []
+## Medidas da tela no quadro atual (veja [method _project_point]).
+var _frame_half_w := 160.0
+var _frame_horizon := 112.0
+var _frame_scale_y := 112.0
+var _frame_scale_x := 160.0
+## Triângulos do chão do quadro, enviados de uma vez (veja [method _flush_ground]).
+var _ground_points := PackedVector2Array()
+var _ground_colors := PackedColorArray()
+var _ground_count := 0
 var _cars_by_segment := {}
 var _backdrop := Backdrop.new()
 var _backdrop_to := Backdrop.new()
@@ -277,14 +286,21 @@ func _project() -> void:
 	var dx: float = -(base.curve * base_percent)
 	var count := _track.segments.size()
 
+	_frame_half_w = size.x / 2.0
+	_frame_horizon = size.y * horizon_ratio
+	_frame_scale_y = _scale_y(size)
+	_frame_scale_x = _frame_scale_y * BASE_ASPECT
+	# O segmento da frente é o mesmo de trás do seguinte: projeta cada borda uma vez.
+	var p1 := {}
 	for n in draw_distance:
 		var seg: Dictionary = _track.segments[(base.index + n) % count]
 		var looped: bool = seg.index < base.index
 		var cam_z := _position - (track_length if looped else 0.0)
 		var z1: float = seg.index * Track.SEGMENT_LENGTH
-		var p1 := _project_point(_camera_x - x, seg.y1, z1, camera_y, cam_z, size)
+		if n == 0 or seg.index == 0:
+			p1 = _project_point(_camera_x - x, seg.y1, z1, camera_y, cam_z)
 		var p2 := _project_point(
-			_camera_x - x - dx, seg.y2, z1 + Track.SEGMENT_LENGTH, camera_y, cam_z, size
+			_camera_x - x - dx, seg.y2, z1 + Track.SEGMENT_LENGTH, camera_y, cam_z
 		)
 		x += dx
 		dx += seg.curve
@@ -293,23 +309,21 @@ func _project() -> void:
 		_projected.append({"seg": seg, "p1": p1, "p2": p2, "clip": max_y, "visible": visible})
 		if visible:
 			max_y = p2.y
+		p1 = p2
 
 
 ## Projeta um ponto de mundo na tela. Retorna x, y, w (meia largura da pista em
 ## pixels), scale e a profundidade relativa à câmera.
+## Usa as medidas da tela guardadas em [method _project].
 func _project_point(
-	cam_x: float, world_y: float, world_z: float, cam_y: float, cam_z: float, size: Vector2
+	cam_x: float, world_y: float, world_z: float, cam_y: float, cam_z: float
 ) -> Dictionary:
 	var depth := world_z - cam_z
 	var scale := camera_depth / maxf(depth, 0.001)
-	var half_w := size.x / 2.0
-	var horizon := size.y * horizon_ratio
-	var scale_y := _scale_y(size)
-	var scale_x := scale_y * BASE_ASPECT
 	return {
-		"x": roundf(half_w + scale * -cam_x * scale_x),
-		"y": roundf(horizon - scale * (world_y - cam_y) * scale_y),
-		"w": roundf(scale * Track.ROAD_WIDTH * scale_x),
+		"x": roundf(_frame_half_w - scale * cam_x * _frame_scale_x),
+		"y": roundf(_frame_horizon - scale * (world_y - cam_y) * _frame_scale_y),
+		"w": roundf(scale * Track.ROAD_WIDTH * _frame_scale_x),
 		"scale": scale,
 		"depth": depth,
 	}
@@ -321,9 +335,11 @@ func _draw() -> void:
 	_draw_hills(size)
 	if _projected.is_empty():
 		return
+	_ground_count = 0
 	for i in _projected.size():
 		if _projected[i].visible:
 			_draw_segment(_projected[i], size, fog_amount(i))
+	_flush_ground()
 	# Cenário de trás para a frente para sobrepor corretamente.
 	Tint.color = fog_color
 	Tint.night = night_level
@@ -453,7 +469,7 @@ func _draw_segment(item: Dictionary, size: Vector2, fog := 0.0) -> void:
 	var grass: Color = palette.grass_dark if dark else palette.grass_light
 	if solid_near_grass and p1.y - p2.y > size.y * NEAR_GRASS_BAND:
 		grass = palette.grass_light.lerp(palette.grass_dark, 0.5)
-	draw_rect(Rect2(0, p2.y, size.x, p1.y - p2.y), _fogged(grass, fog))
+	_rect(0.0, p2.y, size.x, p1.y - p2.y, _fogged(grass, fog))
 	if grass_detail or dirt_detail:
 		_draw_grass_tufts(item, size, fog)
 
@@ -536,29 +552,62 @@ func _draw_grass_tufts(item: Dictionary, size: Vector2, fog: float) -> void:
 			continue
 		if k % 4 == 3:
 			var ph := maxf(1.0, band * 0.3)
-			draw_rect(Rect2(x - tuft * 2.0, y - ph, tuft * 4.0, ph), earth if k % 8 == 7 else patch)
+			_rect(x - tuft * 2.0, y - ph, tuft * 4.0, ph, earth if k % 8 == 7 else patch)
 			continue
 		if dirt_detail:
 			var stone := _fogged(base.darkened(0.35 if k % 3 else 0.55), fog)
 			var sw := maxf(1.0, tuft * 0.8)
-			draw_rect(Rect2(x - sw / 2.0, y - maxf(1.0, sw * 0.5), sw, maxf(1.0, sw * 0.5)), stone)
+			_rect(x - sw / 2.0, y - maxf(1.0, sw * 0.5), sw, maxf(1.0, sw * 0.5), stone)
 			continue
 		var th := clampf(tuft * 1.3, 1.0, band * 0.8)
 		var bw := maxf(1.0, tuft * 0.35)
-		draw_rect(Rect2(x - tuft * 0.6, y - th * 0.7, bw, th * 0.7), blade)
-		draw_rect(Rect2(x - bw * 0.5, y - th, bw, th), blade)
-		draw_rect(Rect2(x + tuft * 0.4, y - th * 0.8, bw, th * 0.8), blade)
+		_rect(x - tuft * 0.6, y - th * 0.7, bw, th * 0.7, blade)
+		_rect(x - bw * 0.5, y - th, bw, th, blade)
+		_rect(x + tuft * 0.4, y - th * 0.8, bw, th * 0.8, blade)
 		if tuft > 1.6:
-			draw_rect(Rect2(x - bw * 0.5, y - th, bw, maxf(1.0, th * 0.25)), tip)
+			_rect(x - bw * 0.5, y - th, bw, maxf(1.0, th * 0.25), tip)
 
 
 ## Trapézio com base em [param y1] (x de [param bl] a [param br]) e topo em
 ## [param y2] (x de [param tl] a [param tr]). A ordem dos argumentos segue o
 ## contorno: base esquerda, base direita, topo direito, topo esquerdo.
+##
+## Não desenha na hora: junta os triângulos do chão do quadro todo para uma
+## única chamada em [method _flush_ground] (centenas de polígonos por quadro
+## custavam caro um a um).
 func _quad(bl: float, y1: float, br: float, tr: float, y2: float, tl: float, color: Color) -> void:
-	draw_colored_polygon(
-		PackedVector2Array([Vector2(bl, y1), Vector2(br, y1), Vector2(tr, y2), Vector2(tl, y2)]),
-		color
+	var i := _ground_count
+	_ground_count += 6
+	if _ground_points.size() < _ground_count:
+		_ground_points.resize(_ground_count * 2)
+		_ground_colors.resize(_ground_count * 2)
+	var a := Vector2(bl, y1)
+	var c := Vector2(tr, y2)
+	_ground_points[i] = a
+	_ground_points[i + 1] = Vector2(br, y1)
+	_ground_points[i + 2] = c
+	_ground_points[i + 3] = a
+	_ground_points[i + 4] = c
+	_ground_points[i + 5] = Vector2(tl, y2)
+	for k in 6:
+		_ground_colors[i + k] = color
+
+
+## Retângulo do chão (veja [method _quad]).
+func _rect(x: float, y: float, w: float, h: float, color: Color) -> void:
+	_quad(x, y + h, x + w, x + w, y, x, color)
+
+
+## Desenha de uma vez os triângulos juntados por [method _quad], na ordem em
+## que foram pedidos (os de trás cobrem os da frente como antes).
+func _flush_ground() -> void:
+	if _ground_count == 0:
+		return
+	RenderingServer.canvas_item_add_triangle_array(
+		get_canvas_item(),
+		PackedInt32Array(),
+		_ground_points.slice(0, _ground_count),
+		_ground_colors.slice(0, _ground_count)
 	)
 
 

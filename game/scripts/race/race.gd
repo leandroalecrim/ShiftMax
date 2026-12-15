@@ -122,6 +122,8 @@ func setup_grid() -> void:
 
 ## Avança a corrida. [param player_inputs] mapeia cada jogador ao seu [CarInput].
 func update(dt: float, player_inputs: Dictionary) -> void:
+	for r in racers:
+		r.save_previous()
 	if state == State.COUNTDOWN:
 		countdown -= dt
 		if countdown <= 0.0:

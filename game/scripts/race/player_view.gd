@@ -22,6 +22,7 @@ var mini_map: MiniMap
 var weather_fx: WeatherOverlay
 var engine_sound: EngineSound
 var _sky_offset := 0.0
+var _sky_prev := 0.0
 var _viewport: SubViewport
 var _split := false
 var _was_crashed := false
@@ -137,18 +138,18 @@ func _update_time_of_day() -> void:
 		_apply_light()
 
 
-## Atualiza o desenho depois de [method Race.update].
+## Atualiza HUD, som e efeitos depois de [method Race.update] (um tique de
+## física). A estrada é desenhada à parte, a cada quadro, por [method render].
 func refresh(delta: float) -> void:
 	var track := race.track
 	var car := racer.car
 	_update_time_of_day()
 	var seg := track.find_segment(car.position + racer.offset)
+	_sky_prev = _sky_offset
 	_sky_offset += SKY_SPEED * seg.curve * car.speed_percent()
-	road.update_view(track, car.position, car.x, _sky_offset, _other_cars())
 	car_view.update_from(car, racer.braking, delta)
 	weather_fx.speed_factor = car.speed_percent()
 	engine_sound.update_from(car, race.state == Race.State.RUNNING)
-	weather_fx.step(delta)
 	hud.update_from(car, car.nitro_capacity)
 	overlay.update_from(race, racer)
 	var length := track.length()
@@ -158,23 +159,36 @@ func refresh(delta: float) -> void:
 	_was_crashed = car.crashed
 
 
-func _other_cars() -> Array:
+## Desenha a estrada a cada quadro de tela, com os carros na posição
+## interpolada entre os dois últimos tiques de física ([param alpha] de 0 a 1).
+## Assim o movimento fica liso em monitores de 75, 120 ou 144 Hz e não
+## engasga quando um quadro tem dois tiques e o seguinte nenhum.
+func render(delta: float, alpha: float) -> void:
+	var length := race.track.length()
+	var sky := lerpf(_sky_prev, _sky_offset, alpha)
+	var position := racer.render_position(alpha, length)
+	road.update_view(race.track, position, racer.render_x(alpha), sky, _other_cars(alpha))
+	weather_fx.step(delta)
+
+
+func _other_cars(alpha: float) -> Array:
 	var cars := []
 	var length := race.track.length()
 	for r in race.racers:
 		if r == racer:
 			continue
+		var z := r.render_z(alpha, length)
 		(
 			cars
 			. append(
 				{
-					"z": r.z(length),
-					"x": r.car.x,
+					"z": z,
+					"x": r.render_x(alpha),
 					"color": r.color,
 					"braking": r.braking,
 					"lean": r.lean,
 					"model": r.model,
-					"wheel": CarSprite.wheel_phase(r.z(length)),
+					"wheel": CarSprite.wheel_phase(z),
 					"tumble": r.car.tumble,
 					"tumble_progress": r.car.tumble_progress(),
 					"tumble_dir": r.car.tumble_dir,
