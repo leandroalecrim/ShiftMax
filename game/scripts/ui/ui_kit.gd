@@ -185,7 +185,8 @@ static func bold_outlined(
 	font_size: int,
 	color: Color,
 	align := -1,
-	thickness := 1
+	thickness := 1,
+	outline := INK
 ) -> void:
 	var font := font_for(font_size)
 	var size := display_size(font_size)
@@ -197,7 +198,7 @@ static func bold_outlined(
 		for dx in range(-thickness, thickness + 1):
 			if dx != 0 or dy != 0:
 				ci.draw_string(
-					font, pos + Vector2(dx, dy), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, INK
+					font, pos + Vector2(dx, dy), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, outline
 				)
 	ci.draw_string(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
 

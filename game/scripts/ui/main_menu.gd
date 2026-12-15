@@ -13,6 +13,10 @@ const TEXT := UiKit.ICE
 const DIM := Color(1, 1, 1, 0.6)
 const ACCENT := Color("ff8052")  # vermelho-alaranjado claro, legível no escuro
 const SHADE := Color(0.03, 0.05, 0.12, 0.72)
+const MENU_PATTERN_PATH := "res://assets/ui/menu_pattern.png"  ## tools/art/make_ui.py
+const MENU_GOLD := Color("ffd23c")  ## Borda da caixa e opção escolhida.
+const MENU_OUTLINE := Color("0c1a5c")  ## Contorno azul-escuro das opções.
+const MENU_TITLE_H := 70.0  ## Altura da faixa do título (sem padrão atrás).
 const MAIN_OPTIONS: Array[String] = ["CAMPEONATO", "CORRIDA RÁPIDA", "OPÇÕES", "SAIR"]
 const QUICK_ROWS := 5  ## Jogadores, pista, clima, continuar, voltar.
 ## Música, efeitos, câmbio J1/J2, vibração, tela cheia, efeitos de tela,
@@ -287,6 +291,8 @@ func _draw() -> void:
 	var full := get_viewport_rect().size
 	if screen == Screen.TITLE:
 		_draw_title_back(full)
+	elif screen == Screen.MAIN:
+		_draw_main_back(full)
 	else:
 		UiKit.background(self, full, _time)
 	var size := UiKit.begin_content(self, full)
@@ -294,8 +300,8 @@ func _draw() -> void:
 		Screen.TITLE:
 			_draw_title(size)
 		Screen.MAIN:
-			UiKit.logo(self, size.x / 2, 24)
-			_draw_list(size, _main_options(), 84)
+			UiKit.logo(self, size.x / 2, 18)
+			_draw_main_box(size, _main_options())
 		Screen.QUICK:
 			_draw_quick(size)
 		Screen.CARS:
@@ -340,6 +346,55 @@ func _draw_title(size: Vector2) -> void:
 	]
 	for i in credits.size():
 		_center(Vector2(size.x / 2, 194 + i * 11), credits[i], 8, UiKit.DIM)
+
+
+## Fundo do menu principal: preto e, abaixo do título, o logotipo repetido em
+## azul-marinho com linhas técnicas, cruzes e miras, descendo devagar.
+func _draw_main_back(full: Vector2) -> void:
+	draw_rect(Rect2(Vector2.ZERO, full), Color.BLACK)
+	var tile := UiKit.texture(MENU_PATTERN_PATH)
+	var step := tile.get_size()
+	var top := Display.center_offset(full).y + MENU_TITLE_H
+	var x0 := fposmod(floorf((full.x - step.x) / 2.0), step.x) - step.x
+	var y := top - step.y + fposmod(_time * 6.0, step.y)
+	while y < full.y:
+		var x := x0
+		while x < full.x:
+			# Corta a fileira que passa por cima da faixa do título.
+			var cut := maxf(0.0, top - y)
+			if cut < step.y:
+				var src := Rect2(0, cut, step.x, step.y - cut)
+				draw_texture_rect_region(tile, Rect2(Vector2(x, y + cut).floor(), src.size), src)
+			x += step.x
+		y += step.y
+
+
+## Caixa central do menu principal: fundo preto, borda fina amarela e as
+## opções em branco com contorno azul-escuro (a escolhida em amarelo).
+func _draw_main_box(size: Vector2, items: Array) -> void:
+	var row_h := 22.0
+	var box_h := items.size() * row_h + 16
+	var box := Rect2(size.x / 2 - 90, floorf(84 + (128 - box_h) / 2.0), 180, box_h)
+	draw_rect(box, Color.BLACK)
+	draw_rect(box, MENU_GOLD, false, 1.0)
+	for i in items.size():
+		var base := box.position.y + 8 + i * row_h + 16
+		var sel := i == selected
+		var color := MENU_GOLD if sel else TEXT
+		UiKit.bold_outlined(
+			self, Vector2(size.x / 2, base), items[i], 16, color, 0, 1, MENU_OUTLINE
+		)
+		if sel and fmod(_time, 0.6) < 0.4:
+			var w := UiKit.text_width(items[i], 16)
+			var cy := base - 5
+			for side in [-1, 1]:
+				var tip := Vector2(size.x / 2 + side * (w / 2 + 8), cy)
+				draw_colored_polygon(
+					PackedVector2Array(
+						[tip, tip + Vector2(side * 5, -4), tip + Vector2(side * 5, 4)]
+					),
+					MENU_GOLD
+				)
 
 
 ## Lista de botões em barra, centrada.
