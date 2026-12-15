@@ -47,6 +47,12 @@ YAWS = [round(-20 + 2.5 * i, 2) for i in range(17)]  # + = frente p/ a direita
 WHEEL_PHASES = 4
 TREAD_GROOVES = 12  # sulcos da banda de rodagem por volta
 BODY_DROP = 0.12  # metros: carroceria rebaixada em relação às rodas
+# Visual achatado: a carroceria (tudo menos as rodas) é comprimida na altura
+# em torno de FLAT_PIVOT (altura dos eixos) e alargada um pouco, deixando o
+# carro mais baixo e largo sem mudar o tamanho das rodas.
+FLATTEN = 0.82
+FLAT_PIVOT = 0.3
+FLAT_WIDEN = 1.04
 WHEEL_MATS = {"tire", "groove", "tire_side", "rim", "rim_hi", "rim_lo", "rim_dark", "caliper"}
 PITCH = math.radians(10)  # câmera acima do carro
 CAM_DIST = 9.0  # metros atrás da traseira (perspectiva leve)
@@ -677,12 +683,21 @@ def majority_mips(img):
     return levels
 
 
+def body_point(x, y):
+    """Posição (x, y) de um ponto da carroceria depois de rebaixar e achatar."""
+    return x * FLAT_WIDEN, FLAT_PIVOT + (y - BODY_DROP - FLAT_PIVOT) * FLATTEN
+
+
 def lower_body(mesh):
-    """Rebaixa tudo menos as rodas (suspensão mais baixa)."""
-    drop = np.array([0.0, BODY_DROP, 0.0])
+    """Rebaixa e achata tudo menos as rodas (suspensão mais baixa, perfil
+    mais baixo e largo)."""
     for i, (a, b, c, mat) in enumerate(mesh.tris):
         if mat not in WHEEL_MATS:
-            mesh.tris[i] = (a - drop, b - drop, c - drop, mat)
+            pts = []
+            for p in (a, b, c):
+                x, y = body_point(p[0], p[1])
+                pts.append(np.array([x, y, p[2]], float))
+            mesh.tris[i] = (pts[0], pts[1], pts[2], mat)
 
 
 def build_sheet():
@@ -705,8 +720,8 @@ def build_sheet():
         for ph in range(WHEEL_PHASES):
             mesh, lights, exhausts = build(ph / WHEEL_PHASES)
             lower_body(mesh)
-            lights = [(x, y - BODY_DROP) for x, y in lights]
-            exhausts = [(x, y - BODY_DROP) for x, y in exhausts]
+            lights = [body_point(x, y) for x, y in lights]
+            exhausts = [body_point(x, y) for x, y in exhausts]
             row = mi * WHEEL_PHASES + ph
             for col, yaw in enumerate(YAWS):
                 sheet[row * FH : (row + 1) * FH, col * FW : (col + 1) * FW] = render(mesh, yaw)
