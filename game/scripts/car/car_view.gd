@@ -36,6 +36,10 @@ var _damage := 0.0
 var _last_speed := 0.0
 var _emit_clock := 0.0
 var _spark_cooldown := 0.0
+var _tumble := CarPhysics.Tumble.NONE
+var _tumble_progress := 0.0
+var _tumble_dir := 1.0
+var _landed := false  ## Capotagem: já tocou o chão (faíscas uma vez só).
 
 
 func _ready() -> void:
@@ -50,11 +54,16 @@ func update_from(car: CarPhysics, braking: bool, delta: float) -> void:
 	_wheel = CarSprite.wheel_phase(car.position)
 	_nitro = car.is_nitro_active()
 	_damage = car.damage
+	if car.tumble != _tumble:
+		_landed = false
+	_tumble = car.tumble
+	_tumble_progress = car.tumble_progress()
+	_tumble_dir = car.tumble_dir
 	var shake := 1.5 if car.offroad else 0.6
 	if car.crashed:
 		shake = 3.0
 	_bounce = 0.0
-	if car.speed > 1.0:
+	if car.speed > 1.0 and _tumble == CarPhysics.Tumble.NONE:
 		_bounce = roundf(sin(_time * 40.0) * shake * car.speed_percent())
 	_emit(car, braking, delta)
 	particles.step(delta, -_steer * car.speed_percent() * 140.0)
@@ -148,6 +157,7 @@ func _emit(car: CarPhysics, braking: bool, delta: float) -> void:
 					CarParticles.FLAME,
 					true
 				)
+	_emit_tumble(base, delta)
 	# Faíscas da batida: uma rajada só quando começa o impacto, saindo das
 	# quinas do carro para fora.
 	if car.crashed and _spark_cooldown <= 0.0:
@@ -167,14 +177,80 @@ func _emit(car: CarPhysics, braking: bool, delta: float) -> void:
 	_spark_cooldown -= delta
 
 
+## Fumaça dos pneus no rodopio; faíscas e poeira quando a capotagem
+## bate no chão.
+func _emit_tumble(base: Vector2, delta: float) -> void:
+	var p := particles
+	var k := car_scale
+	if _tumble == CarPhysics.Tumble.SPIN and _tumble_progress < 0.85:
+		if p.chance(delta * 40.0):
+			var side := p.randf_range(-1.0, 1.0)
+			p.emit(
+				base + Vector2(side * 50.0, p.randf_range(-6, 0)) * k,
+				Vector2(side * p.randf_range(20, 60), p.randf_range(-30, -8)) * k,
+				p.randf_range(0.5, 0.9),
+				5.0 * k,
+				16.0 * k,
+				CarParticles.SNOW if snow else CarParticles.SMOKE,
+				true
+			)
+	elif _tumble == CarPhysics.Tumble.FLIP and not _landed:
+		if _tumble_progress >= CarTumble.FLIP_AIR:
+			_landed = true
+			Audio.play("crash", 0.75)
+			for i in 16:
+				var out := -1.0 if i % 2 == 0 else 1.0
+				p.emit(
+					base + Vector2(out * p.randf_range(10, 40), p.randf_range(-8, 0)) * k,
+					Vector2(out * p.randf_range(60, 160), p.randf_range(-150, -40)),
+					p.randf_range(0.25, 0.5),
+					2.0,
+					1.0,
+					CarParticles.SPARK,
+					true,
+					380.0
+				)
+			var dust := [dust_color.lightened(0.25), dust_color, dust_color.darkened(0.25)]
+			for i in 10:
+				var out2 := p.randf_range(-1.0, 1.0)
+				p.emit(
+					base + Vector2(out2 * 44.0, -2.0) * k,
+					Vector2(out2 * p.randf_range(30, 90), p.randf_range(-50, -15)) * k,
+					p.randf_range(0.5, 0.9),
+					5.0 * k,
+					18.0 * k,
+					dust,
+					true,
+					40.0
+				)
+
+
 func _draw() -> void:
 	var size := get_viewport_rect().size
 	var flame := -1.0  # A chama agora vem das partículas.
 	particles.draw(self, false)
-	if headlights:
+	var tumbling := _tumble != CarPhysics.Tumble.NONE
+	if headlights and not tumbling:
 		_draw_headlights(size)
 	Tint.color = dim_color
 	Tint.amount = dim_amount
+	if tumbling:
+		CarTumble.draw(
+			self,
+			roundf(size.x / 2.0),
+			size.y - 6.0 * car_scale,
+			car_scale,
+			color,
+			_tumble,
+			_tumble_progress,
+			_tumble_dir,
+			model
+		)
+		Tint.reset()
+		if _damage >= SMOKE_FROM:
+			_draw_smoke(size)
+		particles.draw(self, true)
+		return
 	CarSprite.draw(
 		self,
 		roundf(size.x / 2.0),

@@ -42,7 +42,9 @@ const LIGHTS_OFF := [Color("c84a3c"), Color("9a2018"), Color("58100c")]
 const LIGHTS_ON := [Color("fff0c8"), Color("ff3b30"), Color("b01c14")]
 
 static var _sheet: Texture2D
-static var _silhouette: ImageTexture
+## Desliga a sombra embaixo do carro (a capotagem desenha a própria).
+static var draw_shadow := true
+static var _silhouettes := {}  ## Folha -> silhueta branca.
 static var _meta := {}
 static var _material: ShaderMaterial
 
@@ -64,11 +66,11 @@ static func draw(
 ) -> void:
 	if scale * BASE_WIDTH < 2.0:
 		return
-	if ci.texture_filter != CanvasItem.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS:
-		ci.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
+	ensure_filter(ci)
 	var s := scale
 	var size := frame_size()
-	ci.draw_rect(Rect2(cx - 42 * s, by - 3 * s, 84 * s, 5 * s), Tint.of(SHADOW))
+	if draw_shadow:
+		ci.draw_rect(Rect2(cx - 42 * s, by - 3 * s, 84 * s, 5 * s), Tint.of(SHADOW))
 	var row := model_row(model) * wheel_frames() + posmod(wheel, wheel_frames())
 	var src := Rect2(Vector2(frame_for(lean) * size.x, row * size.y), size)
 	var pos := Vector2(cx, by) - anchor() * s
@@ -81,7 +83,7 @@ static func draw(
 	if Tint.amount > 0.0:
 		var fog := Tint.color
 		fog.a = CarSprite.safe_alpha(Tint.amount)
-		ci.draw_texture_rect_region(_silhouette_texture(), dest, src, fog)
+		ci.draw_texture_rect_region(silhouette_texture(sheet()), dest, src, fog)
 
 
 ## Inclinação desejada do desenho de um rival para o volante [param steer].
@@ -201,19 +203,28 @@ static func use_material(ci: CanvasItem) -> void:
 
 static func sheet() -> Texture2D:
 	if _sheet == null:
-		_sheet = ImageTexture.create_from_image(_sheet_image())
+		_sheet = ImageTexture.create_from_image(sheet_image(SHEET_PATH, MIPS_PATH, meta()))
 	return _sheet
+
+
+static func ensure_filter(ci: CanvasItem) -> void:
+	if ci.texture_filter != CanvasItem.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS:
+		ci.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
 
 
 ## Folha com os mipmaps prontos (car_rear_mips.png, gerados por voto da cor
 ## mais comum de cada bloco 2x2 em vez de média): as cores-marcador continuam
 ## exatas nos carros distantes e o shader consegue trocá-las.
-static func _sheet_image() -> Image:
-	var img := _rgba(SHEET_PATH)
-	var levels: Array = meta().get("mip_levels", [])
-	if levels.is_empty() or not ResourceLoader.exists(MIPS_PATH):
+static func sheet_image(
+	path: String = SHEET_PATH, mips_path: String = MIPS_PATH, info: Dictionary = {}
+) -> Image:
+	if info.is_empty():
+		info = meta()
+	var img := _rgba(path)
+	var levels: Array = info.get("mip_levels", [])
+	if levels.is_empty() or not ResourceLoader.exists(mips_path):
 		return img
-	var mips := _rgba(MIPS_PATH)
+	var mips := _rgba(mips_path)
 	var data := img.get_data()
 	var y := 0
 	for lv: Array in levels:
@@ -235,14 +246,14 @@ static func _rgba(path: String) -> Image:
 
 
 ## Silhueta branca usada para aplicar neblina e escuridão por cima do carro.
-static func _silhouette_texture() -> ImageTexture:
-	if _silhouette == null:
-		var src := sheet().get_image()
+static func silhouette_texture(from: Texture2D) -> ImageTexture:
+	if not _silhouettes.has(from):
+		var src := from.get_image()
 		src.clear_mipmaps()
 		var white := Image.create(src.get_width(), src.get_height(), false, Image.FORMAT_RGBA8)
 		white.fill(Color.WHITE)
 		var img := Image.create(src.get_width(), src.get_height(), false, Image.FORMAT_RGBA8)
 		img.blit_rect_mask(white, src, Rect2i(Vector2i.ZERO, src.get_size()), Vector2i.ZERO)
 		img.generate_mipmaps()
-		_silhouette = ImageTexture.create_from_image(img)
-	return _silhouette
+		_silhouettes[from] = ImageTexture.create_from_image(img)
+	return _silhouettes[from]

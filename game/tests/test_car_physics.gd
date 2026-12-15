@@ -108,6 +108,42 @@ func test_crash_into_solid_scenery() -> void:
 	assert_true(car.nudge < 0.0, "escorrega para o lado da pista")
 
 
+func test_fast_crash_flips_the_car() -> void:
+	var track := _straight_track()
+	for i in track.segments.size():
+		track.add_scenery(i, "tree", 1.6)
+	var car := CarPhysics.new()
+	car.x = 1.6
+	car.speed = CarPhysics.MAX_SPEED * 0.9
+	car.update(DT, _input(1.0), track, PLAYER_Z)
+	assert_eq(car.tumble, CarPhysics.Tumble.FLIP)
+	assert_true(car.tumble_dir < 0.0, "gira para o lado da pista")
+
+
+func test_slow_crash_spins_the_car() -> void:
+	var track := _straight_track()
+	for i in track.segments.size():
+		track.add_scenery(i, "tree", -1.6)
+	var car := CarPhysics.new()
+	car.x = -1.6
+	car.speed = CarPhysics.MAX_SPEED * 0.3
+	car.update(DT, _input(1.0), track, PLAYER_Z)
+	assert_eq(car.tumble, CarPhysics.Tumble.SPIN)
+	assert_true(car.tumble_dir > 0.0)
+
+
+func test_tumble_takes_away_control_then_ends() -> void:
+	var car := CarPhysics.new()
+	car.speed = CarPhysics.MAX_SPEED * 0.5
+	car.start_tumble(0.3, 1.0)
+	var start := car.speed
+	_run(car, _straight_track(), _input(1.0, 0.0, 1.0), CarPhysics.SPIN_TIME * 0.5)
+	assert_true(car.speed < start, "sem acelerador durante o rodopio")
+	assert_near(car.steer, 0.0, 0.0001, "sem volante durante o rodopio")
+	_run(car, _straight_track(), _input(1.0), CarPhysics.SPIN_TIME)
+	assert_true(not car.is_tumbling())
+
+
 func test_bush_is_not_solid() -> void:
 	var track := _straight_track()
 	for i in track.segments.size():

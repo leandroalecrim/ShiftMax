@@ -58,7 +58,7 @@ func test_rodas_giram_entre_as_fases() -> void:
 
 func test_mipmaps_prontos_mantem_cores_marcador() -> void:
 	# Imagem nova: sem GPU, get_image() devolve a mesma que outros testes mexem.
-	var img := CarSprite._sheet_image()
+	var img := CarSprite.sheet_image()
 	assert_true(img.has_mipmaps(), "folha sem mipmaps")
 	var level := img.get_mipmap_count() / 2
 	var data := img.get_data()
@@ -143,3 +143,19 @@ func test_globo_da_troca_de_pais_cobre_a_base_da_tela() -> void:
 	# Topo do globo transparente, centro da base preenchido.
 	assert_eq(img.get_pixel(0, 0).a, 0.0, "canto de cima deve ser espaço vazio")
 	assert_eq(img.get_pixel(img.get_width() / 2, img.get_height() - 1).a, 1.0)
+
+
+func test_capotagem_sobe_gira_e_volta_ao_chao() -> void:
+	var top := CarTumble.flip_pose(CarTumble.FLIP_AIR / 2.0, 1.0)
+	assert_near(top.x, CarTumble.FLIP_HEIGHT, 0.01, "metade do voo no alto")
+	var landed := CarTumble.flip_pose(CarTumble.FLIP_AIR - 0.0001, 1.0)
+	assert_near(landed.x, 0.0, 0.05)
+	assert_near(landed.y, TAU * CarTumble.FLIP_TURNS, 0.01, "uma volta inteira")
+	assert_near(CarTumble.flip_pose(1.0, 1.0).y, 0.0, 0.01, "assenta reto")
+
+
+func test_rodopio_da_volta_inteira() -> void:
+	assert_near(CarTumble.spin_angle(1.0, -1.0), -360.0, 0.01)
+	var m: Dictionary = CarTumble.spin_meta()
+	assert_eq(int(m.frames), 24)
+	assert_eq(m.models, CarSprite.meta().models, "mesmos modelos da folha normal")
