@@ -4,6 +4,7 @@
 Saídas (em game/):
   assets/ui/logo.png       logotipo SHIFT MAX (letras em bloco, itálico)
   assets/ui/pattern.png    ladrilho do fundo dos menus (32x32)
+  assets/ui/numeral_1.png  numeral "1" grande dos boxes (jogador 1)
   assets/ui/result_pattern.png  ladrilho do fundo do resultado (152x64)
   assets/ui/icons.png      ícones 24x24 (peças da oficina e clima)
   data/ui_icons.json       posição de cada ícone no atlas
@@ -169,6 +170,67 @@ def result_pattern():
     return c
 
 
+# --- Numeral grande dos boxes -------------------------------------------------
+NUMERAL_1 = [
+    "..###.",
+    ".####.",
+    "#####.",
+    "..###.",
+    "..###.",
+    "..###.",
+    "..###.",
+    "..###.",
+    "..###.",
+    "######",
+]
+
+
+def numeral_one():
+    """Algarismo 1 em blocos inclinados, preenchido com faixas diagonais de
+    branco a azul-escuro, contorno escuro e sombra grossa na base."""
+    cell, slant_div = 11, 6
+    rows = NUMERAL_1
+    h = len(rows) * cell
+    slant = h // slant_div
+    pad = 4
+    W, H = len(rows[0]) * cell + slant + pad * 2 + 4, h + pad * 2 + 5
+    bands = [hexc("ffffff"), hexc("bfe6ff"), hexc("6fb4ff"), hexc("2f6fe0"), hexc("173a9c")]
+    body = Canvas(W, H)
+    for ry, row in enumerate(rows):
+        for rx, v in enumerate(row):
+            if v != "#":
+                continue
+            for py in range(cell):
+                y = pad + ry * cell + py
+                skew = (h - (y - pad)) // slant_div
+                for px in range(cell):
+                    x = pad + rx * cell + px + skew
+                    # Faixas diagonais (descendo para a direita), mais escuras embaixo.
+                    k = (x * 2 + y * 3) // 22
+                    t = (y - pad) / h
+                    idx = min(len(bands) - 1, int(t * 3.2) + (k % 2))
+                    body.set(x, y, bands[idx])
+    # Filete branco no alto de cada traço.
+    for y in range(H):
+        for x in range(W):
+            if body.get(x, y) is not None and body.get(x, y - 1) is None:
+                body.set(x, y, bands[0])
+    navy = hexc("06103a")
+    out = Canvas(W, H)
+    # Sombra/extrusão escura embaixo e à direita, mais grossa na base.
+    for y in range(H):
+        for x in range(W):
+            if body.get(x, y) is not None:
+                for d in range(1, 5):
+                    out.set(x + d // 2, y + d, navy)
+    for y in range(H):
+        for x in range(W):
+            if body.get(x, y) is not None:
+                out.set(x, y, body.get(x, y))
+    out.outline()
+    return out
+
+
 # --- Ícones ---------------------------------------------------------------------
 def icon(kind):
     n = 24
@@ -327,6 +389,7 @@ def main():
     lg = save(logo(), ui / "logo.png")
     save(pattern(), ui / "pattern.png")
     save(result_pattern(), ui / "result_pattern.png")
+    save(numeral_one(), ui / "numeral_1.png")
     cols = 8
     sheet = Image.new("RGBA", (cols * 24, ((len(ICONS) + cols - 1) // cols) * 24), (0, 0, 0, 0))
     regions = {}
