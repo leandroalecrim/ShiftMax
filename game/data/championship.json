@@ -249,6 +249,32 @@
 			"scenery_offset": [1.3, 3.5],
 			"weather": [["clear", 1]]
 		},
+		"snow_peaks": {
+			"_comment": "Nona pista: inverno claro, céu azul muito pálido e lavanda-acinzentado, asfalto cinza-claro/gelo, faixas brancas, zebras vermelho-salmão e cinza-claro, solo nevado em faixas brancas e cinza, pedras nevadas e marcadores claros à esquerda; ao fundo, colina verde-escura à esquerda, picos nevados escarpados ao centro e à direita, árvores escuras na base e uma construção vermelha.",
+			"backdrop": "snow_peaks",
+			"period": "day",
+			"keep_sky": true,
+			"bottom_bar": true,
+			"post_type": "none",
+			"palette": {
+				"grass_light": "eef1f5",
+				"grass_dark": "d3d9e1",
+				"rumble_light": "d6dade",
+				"rumble_dark": "e0645a",
+				"lane": "f6f8fa",
+				"road_light": "b4b9c2",
+				"road_dark": "aeb3bc",
+				"hills_far": "7f9e98",
+				"hills_near": "6f8f88",
+				"sky_top": "c2c5dc",
+				"sky_horizon": "d0d3e3"
+			},
+			"scenery": [["snow_rock", 3, -1], ["snow_post", 2, -1]],
+			"scenery_sides": [-1],
+			"scenery_gap": [10, 28],
+			"scenery_offset": [1.3, 3.2],
+			"weather": [["clear", 1]]
+		},
 		"countryside": {
 			"palette": {
 				"grass_light": "47a854",
@@ -1002,10 +1028,13 @@
 			"races": [
 				{
 					"name": "Rio de Janeiro",
+					"theme": "snow_peaks",
+					"_layout": "Traçado desenhado pelo Leandro (print do minimapa: só o formato foi usado; a largada é o ponto vermelho, na reta da esquerda, subindo).",
 					"seed": 1296,
-					"length": 1560,
+					"layout": [[260, 384], [260, 300], [260, 200], [260, 120], [280, 72], [340, 40], [420, 28], [500, 36], [580, 64], [640, 96], [700, 124], [780, 144], [920, 152], [1040, 160], [1104, 184], [1116, 224], [1088, 256], [980, 260], [860, 252], [780, 236], [680, 224], [580, 228], [524, 252], [500, 300], [500, 368], [508, 424], [540, 468], [548, 512], [520, 548], [440, 564], [340, 564], [280, 548], [260, 500], [260, 440]],
+					"length": 1600,
 					"curviness": 0.43,
-					"hilliness": 0.14,
+					"hilliness": 0.1,
 					"laps": 3
 				},
 				{
