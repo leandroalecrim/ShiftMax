@@ -6,6 +6,7 @@ Saídas (em game/):
   assets/ui/pattern.png    ladrilho do fundo dos menus (32x32)
   assets/ui/numeral_1.png  numeral "1" grande dos boxes (jogador 1)
   assets/ui/result_pattern.png  ladrilho do fundo do resultado (152x64)
+  assets/ui/trophy.png     taça dourada da cena de campeão (48x64)
   assets/ui/icons.png      ícones 24x24 (peças da oficina e clima)
   data/ui_icons.json       posição de cada ícone no atlas
 
@@ -231,6 +232,68 @@ def numeral_one():
     return out
 
 
+# --- Taça do campeão --------------------------------------------------------------
+def trophy():
+    """Taça dourada de duas alças sobre pedestal escuro com plaqueta, luz do
+    alto à esquerda e brilho vertical na copa."""
+    W, H = 48, 64
+    gold = [hexc("fff6c0"), hexc("ffe066"), hexc("f5b82a"), hexc("c47f12"), hexc("7a4608")]
+    c = Canvas(W, H)
+    cx = W / 2
+    # Copa: meia elipse larga em cima, afinando até a haste.
+    top, cup_h = 6, 26
+    for y in range(top, top + cup_h):
+        t = (y - top) / cup_h
+        half = 15 * math.sqrt(max(0.0, 1 - t * t)) + 2
+        for x in range(int(cx - half), int(cx + half) + 1):
+            u = (x + 0.5 - cx) / half
+            light = -u * 0.8 + 0.3 - t * 0.35
+            idx = 0 if light > 0.75 else 1 if light > 0.35 else 2 if light > -0.15 else 3 if light > -0.6 else 4
+            c.set(x, y, gold[idx])
+    # Boca da taça: elipse escura por dentro com aro claro.
+    for x in range(int(cx - 16), int(cx + 17)):
+        c.set(x, top, gold[1])
+    for x in range(int(cx - 14), int(cx + 15)):
+        c.set(x, top + 1, gold[4])
+        if abs(x + 0.5 - cx) < 11:
+            c.set(x, top + 2, gold[3])
+    # Alças: arcos dos dois lados.
+    for side in (-1, 1):
+        for a in range(0, 181, 6):
+            r = math.radians(a - 90)
+            hx = cx + side * (16 + 6 * math.cos(r))
+            hy = top + 10 + 7 * math.sin(r)
+            c.set(hx, hy, gold[2 if side < 0 else 3])
+            c.set(hx + side, hy, gold[3 if side < 0 else 4])
+    # Haste e nó.
+    c.rect(cx - 2, top + cup_h, cx + 1, top + cup_h + 7, gold[2])
+    c.rect(cx - 2, top + cup_h, cx - 2, top + cup_h + 7, gold[1])
+    c.rect(cx + 1, top + cup_h, cx + 1, top + cup_h + 7, gold[3])
+    c.rect(cx - 5, top + cup_h + 3, cx + 4, top + cup_h + 4, gold[2])
+    c.rect(cx - 5, top + cup_h + 3, cx + 4, top + cup_h + 3, gold[1])
+    # Pé dourado.
+    base_y = top + cup_h + 8
+    for i, y in enumerate(range(base_y, base_y + 4)):
+        half = 6 + i * 2
+        for x in range(int(cx - half), int(cx + half)):
+            c.set(x, y, gold[1 if x < cx - half + 3 else 2 if x < cx + half - 4 else 3])
+    # Pedestal escuro com plaqueta.
+    ped_top = base_y + 4
+    dark = [hexc("4a4f5c"), hexc("30343d"), hexc("1d2027")]
+    c.rect(cx - 15, ped_top, cx + 14, H - 3, dark[1])
+    c.rect(cx - 15, ped_top, cx + 14, ped_top, dark[0])
+    c.rect(cx + 12, ped_top + 1, cx + 14, H - 3, dark[2])
+    c.rect(cx - 8, ped_top + 5, cx + 7, ped_top + 9, gold[3])
+    c.rect(cx - 7, ped_top + 6, cx + 6, ped_top + 8, gold[2])
+    c.rect(cx - 4, ped_top + 7, cx + 3, ped_top + 7, gold[4])
+    # Brilho vertical na copa.
+    for y in range(top + 4, top + 18):
+        c.set(cx - 8, y, gold[0])
+    c.set(cx - 7, top + 5, gold[0])
+    c.outline()
+    return c
+
+
 # --- Ícones ---------------------------------------------------------------------
 def icon(kind):
     n = 24
@@ -390,6 +453,7 @@ def main():
     save(pattern(), ui / "pattern.png")
     save(result_pattern(), ui / "result_pattern.png")
     save(numeral_one(), ui / "numeral_1.png")
+    save(trophy(), ui / "trophy.png")
     cols = 8
     sheet = Image.new("RGBA", (cols * 24, ((len(ICONS) + cols - 1) // cols) * 24), (0, 0, 0, 0))
     regions = {}

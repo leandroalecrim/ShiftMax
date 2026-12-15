@@ -317,6 +317,31 @@ def sfx():
     write(os.path.join(out, "coin.wav"), np.concatenate(parts + [np.zeros(int(0.05 * RATE))]), 0.5)
 
 
+
+def celebration():
+    """Cena de campeão: tema em dó maior, triunfal, e o estouro dos fogos.
+    Fica depois de music() e sfx() para não mudar o ruído dos outros sons."""
+    song("champion", 126, ["C", "G", "Am", "F", "C", "G", "F", "G"] * 2, [
+        "C5 . E5 G5 C6 . . .", "B5 . G5 . D5 . G5 .", "C6 . . A5 E5 . A5 .", "F5 . A5 . C6 . A5 .",
+        "E5 . G5 . C6 . E6 .", "D6 . . B5 G5 . D6 .", "C6 . A5 . F5 . A5 C6", "D6 . . . B5 . . .",
+        "E6 . . D6 C6 . G5 .", "D6 . . B5 G5 . . .", "C6 . E6 . A5 . C6 .", "A5 . . F5 . A5 . C6",
+        "G5 . C6 . E6 . G6 .", "F6 . E6 . D6 . B5 .", "C6 . A5 . F5 . A5 .", "B5 . D6 . G6 . . .",
+    ], ROCK, lead_duty=0.5)
+    # Fogos: assobio que sobe e estouro de ruído com estalos.
+    d = 1.1
+    t = t_axis(d)
+    whistle_d = 0.35
+    wt = t_axis(whistle_d)
+    whistle = np.sin(2 * math.pi * (900 * wt + 1400 * wt * wt)) * 0.25 * (1 - wt / whistle_d)
+    boom = noise(d) * np.exp(-t * 5) * 0.9 + np.sin(2 * math.pi * 55 * t) * np.exp(-t * 10) * 0.6
+    crackle = noise(d) * (noise(d) > 0.93) * np.exp(-t * 2.5)
+    fw = np.zeros(int((whistle_d + d) * RATE))
+    place(fw, 0, whistle)
+    place(fw, int(whistle_d * RATE), lowpass(boom, 0.3) + crackle * 0.5)
+    write(os.path.join(ROOT, "sfx", "firework.wav"), fw, 0.7)
+
+
 if __name__ == "__main__":
     music()
     sfx()
+    celebration()
