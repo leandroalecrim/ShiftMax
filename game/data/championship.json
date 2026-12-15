@@ -943,7 +943,7 @@
 					"laps": 3
 				},
 				{
-					"name": "Chicago",
+					"name": "São Francisco",
 					"theme": "midnight",
 					"_layout": "Traçado desenhado pelo Leandro (visto de cima, sentido horário, começa na largada).",
 					"layout": [[250, 425], [380, 420], [470, 405], [520, 360], [580, 290], [632, 235], [640, 180], [690, 130], [790, 125], [850, 165], [900, 220], [960, 270], [985, 330], [980, 400], [940, 460], [925, 540], [900, 620], [875, 690], [820, 730], [720, 760], [630, 785], [450, 808], [250, 808], [160, 800], [110, 770], [75, 700], [75, 500], [85, 450], [130, 425]],
@@ -984,7 +984,7 @@
 					"laps": 3
 				},
 				{
-					"name": "Calgary",
+					"name": "Banff",
 					"theme": "steel_city",
 					"_layout": "Traçado desenhado pelo Leandro (visto de cima, sentido horário, começa na largada, marcada em vermelho). A largada fica logo depois do grampo; o grid fica na reta antes dela.",
 					"layout": [[822, 282], [792, 312], [790, 345], [830, 370], [950, 378], [1050, 390], [1110, 405], [1145, 440], [1110, 475], [1030, 510], [960, 540], [860, 548], [760, 540], [680, 512], [600, 485], [530, 478], [490, 500], [470, 535], [420, 560], [300, 565], [245, 545], [232, 480], [228, 400], [250, 360], [300, 320], [330, 285], [400, 265], [560, 262], [700, 255], [760, 228], [850, 190], [960, 150], [1050, 115], [1110, 115], [1135, 145], [1100, 180], [1020, 210], [930, 240], [870, 265]],
@@ -1008,7 +1008,7 @@
 					"laps": 3
 				},
 				{
-					"name": "Montreal",
+					"name": "Cataratas do Niágara",
 					"theme": "treeline",
 					"_layout": "Traçado desenhado pelo Leandro (visto de cima, começa na largada, marcada em vermelho; o desenho veio de um print do minimapa, só o formato foi usado).",
 					"seed": 1259,
@@ -1027,7 +1027,7 @@
 			"theme": "tropical",
 			"races": [
 				{
-					"name": "Rio de Janeiro",
+					"name": "Chile",
 					"theme": "snow_peaks",
 					"_layout": "Traçado desenhado pelo Leandro (print do minimapa: só o formato foi usado; a largada é o ponto vermelho, na reta da esquerda, subindo).",
 					"seed": 1296,
@@ -1038,7 +1038,7 @@
 					"laps": 3
 				},
 				{
-					"name": "São Paulo",
+					"name": "México",
 					"seed": 1333,
 					"length": 1300,
 					"curviness": 0.48,
@@ -1046,7 +1046,7 @@
 					"laps": 4
 				},
 				{
-					"name": "Buenos Aires",
+					"name": "Peru",
 					"seed": 1370,
 					"length": 1040,
 					"curviness": 0.53,
@@ -1054,7 +1054,7 @@
 					"laps": 3
 				},
 				{
-					"name": "Santiago",
+					"name": "Rio de Janeiro",
 					"seed": 1407,
 					"length": 1430,
 					"curviness": 0.58,
@@ -1069,7 +1069,7 @@
 			"theme": "green_city",
 			"races": [
 				{
-					"name": "Londres",
+					"name": "Loch Ness",
 					"seed": 1444,
 					"length": 1170,
 					"curviness": 0.47,
@@ -1077,7 +1077,7 @@
 					"laps": 4
 				},
 				{
-					"name": "Birmingham",
+					"name": "Londres",
 					"seed": 1481,
 					"length": 1560,
 					"curviness": 0.52,
@@ -1085,7 +1085,7 @@
 					"laps": 3
 				},
 				{
-					"name": "Edimburgo",
+					"name": "Sheffield",
 					"seed": 1518,
 					"length": 1300,
 					"curviness": 0.57,
@@ -1093,7 +1093,7 @@
 					"laps": 3
 				},
 				{
-					"name": "Cardiff",
+					"name": "Stonehenge",
 					"seed": 1555,
 					"length": 1040,
 					"curviness": 0.62,
@@ -1116,7 +1116,7 @@
 					"laps": 3
 				},
 				{
-					"name": "Cork",
+					"name": "Galway",
 					"seed": 1629,
 					"length": 1170,
 					"curviness": 0.56,
@@ -1124,7 +1124,7 @@
 					"laps": 3
 				},
 				{
-					"name": "Galway",
+					"name": "Killarney",
 					"seed": 1666,
 					"length": 1560,
 					"curviness": 0.61,
@@ -1132,7 +1132,7 @@
 					"laps": 4
 				},
 				{
-					"name": "Belfast",
+					"name": "Limerick",
 					"seed": 1703,
 					"length": 1300,
 					"curviness": 0.66,
@@ -1147,7 +1147,7 @@
 			"theme": "countryside",
 			"races": [
 				{
-					"name": "Paris",
+					"name": "Bordeaux",
 					"seed": 1740,
 					"length": 1040,
 					"curviness": 0.55,
@@ -1155,7 +1155,7 @@
 					"laps": 3
 				},
 				{
-					"name": "Lyon",
+					"name": "Mônaco",
 					"seed": 1777,
 					"length": 1430,
 					"curviness": 0.6,
@@ -1163,7 +1163,7 @@
 					"laps": 4
 				},
 				{
-					"name": "Marselha",
+					"name": "Nice",
 					"seed": 1814,
 					"length": 1170,
 					"curviness": 0.65,
@@ -1171,7 +1171,7 @@
 					"laps": 3
 				},
 				{
-					"name": "Bordeaux",
+					"name": "Paris",
 					"seed": 1851,
 					"length": 1560,
 					"curviness": 0.7,
@@ -1186,7 +1186,7 @@
 			"theme": "dry",
 			"races": [
 				{
-					"name": "Madri",
+					"name": "Andaluzia",
 					"seed": 1888,
 					"length": 1300,
 					"curviness": 0.59,
@@ -1202,7 +1202,7 @@
 					"laps": 3
 				},
 				{
-					"name": "Sevilha",
+					"name": "Madri",
 					"seed": 1962,
 					"length": 1430,
 					"curviness": 0.69,
@@ -1210,7 +1210,7 @@
 					"laps": 3
 				},
 				{
-					"name": "Valência",
+					"name": "Sevilha",
 					"seed": 1999,
 					"length": 1170,
 					"curviness": 0.74,
@@ -1225,7 +1225,7 @@
 			"theme": "countryside",
 			"races": [
 				{
-					"name": "Roma",
+					"name": "Florença",
 					"seed": 2036,
 					"length": 1560,
 					"curviness": 0.63,
@@ -1233,7 +1233,7 @@
 					"laps": 3
 				},
 				{
-					"name": "Milão",
+					"name": "Pisa",
 					"seed": 2073,
 					"length": 1300,
 					"curviness": 0.68,
@@ -1241,7 +1241,7 @@
 					"laps": 3
 				},
 				{
-					"name": "Nápoles",
+					"name": "Roma",
 					"seed": 2110,
 					"length": 1040,
 					"curviness": 0.73,
@@ -1249,7 +1249,7 @@
 					"laps": 4
 				},
 				{
-					"name": "Florença",
+					"name": "Sicília",
 					"seed": 2147,
 					"length": 1430,
 					"curviness": 0.78,
@@ -1272,7 +1272,7 @@
 					"laps": 3
 				},
 				{
-					"name": "Zurique",
+					"name": "Grunwald",
 					"seed": 2221,
 					"length": 1560,
 					"curviness": 0.72,
@@ -1280,7 +1280,7 @@
 					"laps": 4
 				},
 				{
-					"name": "Berna",
+					"name": "Lucerna",
 					"seed": 2258,
 					"length": 1300,
 					"curviness": 0.77,
@@ -1288,7 +1288,7 @@
 					"laps": 3
 				},
 				{
-					"name": "Lucerna",
+					"name": "Zurique",
 					"seed": 2295,
 					"length": 1040,
 					"curviness": 0.82,
@@ -1303,7 +1303,7 @@
 			"theme": "forest",
 			"races": [
 				{
-					"name": "Berlim",
+					"name": "Baviera",
 					"seed": 2332,
 					"length": 1430,
 					"curviness": 0.71,
@@ -1311,7 +1311,7 @@
 					"laps": 4
 				},
 				{
-					"name": "Munique",
+					"name": "Colônia",
 					"seed": 2369,
 					"length": 1170,
 					"curviness": 0.76,
@@ -1319,7 +1319,7 @@
 					"laps": 3
 				},
 				{
-					"name": "Hamburgo",
+					"name": "Frankfurt",
 					"seed": 2406,
 					"length": 1560,
 					"curviness": 0.81,
@@ -1327,7 +1327,7 @@
 					"laps": 3
 				},
 				{
-					"name": "Colônia",
+					"name": "Munique",
 					"seed": 2443,
 					"length": 1300,
 					"curviness": 0.86,
@@ -1342,7 +1342,7 @@
 			"theme": "pine_snow",
 			"races": [
 				{
-					"name": "Oslo",
+					"name": "Copenhague",
 					"seed": 2480,
 					"length": 1040,
 					"curviness": 0.75,
@@ -1350,7 +1350,7 @@
 					"laps": 3
 				},
 				{
-					"name": "Estocolmo",
+					"name": "Helsinque",
 					"seed": 2517,
 					"length": 1430,
 					"curviness": 0.8,
@@ -1358,7 +1358,7 @@
 					"laps": 3
 				},
 				{
-					"name": "Copenhague",
+					"name": "Reykjavik",
 					"seed": 2554,
 					"length": 1170,
 					"curviness": 0.85,
@@ -1366,7 +1366,7 @@
 					"laps": 4
 				},
 				{
-					"name": "Helsinque",
+					"name": "Estocolmo",
 					"seed": 2591,
 					"length": 1560,
 					"curviness": 0.9,
@@ -1389,7 +1389,7 @@
 					"laps": 3
 				},
 				{
-					"name": "Tessalônica",
+					"name": "Meteora",
 					"seed": 2665,
 					"length": 1040,
 					"curviness": 0.84,
@@ -1397,7 +1397,7 @@
 					"laps": 4
 				},
 				{
-					"name": "Patras",
+					"name": "Mykonos",
 					"seed": 2702,
 					"length": 1430,
 					"curviness": 0.89,
@@ -1405,7 +1405,7 @@
 					"laps": 3
 				},
 				{
-					"name": "Heraclião",
+					"name": "Santorini",
 					"seed": 2739,
 					"length": 1170,
 					"curviness": 0.94,
@@ -1420,7 +1420,7 @@
 			"theme": "desert",
 			"races": [
 				{
-					"name": "Cairo",
+					"name": "Abu Simbel",
 					"seed": 2776,
 					"length": 1560,
 					"curviness": 0.83,
@@ -1428,7 +1428,7 @@
 					"laps": 4
 				},
 				{
-					"name": "Alexandria",
+					"name": "Assuã",
 					"seed": 2813,
 					"length": 1300,
 					"curviness": 0.88,
@@ -1436,7 +1436,7 @@
 					"laps": 3
 				},
 				{
-					"name": "Luxor",
+					"name": "Cairo",
 					"seed": 2850,
 					"length": 1040,
 					"curviness": 0.93,
@@ -1444,7 +1444,7 @@
 					"laps": 3
 				},
 				{
-					"name": "Assuã",
+					"name": "Hugh Sitton",
 					"seed": 2887,
 					"length": 1430,
 					"curviness": 0.95,
@@ -1459,7 +1459,7 @@
 			"theme": "tropical",
 			"races": [
 				{
-					"name": "Mumbai",
+					"name": "Forte Amber",
 					"seed": 2924,
 					"length": 1170,
 					"curviness": 0.87,
@@ -1467,7 +1467,7 @@
 					"laps": 3
 				},
 				{
-					"name": "Délhi",
+					"name": "Bombaim",
 					"seed": 2961,
 					"length": 1560,
 					"curviness": 0.92,
@@ -1475,7 +1475,7 @@
 					"laps": 3
 				},
 				{
-					"name": "Bangalore",
+					"name": "Déli",
 					"seed": 2998,
 					"length": 1300,
 					"curviness": 0.95,
@@ -1483,7 +1483,7 @@
 					"laps": 4
 				},
 				{
-					"name": "Calcutá",
+					"name": "Taj Mahal",
 					"seed": 3035,
 					"length": 1040,
 					"curviness": 0.95,
@@ -1498,7 +1498,7 @@
 			"theme": "city_night",
 			"races": [
 				{
-					"name": "Tóquio",
+					"name": "Hiroshima",
 					"seed": 3072,
 					"length": 1430,
 					"curviness": 0.91,
@@ -1506,7 +1506,7 @@
 					"laps": 3
 				},
 				{
-					"name": "Osaka",
+					"name": "Quioto",
 					"seed": 3109,
 					"length": 1170,
 					"curviness": 0.95,
@@ -1515,7 +1515,7 @@
 					"weather": "rain"
 				},
 				{
-					"name": "Kyoto",
+					"name": "Tóquio",
 					"seed": 3146,
 					"length": 1560,
 					"curviness": 0.95,
@@ -1523,7 +1523,7 @@
 					"laps": 3
 				},
 				{
-					"name": "Sapporo",
+					"name": "Yokohama",
 					"seed": 3183,
 					"length": 1300,
 					"curviness": 0.95,
@@ -1534,11 +1534,11 @@
 		},
 		{
 			"id": "australasia",
-			"name": "Oceania",
+			"name": "Australásia",
 			"theme": "outback",
 			"races": [
 				{
-					"name": "Sydney",
+					"name": "Auckland",
 					"seed": 3220,
 					"length": 1040,
 					"curviness": 0.95,
@@ -1546,7 +1546,7 @@
 					"laps": 4
 				},
 				{
-					"name": "Melbourne",
+					"name": "Ayers Rock",
 					"seed": 3257,
 					"length": 1430,
 					"curviness": 0.95,
@@ -1554,7 +1554,7 @@
 					"laps": 3
 				},
 				{
-					"name": "Perth",
+					"name": "Canterbury Plains",
 					"seed": 3294,
 					"length": 1170,
 					"curviness": 0.95,
@@ -1562,7 +1562,7 @@
 					"laps": 3
 				},
 				{
-					"name": "Auckland",
+					"name": "Sydney",
 					"seed": 3331,
 					"length": 1560,
 					"curviness": 0.95,
