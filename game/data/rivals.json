@@ -1,5 +1,6 @@
 {
-	"_comment": "Pilotos fictícios. power = potência relativa ao carro inicial do jogador; skill = quão bem contorna curvas (0-1); aggression = chance de usar nitro e de fechar a porta.",
+	"_comment": "Pilotos fictícios. power = potência relativa ao carro inicial do jogador; skill = quão bem contorna curvas (0-1); aggression = chance de usar nitro e de fechar a porta. spare_colors = cores reserva para o rival cuja cor se confunde com a de um jogador.",
+	"spare_colors": ["1f3fbf", "d0208c", "6b6b1e", "7a1020", "111111", "4b0082", "7b4a2a", "0f6f6f"],
 	"rivals": [
 		{"name": "Bruna Valente", "color": "e74c3c", "power": 1.02, "skill": 0.95, "aggression": 0.8},
 		{"name": "Kai Lindqvist", "color": "f1c40f", "power": 1.01, "skill": 0.92, "aggression": 0.6},
