@@ -29,7 +29,8 @@ SIZES = {  # mesmos tamanhos de SceneryCatalog.TYPES (largura, altura)
     "neon": (1200, 1400), "tire_stack": (520, 620), "tire_stack_red": (520, 620),
     "shrub": (1300, 900), "shrub_dry": (800, 440), "post_blue": (80, 500),
     "post_dark": (90, 420), "tire_stack_gray": (520, 620), "lamp_arm": (420, 1500),
-    "post_pair": (260, 520), "cone_marker": (320, 440),
+    "post_pair": (260, 520), "cone_marker": (320, 440), "snow_rock": (700, 420),
+    "snow_post": (110, 560),
 }
 INK = (18, 20, 26)
 
@@ -292,6 +293,34 @@ def draw(kind, rng):
                 c.set(x, y, col[k])
         c.rect(1, h - 2, w - 2, h - 1, white[3])
         c.outline()
+    elif kind == "snow_rock":
+        # Pedra oval baixa coberta de neve: cinza com manchas brancas por cima.
+        gray = ramp(hexc("8e949c"))
+        snow = ramp(hexc("eef2f6"))
+        cx, cy, rx, ry = m, h * 0.58, w / 2 - 1, h * 0.42
+        for y in range(h):
+            for x in range(w):
+                dx, dy = (x + 0.5 - cx) / rx, (y + 0.5 - cy) / ry
+                d2 = dx * dx + dy * dy
+                if d2 > 1.0 or y > h - 2:
+                    continue
+                light = -dx * 0.5 - dy * 0.7 + rng.uniform(-0.25, 0.25)
+                if dy < -0.15 + 0.3 * abs(dx) + rng.uniform(-0.15, 0.15):
+                    col = snow[1] if light > 0.3 else snow[2] if light > -0.2 else snow[3]
+                else:
+                    col = gray[1] if light > 0.3 else gray[2] if light > -0.3 else gray[3]
+                c.set(x, y, col)
+        c.outline()
+    elif kind == "snow_post":
+        # Marcador vertical claro com duas faixas escuras e a ponta escura.
+        light = ramp(hexc("dfe4ea"))
+        ink = (40, 42, 50)
+        c.rect(0, 0, w - 1, h - 1, light[2])
+        c.rect(0, 0, 0, h - 1, light[0])
+        c.rect(w - 2, 0, w - 1, h - 1, light[3])
+        c.rect(0, 0, w - 1, h * 0.08, ink)
+        c.rect(0, h * 0.22, w - 1, h * 0.28, ink)
+        c.rect(0, h * 0.4, w - 1, h * 0.46, ink)
     elif kind == "lamp_arm":
         # Poste alto à direita do quadro; o braço curva para a esquerda (para
         # a pista, quando o poste fica à direita) e termina numa luz amarelada.

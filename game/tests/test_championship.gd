@@ -24,9 +24,11 @@ func test_data_has_16_regions_with_4_races() -> void:
 
 func test_points_and_prizes_by_place() -> void:
 	var c := _champ()
-	assert_eq(c.points_for(1), 20)
-	assert_eq(c.points_for(10), 1)
-	assert_eq(c.points_for(11), 0)
+	assert_eq(c.points_for(1), 25)
+	assert_eq(c.points_for(10), 6)
+	assert_eq(c.points_for(15), 1)
+	assert_eq(c.points_for(16), 0)
+	assert_eq(c.qualify_position(), 10)
 	assert_true(c.prize_for(1) > c.prize_for(2), "1º ganha mais que 2º")
 	assert_eq(c.prize_for(0), 0)
 
@@ -69,8 +71,8 @@ func test_race_result_adds_points_and_prize() -> void:
 	assert_eq(r.place, 2)
 	assert_eq(r.prize, c.prize_for(2))
 	assert_eq(s.money, money + c.prize_for(2))
-	assert_eq(s.points[s.player_name], 15)
-	assert_eq(s.points["R00"], 20)
+	assert_eq(s.points[s.player_name], c.points_for(2))
+	assert_eq(s.points["R00"], c.points_for(1))
 	assert_eq(s.race_index, 1)
 	assert_near(s.damage, 0.3)
 
@@ -86,6 +88,12 @@ func test_qualified_player_advances_region() -> void:
 	assert_eq(s.region_index, 1)
 	assert_eq(s.race_index, 0)
 	assert_true(s.points.is_empty(), "pontos zeram na nova região")
+	# O 10º ainda classifica.
+	var t := CareerState.new_career(c)
+	for i in 4:
+		t.apply_race_result(c, _order(t.player_name, 10))
+	assert_eq(t.player_region_place(), 10)
+	assert_true(t.finish_region(c), "10º lugar classifica")
 
 
 func test_failed_region_restores_checkpoint() -> void:
@@ -94,9 +102,10 @@ func test_failed_region_restores_checkpoint() -> void:
 	var start_money := s.money
 	var catalog := Upgrades.load_file()
 	for i in 4:
-		s.apply_race_result(c, _order(s.player_name, 9))
-	assert_true(s.buy_upgrade(catalog, "nitro"), "compra com o prêmio")
-	assert_true(s.finish_region(c) == false, "9º não classifica")
+		s.apply_race_result(c, _order(s.player_name, 11))
+	s.money += 20000
+	assert_true(s.buy_upgrade(catalog, "nitro"), "compra com o dinheiro da região")
+	assert_true(s.finish_region(c) == false, "11º não classifica")
 	assert_eq(s.region_index, 0)
 	assert_eq(s.race_index, 0)
 	assert_eq(s.money, start_money)
@@ -125,7 +134,7 @@ func test_save_roundtrip_keeps_checkpoint() -> void:
 	assert_eq(copy.money, s.money)
 	assert_eq(copy.race_index, 1)
 	assert_eq(copy.upgrade_level("engine"), 2)
-	assert_eq(copy.points[s.player_name], 20)
+	assert_eq(copy.points[s.player_name], c.points_for(1))
 	assert_near(copy.damage, 0.5)
 	copy.restore_checkpoint()
 	assert_eq(copy.race_index, 0)
@@ -221,7 +230,7 @@ func test_first_race_has_harbor_scenery() -> void:
 	assert_eq(theme.get("backdrop", ""), "harbor")
 	assert_true(theme.get("grass_detail", false), "gramado com tufos")
 	# As outras corridas da região continuam com o tema da região.
-	assert_eq(c.theme_for(2, 0), c.theme_for(2))
+	assert_eq(c.theme_for(2, 1), c.theme_for(2))
 	var track := c.build_track(0, 0)
 	var types := {}
 	var count := 0
@@ -242,7 +251,7 @@ func test_second_race_has_mesa_scenery() -> void:
 	var theme := c.theme_for(0, 1)
 	assert_eq(theme.get("backdrop", ""), "mesa")
 	assert_true(theme.get("dirt_detail", false), "laterais de terra")
-	assert_eq(c.theme_for(2, 0), c.theme_for(2))
+	assert_eq(c.theme_for(2, 1), c.theme_for(2))
 	var found := {}
 	for seg in c.build_track(0, 1).segments:
 		for obj in seg.scenery:
@@ -260,7 +269,7 @@ func test_third_race_has_midnight_scenery() -> void:
 	var period := DayTime.for_theme(theme, 1074, "night")
 	assert_eq(period.from, "night")
 	assert_eq(period.to, "night", "fica noite a corrida toda")
-	assert_eq(c.theme_for(2, 0), c.theme_for(2))
+	assert_eq(c.theme_for(2, 1), c.theme_for(2))
 	var count := 0
 	for seg in c.build_track(0, 2).segments:
 		for obj in seg.scenery:

@@ -165,3 +165,13 @@ func test_rodopios_de_uma_e_duas_voltas() -> void:
 	var m: Dictionary = CarTumble.spin_meta()
 	assert_eq(int(m.frames), 24)
 	assert_eq(m.models, CarSprite.meta().models, "mesmos modelos da folha normal")
+
+
+func test_portico_de_chegada_vermelho_sobre_pilares_cinza() -> void:
+	assert_true(FinishGate.BAR.r > FinishGate.BAR.g * 3.0, "travessa vermelho-escura")
+	assert_true(FinishGate.BAR_EDGE.get_luminance() < FinishGate.BAR.get_luminance())
+	assert_near(FinishGate.PILLAR.r, FinishGate.PILLAR.b, 0.05)  # cinza
+	assert_true(FinishGate.PILLAR_OFFSET > 1.0, "pilares fora do asfalto")
+	assert_true(
+		FinishGate.BAR_BOTTOM > RoadRenderer.CAMERA_HEIGHT, "travessa acima da altura do carro"
+	)

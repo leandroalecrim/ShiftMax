@@ -569,9 +569,12 @@ func _draw_scenery(item: Dictionary, size: Vector2) -> void:
 		return
 	if _cars_by_segment.has(seg.index):
 		_draw_cars(item, _cars_by_segment[seg.index], size)
+	var px_per_unit: float = p1.scale * _scale_y(size) * BASE_ASPECT
+	if seg.index == 0 and p1.y <= item.clip + 1.0:
+		# Pórtico da linha de chegada, na frente dos carros deste segmento.
+		FinishGate.draw(self, p1.x, p1.w, p1.y, px_per_unit)
 	if seg.scenery.is_empty():
 		return
-	var px_per_unit: float = p1.scale * _scale_y(size) * BASE_ASPECT
 	for obj in seg.scenery:
 		var center_x: float = p1.x + px_per_unit * obj.offset * Track.ROAD_WIDTH
 		var bottom: float = p1.y
