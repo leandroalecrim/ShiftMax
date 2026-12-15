@@ -1,7 +1,7 @@
 extends Control
 ## Telas do campeonato entre as corridas: slots, boxes (opções), próxima
 ## corrida, oficina, concessionária, resultado, classificação, fim de região
-## e campeão.
+## e a cena de campeão ([ChampionCutscene]).
 ##
 ## Cima/baixo (setas ou WASD) escolhe, esquerda/direita alterna, Enter/Start/A
 ## confirma e Esc/B volta. Nos boxes o mouse também escolhe e confirma. Todo
@@ -43,6 +43,7 @@ var region_place := 0
 var region_name := ""
 var picker: CarPicker
 var garage: GarageView
+var cutscene: ChampionCutscene
 var _new_slot := 0
 var _time := 0.0
 var _screen_time := 0.0  ## Segundos desde a última troca de tela.
@@ -70,6 +71,9 @@ func _go(next: Screen) -> void:
 	selected = 0
 	_screen_time = 0.0
 	slot_new_game = false
+	if next == Screen.CHAMPION:
+		cutscene = ChampionCutscene.new(Session.career, Session.championship)
+		Audio.play_music("champion")
 	queue_redraw()
 
 
@@ -104,6 +108,9 @@ func _process(delta: float) -> void:
 		queue_redraw()
 	if screen in [Screen.CAR, Screen.DEALER]:
 		picker.tick(delta)
+		queue_redraw()
+	if screen == Screen.CHAMPION:
+		cutscene.tick(delta)
 		queue_redraw()
 
 
@@ -235,7 +242,10 @@ func _confirm() -> void:
 		Screen.REGION_END:
 			_go_hub_or_region_end()
 		Screen.CHAMPION:
-			_exit_to_menu()
+			if cutscene.finished():
+				_exit_to_menu()
+			else:
+				cutscene.skip()
 
 
 func _back() -> void:
@@ -350,6 +360,8 @@ func _draw() -> void:
 		_draw_result_backdrop(full)
 	elif screen in [Screen.GARAGE, Screen.PITS]:
 		draw_rect(Rect2(Vector2.ZERO, full), Color.BLACK)
+	elif screen == Screen.CHAMPION:
+		cutscene.draw_backdrop(self, full)
 	else:
 		UiKit.background(self, full, _time)
 	var size := UiKit.begin_content(self, full)
@@ -374,8 +386,10 @@ func _draw() -> void:
 		Screen.REGION_END:
 			_draw_region_end(size)
 		Screen.CHAMPION:
-			_draw_champion(size)
+			cutscene.draw(self, size)
 	UiKit.end_content(self)
+	if screen == Screen.CHAMPION:
+		cutscene.draw_front(self, full)
 
 
 func _draw_slots(size: Vector2) -> void:
@@ -834,15 +848,6 @@ func _draw_globe_backdrop(full: Vector2) -> void:
 		floorf((full.x - globe.get_width()) / 2.0), full.y - globe.get_height() + rise
 	)
 	draw_texture(globe, pos.floor())
-
-
-func _draw_champion(size: Vector2) -> void:
-	UiKit.panel(self, Rect2(22, 12, size.x - 44, size.y - 36))
-	var c := Session.career
-	_center(Vector2(size.x / 2, 70), "CAMPEÃO MUNDIAL!", 22, ACCENT)
-	_center(Vector2(size.x / 2, 100), "Você venceu as 16 regiões.", 10, TEXT)
-	_center(Vector2(size.x / 2, 124), "Saldo final: %s" % money(c.money), 10, GOOD)
-	_center(Vector2(size.x / 2, size.y - 10), "START / ENTER: voltar ao menu", 8, ACCENT)
 
 
 # --- Utilidades -------------------------------------------------------------
