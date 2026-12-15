@@ -15,7 +15,13 @@ const SPIN_META_PATH := "res://data/car_spin.json"
 ## Capotagem: altura do salto (em pixels da escala 1) e voltas no ar.
 const FLIP_HEIGHT := 46.0
 const FLIP_TURNS := 1.0
-const FLIP_AIR := 0.78  ## Parte da capotagem no ar; o resto é o quique.
+const FLIP_AIR := 0.68  ## Parte da capotagem no ar; o resto é o quique.
+## A capotagem anda na diagonal: o carro é lançado para o lado (pixels da
+## escala 1) e para a frente (encolhe, longe da câmera), aterrissa lá e
+## depois volta ao centro da tela enquanto quica.
+const FLIP_DRIFT := 72.0
+const FLIP_FAR := 0.22  ## Quanto encolhe no ponto mais distante.
+const FLIP_YAW := 0.7  ## Inclinação do desenho para o lado do voo.
 const FLIP_BOUNCE := 7.0
 ## Centro do giro da capotagem, acima da base (meia altura do carro).
 const FLIP_PIVOT := 22.0
@@ -85,6 +91,18 @@ static func flip_pose(progress: float, dir: float) -> Vector2:
 	return Vector2(height, angle)
 
 
+## Deslocamento da capotagem na diagonal: x = lado (pixels da escala 1),
+## y = encolhimento por estar mais longe (0 = no lugar).
+static func flip_drift(progress: float, dir: float) -> Vector2:
+	var p := clampf(progress, 0.0, 1.0)
+	var out := 0.0
+	if p < FLIP_AIR:
+		out = smoothstep(0.0, 1.0, p / FLIP_AIR)
+	else:
+		out = 1.0 - smoothstep(0.0, 1.0, (p - FLIP_AIR) / (1.0 - FLIP_AIR))
+	return Vector2(dir * FLIP_DRIFT * out, FLIP_FAR * out)
+
+
 static func _draw_spin(
 	ci: CanvasItem,
 	cx: float,
@@ -137,14 +155,22 @@ static func _draw_flip(
 	model: int
 ) -> void:
 	var pose := flip_pose(progress, dir)
+	var drift := flip_drift(progress, dir)
+	# Mais longe da câmera: menor e com a base mais alta na tela.
+	var far := 1.0 - drift.y
+	var gx := cx + drift.x * s
+	var gy := by - drift.y * 60.0 * s
+	s *= far
 	var height := pose.x
-	# A sombra fica no chão e encolhe com a altura.
+	# A sombra fica no chão, segue o carro e encolhe com a altura.
 	var shrink := 1.0 - 0.5 * clampf(height / FLIP_HEIGHT, 0.0, 1.0)
 	var w := 84.0 * s * shrink
-	ci.draw_rect(Rect2(cx - w / 2.0, by - 3 * s, w, 5 * s), Tint.of(CarSprite.SHADOW))
-	var pivot := Vector2(cx, by - (height + FLIP_PIVOT) * s)
+	ci.draw_rect(Rect2(gx - w / 2.0, gy - 3 * s, w, 5 * s), Tint.of(CarSprite.SHADOW))
+	var pivot := Vector2(gx, gy - (height + FLIP_PIVOT) * s)
+	# Virado para o lado do voo (mostra a lateral), menos ao assentar.
+	var yaw := dir * FLIP_YAW * clampf(drift.y / FLIP_FAR, 0.0, 1.0)
 	ci.draw_set_transform(pivot, pose.y, Vector2.ONE)
 	CarSprite.draw_shadow = false
-	CarSprite.draw(ci, 0.0, FLIP_PIVOT * s, s, body, 0.0, false, -1.0, model, 0)
+	CarSprite.draw(ci, 0.0, FLIP_PIVOT * s, s, body, yaw, false, -1.0, model, 0)
 	CarSprite.draw_shadow = true
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

@@ -57,7 +57,7 @@ const DAMAGE_PER_CRASH := 0.09
 ## capotar; abaixo dela ele rodopia. Nos dois casos o piloto perde o controle
 ## (volante e acelerador) até a animação terminar.
 const FLIP_SPEED := 0.6
-const FLIP_TIME := 1.25  ## Segundos no ar, girando, mais o quique no chão.
+const FLIP_TIME := 1.6  ## Segundos no ar (na diagonal), mais o quique e a volta ao centro.
 const SPIN_TIME := 0.9  ## Segundos de uma volta inteira no chão.
 
 var position := 0.0
