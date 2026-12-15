@@ -116,3 +116,27 @@ func test_eighth_race_has_treeline_scenery() -> void:
 	assert_near(turn, TAU, 0.05)
 	var path := MiniMap.compute_path(t)
 	assert_true(path[0].distance_to(path[-1]) < 2.0, "minimapa fecha o circuito")
+
+
+func test_ninth_race_has_snow_peaks_scenery() -> void:
+	var c := _champ()
+	assert_eq(c.theme_for(2, 0).get("backdrop", ""), "snow_peaks")
+	assert_eq(c.weather_for(2, 0), "clear")
+	var t := c.build_track(2, 0)
+	var rocks := 0
+	for seg in t.segments:
+		for obj in seg.scenery:
+			if obj.type in ["sign_left", "sign_right"]:
+				continue
+			assert_true(obj.offset < 0.0, "pedras e marcadores só à esquerda")
+			if obj.type == "snow_rock":
+				rocks += 1
+	assert_true(rocks > 5, "pedras nevadas (%d)" % rocks)
+	assert_eq(t.segments.size(), 1600)
+	assert_near(t.map_heading, -PI / 2.0, 0.3)  # largada subindo no desenho
+	var turn := 0.0
+	for seg in t.segments:
+		turn += float(seg.turn)
+	assert_near(turn, TAU, 0.05)
+	var path := MiniMap.compute_path(t)
+	assert_true(path[0].distance_to(path[-1]) < 2.0, "minimapa fecha o circuito")

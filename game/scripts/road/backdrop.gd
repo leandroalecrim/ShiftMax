@@ -20,7 +20,10 @@ extends RefCounted
 ## "metro" é uma cidade densa de ponta a ponta, com arranha-céus, e colinas
 ## suaves verde-acinzentadas atrás dos prédios no centro-esquerda. O estilo
 ## "treeline" tem colinas suaves verdes, verde-oliva e verde-acinzentadas
-## com textura e, rente ao gramado, uma faixa contínua de árvores densas.
+## com textura e, rente ao gramado, uma faixa contínua de árvores densas. O
+## estilo "snow_peaks" tem uma colina arredondada verde-escura à esquerda,
+## picos altos e escarpados cobertos de neve ao centro e à direita, uma faixa
+## de árvores escuras na base e uma pequena construção vermelha.
 
 const TILE_W := 512
 const FAR_H := 40
@@ -43,6 +46,8 @@ const STRIP_BAND_H := 5
 const METRO_FAR_H := 60
 const TREELINE_FAR_H := 44
 const TREELINE_NEAR_H := 12
+const PEAKS_FAR_H := 64
+const PEAKS_NEAR_H := 10
 const MIDNIGHT_NEAR_H := 10
 ## Pontos e reflexos da encosta noturna (azul-arroxeado e índigo).
 const INDIGO: Array[Color] = [Color("8a7cf0"), Color("5d52c8"), Color("3b3a8c")]
@@ -119,6 +124,9 @@ func _build_city(
 		"treeline":
 			far = ImageTexture.create_from_image(_soft_hills(look, rng))
 			near = ImageTexture.create_from_image(_tree_band(look, rng))
+		"snow_peaks":
+			far = ImageTexture.create_from_image(_snow_peaks(look, rng))
+			near = ImageTexture.create_from_image(_dark_trees(look, rng))
 		_:
 			return false
 	return true
@@ -863,4 +871,89 @@ func _tree_band(look: _HarborLook, rng: RandomNumberGenerator) -> Image:
 		x += r + rng.randi_range(1, 4)
 	for i in 120:
 		_put(img, rng.randi() % TILE_W, rng.randi_range(4, h - 3), shadow)
+	return img
+
+
+# --- Montanhas nevadas ------------------------------------------------------
+
+
+## Colina arredondada verde-escura com textura de mata no começo do quadro e,
+## no resto, picos altos e escarpados com neve branca, faces sombreadas em
+## azul-acinzentado e rocha aparecendo na base.
+func _snow_peaks(look: _HarborLook, rng: RandomNumberGenerator) -> Image:
+	var h := PEAKS_FAR_H
+	var img := Image.create(TILE_W, h, false, Image.FORMAT_RGBA8)
+	var heights := PackedFloat32Array()
+	heights.resize(TILE_W)
+	heights.fill(0.0)
+	# Picos: triângulos irregulares que se somam (o mais alto vence).
+	var x := 150
+	while x < TILE_W + 40:
+		var peak := rng.randf_range(30.0, 60.0)
+		var half := rng.randf_range(26.0, 48.0)
+		for i in range(int(x - half), int(x + half) + 1):
+			var u := absf(i - x) / half
+			var v := peak * (1.0 - u) + rng.randf_range(-1.5, 1.5)
+			var k := posmod(i, TILE_W)
+			if k >= 140 or i >= TILE_W:
+				heights[k] = maxf(heights[k], v)
+		x += int(half * rng.randf_range(0.7, 1.2))
+	var snow := look.tone(Color("f2f5f8"), 0.1)
+	var snow_shade := look.tone(Color("aab6c8"), 0.1)
+	var rock := look.tone(Color("6f7a8a"), 0.15)
+	for i in TILE_W:
+		var top := h - int(heights[i])
+		var slope := heights[(i + 1) % TILE_W] - heights[(i - 1 + TILE_W) % TILE_W]
+		for y in range(maxi(top, 0), h):
+			var d := y - top
+			var c := snow if slope >= 0.0 else snow_shade
+			# Rocha nas encostas baixas e em listras nas faces sombreadas.
+			if y > h - 14 + int(3.0 * sin(i * 0.3)):
+				c = rock if (i + y) % 3 != 0 else snow_shade
+			elif slope < 0.0 and d > 6 and (i * 3 + y) % 7 == 0:
+				c = rock
+			img.set_pixel(i, y, c)
+	# Colina arredondada verde-escura à esquerda, na frente dos picos.
+	var green := look.tone(Color("2f5a3c"), 0.1)
+	var green_lit := look.tone(Color("4d7a5a"), 0.1)
+	var green_gray := look.tone(Color("5f7a6c"), 0.15)
+	for i in range(0, 170):
+		var u := (i - 75.0) / 95.0
+		if absf(u) >= 1.0:
+			continue
+		var top := h - int(34.0 * sqrt(1.0 - u * u))
+		for y in range(top, h):
+			var c := green
+			if y - top < 2:
+				c = green_lit
+			elif (i * 5 + y * 3) % 11 < 3:
+				c = green_lit if u < 0.0 else green_gray
+			elif (i + y) % 5 == 0:
+				c = green_gray
+			img.set_pixel(i, y, c)
+	return img
+
+
+## Faixa de árvores escuras na base das montanhas, com uma pequena
+## construção vermelha perto da pista.
+func _dark_trees(look: _HarborLook, rng: RandomNumberGenerator) -> Image:
+	var h := PEAKS_NEAR_H
+	var img := Image.create(TILE_W, h, false, Image.FORMAT_RGBA8)
+	var dark := look.tone(Color("1c2e26"))
+	var mid := look.tone(Color("2c4436"))
+	_fill(img, 0, h - 3, TILE_W, 3, dark)
+	var x := 0
+	while x < TILE_W:
+		var tall := rng.randi_range(4, h - 1)
+		var half := rng.randi_range(1, 3)
+		for y in range(h - tall, h):
+			var spread := int(float(y - (h - tall)) / tall * half + 0.5)
+			for i in range(-spread, spread + 1):
+				_put(img, x + i, y, mid if i < 0 else dark)
+		x += half * 2 + rng.randi_range(0, 2)
+	# Construção vermelha pequena: parede e telhado escuro.
+	var hx := 300
+	_fill(img, hx, h - 6, 9, 6, look.tone(Color("b0302a")))
+	_fill(img, hx - 1, h - 7, 11, 1, look.tone(Color("5a1a18")))
+	_fill(img, hx + 3, h - 3, 2, 3, look.tone(Color("3a1010")))
 	return img
