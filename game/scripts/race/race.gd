@@ -47,18 +47,34 @@ func add_player(name: String, color: Color, offset: float) -> Racer:
 
 ## Adiciona rivais a partir de `data/rivals.json` (até [param count]).
 ## [param power_scale] deixa todos mais fortes (dificuldade da região).
+## Rival com cor parecida com a de um jogador troca para uma cor reserva
+## (`spare_colors`), para nunca se confundir com ele na pista.
 func add_rivals_from_file(path: String, count: int, seed_value := 0, power_scale := 1.0) -> void:
 	var data = JSON.parse_string(FileAccess.get_file_as_string(path))
 	if typeof(data) != TYPE_DICTIONARY:
 		push_error("Lista de rivais inválida: %s" % path)
 		return
+	var player_colors: Array = []
+	for r in racers:
+		if r.is_player:
+			player_colors.append(r.color)
+	var spares: Array = []
+	for hex in data.get("spare_colors", []):
+		spares.append(Color(str(hex)))
+	var entries: Array = data.get("rivals", []).slice(0, count)
+	var used: Array = []
+	for entry in entries:
+		var own := Color(str(entry.color))
+		if not RivalColors.is_too_close(own, player_colors):
+			used.append(own)
 	var i := 0
-	for entry in data.get("rivals", []):
-		if i >= count:
-			break
+	for entry in entries:
+		var color := RivalColors.resolve(Color(str(entry.color)), player_colors, used, spares)
+		if not color in used:
+			used.append(color)
 		add_rival(
 			str(entry.name),
-			Color(str(entry.color)),
+			color,
 			float(entry.power) * power_scale,
 			float(entry.skill),
 			float(entry.aggression),

@@ -1,0 +1,81 @@
+extends TestCase
+
+const RIVALS_PATH := "res://data/rivals.json"
+const FIELD_SIZE := 20
+
+
+func _track() -> Track:
+	var track := Track.new()
+	track.add_section(0, 300, 0, 0.0, 0.0)
+	return track
+
+
+## Monta uma corrida como a cena: jogadores primeiro, rivais do arquivo depois.
+func _race(colors: Array) -> Race:
+	var race := Race.new(_track())
+	for c in colors:
+		race.add_player("J", c, 0.0)
+	race.add_rivals_from_file(RIVALS_PATH, FIELD_SIZE - colors.size(), 1)
+	return race
+
+
+func _check(race: Race, players: Array, label: String) -> void:
+	for r in race.racers:
+		if r.is_player:
+			continue
+		for p in players:
+			assert_true(
+				RivalColors.distance(r.color, p) >= RivalColors.MIN_DISTANCE,
+				(
+					"%s: rival %s (%s) parecido com jogador (%s)"
+					% [label, r.name, r.color.to_html(false), p.to_html(false)]
+				)
+			)
+
+
+func test_same_color_is_too_close() -> void:
+	assert_true(RivalColors.is_too_close(Color("f1c40f"), [Color("f4c430")]))
+	assert_true(not RivalColors.is_too_close(Color("1f3fbf"), [Color("f4c430")]))
+
+
+func test_one_player_never_shares_color_with_rivals() -> void:
+	for id in Cars.ids():
+		for alt in [false, true]:
+			var colors := [Cars.color_of(id, alt)]
+			_check(_race(colors), colors, "%s alt=%s" % [id, alt])
+
+
+func test_two_players_never_share_color_with_rivals() -> void:
+	for a in Cars.ids():
+		for b in Cars.ids():
+			var colors := [Cars.color_of(a), Cars.color_of(b, a == b)]
+			_check(_race(colors), colors, "%s + %s" % [a, b])
+
+
+func test_rivals_far_from_players_keep_their_color() -> void:
+	var data = JSON.parse_string(FileAccess.get_file_as_string(RIVALS_PATH))
+	var colors := [Cars.color_of(Cars.DEFAULT_ID)]
+	var race := _race(colors)
+	var rivals: Array = data.rivals
+	var i := 0
+	for r in race.racers:
+		if r.is_player:
+			continue
+		var own := Color(str(rivals[i].color))
+		if not RivalColors.is_too_close(own, colors):
+			assert_eq(r.color, own, "rival %s não devia trocar de cor" % r.name)
+		i += 1
+
+
+func test_replaced_rivals_do_not_repeat_spare_colors() -> void:
+	var colors := [Cars.color_of("brasa"), Cars.color_of("faisca")]
+	var race := _race(colors)
+	var seen := {}
+	var data = JSON.parse_string(FileAccess.get_file_as_string(RIVALS_PATH))
+	for hex in data.spare_colors:
+		seen[Color(str(hex))] = 0
+	for r in race.racers:
+		if not r.is_player and seen.has(r.color):
+			seen[r.color] += 1
+	for c in seen:
+		assert_true(seen[c] <= 1, "cor reserva %s repetida" % c.to_html(false))
