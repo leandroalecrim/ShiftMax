@@ -5,8 +5,8 @@ extends RefCounted
 ## Unidades: [member position] em unidades de mundo ao longo da pista,
 ## [member x] em meias larguras (±1 = bordas), [member speed] em unidades/s.
 
-## Animação depois de bater num obstáculo (veja [constant FLIP_SPEED]).
-enum Tumble { NONE, SPIN, FLIP }
+## Animação depois de bater num obstáculo (veja [constant SPIN_SPEED]).
+enum Tumble { NONE, SPIN, SPIN_LONG, FLIP }
 
 const MAX_SPEED := Track.SEGMENT_LENGTH * 60.0  ## Um segmento por quadro a 60 FPS.
 ## Aceleração como na referência: forte no começo e cada vez menor perto da
@@ -53,12 +53,27 @@ const DAMAGE_SPEED_LOSS := 0.1
 ## Dano por batida em objeto sólido (referência: ~24 de 255 por batida, ou
 ## seja, ~11 batidas até o máximo).
 const DAMAGE_PER_CRASH := 0.09
-## Batida em obstáculo a partir desta fração da velocidade máxima faz o carro
-## capotar; abaixo dela ele rodopia. Nos dois casos o piloto perde o controle
-## (volante e acelerador) até a animação terminar.
-const FLIP_SPEED := 0.6
-const FLIP_TIME := 1.6  ## Segundos no ar (na diagonal), mais o quique e a volta ao centro.
-const SPIN_TIME := 0.9  ## Segundos de uma volta inteira no chão.
+## Desfecho da batida em obstáculo conforme a fração da velocidade máxima no
+## impacto (medido na referência): abaixo de SPIN_SPEED só o tranco; depois
+## rodopio de 1 volta, rodopio de 2 voltas e, de frente, capotagem. Sem
+## controle (volante e acelerador) até a animação terminar.
+const SPIN_SPEED := 0.59
+const SPIN_LONG_SPEED := 0.79
+const FLIP_SPEED := 0.87
+## Batida de raspão (pegou menos que isto da largura do carro) nunca passa do
+## rodopio curto.
+const GRAZE := 0.4
+const SPIN_TIME := 58.0 / 60.0  ## Uma volta no chão, em ritmo constante.
+const SPIN_LONG_TIME := 118.0 / 60.0  ## Duas voltas.
+const FLIP_TIME := 115.0 / 60.0  ## Vira de lado, 3 cambalhotas e um giro no chão.
+## Fração da velocidade do impacto que sobra quando o controle volta (a
+## velocidade cai em ritmo constante durante a animação).
+const SPIN_KEEP := 0.3
+const SPIN_LONG_KEEP := 0.1
+const FLIP_KEEP := 0.37
+## Dano total da batida conforme o desfecho (o tranco é DAMAGE_PER_CRASH).
+const SPIN_DAMAGE := 0.12
+const FLIP_DAMAGE := 0.27
 
 var position := 0.0
 var x := 0.0
@@ -72,6 +87,7 @@ var crash_cooldown := 0.0  ## Segundos até um obstáculo poder punir de novo.
 var tumble := Tumble.NONE  ## Animação de batida em andamento.
 var tumble_time := 0.0  ## Segundos desde o início do rodopio ou da capotagem.
 var tumble_dir := 1.0  ## Lado para onde o carro gira (+1 direita, -1 esquerda).
+var tumble_decel := 0.0  ## Unidades/s² perdidas enquanto está sem controle.
 var nudge := 0.0  ## Velocidade lateral de um empurrão (batida), que se esvai.
 var gearbox := Gearbox.new()
 var power := 1.0  ## Multiplica velocidade máxima e aceleração (carro, IA, upgrades).
@@ -148,17 +164,51 @@ func tumble_progress() -> float:
 			return clampf(tumble_time / FLIP_TIME, 0.0, 1.0)
 		Tumble.SPIN:
 			return clampf(tumble_time / SPIN_TIME, 0.0, 1.0)
+		Tumble.SPIN_LONG:
+			return clampf(tumble_time / SPIN_LONG_TIME, 0.0, 1.0)
 	return 0.0
 
 
-## Começa a capotar (impacto rápido) ou a rodopiar (lento) para o lado
-## [param dir]. [param impact] é a fração da velocidade máxima na batida.
-func start_tumble(impact: float, dir: float) -> void:
+## Desfecho de uma batida a [param impact] da velocidade máxima;
+## [param head_on] é falso numa batida de raspão.
+static func crash_outcome(impact: float, head_on: bool) -> Tumble:
+	if impact < SPIN_SPEED:
+		return Tumble.NONE
+	if not head_on:
+		return Tumble.SPIN
+	if impact >= FLIP_SPEED:
+		return Tumble.FLIP
+	if impact >= SPIN_LONG_SPEED:
+		return Tumble.SPIN_LONG
+	return Tumble.SPIN
+
+
+## Começa o desfecho da batida (veja [method crash_outcome]) para o lado
+## [param dir]. [param impact] é a fração da velocidade máxima na batida, já
+## com a velocidade atual reduzida pelo tranco. Soma o dano extra.
+func start_tumble(impact: float, dir: float, head_on := true) -> void:
 	if tumble != Tumble.NONE:
 		return
-	tumble = Tumble.FLIP if impact >= FLIP_SPEED else Tumble.SPIN
+	var kind := crash_outcome(impact, head_on)
+	if kind == Tumble.NONE:
+		return
+	tumble = kind
 	tumble_time = 0.0
 	tumble_dir = 1.0 if dir >= 0.0 else -1.0
+	var keep := SPIN_KEEP
+	var time := SPIN_TIME
+	var extra := SPIN_DAMAGE - DAMAGE_PER_CRASH
+	match kind:
+		Tumble.SPIN_LONG:
+			keep = SPIN_LONG_KEEP
+			time = SPIN_LONG_TIME
+		Tumble.FLIP:
+			keep = FLIP_KEEP
+			time = FLIP_TIME
+			extra = FLIP_DAMAGE - DAMAGE_PER_CRASH
+	add_damage(extra)
+	var target := impact * MAX_SPEED * keep
+	tumble_decel = maxf(0.0, speed - target) / time
 
 
 func is_tumbling() -> bool:
@@ -213,6 +263,7 @@ func update(dt: float, input: CarInput, track: Track, player_z: float) -> void:
 		top_speed *= NITRO_SPEED
 
 	var start_speed := speed
+	var tumbling := tumble != Tumble.NONE
 	gearbox.update(dt, speed, top_speed, input.gear_up, input.gear_down)
 	var gear_top := gearbox.gear_top_speed(top_speed)
 	if input.brake > 0.0:
@@ -235,6 +286,10 @@ func update(dt: float, input: CarInput, track: Track, player_z: float) -> void:
 		speed = minf(speed + gain * input.accelerate * dt, gear_top)
 	else:
 		speed += DECEL * dt
+
+	if tumbling:
+		# Sem controle a velocidade cai em ritmo constante (não só o DECEL).
+		speed = maxf(0.0, start_speed - tumble_decel * dt)
 
 	offroad = absf(x) > 1.0
 	if offroad and speed > OFFROAD_LIMIT:
@@ -266,7 +321,9 @@ func _check_collisions(seg: Dictionary, track: Track, player_z: float) -> void:
 			speed *= CRASH_SPEED_KEEP
 			# Escorrega para o lado da pista até sair da frente do obstáculo.
 			var away: float = -signf(obj.offset) if obj.offset != 0.0 else 1.0
-			start_tumble(impact, away)
+			# Quanto da largura do carro pegou o obstáculo (raspão ou de frente).
+			var overlap := (reach - absf(x - obj.offset)) / CAR_WIDTH
+			start_tumble(impact, away, overlap >= GRAZE)
 			var clear: float = reach - (x - obj.offset) * away + 0.03
 			push_sideways(away * maxf(clear, 0.05))
 			return

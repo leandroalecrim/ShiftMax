@@ -42,8 +42,6 @@ const LIGHTS_OFF := [Color("c84a3c"), Color("9a2018"), Color("58100c")]
 const LIGHTS_ON := [Color("fff0c8"), Color("ff3b30"), Color("b01c14")]
 
 static var _sheet: Texture2D
-## Desliga a sombra embaixo do carro (a capotagem desenha a própria).
-static var draw_shadow := true
 static var _silhouettes := {}  ## Folha -> silhueta branca.
 static var _meta := {}
 static var _material: ShaderMaterial
@@ -69,8 +67,7 @@ static func draw(
 	ensure_filter(ci)
 	var s := scale
 	var size := frame_size()
-	if draw_shadow:
-		ci.draw_rect(Rect2(cx - 42 * s, by - 3 * s, 84 * s, 5 * s), Tint.of(SHADOW))
+	ci.draw_rect(Rect2(cx - 42 * s, by - 3 * s, 84 * s, 5 * s), Tint.of(SHADOW))
 	var row := model_row(model) * wheel_frames() + posmod(wheel, wheel_frames())
 	var src := Rect2(Vector2(frame_for(lean) * size.x, row * size.y), size)
 	var pos := Vector2(cx, by) - anchor() * s

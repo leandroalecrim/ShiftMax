@@ -39,7 +39,7 @@ var _spark_cooldown := 0.0
 var _tumble := CarPhysics.Tumble.NONE
 var _tumble_progress := 0.0
 var _tumble_dir := 1.0
-var _landed := false  ## Capotagem: já tocou o chão (faíscas uma vez só).
+var _landings := 0  ## Capotagem: quedas no chão que já soltaram faíscas.
 
 
 func _ready() -> void:
@@ -55,7 +55,7 @@ func update_from(car: CarPhysics, braking: bool, delta: float) -> void:
 	_nitro = car.is_nitro_active()
 	_damage = car.damage
 	if car.tumble != _tumble:
-		_landed = false
+		_landings = 0
 	_tumble = car.tumble
 	_tumble_progress = car.tumble_progress()
 	_tumble_dir = car.tumble_dir
@@ -177,52 +177,61 @@ func _emit(car: CarPhysics, braking: bool, delta: float) -> void:
 	_spark_cooldown -= delta
 
 
-## Fumaça dos pneus no rodopio; faíscas e poeira quando a capotagem
-## bate no chão.
+## Fumaça dos pneus no rodopio; faíscas e poeira a cada vez que a
+## capotagem bate no chão.
 func _emit_tumble(base: Vector2, delta: float) -> void:
 	var p := particles
 	var k := car_scale
-	if _tumble == CarPhysics.Tumble.SPIN and _tumble_progress < 0.85:
-		if p.chance(delta * 40.0):
-			var side := p.randf_range(-1.0, 1.0)
-			p.emit(
-				base + Vector2(side * 50.0, p.randf_range(-6, 0)) * k,
-				Vector2(side * p.randf_range(20, 60), p.randf_range(-30, -8)) * k,
-				p.randf_range(0.5, 0.9),
-				5.0 * k,
-				16.0 * k,
-				CarParticles.SNOW if snow else CarParticles.SMOKE,
-				true
-			)
-	elif _tumble == CarPhysics.Tumble.FLIP and not _landed:
-		if _tumble_progress >= CarTumble.FLIP_AIR:
-			_landed = true
-			Audio.play("crash", 0.75)
-			for i in 16:
-				var out := -1.0 if i % 2 == 0 else 1.0
-				p.emit(
-					base + Vector2(out * p.randf_range(10, 40), p.randf_range(-8, 0)) * k,
-					Vector2(out * p.randf_range(60, 160), p.randf_range(-150, -40)),
-					p.randf_range(0.25, 0.5),
-					2.0,
-					1.0,
-					CarParticles.SPARK,
-					true,
-					380.0
-				)
-			var dust := [dust_color.lightened(0.25), dust_color, dust_color.darkened(0.25)]
-			for i in 10:
-				var out2 := p.randf_range(-1.0, 1.0)
-				p.emit(
-					base + Vector2(out2 * 44.0, -2.0) * k,
-					Vector2(out2 * p.randf_range(30, 90), p.randf_range(-50, -15)) * k,
-					p.randf_range(0.5, 0.9),
-					5.0 * k,
-					18.0 * k,
-					dust,
-					true,
-					40.0
-				)
+	var spinning := _tumble == CarPhysics.Tumble.SPIN or _tumble == CarPhysics.Tumble.SPIN_LONG
+	if _tumble == CarPhysics.Tumble.FLIP:
+		var landings := CarTumble.flip_landings(_tumble_progress)
+		if landings > _landings:
+			_landings = landings
+			_land_burst(base)
+		# No giro final, de novo no chão, sai fumaça dos pneus.
+		spinning = landings >= CarTumble.FLIP_HOPS
+	if spinning and _tumble_progress < 0.95 and p.chance(delta * 40.0):
+		var side := p.randf_range(-1.0, 1.0)
+		p.emit(
+			base + Vector2(side * 50.0, p.randf_range(-6, 0)) * k,
+			Vector2(side * p.randf_range(20, 60), p.randf_range(-30, -8)) * k,
+			p.randf_range(0.5, 0.9),
+			5.0 * k,
+			16.0 * k,
+			CarParticles.SNOW if snow else CarParticles.SMOKE,
+			true
+		)
+
+
+func _land_burst(base: Vector2) -> void:
+	var p := particles
+	var k := car_scale
+	Audio.play("crash", p.randf_range(0.7, 0.85))
+	for i in 12:
+		var out := -1.0 if i % 2 == 0 else 1.0
+		p.emit(
+			base + Vector2(out * p.randf_range(10, 50), p.randf_range(-8, 0)) * k,
+			Vector2(out * p.randf_range(60, 160), p.randf_range(-150, -40)),
+			p.randf_range(0.25, 0.5),
+			2.0,
+			1.0,
+			CarParticles.SPARK,
+			true,
+			380.0
+		)
+	var dust := [dust_color.lightened(0.25), dust_color, dust_color.darkened(0.25)]
+	for i in 8:
+		var out2 := p.randf_range(-1.0, 1.0)
+		p.emit(
+			base + Vector2(out2 * 50.0, -2.0) * k,
+			Vector2(out2 * p.randf_range(30, 90), p.randf_range(-50, -15)) * k,
+			p.randf_range(0.5, 0.9),
+			5.0 * k,
+			18.0 * k,
+			dust,
+			true,
+			40.0
+		)
 
 
 func _draw() -> void:
