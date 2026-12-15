@@ -92,7 +92,7 @@ func test_quick_race_lists_test_track_and_all_championship_races() -> void:
 	session._ready()
 	assert_eq(session.quick_track_count(), 65)
 	assert_eq(session.quick_track_label(0), "Circuito de Teste")
-	assert_eq(session.quick_track_label(1), "EUA - Las Vegas")
+	assert_eq(session.quick_track_label(1), "Australásia - Auckland")
 	assert_eq(session.quick_track_ref(64), [15, 3] as Array[int])
 	session.quick_track = 5
 	assert_true(session.quick_build_track().segments.size() > 100)
