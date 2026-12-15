@@ -22,6 +22,9 @@ var lap_start_time := 0.0
 var last_lap_time := 0.0
 var best_lap_time := 0.0  ## 0 = ainda sem volta completa.
 var _last_z := 0.0
+## Estado no tique de física anterior, para o desenho interpolar entre tiques.
+var _prev_position := 0.0
+var _prev_x := 0.0
 
 
 ## Posição do carro na pista (0 a comprimento).
@@ -41,6 +44,34 @@ func place(dist: float, x: float, track_length: float) -> void:
 	car.x = x
 	car.speed = 0.0
 	_last_z = z(track_length)
+	save_previous()
+
+
+## Guarda a posição atual antes de um tique de física (veja [method render_position]).
+func save_previous() -> void:
+	_prev_position = car.position
+	_prev_x = car.x
+
+
+## [member CarPhysics.position] interpolada entre o tique anterior e o atual
+## ([param alpha] de 0 a 1), sem dar a volta errada na linha de chegada.
+func render_position(alpha: float, track_length: float) -> float:
+	var d := car.position - _prev_position
+	if d > track_length / 2.0:
+		d -= track_length
+	elif d < -track_length / 2.0:
+		d += track_length
+	return fposmod(_prev_position + d * alpha, track_length)
+
+
+## Posição lateral interpolada (veja [method render_position]).
+func render_x(alpha: float) -> float:
+	return lerpf(_prev_x, car.x, alpha)
+
+
+## Posição na pista interpolada (veja [method z]).
+func render_z(alpha: float, track_length: float) -> float:
+	return fposmod(render_position(alpha, track_length) + offset, track_length)
 
 
 ## Atualiza a contagem de voltas depois que o carro se moveu.

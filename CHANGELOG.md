@@ -58,6 +58,8 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 - Volante e inclinação do carro levam ~0,53 s (32 quadros) para ir do centro ao fim e para voltar, como na referência (antes ~0,33 s).
 
 ### Corrigido
+- Corrida mais lisa, sem engasgos: a estrada e os carros agora são desenhados a cada quadro da tela, na posição interpolada entre os dois últimos passos da simulação (que continua a 60 por segundo). Antes o desenho só mudava no passo da simulação, então em monitores de 75, 120 ou 144 Hz, ou quando um quadro tinha dois passos e o seguinte nenhum, o movimento dava trancos que pareciam quedas de quadros. F3 mostra o custo da simulação e do desenho separados.
+- Chão da pista (asfalto, zebras, faixas, gramado e tufos) desenhado numa única chamada por quadro, em vez de centenas de polígonos, e projeção da pista sem cálculos repetidos (imagem idêntica, menos trabalho por quadro).
 - No celular, os botões de toque não funcionavam no menu principal (o jogo ficava parado em "Pressione Start"): o menu só aceitava teclado e controle.
 
 ## [1.2.0] - 2026-12-12 — M7 Visual moderno
