@@ -407,8 +407,58 @@ def opening():
     write(os.path.join(ROOT, "sfx", "logo_hit.wav"), chord + boom + crash, 0.8)
 
 
+def campaign_end():
+    """Fim de campanha (CampaignEndCutscene): tema lento em lá menor (10 s, sem
+    laço) e os sons da cena. Fica por último para não mudar o ruído dos outros."""
+    beat = 0.75
+    total = int(10 * RATE)
+
+    def soft(f, d):
+        s = triangle(f, d) * 0.75 + square(f, d, 0.5) * 0.12
+        return s * env(int(d * RATE), 0.03, 0.2, 0.7, min(0.3, d * 0.4))
+
+    # Lá menor, fá e mi; o último acorde cai com o título, aos 6 s.
+    top = render_line(["E5 . C5 . A4 . B4 C5", "A4 . . F4 G#4 . B4 .", "A4 . . . . . . ."], beat / 2, total, soft)
+    low = render_line(["A2 . E3 . A2 . E3 .", "F2 . C3 . E2 . B2 .", "A2 . . . E2 . . ."], beat / 2, total, soft)
+    pad = np.zeros(total)
+    for at, d, notes in [(0, 3, "A3 C4 E4"), (3, 1.5, "A3 C4 F4"), (4.5, 1.5, "G#3 B3 E4"), (6, 4, "A3 C4 E4")]:
+        chord = sum(triangle(freq(n), d) for n in notes.split())
+        place(pad, int(at * RATE), chord * env(int(d * RATE), 0.25, 0.3, 0.7, d * 0.5))
+    fade = np.clip((10 - np.arange(total) / RATE) / 2.5, 0, 1)
+    write(os.path.join(ROOT, "music", "campaign_end.wav"), (top * 0.4 + low * 0.45 + pad * 0.13) * fade, 0.7)
+    # Chuva e motor: o carro chega, para (3,4 s) e desliga (4 s); a porta
+    # fecha (4,7 s) e a chuva fica abafada até sumir.
+    d = 11.0
+    t = t_axis(d)
+    drops = noise(d)
+    bright = drops - lowpass(drops, 0.3)
+    dull = lowpass(drops, 0.08) * 1.6
+    shut = np.clip((t - 3.7) / 1.0, 0, 1)
+    rain = (bright * (1 - shut * 0.9) * 0.5 + dull * (0.35 + 0.35 * shut)) * np.clip(t / 0.4, 0, 1)
+    rpm = np.interp(t, [0, 1.8, 3.4, 3.95, 4.3], [62, 54, 34, 32, 14])
+    ph = np.cumsum(rpm) / RATE
+    motor = lowpass((2 * (ph % 1.0) - 1) + 0.6 * (2 * ((ph * 2.01) % 1.0) - 1), 0.12)
+    motor *= np.interp(t, [0, 1.2, 3.4, 3.95, 4.3], [0.15, 0.5, 0.42, 0.38, 0])
+    write(os.path.join(ROOT, "sfx", "rain_garage.wav"), (rain + motor) * np.clip((d - t) / 3.0, 0, 1), 0.6)
+    # Porta de enrolar: lâminas batendo por 1 s e o baque no chão.
+    d = 1.5
+    t = t_axis(d)
+    door = np.zeros(len(t))
+    slat = noise(0.05)
+    slat = (slat - lowpass(slat, 0.35)) * np.exp(-t_axis(0.05) * 90)
+    for k in range(22):
+        place(door, int(k / 22 * RATE), slat * (0.35 + 0.15 * (k % 2)))
+    door += lowpass(noise(d), 0.06) * (t < 1.0) * 0.5
+    bang_t = t_axis(0.5)
+    bang = np.sin(2 * math.pi * np.cumsum(85 * np.exp(-bang_t * 14) + 42) / RATE) * np.exp(-bang_t * 11)
+    bang += lowpass(noise(0.5), 0.35) * np.exp(-bang_t * 26) * 0.7
+    place(door, RATE, bang)
+    write(os.path.join(ROOT, "sfx", "garage_door.wav"), door, 0.7)
+
+
 if __name__ == "__main__":
     music()
     sfx()
     celebration()
     opening()
+    campaign_end()

@@ -74,6 +74,12 @@ func play(sfx: String, pitch := 1.0, volume_db := 0.0) -> void:
 	p.play()
 
 
+## Corta os efeitos em andamento (ex.: ao pular uma cena).
+func stop_sfx() -> void:
+	for p in _voices:
+		p.stop()
+
+
 ## Som de navegação para o evento (mover, confirmar ou voltar).
 func menu_sound(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_accept") or event.is_action_pressed("ui_start"):
