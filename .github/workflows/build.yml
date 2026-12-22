@@ -4,11 +4,8 @@ name: Builds
 # - Em PRs: só confere que a exportação funciona.
 # - Em push na main e manualmente: guarda os arquivos como artefatos.
 # - Ao publicar um release no GitHub: anexa os .zip ao release.
-# - PAUSADO até todas as cutscenes entrarem: a cada merge na develop, atualizar
-#   o pré-lançamento "dev-latest". Para religar, ponha `develop` de volta em
-#   `push: branches: [main, develop]`. Enquanto isso, dá para atualizá-lo à mão
-#   em Actions > Builds > Run workflow, escolhendo a branch develop.
-#   Os links são fixos, por exemplo:
+# - Em push na develop (a cada merge) ou manualmente nela: atualiza o
+#   pré-lançamento contínuo "dev-latest", com links fixos, por exemplo:
 #   https://github.com/tjsp-lalecrim/ShiftMax/releases/download/dev-latest/ShiftMax-dev-windows.zip
 #   https://github.com/tjsp-lalecrim/ShiftMax/releases/download/dev-latest/ShiftMax-dev-android.apk
 #
@@ -23,7 +20,7 @@ on:
   pull_request:
     branches: [main, develop]
   push:
-    branches: [main]  # develop pausada (veja acima)
+    branches: [main, develop]
   release:
     types: [published]
   workflow_dispatch:

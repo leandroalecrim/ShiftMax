@@ -2,8 +2,9 @@ extends Control
 ## Telas do campeonato entre as corridas: slots, boxes (opções), próxima
 ## corrida, oficina, concessionária (com a entrega do carro novo,
 ## [NewCarCutscene]), resultado, classificação, pódio da região
-## ([PodiumCutscene]), fim de região (com a viagem ao próximo país,
-## [TravelCutscene]) e a cena de campeão ([ChampionCutscene]).
+## ([PodiumCutscene]) ou fim de campanha ([CampaignEndCutscene], quando não se
+## classifica), fim de região (com a viagem ao próximo país, [TravelCutscene]) e
+## a cena de campeão ([ChampionCutscene]).
 ##
 ## Cima/baixo (setas ou WASD) escolhe, esquerda/direita alterna, Enter/Start/A
 ## confirma e Esc/B volta. Nos boxes o mouse também escolhe e confirma. Todo
@@ -20,6 +21,7 @@ enum Screen {
 	RESULT,
 	STANDINGS,
 	PODIUM,
+	CAMPAIGN_END,
 	REGION_END,
 	TRAVEL,
 	CHAMPION,
@@ -33,7 +35,6 @@ const RESULT_PATTERN_PATH := "res://assets/ui/result_pattern.png"  ## tools/art/
 const RESULT_EDGE := Color("6fe3ff")  ## Contorno ciano dos painéis do resultado.
 const RESULT_TOP := Color("2448c8")  ## Azul-royal no alto dos painéis.
 const RESULT_BOTTOM := Color("0a1658")  ## Azul-escuro embaixo.
-const BG := Color("101216")
 const PANEL := Color(0, 0, 0, 0.35)
 const TEXT := UiKit.ICE
 const DIM := Color(1, 1, 1, 0.55)
@@ -63,6 +64,7 @@ var cutscene: ChampionCutscene
 var podium: PodiumCutscene  ## Só existe enquanto o pódio está na tela.
 var travel: TravelCutscene
 var new_car: NewCarCutscene  ## Só existe durante a entrega de um carro.
+var campaign_end: CampaignEndCutscene  ## Só existe durante a cena.
 var _new_slot := 0
 var _time := 0.0
 var _screen_time := 0.0  ## Segundos desde a última troca de tela.
@@ -91,7 +93,9 @@ func _exit_tree() -> void:
 
 func _go(next: Screen) -> void:
 	screen = next
-	TouchControls.tap_anywhere = next in [Screen.NEW_CAR, Screen.PODIUM, Screen.TRAVEL]
+	TouchControls.tap_anywhere = (
+		next in [Screen.NEW_CAR, Screen.PODIUM, Screen.TRAVEL, Screen.CAMPAIGN_END]
+	)
 	selected = 0
 	_screen_time = 0.0
 	slot_new_game = false
@@ -121,15 +125,29 @@ func _close_region() -> void:
 	region_qualified = c.is_qualified(Session.championship)
 	if region_qualified:
 		podium = PodiumCutscene.new(c, Session.championship)
+	else:
+		campaign_end = CampaignEndCutscene.new(c, Session.championship)
 	Session.close_region()
-	if podium == null:
-		_go(Screen.REGION_END)
-		return
-	_go(Screen.PODIUM)
-	Audio.play_music("podium")
+	if region_qualified:
+		_go(Screen.PODIUM)
+		Audio.play_music("podium")
+	else:
+		_go(Screen.CAMPAIGN_END)
+		Audio.play_music("campaign_end", false)
 
 
 ## Primeiro START mostra o fim da cena; o segundo segue para o fim de região.
+func _advance_campaign_end() -> void:
+	if not campaign_end.finished():
+		campaign_end.skip()
+		return
+	campaign_end = null
+	Audio.stop_sfx()
+	Audio.play_music("title")
+	_go(Screen.REGION_END)
+
+
+## O mesmo para o pódio.
 func _advance_podium() -> void:
 	if not podium.finished():
 		podium.skip()
@@ -156,6 +174,9 @@ func _process(delta: float) -> void:
 		queue_redraw()
 	if screen == Screen.NEW_CAR:
 		new_car.tick(delta)
+		queue_redraw()
+	if screen == Screen.CAMPAIGN_END:
+		campaign_end.tick(delta)
 		queue_redraw()
 	if screen == Screen.CHAMPION:
 		cutscene.tick(delta)
@@ -294,6 +315,8 @@ func _confirm() -> void:
 			_go_hub_or_region_end()
 		Screen.PODIUM:
 			_advance_podium()
+		Screen.CAMPAIGN_END:
+			_advance_campaign_end()
 		Screen.REGION_END:
 			if region_qualified and not Session.career.champion:
 				_go(Screen.TRAVEL)
@@ -315,7 +338,7 @@ func _back() -> void:
 	match screen:
 		Screen.HUB:
 			_go(Screen.PITS)
-		Screen.PODIUM, Screen.TRAVEL:
+		Screen.PODIUM, Screen.TRAVEL, Screen.CAMPAIGN_END:
 			_confirm()
 		Screen.SLOTS, Screen.PITS:
 			_exit_to_menu()
@@ -445,6 +468,8 @@ func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, full), Color.BLACK)
 	elif screen == Screen.NEW_CAR:
 		new_car.draw_backdrop(self, full)
+	elif screen == Screen.CAMPAIGN_END:
+		campaign_end.draw_backdrop(self, full)
 	elif screen == Screen.CHAMPION:
 		cutscene.draw_backdrop(self, full)
 	elif screen == Screen.PODIUM:
@@ -476,6 +501,8 @@ func _draw() -> void:
 			_draw_standings(size)
 		Screen.PODIUM:
 			podium.draw(self, size)
+		Screen.CAMPAIGN_END:
+			campaign_end.draw(self, size)
 		Screen.REGION_END:
 			_draw_region_end(size)
 		Screen.TRAVEL:
@@ -721,44 +748,6 @@ func _draw_track_map(box: Rect2) -> void:
 	draw_rect(Rect2(pts[idx] - Vector2(1, 1), Vector2(3, 3)), UiKit.SELECT)
 
 
-## Ícone de 14×10 px do clima, com canto superior esquerdo em [param at].
-func _weather_icon(at: Vector2, id: String) -> void:
-	var sun := Color("ffd23f")
-	var cloud := Color("c9d1d9")
-	match id:
-		"clear":
-			draw_circle(at + Vector2(7, 5), 4.5, sun)
-		"night":
-			draw_circle(at + Vector2(7, 5), 4.5, Color("f2f0d0"))
-			draw_circle(at + Vector2(9, 3.5), 4.0, BG)
-		"fog":
-			for k in 3:
-				draw_rect(Rect2(at.x + k, at.y + 1 + k * 3.5, 13 - k, 1.5), cloud)
-		_:
-			if id == "cloudy":
-				draw_circle(at + Vector2(10, 3), 3.0, sun)
-			draw_circle(at + Vector2(5, 5), 3.5, cloud)
-			draw_circle(at + Vector2(9, 4), 4.0, cloud)
-			draw_rect(Rect2(at.x + 2, at.y + 5, 11, 3.5), cloud)
-			if id == "rain" or id == "storm":
-				for k in 3:
-					var x := at.x + 4 + k * 3
-					draw_line(Vector2(x, at.y + 10), Vector2(x - 1, at.y + 13), Color("7fb2ff"))
-			if id == "storm":
-				var bolt := PackedVector2Array(
-					[
-						at + Vector2(8, 8),
-						at + Vector2(6, 12),
-						at + Vector2(8, 12),
-						at + Vector2(7, 15)
-					]
-				)
-				draw_polyline(bolt, sun, 1.0)
-			if id == "snow":
-				for k in 3:
-					draw_rect(Rect2(at.x + 3 + k * 3.5, at.y + 11 + (k % 2), 1.5, 1.5), Color.WHITE)
-
-
 func _draw_result(size: Vector2) -> void:
 	var r := Session.last_result
 	var c := Session.career
@@ -959,10 +948,6 @@ static func money(value: int) -> String:
 func _damage_color() -> Color:
 	var d := Session.career.damage
 	return GOOD if d < 0.05 else (ACCENT if d < 0.5 else BAD)
-
-
-func _short(name: String) -> String:
-	return name if name.length() <= 12 else name.left(11) + "."
 
 
 func _text(pos: Vector2, text: String, font_size: int, color: Color) -> void:
