@@ -9,6 +9,8 @@ const SKY_SPEED := 0.001
 const SPLIT_HORIZON := 0.36
 const SPLIT_DRAW_DISTANCE := 150
 const MAP_SIZE := 56.0
+## Ampliação a partir da qual o carro do jogador ainda não aparece na cena.
+const CUTSCENE_MAX_ZOOM := 4.0
 const MAP_SIZE_SPLIT := 44.0
 
 var player_number := 1
@@ -169,6 +171,43 @@ func render(delta: float, alpha: float) -> void:
 	var position := racer.render_position(alpha, length)
 	road.update_view(race.track, position, racer.render_x(alpha), sky, _other_cars(alpha))
 	weather_fx.step(delta)
+
+
+## Desenha a cena de pré-largada: a câmera recua da primeira fila até a
+## câmera de corrida ([param shot] vem de [method GridCutscene.shot]).
+func render_cutscene(delta: float, shot: Dictionary) -> void:
+	var length := race.track.length()
+	var target := racer.distance(length) - racer.offset
+	var start := GridCutscene.start_distance(race.track, target)
+	var camera := lerpf(start, target, shot.pull)
+	road.camera_lift = shot.lift
+	road.position.y = roundf(shot.tilt * _viewport.size.y)
+	var x: float = racer.car.x * shot.pull
+	road.update_view(
+		race.track, fposmod(camera, length), x, _sky_offset + shot.pan, _other_cars(1.0)
+	)
+	# O carro do jogador entra por baixo quando a câmera passa por ele.
+	var at := road.ground_point(target + racer.offset - camera, racer.car.x)
+	car_view.visible = target + racer.offset > camera and at.z < CUTSCENE_MAX_ZOOM
+	car_view.scale = Vector2(at.z, at.z)
+	var foot := Vector2(_viewport.size.x / 2.0, _viewport.size.y) * at.z
+	car_view.position = (Vector2(at.x, at.y + road.position.y) - foot).round()
+	car_view.light_level = road.headlight_level() * shot.lamps
+	weather_fx.step(delta)
+
+
+## Liga ([param active]) ou desliga o modo da cena de pré-largada, sem HUD.
+func set_cutscene(active: bool) -> void:
+	for control in [hud, overlay, mini_map]:
+		control.visible = not active
+	if active:
+		return
+	road.camera_lift = 0.0
+	road.position = Vector2.ZERO
+	car_view.visible = true
+	car_view.scale = Vector2.ONE
+	car_view.position = Vector2.ZERO
+	_apply_light()
 
 
 func _other_cars(alpha: float) -> Array:
