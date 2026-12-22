@@ -1,8 +1,9 @@
 extends Control
 ## Telas do campeonato entre as corridas: slots, boxes (opções), próxima
-## corrida, oficina, concessionária, resultado, classificação, fim de campanha
-## ([CampaignEndCutscene], quando não se classifica), fim de região e a cena de
-## campeão ([ChampionCutscene]).
+## corrida, oficina, concessionária, resultado, classificação, pódio da região
+## ([PodiumCutscene]) ou fim de campanha ([CampaignEndCutscene], quando não se
+## classifica), fim de região (com a viagem ao próximo país, [TravelCutscene]) e
+## a cena de campeão ([ChampionCutscene]).
 ##
 ## Cima/baixo (setas ou WASD) escolhe, esquerda/direita alterna, Enter/Start/A
 ## confirma e Esc/B volta. Nos boxes o mouse também escolhe e confirma. Todo
@@ -17,8 +18,10 @@ enum Screen {
 	DEALER,
 	RESULT,
 	STANDINGS,
+	PODIUM,
 	CAMPAIGN_END,
 	REGION_END,
+	TRAVEL,
 	CHAMPION,
 }
 
@@ -57,6 +60,8 @@ var region_name := ""
 var picker: CarPicker
 var garage: GarageView
 var cutscene: ChampionCutscene
+var podium: PodiumCutscene  ## Só existe enquanto o pódio está na tela.
+var travel: TravelCutscene
 var campaign_end: CampaignEndCutscene  ## Só existe durante a cena.
 var _new_slot := 0
 var _time := 0.0
@@ -80,14 +85,21 @@ func _ready() -> void:
 		_go_hub_or_region_end()
 
 
+func _exit_tree() -> void:
+	TouchControls.tap_anywhere = false
+
+
 func _go(next: Screen) -> void:
 	screen = next
+	TouchControls.tap_anywhere = next in [Screen.PODIUM, Screen.TRAVEL, Screen.CAMPAIGN_END]
 	selected = 0
 	_screen_time = 0.0
 	slot_new_game = false
 	if next == Screen.CHAMPION:
 		cutscene = ChampionCutscene.new(Session.career, Session.championship)
 		Audio.play_music("champion")
+	elif next == Screen.TRAVEL:
+		travel = TravelCutscene.new(region_name, Session.championship, Session.career.region_index)
 	queue_redraw()
 
 
@@ -107,15 +119,17 @@ func _close_region() -> void:
 	region_name = String(Session.current_region().name)
 	region_place = c.player_region_place()
 	region_qualified = c.is_qualified(Session.championship)
-	if not region_qualified:
+	if region_qualified:
+		podium = PodiumCutscene.new(c, Session.championship)
+	else:
 		campaign_end = CampaignEndCutscene.new(c, Session.championship)
 	Session.close_region()
-	if campaign_end == null:
-		_go(Screen.REGION_END)
-		return
-	_go(Screen.CAMPAIGN_END)
-	Audio.play_music("campaign_end", false)
-	TouchControls.tap_anywhere = true
+	if region_qualified:
+		_go(Screen.PODIUM)
+		Audio.play_music("podium")
+	else:
+		_go(Screen.CAMPAIGN_END)
+		Audio.play_music("campaign_end", false)
 
 
 ## Primeiro START mostra o fim da cena; o segundo segue para o fim de região.
@@ -124,14 +138,19 @@ func _advance_campaign_end() -> void:
 		campaign_end.skip()
 		return
 	campaign_end = null
-	TouchControls.tap_anywhere = false
 	Audio.stop_sfx()
 	Audio.play_music("title")
 	_go(Screen.REGION_END)
 
 
-func _exit_tree() -> void:
-	TouchControls.tap_anywhere = false
+## O mesmo para o pódio.
+func _advance_podium() -> void:
+	if not podium.finished():
+		podium.skip()
+		return
+	podium = null
+	Audio.play_music("title")
+	_go(Screen.REGION_END)
 
 
 func _process(delta: float) -> void:
@@ -146,11 +165,17 @@ func _process(delta: float) -> void:
 	if screen in [Screen.CAR, Screen.DEALER]:
 		picker.tick(delta)
 		queue_redraw()
+	if screen == Screen.PODIUM:
+		podium.tick(delta)
+		queue_redraw()
 	if screen == Screen.CAMPAIGN_END:
 		campaign_end.tick(delta)
 		queue_redraw()
 	if screen == Screen.CHAMPION:
 		cutscene.tick(delta)
+		queue_redraw()
+	if screen == Screen.TRAVEL:
+		travel.tick(delta)
 		queue_redraw()
 
 
@@ -279,10 +304,20 @@ func _confirm() -> void:
 			_go(Screen.STANDINGS)
 		Screen.STANDINGS:
 			_go_hub_or_region_end()
+		Screen.PODIUM:
+			_advance_podium()
 		Screen.CAMPAIGN_END:
 			_advance_campaign_end()
 		Screen.REGION_END:
-			_go_hub_or_region_end()
+			if region_qualified and not Session.career.champion:
+				_go(Screen.TRAVEL)
+			else:
+				_go_hub_or_region_end()
+		Screen.TRAVEL:
+			if travel.finished():
+				_go(Screen.PITS)
+			else:
+				travel.skip()
 		Screen.CHAMPION:
 			if cutscene.finished():
 				_exit_to_menu()
@@ -294,8 +329,8 @@ func _back() -> void:
 	match screen:
 		Screen.HUB:
 			_go(Screen.PITS)
-		Screen.CAMPAIGN_END:
-			_advance_campaign_end()
+		Screen.PODIUM, Screen.TRAVEL, Screen.CAMPAIGN_END:
+			_confirm()
 		Screen.SLOTS, Screen.PITS:
 			_exit_to_menu()
 
@@ -408,6 +443,10 @@ func _draw() -> void:
 		campaign_end.draw_backdrop(self, full)
 	elif screen == Screen.CHAMPION:
 		cutscene.draw_backdrop(self, full)
+	elif screen == Screen.PODIUM:
+		podium.draw_backdrop(self, full)
+	elif screen == Screen.TRAVEL:
+		travel.draw_backdrop(self, full)
 	else:
 		UiKit.background(self, full, _time)
 	var size := UiKit.begin_content(self, full)
@@ -429,15 +468,21 @@ func _draw() -> void:
 			_draw_result(size)
 		Screen.STANDINGS:
 			_draw_standings(size)
+		Screen.PODIUM:
+			podium.draw(self, size)
 		Screen.CAMPAIGN_END:
 			campaign_end.draw(self, size)
 		Screen.REGION_END:
 			_draw_region_end(size)
+		Screen.TRAVEL:
+			travel.draw(self, size, _content_offset.x)
 		Screen.CHAMPION:
 			cutscene.draw(self, size)
 	UiKit.end_content(self)
 	if screen == Screen.CHAMPION:
 		cutscene.draw_front(self, full)
+	elif screen == Screen.PODIUM:
+		podium.draw_front(self, full)
 
 
 func _draw_slots(size: Vector2) -> void:
