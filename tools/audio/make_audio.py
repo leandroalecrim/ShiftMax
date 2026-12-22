@@ -407,8 +407,56 @@ def opening():
     write(os.path.join(ROOT, "sfx", "logo_hit.wav"), chord + boom + crash, 0.8)
 
 
+def podium():
+    """Pódio da região (PodiumCutscene): marcha em sol maior a 120 bpm. Os dois
+    primeiros compassos (4 s) são só rufos e chamadas que sobem com os degraus;
+    a melodia entra com o clarão. Mais três sons: degrau, rolha e torcida."""
+    beat = 0.5
+    chords = ["G", "D", "G", "C", "G", "D", "Em", "C", "D", "G"]
+    total = int(len(chords) * 4 * beat * RATE)
+    lead = [
+        "G4 . . G4 B4 . . .", "D5 . . D5 F#5 . A5 .",
+        "G5 . D5 . B5 . G5 .", "E5 . G5 . C6 . . .", "B5 . G5 . D5 . G5 B5", "A5 . F#5 . D5 . . .",
+        "G5 . B5 . E6 . B5 .", "C6 . . B5 A5 . G5 .", "F#5 . A5 . D6 . A5 .", "B5 . . . G5 . . .",
+    ]
+    top = render_line(lead, beat / 2, total, lead_voice(0.5))
+    low = render_line(bass_bars(chords), beat / 2, total, bass_voice)
+    arp = render_line(arp_bars(chords), beat / 2, total, arp_voice)
+    drum = np.zeros(total)
+    for k in range(64):  # rufo que cresce até o clarão
+        place(drum, int(k * beat / 8 * RATE), snare() * (0.12 + 0.009 * k))
+    party = drums(ROCK, len(chords) - 2, beat / 4, total)
+    place(drum, int(8 * beat * RATE), party)
+    quiet = int(8 * beat * RATE)
+    low[:quiet] *= 0.6
+    arp[:quiet] = 0
+    write(os.path.join(ROOT, "music", "podium.wav"), top * 0.32 + low * 0.38 + arp * 0.12 + drum * 0.35, 0.85)
+    # Degrau travando no lugar: baque grave com um estalo de metal.
+    d = 0.35
+    t = t_axis(d)
+    thud = np.sin(2 * math.pi * np.cumsum(90 * np.exp(-t * 18) + 48) / RATE) * np.exp(-t * 12)
+    clank = (square(620, d) + square(933, d)) * np.exp(-t * 38) * 0.18
+    write(os.path.join(ROOT, "sfx", "podium_step.wav"), thud + clank + lowpass(noise(d), 0.3) * np.exp(-t * 30) * 0.5, 0.7)
+    # Rolha: estalo que sobe de tom e o chiado da espuma.
+    d = 1.1
+    t = t_axis(d)
+    pop = np.sin(2 * math.pi * np.cumsum(260 + 2600 * t) / RATE) * np.exp(-t * 55)
+    fizz = noise(d)
+    fizz = (fizz - lowpass(fizz, 0.5)) * np.minimum(1.0, t * 30) * np.exp(-t * 3.2) * 0.35
+    write(os.path.join(ROOT, "sfx", "cork.wav"), pop + fizz, 0.7)
+    # Torcida: ruído em faixa de voz, com ondas, que cresce e some.
+    d = 2.6
+    t = t_axis(d)
+    voices = lowpass(noise(d), 0.28)
+    voices = voices - lowpass(voices, 0.06)
+    swell = np.minimum(1.0, t * 5) * np.minimum(1.0, (d - t) / 1.4)
+    wave = 0.75 + 0.25 * np.sin(2 * math.pi * 6.5 * t) * np.sin(2 * math.pi * 1.3 * t)
+    write(os.path.join(ROOT, "sfx", "cheer.wav"), voices * swell * wave, 0.6)
+
+
 if __name__ == "__main__":
     music()
     sfx()
     celebration()
     opening()
+    podium()

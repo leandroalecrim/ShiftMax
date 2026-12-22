@@ -8,7 +8,8 @@ Saídas:
                                      transparente
   game/data/landmarks.json           order: id de cada região; panels: recorte
                                      [x, y, w, h] por id; flags: cores das
-                                     bandeiras por id
+                                     bandeiras por id; bleeds: se o desenho
+                                     sangra na borda esquerda e na direita
 
 Luz do alto à esquerda, paleta fechada e contorno escuro de 1 px.
 
@@ -707,14 +708,18 @@ REGIONS = [
 def main():
     rows = math.ceil(len(REGIONS) / COLS)
     sheet = Image.new("RGBA", (W * COLS, H * rows))
-    for i, (_, draw, _) in enumerate(REGIONS):
+    bleeds = {}
+    for i, (key, draw, _) in enumerate(REGIONS):
         art = Art(i)
         draw(art)
-        sheet.paste(art.finish(), (i % COLS * W, i // COLS * H))
+        img = art.finish()
+        bleeds[key] = [any(img.getpixel((x, y))[3] for y in range(H - 8)) for x in (0, W - 1)]
+        sheet.paste(img, (i % COLS * W, i // COLS * H))
     sheet.save(OUT, optimize=True)
     meta = {
         "order": [k for k, _, _ in REGIONS],
         "panels": {k: [i % COLS * W, i // COLS * H, W, H] for i, (k, _, _) in enumerate(REGIONS)},
+        "bleeds": bleeds,
         "flags": {k: colors for k, _, colors in REGIONS},
     }
     META.write_text(json.dumps(meta) + "\n")

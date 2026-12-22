@@ -1,13 +1,13 @@
 extends Control
 ## Telas do campeonato entre as corridas: slots, boxes (opções), próxima
-## corrida, oficina, concessionária, resultado, classificação, fim de região
-## e a cena de campeão ([ChampionCutscene]).
+## corrida, oficina, concessionária, resultado, classificação, pódio da região
+## ([PodiumCutscene]), fim de região e a cena de campeão ([ChampionCutscene]).
 ##
 ## Cima/baixo (setas ou WASD) escolhe, esquerda/direita alterna, Enter/Start/A
 ## confirma e Esc/B volta. Nos boxes o mouse também escolhe e confirma. Todo
 ## o estado fica em `Session.career`; esta tela só mostra e chama as regras.
 
-enum Screen { SLOTS, CAR, PITS, HUB, GARAGE, DEALER, RESULT, STANDINGS, REGION_END, CHAMPION }
+enum Screen {SLOTS, CAR, PITS, HUB, GARAGE, DEALER, RESULT, STANDINGS, PODIUM, REGION_END, CHAMPION}
 
 const RACE := "res://scenes/race.tscn"
 const MAIN_MENU := "res://scenes/main_menu.tscn"
@@ -44,6 +44,7 @@ var region_name := ""
 var picker: CarPicker
 var garage: GarageView
 var cutscene: ChampionCutscene
+var podium: PodiumCutscene  ## Só existe enquanto o pódio está na tela.
 var _new_slot := 0
 var _time := 0.0
 var _screen_time := 0.0  ## Segundos desde a última troca de tela.
@@ -93,8 +94,30 @@ func _close_region() -> void:
 	region_name = String(Session.current_region().name)
 	region_place = c.player_region_place()
 	region_qualified = c.is_qualified(Session.championship)
+	if region_qualified:
+		podium = PodiumCutscene.new(c, Session.championship)
 	Session.close_region()
+	if podium == null:
+		_go(Screen.REGION_END)
+		return
+	_go(Screen.PODIUM)
+	Audio.play_music("podium")
+	TouchControls.tap_anywhere = true
+
+
+## Primeiro START mostra o fim da cena; o segundo segue para o fim de região.
+func _advance_podium() -> void:
+	if not podium.finished():
+		podium.skip()
+		return
+	podium = null
+	TouchControls.tap_anywhere = false
+	Audio.play_music("title")
 	_go(Screen.REGION_END)
+
+
+func _exit_tree() -> void:
+	TouchControls.tap_anywhere = false
 
 
 func _process(delta: float) -> void:
@@ -108,6 +131,9 @@ func _process(delta: float) -> void:
 		queue_redraw()
 	if screen in [Screen.CAR, Screen.DEALER]:
 		picker.tick(delta)
+		queue_redraw()
+	if screen == Screen.PODIUM:
+		podium.tick(delta)
 		queue_redraw()
 	if screen == Screen.CHAMPION:
 		cutscene.tick(delta)
@@ -239,6 +265,8 @@ func _confirm() -> void:
 			_go(Screen.STANDINGS)
 		Screen.STANDINGS:
 			_go_hub_or_region_end()
+		Screen.PODIUM:
+			_advance_podium()
 		Screen.REGION_END:
 			_go_hub_or_region_end()
 		Screen.CHAMPION:
@@ -362,6 +390,8 @@ func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, full), Color.BLACK)
 	elif screen == Screen.CHAMPION:
 		cutscene.draw_backdrop(self, full)
+	elif screen == Screen.PODIUM:
+		podium.draw_backdrop(self, full)
 	else:
 		UiKit.background(self, full, _time)
 	var size := UiKit.begin_content(self, full)
@@ -383,6 +413,8 @@ func _draw() -> void:
 			_draw_result(size)
 		Screen.STANDINGS:
 			_draw_standings(size)
+		Screen.PODIUM:
+			podium.draw(self, size)
 		Screen.REGION_END:
 			_draw_region_end(size)
 		Screen.CHAMPION:
@@ -390,6 +422,8 @@ func _draw() -> void:
 	UiKit.end_content(self)
 	if screen == Screen.CHAMPION:
 		cutscene.draw_front(self, full)
+	elif screen == Screen.PODIUM:
+		podium.draw_front(self, full)
 
 
 func _draw_slots(size: Vector2) -> void:
