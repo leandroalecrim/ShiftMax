@@ -4,7 +4,8 @@ extends Node2D
 ##
 ## O número de jogadores vem de `InputSetup.player_count` (definido na tela de
 ## seleção). Na corrida rápida, Start/Enter recomeça ao fim; no campeonato,
-## registra o resultado e volta para a tela do campeonato. Durante a corrida,
+## registra o resultado e volta para a tela do campeonato. Antes da contagem
+## passa a cena de pré-largada ([GridCutscene]; START pula). Durante a corrida,
 ## Start ou Esc pausa (continuar, recomeçar ou sair); T alterna o
 ## câmbio do jogador 1, F3 mostra FPS e custo por quadro e F4 troca o clima
 ## da corrida rápida (atalhos de teste).
@@ -35,6 +36,8 @@ var _finish_played := false
 var _perf_label: Label
 var _pause: PauseMenu
 var _divider: ColorRect
+var _cutscene: GridCutscene  ## Só existe enquanto a pré-largada toca.
+var _cutscene_canvas: Control
 
 
 func _ready() -> void:
@@ -49,6 +52,7 @@ func _ready() -> void:
 		period = DayTime.for_theme(Session.quick_theme(), randi(), weather_id)
 	Display.size_changed.connect(_layout)
 	start_race()
+	_start_cutscene()
 
 
 func start_race() -> void:
@@ -117,6 +121,52 @@ func start_race() -> void:
 	_pause.quit_requested.connect(_quit)
 
 
+## Pré-largada: só na primeira largada (recomeçar vai direto à contagem).
+func _start_cutscene() -> void:
+	var place := "Circuito de Teste"
+	var detail := "Corrida rápida"
+	var region := -1
+	var index := -1
+	if Session.in_championship():
+		region = Session.career.region_index
+		index = Session.career.race_index
+	else:
+		var ref := Session.quick_track_ref(Session.quick_track)
+		region = ref[0]
+		index = ref[1]
+	if region >= 0:
+		var champ := Session.championship
+		place = champ.race(region, index).name
+		detail = (
+			"%s - Corrida %d de %d"
+			% [champ.region(region).name, index + 1, champ.races_per_region()]
+		)
+	_cutscene = GridCutscene.new(place, detail, weather_id, String(period.from))
+	var layer := CanvasLayer.new()
+	layer.layer = 5
+	add_child(layer)
+	_cutscene_canvas = Control.new()
+	_cutscene_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_cutscene_canvas.draw.connect(_draw_cutscene)
+	layer.add_child(_cutscene_canvas)
+	for view in views:
+		view.set_cutscene(true)
+	TouchControls.tap_anywhere = true
+
+
+func _draw_cutscene() -> void:
+	if _cutscene:
+		_cutscene.draw(_cutscene_canvas, Rect2(race_area(Display.size)), views.size() > 1)
+
+
+func _end_cutscene() -> void:
+	_cutscene = null
+	_cutscene_canvas.get_parent().queue_free()
+	TouchControls.tap_anywhere = false
+	for view in views:
+		view.set_cutscene(false)
+
+
 ## Área da corrida: a tela toda; com a tela em pé (celular), uma faixa no
 ## alto com a proporção de tela deitada, deixando embaixo espaço para os
 ## controles de toque.
@@ -151,6 +201,11 @@ func _layout(screen: Vector2i) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _cutscene:
+		if event.is_action_pressed("ui_start") or event.is_action_pressed("ui_cancel"):
+			_cutscene.skip()
+			_mark_handled()
+		return
 	var finished := race.state == Race.State.FINISHED
 	# Terminada, o OK do toque (ui_accept) também continua.
 	if finished and (event.is_action_pressed("ui_start") or event.is_action_pressed("ui_accept")):
@@ -186,6 +241,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _exit_tree() -> void:
+	TouchControls.tap_anywhere = false
 	TouchControls.race_mode = false
 	TouchControls.race_rect = Rect2()
 
@@ -251,6 +307,11 @@ func _finish_championship_race() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if _cutscene:
+		# Carros parados no grid; a contagem só começa depois da cena.
+		for view in views:
+			view.refresh(delta)
+		return
 	var started := Time.get_ticks_usec()
 	var inputs := {}
 	for i in players.size():
@@ -268,6 +329,15 @@ func _physics_process(delta: float) -> void:
 func _process(delta: float) -> void:
 	if race == null or views.is_empty():
 		return
+	if _cutscene:
+		_cutscene.tick(delta)
+		if not _cutscene.finished():
+			var shot := _cutscene.shot()
+			for view in views:
+				view.render_cutscene(delta, shot)
+			_cutscene_canvas.queue_redraw()
+			return
+		_end_cutscene()
 	var started := Time.get_ticks_usec()
 	var alpha := Engine.get_physics_interpolation_fraction()
 	for view in views:
