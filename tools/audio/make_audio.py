@@ -454,9 +454,32 @@ def podium():
     write(os.path.join(ROOT, "sfx", "cheer.wav"), voices * swell * wave, 0.6)
 
 
+def travel():
+    """Viagem entre países (TravelCutscene): o avião de carga passando e o
+    carimbo no cartão-postal. Fica por último pelo mesmo motivo."""
+    # Avião: ronco das hélices que chega, fica e some caindo de tom.
+    d = 4.6
+    t = t_axis(d)
+    level = np.clip(t / 1.4, 0, 1) ** 1.5 * np.clip((d - t) / 1.4, 0, 1) ** 1.5
+    pitch = 92 - 26 / (1 + np.exp(-(t - 3.6) * 5))
+    ph = np.cumsum(pitch) / RATE
+    motor = (2 * (ph % 1.0) - 1) * 0.5 + (2 * ((ph * 1.013) % 1.0) - 1) * 0.5
+    throb = 0.75 + 0.25 * np.sin(2 * math.pi * 11 * t)
+    wind = lowpass(noise(d), 0.12)
+    write(os.path.join(ROOT, "sfx", "plane.wav"),
+          (lowpass(motor, 0.2) * throb + wind * 0.6) * level, 0.55)
+    # Carimbo: batida seca e grave na mesa.
+    d = 0.22
+    t = t_axis(d)
+    thud = np.sin(2 * math.pi * np.cumsum(120 * np.exp(-t * 22) + 55) / RATE) * np.exp(-t * 22)
+    slap = noise(d) * np.exp(-t * 90) * 0.7
+    write(os.path.join(ROOT, "sfx", "stamp.wav"), thud + slap, 0.8)
+
+
 if __name__ == "__main__":
     music()
     sfx()
     celebration()
     opening()
     podium()
+    travel()
