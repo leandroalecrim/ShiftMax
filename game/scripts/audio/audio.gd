@@ -35,8 +35,10 @@ func load_stream(path: String, loop := false) -> AudioStream:
 	if _cache.has(key):
 		return _cache[key]
 	var stream: AudioStream = load(path)
+	# Sempre uma cópia: se o jogo fecha com um som tocando, o servidor de áudio
+	# ainda segura o stream, e o Godot acusaria o arquivo como recurso preso.
+	stream = stream.duplicate()
 	if stream is AudioStreamWAV and loop:
-		stream = stream.duplicate()
 		stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
 		stream.loop_begin = 0
 		stream.loop_end = int(stream.get_length() * stream.mix_rate)

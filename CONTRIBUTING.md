@@ -39,7 +39,7 @@ Leia `docs/05-referencia-e-originalidade.md` antes de contribuir com arte, áudi
 ## CI
 Todo PR para `develop` ou `main` roda o workflow `.github/workflows/ci.yml`:
 - **Lint GDScript:** `gdlint game/` e `gdformat --check game/` (instale com `pip install "gdtoolkit==4.*"`).
-- **Godot headless:** importa o projeto e roda 30 frames; falha em qualquer erro de script (`tools/ci/godot-smoke.sh`).
+- **Godot headless:** importa o projeto e roda a abertura até o título e as outras cenas por alguns segundos; falha em qualquer erro de script (`tools/ci/godot-smoke.sh`).
 - **Testes unitários:** todo método `test_*` em `game/tests/test_*.gd` (classes estendem `TestCase`). Rode com `godot --headless --path game -s res://tests/run_tests.gd`.
 
 Rode localmente antes de abrir o PR: `gdformat game/ && gdlint game/`.

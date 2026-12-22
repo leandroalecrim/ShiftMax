@@ -341,7 +341,74 @@ def celebration():
     write(os.path.join(ROOT, "sfx", "firework.wav"), fw, 0.7)
 
 
+def opening():
+    """Abertura (IntroCutscene): trilha de 11 s a 120 bpm com as viradas nos
+    cortes da cena (2, 6, 7,5, 9 e 11 s) e os sons dela. Fica por último para
+    não mudar o ruído dos outros sons."""
+    beat = 0.5
+    total = int(22 * beat * RATE)
+
+    def line(start_beat, bars, voice):
+        buf = np.zeros(total)
+        part = render_line(bars, beat / 2, total, voice)
+        place(buf, int(start_beat * beat * RATE), part)
+        return buf
+
+    def hits(sound, beats, gain=1.0):
+        buf = np.zeros(total)
+        for b in beats:
+            place(buf, int(b * beat * RATE), sound * gain)
+        return buf
+
+    # 0-2 s: tela preta, só um pulso grave e o tique do prato.
+    low = line(0, ["A1 . . . A1 . . ."], bass_voice)
+    drum = hits(kick(), [0, 0.5, 2, 2.5], 0.9) + hits(hat(), [1, 3, 3.5], 0.8)
+    # 2-6 s: rodovia, com baixo correndo e o tema.
+    low += line(4, bass_bars(["Am", "F"]), bass_voice)
+    top = line(4, ["A4 . C5 . E5 . A5 G5", "F5 . E5 C5 A4 . C5 E5"], lead_voice(0.25))
+    arp = line(4, arp_bars(["Am", "F"]), arp_voice)
+    road = range(4, 12)
+    drum += hits(kick(), [b for b in road if b % 2 == 0] + [9.5]) + hits(snare(), [b for b in road if b % 2])
+    drum += hits(hat(), [b / 2 for b in range(8, 24)], 0.8)
+    # 6-9 s: roda e conta-giros, notas repetidas subindo.
+    low += line(12, ["G1 G1 G2 G1 G1 G2", "E1 E1 E2 E1 E2 E2"], bass_voice)
+    top += line(12, ["G4 G4 B4 B4 D5 D5", "E5 E5 G#5 G#5 B5 B5"], lead_voice(0.25))
+    drum += hits(kick(), range(12, 18)) + hits(snare(), [13, 15, 16.5, 17, 17.25, 17.5, 17.75], 0.8)
+    drum += hits(hat(), [b / 4 for b in range(48, 72)], 0.7)
+    # 9-11 s: silêncio tenso com os faróis e a caixa crescendo até o clarão.
+    low += line(18, ["A1 . . . E1 . . ."], bass_voice)
+    for k in range(16):
+        drum += hits(snare(), [20 + k / 8], 0.15 + 0.055 * k)
+    rise_t = t_axis(1.0)
+    rise = np.zeros(total)
+    sweep = np.sin(2 * math.pi * (110 * rise_t + 165 * rise_t**2)) * rise_t**2
+    place(rise, int(10.0 * RATE), sweep)
+    mix = top * 0.32 + low * 0.42 + arp * 0.12 + drum * 0.38 + rise * 0.3
+    write(os.path.join(ROOT, "music", "intro.wav"), mix, 0.85)
+    # Carro passando: ruído que cresce e some, com o motor caindo de tom.
+    d = 0.9
+    t = t_axis(d)
+    swell = np.exp(-(((t - 0.35) / 0.16) ** 2))
+    pitch = 150 - 60 / (1 + np.exp(-(t - 0.35) * 18))
+    motor = np.sign(np.sin(2 * math.pi * np.cumsum(pitch) / RATE)) * 0.35
+    write(os.path.join(ROOT, "sfx", "whoosh.wav"), (lowpass(noise(d), 0.25) + motor) * swell, 0.7)
+    # Farol: estalo curto do relé.
+    d = 0.12
+    t = t_axis(d)
+    click = noise(d) * np.exp(-t * 160) + np.sin(2 * math.pi * 210 * t) * np.exp(-t * 45) * 0.8
+    write(os.path.join(ROOT, "sfx", "lamp.wav"), click, 0.7)
+    # Clarão do logo: prato longo, grave e acorde de lá menor.
+    d = 1.8
+    t = t_axis(d)
+    chord = sum(square(freq(n), d, 0.25) for n in ("A3", "E4", "A4", "C5")) * np.exp(-t * 2.5) * 0.12
+    boom = np.sin(2 * math.pi * np.cumsum(70 * np.exp(-t * 3) + 35) / RATE) * np.exp(-t * 4)
+    crash = noise(d)
+    crash = (crash - lowpass(crash, 0.4)) * np.exp(-t * 3) * 0.4
+    write(os.path.join(ROOT, "sfx", "logo_hit.wav"), chord + boom + crash, 0.8)
+
+
 if __name__ == "__main__":
     music()
     sfx()
     celebration()
+    opening()

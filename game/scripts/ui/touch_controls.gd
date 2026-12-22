@@ -46,6 +46,9 @@ const RACE_LABELS := {"a": "ACEL", "b": "FREIO", "n": "NITRO", "start": "PAUSA"}
 var race_mode := false
 ## Área da estrada na tela, para os botões ficarem fora dela com a tela em pé.
 var race_rect := Rect2()
+## Ligado durante a abertura: os botões somem e um toque em qualquer lugar vale
+## como START.
+var tap_anywhere := false
 var shown := false
 var forced := false  ## `--touch`: sempre visíveis (testes no computador).
 ## Botões: id -> {"pos": Vector2, "r": float}.
@@ -159,7 +162,12 @@ func button_at(pos: Vector2) -> String:
 
 
 func _input(event: InputEvent) -> void:
-	if event is InputEventScreenTouch or event is InputEventScreenDrag:
+	if tap_anywhere and event is InputEventScreenTouch:
+		if event.pressed:
+			set_shown(true)
+			tap_action("ui_start")
+		get_viewport().set_input_as_handled()
+	elif event is InputEventScreenTouch or event is InputEventScreenDrag:
 		if not shown:
 			set_shown(true)
 			layout(Display.size, is_race_layout())
@@ -214,6 +222,8 @@ func release_all() -> void:
 
 
 func _draw_buttons() -> void:
+	if tap_anywhere:
+		return
 	var racing := is_race_layout()
 	var over := racing and not Display.is_portrait()
 	var alpha := ALPHA_OVER if over else 1.0
