@@ -476,6 +476,26 @@ def travel():
     write(os.path.join(ROOT, "sfx", "stamp.wav"), thud + slap, 0.8)
 
 
+def new_car():
+    """Entrega do carro novo (NewCarCutscene): rufo até a cortina abrir e o
+    tema da vitrine. Fica por último para não mudar o ruído dos outros sons."""
+    # Rufo de caixa que cresce por 2,4 s, com um grave subindo por baixo.
+    d = 2.4
+    t = t_axis(d)
+    roll = np.zeros(len(t))
+    hit = snare()
+    for k in range(int(d * 20)):
+        at = k / 20.0
+        place(roll, int(at * RATE), hit * (0.12 + 0.6 * (at / d) ** 2) * (1.0 if k % 2 else 0.8))
+    roll += np.sin(2 * math.pi * (50 * t + 14 * t**2)) * (t / d) ** 2 * 0.35
+    write(os.path.join(ROOT, "sfx", "drumroll.wav"), roll, 0.7)
+    # Tema da vitrine: fá maior, balançado e brilhante, em laço.
+    song("new_car", 116, ["F", "C", "Dm", "Bb", "F", "C", "Bb", "C"], [
+        "A5 . C6 . . A5 G5 F5", "G5 . . E5 . C5 . .", "F5 . A5 . . F5 A5 C6", "D6 . . Bb5 . F5 . .",
+        "C6 . . A5 . F5 A5 C6", "E6 . . C6 . G5 . .", "D6 . C6 . Bb5 . A5 .", "G5 . . C6 . E6 . .",
+    ], ROCK, lead_duty=0.5)
+
+
 if __name__ == "__main__":
     music()
     sfx()
@@ -483,3 +503,4 @@ if __name__ == "__main__":
     opening()
     podium()
     travel()
+    new_car()
