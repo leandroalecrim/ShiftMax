@@ -1,13 +1,26 @@
 extends Control
 ## Telas do campeonato entre as corridas: slots, boxes (opções), próxima
-## corrida, oficina, concessionária, resultado, classificação, fim de região
-## e a cena de campeão ([ChampionCutscene]).
+## corrida, oficina, concessionária, entrega do carro novo
+## ([NewCarCutscene]), resultado, classificação, fim de região e a cena de
+## campeão ([ChampionCutscene]).
 ##
 ## Cima/baixo (setas ou WASD) escolhe, esquerda/direita alterna, Enter/Start/A
 ## confirma e Esc/B volta. Nos boxes o mouse também escolhe e confirma. Todo
 ## o estado fica em `Session.career`; esta tela só mostra e chama as regras.
 
-enum Screen { SLOTS, CAR, PITS, HUB, GARAGE, DEALER, RESULT, STANDINGS, REGION_END, CHAMPION }
+enum Screen {
+	SLOTS,
+	CAR,
+	PITS,
+	HUB,
+	GARAGE,
+	DEALER,
+	NEW_CAR,
+	RESULT,
+	STANDINGS,
+	REGION_END,
+	CHAMPION,
+}
 
 const RACE := "res://scenes/race.tscn"
 const MAIN_MENU := "res://scenes/main_menu.tscn"
@@ -44,6 +57,7 @@ var region_name := ""
 var picker: CarPicker
 var garage: GarageView
 var cutscene: ChampionCutscene
+var new_car: NewCarCutscene  ## Só existe durante a entrega de um carro.
 var _new_slot := 0
 var _time := 0.0
 var _screen_time := 0.0  ## Segundos desde a última troca de tela.
@@ -108,6 +122,9 @@ func _process(delta: float) -> void:
 		queue_redraw()
 	if screen in [Screen.CAR, Screen.DEALER]:
 		picker.tick(delta)
+		queue_redraw()
+	if screen == Screen.NEW_CAR:
+		new_car.tick(delta)
 		queue_redraw()
 	if screen == Screen.CHAMPION:
 		cutscene.tick(delta)
@@ -234,6 +251,8 @@ func _confirm() -> void:
 					_exit_to_menu()
 		Screen.HUB:
 			get_tree().change_scene_to_file(RACE)
+		Screen.NEW_CAR:
+			_advance_new_car()
 		Screen.RESULT:
 			Session.last_result = {}
 			_go(Screen.STANDINGS)
@@ -300,10 +319,34 @@ func _dealer_input(event: InputEvent) -> void:
 				Audio.play("beep", 0.6)
 			c.save()
 			_sync_dealer()
+			if bought and c.car_id == id:
+				_deliver(id)
 		"back":
 			_go(Screen.PITS)
 			selected = 3
 	queue_redraw()
+
+
+## Entrega do carro recém-comprado; no fim volta para a concessionária.
+func _deliver(id: String) -> void:
+	new_car = NewCarCutscene.new(id)
+	_go(Screen.NEW_CAR)
+	TouchControls.tap_anywhere = true
+
+
+## Primeiro START mostra o fim da cena; o segundo volta à concessionária.
+func _advance_new_car() -> void:
+	if not new_car.finished():
+		new_car.skip()
+		return
+	new_car = null
+	TouchControls.tap_anywhere = false
+	Audio.play_music("title")
+	_go(Screen.DEALER)
+
+
+func _exit_tree() -> void:
+	TouchControls.tap_anywhere = false
 
 
 func _toggle_tires() -> void:
@@ -360,6 +403,8 @@ func _draw() -> void:
 		_draw_result_backdrop(full)
 	elif screen in [Screen.GARAGE, Screen.PITS]:
 		draw_rect(Rect2(Vector2.ZERO, full), Color.BLACK)
+	elif screen == Screen.NEW_CAR:
+		new_car.draw_backdrop(self, full)
 	elif screen == Screen.CHAMPION:
 		cutscene.draw_backdrop(self, full)
 	else:
@@ -379,6 +424,8 @@ func _draw() -> void:
 			garage.draw(self, size)
 		Screen.DEALER:
 			picker.draw(self, size, "CONCESSIONÁRIA")
+		Screen.NEW_CAR:
+			new_car.draw(self, size)
 		Screen.RESULT:
 			_draw_result(size)
 		Screen.STANDINGS:
@@ -390,6 +437,8 @@ func _draw() -> void:
 	UiKit.end_content(self)
 	if screen == Screen.CHAMPION:
 		cutscene.draw_front(self, full)
+	elif screen == Screen.NEW_CAR:
+		new_car.draw_front(self, full)
 
 
 func _draw_slots(size: Vector2) -> void:
