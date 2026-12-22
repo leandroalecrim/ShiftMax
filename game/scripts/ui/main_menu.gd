@@ -1,11 +1,11 @@
 extends Control
-## Tela de título e menus: campeonato, corrida rápida (pista, clima,
+## Abertura, tela de título e menus: campeonato, corrida rápida (pista, clima,
 ## jogadores, carros) e opções. Uma estrada animada roda ao fundo.
 ##
 ## Cima/baixo escolhe, esquerda/direita muda valores, Enter/Start/A confirma e
 ## Esc/B volta.
 
-enum Screen { TITLE, MAIN, QUICK, CARS, OPTIONS, CONTROLS }
+enum Screen { INTRO, TITLE, MAIN, QUICK, CARS, OPTIONS, CONTROLS }
 
 const RACE := "res://scenes/race.tscn"
 const CHAMPIONSHIP := "res://scenes/championship.tscn"
@@ -18,6 +18,7 @@ const QUICK_ROWS := 5  ## Jogadores, pista, clima, continuar, voltar.
 ## Música, efeitos, câmbio J1/J2, vibração, tela cheia, efeitos de tela,
 ## controles J1/J2, voltar.
 const OPTION_ROWS := 11
+const LOGO_Y := 62.0  ## Topo do logotipo na tela de título.
 const ACTION_NAMES := {
 	"accelerate": "Acelerar",
 	"brake": "Frear",
@@ -28,6 +29,9 @@ const ACTION_NAMES := {
 	"gear_down": "Marcha -",
 }
 
+## A abertura só passa uma vez: voltar de uma corrida vai direto ao título.
+static var _intro_seen := false
+
 var screen := Screen.TITLE
 var selected := 0
 var pickers: Array[CarPicker] = []
@@ -37,16 +41,48 @@ var controls_col := 0  ## 0 = teclado, 1 = controle.
 var capturing := false  ## Esperando a nova tecla ou botão.
 var _time := 0.0
 var _title_time := 0.0  ## Tempo desde que a tela de título apareceu.
+var _intro: IntroCutscene  ## Só existe enquanto a abertura toca.
+var _arriving := false  ## O título veio do clarão da abertura: logo já no lugar.
 
 
 func _ready() -> void:
 	Session.quit_career()
 	InputSetup.devices_changed.connect(queue_redraw)
+	if _intro_seen:
+		Audio.play_music("title")
+	else:
+		_start_intro()
+
+
+func _exit_tree() -> void:
+	TouchControls.tap_anywhere = false
+
+
+func _start_intro() -> void:
+	_intro_seen = true
+	_intro = IntroCutscene.new()
+	_go(Screen.INTRO)
+	TouchControls.tap_anywhere = true
+	Audio.play_music("intro", false)
+
+
+## Vai para o título: pelo clarão, no fim da cena, ou direto, se pulou.
+func _end_intro(skipped: bool) -> void:
+	_intro = null
+	TouchControls.tap_anywhere = false
+	_go(Screen.TITLE)
+	_arriving = not skipped
 	Audio.play_music("title")
 
 
 func _process(delta: float) -> void:
 	_time += delta
+	if screen == Screen.INTRO:
+		_intro.tick(delta)
+		if _intro.finished():
+			_end_intro(false)
+		queue_redraw()
+		return
 	_title_time += delta
 	if screen == Screen.CARS:
 		pickers[picking].tick(delta)
@@ -56,6 +92,7 @@ func _process(delta: float) -> void:
 func _go(next: Screen, row := 0) -> void:
 	if next == Screen.TITLE:
 		_title_time = 0.0
+		_arriving = false
 	screen = next
 	selected = row
 
@@ -70,6 +107,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	):
 		return
 	if not event.is_pressed() or event.is_echo():
+		return
+	if screen == Screen.INTRO:
+		# Qualquer tecla ou botão pula; o analógico parado não conta.
+		if not event is InputEventJoypadMotion:
+			_end_intro(true)
+			_mark_handled()
 		return
 	if capturing and event is InputEventAction:
 		return
@@ -285,6 +328,9 @@ func _options_change_by(d: int) -> void:
 
 func _draw() -> void:
 	var full := get_viewport_rect().size
+	if screen == Screen.INTRO:
+		_intro.draw(self, full)
+		return
 	if screen == Screen.TITLE:
 		_draw_title_back(full)
 	else:
@@ -309,6 +355,9 @@ func _draw() -> void:
 	if screen == Screen.TITLE:
 		var version := "v%s" % ProjectSettings.get_setting("application/config/version", "")
 		PixelFont.draw_outlined(self, Vector2(full.x - 5, full.y - 4), version, 8, UiKit.DIM, 1)
+		if _arriving:
+			var logo_y := Display.center_offset(full, Vector2(size.x, size.y)).y + LOGO_Y + 19
+			IntroCutscene.draw_arrival(self, full, Vector2(full.x / 2, logo_y), _title_time)
 
 
 ## Fundo da tela "pressione start": escuro, com linhas de velocidade.
@@ -327,11 +376,11 @@ func _draw_title_back(size: Vector2) -> void:
 
 ## Tela "pressione start": logotipo entrando da esquerda e créditos.
 func _draw_title(size: Vector2) -> void:
-	var t := clampf(_title_time / 0.7, 0.0, 1.0)
+	var t := 1.0 if _arriving else clampf(_title_time / 0.7, 0.0, 1.0)
 	var ease_out := 1.0 - pow(1.0 - t, 3.0)
 	var logo_x := lerpf(-size.x, size.x / 2, ease_out)
-	UiKit.logo(self, logo_x, 62)
-	if t >= 1.0:
+	UiKit.logo(self, logo_x, LOGO_Y)
+	if t >= 1.0 and (not _arriving or _title_time >= IntroCutscene.ARRIVAL):
 		if fmod(_title_time, 1.0) < 0.65:
 			UiKit.bold(self, Vector2(size.x / 2, 154), "PRESSIONE START", 16, TEXT, 0)
 	var credits := [

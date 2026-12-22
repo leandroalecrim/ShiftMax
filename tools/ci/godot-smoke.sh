@@ -8,7 +8,8 @@ PROJECT_DIR="${1:-game}"
 LOG="$(mktemp)"
 
 "$GODOT" --headless --path "$PROJECT_DIR" --import 2>&1 | tee -a "$LOG"
-"$GODOT" --headless --path "$PROJECT_DIR" --quit-after 30 2>&1 | tee -a "$LOG"
+"$GODOT" --headless --path "$PROJECT_DIR" --fixed-fps 60 --quit-after 800 2>&1 | tee -a "$LOG"
+# (800 frames: a abertura inteira, 11 s, até a tela de título.)
 # Cenas jogáveis além da principal.
 for scene in res://scenes/race.tscn res://scenes/test_drive.tscn res://scenes/championship.tscn; do
 	"$GODOT" --headless --path "$PROJECT_DIR" "$scene" --quit-after 240 2>&1 | tee -a "$LOG"
