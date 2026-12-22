@@ -1,6 +1,7 @@
 extends Control
 ## Telas do campeonato entre as corridas: slots, boxes (opções), próxima
-## corrida, oficina, concessionária, resultado, classificação, pódio da região
+## corrida, oficina, concessionária (com a entrega do carro novo,
+## [NewCarCutscene]), resultado, classificação, pódio da região
 ## ([PodiumCutscene]) ou fim de campanha ([CampaignEndCutscene], quando não se
 ## classifica), fim de região (com a viagem ao próximo país, [TravelCutscene]) e
 ## a cena de campeão ([ChampionCutscene]).
@@ -16,6 +17,7 @@ enum Screen {
 	HUB,
 	GARAGE,
 	DEALER,
+	NEW_CAR,
 	RESULT,
 	STANDINGS,
 	PODIUM,
@@ -33,7 +35,6 @@ const RESULT_PATTERN_PATH := "res://assets/ui/result_pattern.png"  ## tools/art/
 const RESULT_EDGE := Color("6fe3ff")  ## Contorno ciano dos painéis do resultado.
 const RESULT_TOP := Color("2448c8")  ## Azul-royal no alto dos painéis.
 const RESULT_BOTTOM := Color("0a1658")  ## Azul-escuro embaixo.
-const BG := Color("101216")
 const PANEL := Color(0, 0, 0, 0.35)
 const TEXT := UiKit.ICE
 const DIM := Color(1, 1, 1, 0.55)
@@ -62,6 +63,7 @@ var garage: GarageView
 var cutscene: ChampionCutscene
 var podium: PodiumCutscene  ## Só existe enquanto o pódio está na tela.
 var travel: TravelCutscene
+var new_car: NewCarCutscene  ## Só existe durante a entrega de um carro.
 var campaign_end: CampaignEndCutscene  ## Só existe durante a cena.
 var _new_slot := 0
 var _time := 0.0
@@ -91,7 +93,9 @@ func _exit_tree() -> void:
 
 func _go(next: Screen) -> void:
 	screen = next
-	TouchControls.tap_anywhere = next in [Screen.PODIUM, Screen.TRAVEL, Screen.CAMPAIGN_END]
+	TouchControls.tap_anywhere = (
+		next in [Screen.NEW_CAR, Screen.PODIUM, Screen.TRAVEL, Screen.CAMPAIGN_END]
+	)
 	selected = 0
 	_screen_time = 0.0
 	slot_new_game = false
@@ -167,6 +171,9 @@ func _process(delta: float) -> void:
 		queue_redraw()
 	if screen == Screen.PODIUM:
 		podium.tick(delta)
+		queue_redraw()
+	if screen == Screen.NEW_CAR:
+		new_car.tick(delta)
 		queue_redraw()
 	if screen == Screen.CAMPAIGN_END:
 		campaign_end.tick(delta)
@@ -299,6 +306,8 @@ func _confirm() -> void:
 					_exit_to_menu()
 		Screen.HUB:
 			get_tree().change_scene_to_file(RACE)
+		Screen.NEW_CAR:
+			_advance_new_car()
 		Screen.RESULT:
 			Session.last_result = {}
 			_go(Screen.STANDINGS)
@@ -379,10 +388,28 @@ func _dealer_input(event: InputEvent) -> void:
 				Audio.play("beep", 0.6)
 			c.save()
 			_sync_dealer()
+			if bought and c.car_id == id:
+				_deliver(id)
 		"back":
 			_go(Screen.PITS)
 			selected = 3
 	queue_redraw()
+
+
+## Entrega do carro recém-comprado; no fim volta para a concessionária.
+func _deliver(id: String) -> void:
+	new_car = NewCarCutscene.new(id)
+	_go(Screen.NEW_CAR)
+
+
+## Primeiro START mostra o fim da cena; o segundo volta à concessionária.
+func _advance_new_car() -> void:
+	if not new_car.finished():
+		new_car.skip()
+		return
+	new_car = null
+	Audio.play_music("title")
+	_go(Screen.DEALER)
 
 
 func _toggle_tires() -> void:
@@ -439,6 +466,8 @@ func _draw() -> void:
 		_draw_result_backdrop(full)
 	elif screen in [Screen.GARAGE, Screen.PITS]:
 		draw_rect(Rect2(Vector2.ZERO, full), Color.BLACK)
+	elif screen == Screen.NEW_CAR:
+		new_car.draw_backdrop(self, full)
 	elif screen == Screen.CAMPAIGN_END:
 		campaign_end.draw_backdrop(self, full)
 	elif screen == Screen.CHAMPION:
@@ -464,6 +493,8 @@ func _draw() -> void:
 			garage.draw(self, size)
 		Screen.DEALER:
 			picker.draw(self, size, "CONCESSIONÁRIA")
+		Screen.NEW_CAR:
+			new_car.draw(self, size)
 		Screen.RESULT:
 			_draw_result(size)
 		Screen.STANDINGS:
@@ -483,6 +514,8 @@ func _draw() -> void:
 		cutscene.draw_front(self, full)
 	elif screen == Screen.PODIUM:
 		podium.draw_front(self, full)
+	elif screen == Screen.NEW_CAR:
+		new_car.draw_front(self, full)
 
 
 func _draw_slots(size: Vector2) -> void:
@@ -715,44 +748,6 @@ func _draw_track_map(box: Rect2) -> void:
 	draw_rect(Rect2(pts[idx] - Vector2(1, 1), Vector2(3, 3)), UiKit.SELECT)
 
 
-## Ícone de 14×10 px do clima, com canto superior esquerdo em [param at].
-func _weather_icon(at: Vector2, id: String) -> void:
-	var sun := Color("ffd23f")
-	var cloud := Color("c9d1d9")
-	match id:
-		"clear":
-			draw_circle(at + Vector2(7, 5), 4.5, sun)
-		"night":
-			draw_circle(at + Vector2(7, 5), 4.5, Color("f2f0d0"))
-			draw_circle(at + Vector2(9, 3.5), 4.0, BG)
-		"fog":
-			for k in 3:
-				draw_rect(Rect2(at.x + k, at.y + 1 + k * 3.5, 13 - k, 1.5), cloud)
-		_:
-			if id == "cloudy":
-				draw_circle(at + Vector2(10, 3), 3.0, sun)
-			draw_circle(at + Vector2(5, 5), 3.5, cloud)
-			draw_circle(at + Vector2(9, 4), 4.0, cloud)
-			draw_rect(Rect2(at.x + 2, at.y + 5, 11, 3.5), cloud)
-			if id == "rain" or id == "storm":
-				for k in 3:
-					var x := at.x + 4 + k * 3
-					draw_line(Vector2(x, at.y + 10), Vector2(x - 1, at.y + 13), Color("7fb2ff"))
-			if id == "storm":
-				var bolt := PackedVector2Array(
-					[
-						at + Vector2(8, 8),
-						at + Vector2(6, 12),
-						at + Vector2(8, 12),
-						at + Vector2(7, 15)
-					]
-				)
-				draw_polyline(bolt, sun, 1.0)
-			if id == "snow":
-				for k in 3:
-					draw_rect(Rect2(at.x + 3 + k * 3.5, at.y + 11 + (k % 2), 1.5, 1.5), Color.WHITE)
-
-
 func _draw_result(size: Vector2) -> void:
 	var r := Session.last_result
 	var c := Session.career
@@ -953,10 +948,6 @@ static func money(value: int) -> String:
 func _damage_color() -> Color:
 	var d := Session.career.damage
 	return GOOD if d < 0.05 else (ACCENT if d < 0.5 else BAD)
-
-
-func _short(name: String) -> String:
-	return name if name.length() <= 12 else name.left(11) + "."
 
 
 func _text(pos: Vector2, text: String, font_size: int, color: Color) -> void:
