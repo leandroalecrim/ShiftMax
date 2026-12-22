@@ -36,6 +36,8 @@ var camera_depth := 1.0 / tan(deg_to_rad(FIELD_OF_VIEW / 2.0))
 ## tela dividida, para mostrar mais estrada numa faixa baixa).
 var horizon_ratio := 0.5
 var draw_distance := DRAW_DISTANCE
+## Altura extra da câmera (cena de pré-largada; 0 na corrida).
+var camera_lift := 0.0
 var palette := DEFAULT_PALETTE.duplicate()
 ## Neblina pela distância: 1 - exp(-densidade × d²), com d de 0 a 1 até o fim
 ## do desenho. Também faz a escuridão da noite (neblina preta).
@@ -280,7 +282,7 @@ func _project() -> void:
 	var track_length := _track.length()
 	var base := _track.find_segment(_position)
 	var base_percent := fposmod(_position, Track.SEGMENT_LENGTH) / Track.SEGMENT_LENGTH
-	var camera_y := CAMERA_HEIGHT + _track.height_at(_position + player_distance())
+	var camera_y := CAMERA_HEIGHT + camera_lift + _track.height_at(_position + player_distance())
 	var max_y := size.y
 	var x := 0.0
 	var dx: float = -(base.curve * base_percent)
@@ -329,6 +331,20 @@ func _project_point(
 	}
 
 
+## Onde fica na tela um ponto do chão a [param depth] unidades da câmera, na
+## posição lateral [param x] (±1 = bordas), sem contar a curva da pista.
+## Devolve x, y e, em z, a escala relativa à distância do carro do jogador.
+func ground_point(depth: float, x: float) -> Vector3:
+	var scale := camera_depth / maxf(depth, 0.001)
+	var z := _position + depth
+	var camera_y := CAMERA_HEIGHT + camera_lift + _track.height_at(_position + player_distance())
+	return Vector3(
+		_frame_half_w + scale * (x * Track.ROAD_WIDTH - _camera_x) * _frame_scale_x,
+		_frame_horizon - scale * (_track.height_at(z) - camera_y) * _frame_scale_y,
+		player_distance() / maxf(depth, 0.001)
+	)
+
+
 func _draw() -> void:
 	var size := get_viewport_rect().size
 	_draw_sky(size)
@@ -359,6 +375,9 @@ func _draw_sky(size: Vector2) -> void:
 		draw_texture(
 			_backdrop_to.sky, Vector2.ZERO, Color(1, 1, 1, CarSprite.safe_alpha(time_blend))
 		)
+	if position.y > 0.0:
+		# Câmera olhando para cima: o céu continua acima do degradê.
+		draw_rect(Rect2(0, -position.y, size.x, position.y), palette.sky_top)
 	if stars:
 		_draw_stars(size, horizon)
 	# Abaixo do horizonte fica o chão distante (visível ao descer de um morro).
@@ -440,6 +459,8 @@ func _draw_stars(size: Vector2, horizon: float) -> void:
 		var sy := rng.randf() * horizon * 0.85
 		var c := Color(1, 1, 1, rng.randf_range(0.3, 0.9) * _star_alpha())
 		draw_rect(Rect2(floorf(sx), floorf(sy), 1, 1), c)
+		if position.y > 0.0:
+			draw_rect(Rect2(floorf(sx), floorf(sy - horizon * 0.85), 1, 1), c)
 
 
 func _star_alpha() -> float:
