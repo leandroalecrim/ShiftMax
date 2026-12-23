@@ -22,11 +22,17 @@ const RACE_SONGS: Array[String] = [
 ]
 ## Versões do tema dos menus, que se revezam cada vez que ele volta a tocar.
 const TITLE_SONGS: Array[String] = ["title", "title_synth", "title_bass"]
+## Momentos com versão própria de cada tema de corrida. Os climas mandam na
+## música; sem eles, manda a hora do dia. O dia claro usa [constant RACE_SONGS].
+const WEATHER_MOODS: Array[String] = ["rain", "storm", "snow", "fog", "night"]
+const PERIOD_MOODS: Array[String] = ["morning", "afternoon", "night"]
 const SFX_VOICES := 8
 
 var current_song := ""
 var _title_version := 0
 var _music: AudioStreamPlayer
+var _leaving: AudioStreamPlayer  ## Música que some numa troca suave.
+var _fade: Tween
 var _voices: Array[AudioStreamPlayer] = []
 var _next_voice := 0
 var _cache := {}
@@ -37,6 +43,9 @@ func _ready() -> void:
 	_music = AudioStreamPlayer.new()
 	_music.bus = "Music"
 	add_child(_music)
+	_leaving = AudioStreamPlayer.new()
+	_leaving.bus = "Music"
+	add_child(_leaving)
 	for i in SFX_VOICES:
 		var p := AudioStreamPlayer.new()
 		p.bus = "SFX"
@@ -68,6 +77,7 @@ func load_stream(path: String, loop := false) -> AudioStream:
 func play_music(song: String, loop := true) -> void:
 	if song == current_song and _music.playing:
 		return
+	_end_fade()
 	current_song = song
 	if song == "title":
 		song = TITLE_SONGS[_title_version % TITLE_SONGS.size()]
@@ -76,7 +86,35 @@ func play_music(song: String, loop := true) -> void:
 	_music.play()
 
 
+## Troca para [param song] aos poucos: a atual some enquanto a nova aparece.
+func fade_to_music(song: String, seconds: float) -> void:
+	if song == current_song or not _music.playing:
+		play_music(song)
+		return
+	_end_fade()
+	var old := _music
+	_music = _leaving
+	_leaving = old
+	current_song = song
+	_music.stream = load_stream(music_path(song), true)
+	_music.volume_linear = 0.0
+	_music.play()
+	_fade = create_tween().set_parallel()
+	_fade.tween_property(_music, "volume_linear", 1.0, seconds)
+	_fade.tween_property(_leaving, "volume_linear", 0.0, seconds)
+	_fade.chain().tween_callback(_end_fade)
+
+
+func _end_fade() -> void:
+	if _fade:
+		_fade.kill()
+		_fade = null
+	_leaving.stop()
+	_music.volume_linear = 1.0
+
+
 func stop_music() -> void:
+	_end_fade()
 	current_song = ""
 	_music.stop()
 
@@ -85,9 +123,20 @@ func music_path(song: String) -> String:
 	return MUSIC_DIR + song + ".ogg"
 
 
-## Música da corrida número [param race_number] (a primeira do campeonato é 0).
-func race_song(race_number: int) -> String:
-	return RACE_SONGS[posmod(race_number, RACE_SONGS.size())]
+## Momento da corrida para a música; vazio é o dia claro (ou nublado).
+static func mood_for(weather_id: String, period_id: String) -> String:
+	if weather_id in WEATHER_MOODS:
+		return weather_id
+	return period_id if period_id in PERIOD_MOODS else ""
+
+
+## Música da corrida número [param race_number] (a primeira do campeonato é 0)
+## no momento [param mood] (veja [method mood_for]).
+func race_song(race_number: int, mood := "") -> String:
+	var song := RACE_SONGS[posmod(race_number, RACE_SONGS.size())]
+	if mood.is_empty():
+		return song
+	return "%s_%s" % [song.get_slice("_", 0), mood]
 
 
 func play(sfx: String, pitch := 1.0, volume_db := 0.0) -> void:
@@ -121,8 +170,10 @@ func menu_sound(event: InputEvent) -> void:
 
 
 func _exit_tree() -> void:
-	_music.stop()
-	_music.stream = null
+	_end_fade()
+	for p: AudioStreamPlayer in [_music, _leaving]:
+		p.stop()
+		p.stream = null
 	for p in _voices:
 		p.stop()
 		p.stream = null

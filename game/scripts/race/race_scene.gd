@@ -15,6 +15,8 @@ const FIELD_SIZE := 20
 const DIVIDER := 2
 const DIVIDER_COLOR := Color("101010")
 const PLAYER_NAMES: Array[String] = ["Jogador 1", "Jogador 2"]
+const MUSIC_TURN := 0.3  ## Fração da transição de luz em que a música muda.
+const MUSIC_FADE := 3.0  ## Duração da troca, em segundos.
 const MAIN_MENU := "res://scenes/main_menu.tscn"
 const CHAMPIONSHIP := "res://scenes/championship.tscn"
 
@@ -33,6 +35,7 @@ var period := {"from": DayTime.DAY, "to": DayTime.DAY}
 var _beep := 0
 var _rain_sound: AudioStreamPlayer
 var _finish_played := false
+var _next_song := ""  ## Música do período de chegada (veja [member period]).
 var _perf_label: Label
 var _pause: PauseMenu
 var _divider: ColorRect
@@ -258,7 +261,10 @@ func _start_audio(weather: Dictionary) -> void:
 	if Session.in_championship():
 		var per_region := Session.championship.races_per_region()
 		number = Session.career.region_index * per_region + Session.career.race_index
-	Audio.play_music(Audio.race_song(number))
+	Audio.play_music(Audio.race_song(number, Audio.mood_for(weather_id, String(period.from))))
+	_next_song = Audio.race_song(number, Audio.mood_for(weather_id, String(period.to)))
+	# Já deixa carregada, para a troca no meio da corrida não engasgar.
+	Audio.load_stream(Audio.music_path(_next_song), true)
 	_beep = ceili(race.countdown) + 1
 	_finish_played = false
 	var particles := String(weather.get("particles", ""))
@@ -285,6 +291,18 @@ func _update_race_audio() -> void:
 	if race.state == Race.State.FINISHED and not _finish_played:
 		_finish_played = true
 		Audio.play_music("finish", false)
+	elif race.state == Race.State.RUNNING and Audio.current_song != _next_song:
+		if _day_progress() > MUSIC_TURN:
+			Audio.fade_to_music(_next_song, MUSIC_FADE)
+
+
+## Quanto da transição de período já passou, pelo jogador mais adiantado.
+func _day_progress() -> float:
+	var length := track.length()
+	var best := 0.0
+	for p in players:
+		best = maxf(best, DayTime.blend(p.distance(length), race.laps, length))
+	return best
 
 
 func _car_id(player_index: int) -> String:
