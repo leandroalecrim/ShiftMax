@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Gera a trilha e os efeitos sonoros do Shift Max (tudo original, sintetizado).
+"""Gera os efeitos sonoros e as músicas das cenas (tudo original, sintetizado).
+As músicas do título e das corridas ficam em make_music.py.
 
 Uso: python3 tools/audio/make_audio.py   (precisa de numpy)
 Saída: game/assets/audio/{music,sfx}/*.wav, 22050 Hz, mono, 16 bits.
@@ -222,39 +223,13 @@ HALF = {
 }
 
 
-def music():
-    # Tema do título: lá menor, calmo e com cara de abertura.
-    song("title", 120, ["Am", "F", "C", "G"] * 4, [
-        "A4 . . C5 E5 . D5 C5", "A4 . . . F4 . A4 .", "G4 . . E4 G4 . C5 .", "B4 . . . D5 . . .",
-        "A4 . . C5 E5 . G5 E5", "F5 . E5 . C5 . A4 .", "G4 . E4 . G4 . C5 D5", "B4 . . . - . - .",
-        "E5 . . D5 C5 . A4 .", "C5 . . . A4 . F4 .", "E5 . . G5 . E5 C5 .", "D5 . . B4 . G4 . .",
-        "A4 . C5 . E5 . A5 .", "F5 . . E5 . C5 . .", "G5 . . E5 . C5 . .", "B4 . . D5 . . . .",
-    ], HALF)
-    # Corrida 1: mi menor, acelerado.
-    song("race1", 152, ["Em", "C", "G", "D"] * 4, [
-        "E5 . G5 . B5 . G5 .", "E5 . . . C5 . E5 .", "D5 . . B4 . D5 G5 .", "F#5 . . . A5 . F#5 .",
-        "E5 . G5 . B5 . A5 G5", "E5 . . . G5 . C6 .", "B5 . . G5 . D5 . .", "A5 . . F#5 . D5 . .",
-        "B4 . E5 . G5 . E5 .", "C5 . E5 . G5 . C6 .", "B5 . A5 . G5 . D5 .", "F#5 . . . A5 . . .",
-        "G5 . F#5 . E5 . B4 .", "C5 . . . E5 . G5 .", "B5 . . . G5 . . .", "A5 . F#5 . D5 . F#5 .",
-    ], DRIVE, lead_duty=0.25)
-    # Corrida 2: ré maior, pra cima.
-    song("race2", 144, ["D", "A", "Bm", "G"] * 4, [
-        "F#5 . A5 . D6 . A5 .", "E5 . . C#5 E5 . A5 .", "F#5 . D5 . B4 . D5 .", "G5 . . . B5 . . .",
-        "A5 . F#5 . D5 . F#5 A5", "C#6 . . A5 . E5 . .", "D6 . B5 . F#5 . B5 .", "G5 . . . - . - .",
-        "D5 . F#5 . A5 . F#5 .", "E5 . A5 . C#6 . A5 .", "B5 . . F#5 . D5 . .", "B4 . D5 . G5 . B5 .",
-        "A5 . . . F#5 . A5 .", "C#6 . . . E6 . C#6 .", "D6 . . B5 . F#5 . .", "G5 . . B5 . D6 . .",
-    ], ROCK, lead_duty=0.5)
-    # Corrida 3: dó menor, tenso.
-    song("race3", 160, ["Cm", "Ab", "Eb", "Bb"] * 4, [
-        "C5 . Eb5 . G5 . Eb5 C5", "Ab4 . . C5 Eb5 . . .", "G5 . . Eb5 . Bb4 . .", "D5 . F5 . Bb5 . F5 .",
-        "C6 . . G5 . Eb5 . C5", "Eb5 . . C5 . Ab4 . .", "Bb4 . Eb5 . G5 . Bb5 .", "F5 . . . D5 . . .",
-        "G5 . G5 . Ab5 . G5 .", "Eb5 . . . C5 . Eb5 .", "G5 . . Bb5 . G5 . Eb5", "F5 . . . Bb4 . . .",
-        "C5 . Eb5 . G5 . C6 .", "Ab5 . . . Eb5 . C5 .", "Bb5 . . G5 . Eb5 . .", "D5 . F5 . Bb5 . . .",
-    ], DRIVE, lead_duty=0.25)
-    # Vinheta de fim de corrida (sem loop).
-    song("finish", 132, ["C", "F", "G", "C"], [
-        "C5 E5 G5 C6 . . E6 .", "C6 . A5 . F5 . A5 .", "B5 . D6 . G5 . B5 .", "C6 . . . . . . .",
-    ], ROCK, loop=False, lead_duty=0.5)
+def skip_old_songs():
+    """As músicas de menu e corrida saem de make_music.py. Antes elas eram
+    geradas aqui e sorteavam o ruído de caixa e prato primeiro; o sorteio
+    continua para os efeitos seguintes não mudarem."""
+    for _ in range(5):
+        snare()
+        hat()
 
 
 # --- Efeitos -----------------------------------------------------------------
@@ -320,7 +295,7 @@ def sfx():
 
 def celebration():
     """Cena de campeão: tema em dó maior, triunfal, e o estouro dos fogos.
-    Fica depois de music() e sfx() para não mudar o ruído dos outros sons."""
+    Fica depois de sfx() para não mudar o ruído dos outros sons."""
     song("champion", 126, ["C", "G", "Am", "F", "C", "G", "F", "G"] * 2, [
         "C5 . E5 G5 C6 . . .", "B5 . G5 . D5 . G5 .", "C6 . . A5 E5 . A5 .", "F5 . A5 . C6 . A5 .",
         "E5 . G5 . C6 . E6 .", "D6 . . B5 G5 . D6 .", "C6 . A5 . F5 . A5 C6", "D6 . . . B5 . . .",
@@ -546,7 +521,7 @@ def campaign_end():
 
 
 if __name__ == "__main__":
-    music()
+    skip_old_songs()
     sfx()
     celebration()
     opening()
