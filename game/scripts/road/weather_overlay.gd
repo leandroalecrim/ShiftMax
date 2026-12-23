@@ -1,22 +1,27 @@
 class_name WeatherOverlay
 extends Node2D
-## Partículas do clima por cima da estrada: chuva, tempestade (com raios) e
-## neve. Tudo em coordenadas de tela, sem texturas.
+## Partículas do clima por cima da estrada: chuva (na intensidade da
+## [RainStorm] da corrida, com o clarão dos raios) e neve. Tudo em coordenadas
+## de tela, sem texturas.
 
-signal lightning
-
-const RAIN_DROPS := 70
-const STORM_DROPS := 120
+const MIN_DROPS := 18.0  ## Pingos numa tela de 320x224 na garoa...
+const MAX_DROPS := 170.0  ## ...e na chuva mais forte.
+const MAX_AREA := 2.0  ## Telas maiores ganham mais pingos, até este fator.
 const SNOW_FLAKES := 80
 const RAIN_COLOR := Color(0.8, 0.85, 0.95, 0.45)
 const SNOW_COLOR := Color(1, 1, 1, 0.85)
+const FLASH_COLOR := Color(0.86, 0.91, 1.0, 0.3)
+const GLOOM_COLOR := Color(0.03, 0.05, 0.09, 0.2)  ## Escurece no auge da chuva.
+const SPLASH_TIME := 0.06  ## Segundos entre um conjunto de respingos e outro.
+const MAX_SPLASHES := 26.0
 
 var kind := ""  ## "", "rain", "storm" ou "snow".
+var storm: RainStorm  ## Intensidade e raios; sem ela, chuva média.
 var rain_color := RAIN_COLOR  ## Cor dos pingos (o tema pode trocar).
 var speed_factor := 0.0  ## 0 a 1: velocidade do carro, inclina a chuva.
 var _drops: Array[Vector3] = []  ## x, y, fase/velocidade.
-var _flash := 0.0
-var _flash_timer := 4.0
+var _splashes := PackedVector2Array()
+var _splash_clock := 0.0
 var _rng := RandomNumberGenerator.new()
 
 
@@ -24,12 +29,11 @@ func setup(p_kind: String, seed_value := 1) -> void:
 	kind = p_kind
 	_rng.seed = seed_value
 	_drops.clear()
+	_splashes.clear()
 	var count := 0
 	match kind:
-		"rain":
-			count = RAIN_DROPS
-		"storm":
-			count = STORM_DROPS
+		"rain", "storm":
+			count = int(MAX_DROPS * MAX_AREA)
 		"snow":
 			count = SNOW_FLAKES
 	var size := _size()
@@ -45,32 +49,50 @@ func _size() -> Vector2:
 	return get_viewport_rect().size if is_inside_tree() else Vector2(320, 224)
 
 
+func intensity() -> float:
+	return storm.intensity if storm else 0.5
+
+
+## Quantos pingos aparecem agora numa tela de tamanho [param size].
+func drop_count(size: Vector2) -> int:
+	var area := clampf(size.x * size.y / (320.0 * 224.0), 0.5, MAX_AREA)
+	return mini(_drops.size(), int(lerpf(MIN_DROPS, MAX_DROPS, intensity()) * area))
+
+
 func step(dt: float) -> void:
 	if _drops.is_empty():
 		return
 	var size := _size()
 	var snow := kind == "snow"
+	var fall := lerpf(250.0, 430.0, intensity())
 	for i in _drops.size():
 		var d := _drops[i]
 		if snow:
 			d.y += (25.0 + 35.0 * speed_factor) * d.z * dt
 			d.x += sin(d.y * 0.05 + d.z * 10.0) * 12.0 * dt
 		else:
-			d.y += 320.0 * d.z * dt
+			d.y += fall * d.z * dt
 			d.x -= 60.0 * (0.3 + speed_factor) * dt
 		if d.y > size.y:
 			d.y -= size.y
 			d.x = _rng.randf() * size.x
 		d.x = fposmod(d.x, size.x)
 		_drops[i] = d
-	if kind == "storm":
-		_flash = maxf(0.0, _flash - dt * 3.0)
-		_flash_timer -= dt
-		if _flash_timer <= 0.0:
-			_flash = 1.0
-			lightning.emit()
-			_flash_timer = _rng.randf_range(4.0, 9.0)
+	if not snow:
+		_step_splashes(dt, size)
 	queue_redraw()
+
+
+## Respingos no chão, só com chuva de média para forte.
+func _step_splashes(dt: float, size: Vector2) -> void:
+	_splash_clock -= dt
+	if _splash_clock > 0.0:
+		return
+	_splash_clock = SPLASH_TIME
+	_splashes.clear()
+	for i in int(MAX_SPLASHES * clampf((intensity() - 0.35) / 0.65, 0.0, 1.0)):
+		var at := Vector2(_rng.randf() * size.x, size.y * _rng.randf_range(0.62, 0.98))
+		_splashes.append(at.floor())
 
 
 func _draw() -> void:
@@ -79,9 +101,27 @@ func _draw() -> void:
 			var r := 1.0 if d.z < 0.8 else 2.0
 			draw_rect(Rect2(floorf(d.x), floorf(d.y), r, r), SNOW_COLOR)
 		return
+	var size := _size()
+	var level := intensity()
+	var full := Rect2(Vector2.ZERO, size)
+	draw_rect(full, Color(GLOOM_COLOR, GLOOM_COLOR.a * level))
+	var color := rain_color
+	color.a = minf(1.0, color.a * lerpf(0.75, 1.3, level))
+	for at in _splashes:
+		draw_rect(Rect2(at.x - 1.0, at.y, 1, 1), color)
+		draw_rect(Rect2(at.x + 1.0, at.y, 1, 1), color)
+		draw_rect(Rect2(at.x, at.y - 1.0, 1, 1), color)
+	# Todos os pingos numa chamada só.
 	var slant := -3.0 - 4.0 * speed_factor
-	for d in _drops:
-		var length := 6.0 + 4.0 * d.z
-		draw_line(Vector2(d.x, d.y), Vector2(d.x - slant, d.y - length), rain_color, 1.0)
-	if _flash > 0.0:
-		draw_rect(Rect2(Vector2.ZERO, _size()), Color(1, 1, 1, 0.5 * _flash))
+	var stretch := lerpf(0.6, 1.5, level)
+	var lines := PackedVector2Array()
+	for i in drop_count(size):
+		var d := _drops[i]
+		var tail := Vector2(-slant, -6.0 - 4.0 * d.z) * stretch
+		lines.append(Vector2(d.x, d.y))
+		lines.append(Vector2(d.x, d.y) + tail)
+	if not lines.is_empty():
+		draw_multiline(lines, color, 1.0)
+	var flash := storm.flash() if storm else 0.0
+	if flash > 0.0:
+		draw_rect(full, Color(FLASH_COLOR, FLASH_COLOR.a * flash))

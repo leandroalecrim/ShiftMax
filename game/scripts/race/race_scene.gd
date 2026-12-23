@@ -33,7 +33,7 @@ var weather_id := Weather.CLEAR
 ## Período do dia da corrida: `from` na largada e `to` no fim da última volta.
 var period := {"from": DayTime.DAY, "to": DayTime.DAY}
 var _beep := 0
-var _rain_sound: AudioStreamPlayer
+var _storm: RainStorm  ## Só existe quando chove.
 var _finish_played := false
 var _next_song := ""  ## Música do período de chegada (veja [member period]).
 var _perf_label: Label
@@ -91,6 +91,7 @@ func start_race() -> void:
 	if champ:
 		players[0].car.rain_tires = Session.rain_tires
 
+	_storm = RainStorm.for_weather(weather, randi())
 	var screen := Display.size
 	var view_h := _view_height(race_area(screen).size.y, count)
 	for i in count:
@@ -100,6 +101,7 @@ func start_race() -> void:
 		view.position = Vector2(0, i * (view_h + DIVIDER))
 		var theme: Dictionary = Session.current_theme() if champ else Session.quick_theme()
 		view.set_look(theme.get("palette", {}), weather, period, theme)
+		view.set_storm(_storm)
 		if champ:
 			view.overlay.finish_hint = "START / ENTER: continuar"
 		views.append(view)
@@ -108,7 +110,7 @@ func start_race() -> void:
 		_divider.color = DIVIDER_COLOR
 		add_child(_divider)
 	race.setup_grid()
-	_start_audio(weather)
+	_start_audio()
 	_perf_label = Label.new()
 	_perf_label.add_theme_font_size_override("font_size", 8)
 	_perf_label.position = Vector2(screen.x / 2.0 - 30, 2)
@@ -256,7 +258,7 @@ func _quit() -> void:
 	get_tree().change_scene_to_file(target)
 
 
-func _start_audio(weather: Dictionary) -> void:
+func _start_audio() -> void:
 	var number := maxi(0, Session.quick_track - 1)
 	if Session.in_championship():
 		var per_region := Session.championship.races_per_region()
@@ -267,15 +269,8 @@ func _start_audio(weather: Dictionary) -> void:
 	Audio.load_stream(Audio.music_path(_next_song), true)
 	_beep = ceili(race.countdown) + 1
 	_finish_played = false
-	var particles := String(weather.get("particles", ""))
-	if particles == "rain" or particles == "storm":
-		_rain_sound = AudioStreamPlayer.new()
-		_rain_sound.bus = "SFX"
-		_rain_sound.stream = Audio.load_stream(Audio.SFX_DIR + "rain.wav", true)
-		_rain_sound.volume_db = -8.0 if particles == "rain" else -3.0
-		add_child(_rain_sound)
-		_rain_sound.play()
-	views[0].weather_fx.lightning.connect(func(): Audio.play("thunder", randf_range(0.8, 1.1)))
+	if _storm:
+		add_child(RainSound.new(_storm))
 
 
 ## Bipes da contagem, largada e vinheta de chegada.
@@ -346,6 +341,8 @@ func _physics_process(delta: float) -> void:
 func _process(delta: float) -> void:
 	if race == null or views.is_empty():
 		return
+	if _storm:
+		_storm.step(delta)
 	if _cutscene:
 		_cutscene.tick(delta)
 		if not _cutscene.finished():

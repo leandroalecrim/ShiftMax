@@ -1,5 +1,5 @@
 {
-	"_comment": "Climas do Shift Max. grip: aderência do piso com pneus de seco (dry) e de chuva (rain). fog: cor e densidade da neblina pela distância. tint: escurece toda a paleta. palette: cores trocadas. particles: rain, snow ou nada.",
+	"_comment": "Climas do Shift Max. grip: aderência do piso com pneus de seco (dry) e de chuva (rain). fog: cor e densidade da neblina pela distância. tint: escurece toda a paleta. palette: cores trocadas. particles: rain, storm, snow ou nada. storm: faixa de intensidade da chuva (0 a 1), que varia durante a corrida, e a chance de a corrida ter raios.",
 	"weathers": {
 		"clear": {
 			"name": "Sol",
@@ -19,7 +19,8 @@
 			"fog": {"color": "8794a0", "density": 6.0},
 			"tint": {"color": "26313c", "amount": 0.25},
 			"palette": {"sky_top": "4c5866", "sky_horizon": "8794a0", "road_light": "55565f", "road_dark": "50515a"},
-			"particles": "rain"
+			"particles": "rain",
+			"storm": {"intensity": [0.1, 0.8], "lightning": 0.5}
 		},
 		"storm": {
 			"name": "Tempestade",
@@ -28,6 +29,7 @@
 			"tint": {"color": "141b24", "amount": 0.4},
 			"palette": {"sky_top": "1e252e", "sky_horizon": "4d5864", "road_light": "4a4b54", "road_dark": "45464f"},
 			"particles": "storm",
+			"storm": {"intensity": [0.55, 1.0], "lightning": 1.0},
 			"headlights": true
 		},
 		"snow": {

@@ -118,6 +118,12 @@ func set_look(theme_palette: Dictionary, weather: Dictionary, period := {}, them
 	_apply_light()
 
 
+## Usa a chuva da corrida ([param storm]; null se não chove).
+func set_storm(storm: RainStorm) -> void:
+	road.storm = storm
+	weather_fx.storm = storm
+
+
 ## Atualiza escurecimento do carro e faróis com o visual atual da estrada.
 func _apply_light() -> void:
 	car_view.dim_color = road.fog_color
@@ -149,6 +155,7 @@ func refresh(delta: float) -> void:
 	var seg := track.find_segment(car.position + racer.offset)
 	_sky_prev = _sky_offset
 	_sky_offset += SKY_SPEED * seg.curve * car.speed_percent()
+	car_view.rain_intensity = weather_fx.intensity()
 	car_view.update_from(car, racer.braking, delta)
 	weather_fx.speed_factor = car.speed_percent()
 	engine_sound.update_from(car, race.state == Race.State.RUNNING)

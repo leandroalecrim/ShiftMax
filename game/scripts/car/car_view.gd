@@ -23,6 +23,7 @@ var light_level := 1.0
 var night_level := 0.0
 ## Chão molhado (spray de água) ou com neve; cor da poeira fora da pista.
 var wet := false
+var rain_intensity := 0.5  ## 0 a 1: mais chuva, mais água levantada.
 var snow := false
 var dust_color := Color("b89a6a")
 var particles := CarParticles.new()
@@ -117,7 +118,8 @@ func _emit(car: CarPhysics, braking: bool, delta: float) -> void:
 				60.0
 			)
 		# Spray de água ou neve levantado pelos pneus.
-		if (wet or snow) and pct > 0.25 and p.chance(pct):
+		var water := lerpf(0.4, 1.6, rain_intensity) if wet else 1.0
+		if (wet or snow) and pct > 0.25 and p.chance(pct * water):
 			var tire3: Vector2 = tires[p._rng.randi() % 2]
 			var side := signf(tire3.x - base.x)
 			var ramp2 := CarParticles.SNOW if snow else CarParticles.SPRAY
