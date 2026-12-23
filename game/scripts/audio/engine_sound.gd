@@ -19,6 +19,7 @@ const FREE_REVS := 0.8  ## Acelerando parado, na contagem regressiva.
 const LOAD_RESPONSE := 9.0  ## Por segundo: troca entre acelerando e solto.
 const COAST_DB := -5.0
 const NITRO_DB := 2.0
+const EVENT_DB := 6.0  ## Efeitos de evento, sobre os sons contínuos.
 const SKID_DB := 4.0
 const CRASH_DB := -3.0  ## Batidas: folga para não estourar junto com a música.
 const SKID_ATTACK := 12.0  ## Por segundo: quão rápido o pneu começa a cantar.
@@ -29,7 +30,7 @@ const SKID_TIRES_TIME := 1.5
 const SKID_TIRED := 0.45
 const SILENT_DB := -80.0
 
-var volume_db := -6.0  ## Em 2 jogadores, cada carro toca mais baixo.
+var volume_db := -12.0  ## Abaixo da música. Em 2 jogadores, cada carro toca mais baixo.
 var wet := false  ## Chão molhado: o pneu chia em vez de cantar.
 var snow := false
 var revs := IDLE  ## Rotação que se ouve (segue a do carro com inércia).
@@ -191,7 +192,7 @@ static func skid_gains(offroad: bool, on_wet: bool, on_snow: bool, spinning: boo
 
 func _play_events(car: CarPhysics, running: bool) -> void:
 	# Em 2 jogadores os efeitos também tocam mais baixo.
-	var level := volume_db + 6.0
+	var level := volume_db + EVENT_DB
 	var gear := car.gearbox.gear
 	if running and gear != _last_gear:
 		Audio.play("shift", 1.0, level - 6.0)

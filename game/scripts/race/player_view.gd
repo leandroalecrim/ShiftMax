@@ -66,7 +66,7 @@ func setup(p_race: Race, p_racer: Racer, number: int, view_size: Vector2i) -> vo
 	viewport.add_child(weather_fx)
 	engine_sound = EngineSound.new(racer.model)
 	if split:
-		engine_sound.volume_db = -10.0
+		engine_sound.volume_db = -16.0
 	add_child(engine_sound)
 
 	var layer := CanvasLayer.new()
