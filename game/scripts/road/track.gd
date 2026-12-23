@@ -10,6 +10,7 @@ const SEGMENT_LENGTH := 200.0
 const ROAD_WIDTH := 2000.0  ## Meia largura da pista em unidades de mundo.
 const RUMBLE_LENGTH := 3  ## Segmentos por faixa de zebra.
 const DEFAULT_LANES := 4
+const SLOPE_REACH := 3.0 * SEGMENT_LENGTH  ## Alcance da média em [method slope_at].
 
 var track_name := ""
 var laps := 3
@@ -37,6 +38,13 @@ func height_at(z: float) -> float:
 	var seg := find_segment(z)
 	var percent := fposmod(z, SEGMENT_LENGTH) / SEGMENT_LENGTH
 	return lerpf(seg.y1, seg.y2, percent)
+
+
+## Inclinação em volta de [param z] (0,1 = sobe 10%; negativa = descida). É a
+## média de [constant SLOPE_REACH] para cada lado, para mudar aos poucos em vez
+## de saltar de um segmento para o outro.
+func slope_at(z: float) -> float:
+	return (height_at(z + SLOPE_REACH) - height_at(z - SLOPE_REACH)) / (2.0 * SLOPE_REACH)
 
 
 ## Adiciona um trecho com entrada, meio e saída suavizados.

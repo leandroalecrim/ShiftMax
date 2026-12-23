@@ -3,12 +3,13 @@
 Cada mecânica traz: **o que observamos na referência** (só como inspiração de design) e **como será no nosso jogo**. Valores numéricos são iniciais e serão ajustados em playtests.
 
 ## 2.1 Câmera e estrada
-- **Referência:** estrada pseudo-3D vista de trás do carro, horizonte fixo, curvas e morros simulados deslocando faixas; objetos de cenário à beira da estrada (placas, árvores, prédios) escalados com a distância.
+- **Referência:** estrada pseudo-3D vista de trás do carro, horizonte que sobe e desce nos morros, curvas e morros simulados deslocando faixas; objetos de cenário à beira da estrada (placas, árvores, prédios) escalados com a distância.
 - **Nosso jogo:**
   - Pista = lista de **segmentos** (comprimento fixo) com `curva`, `inclinação`, `largura` e listas de objetos à esquerda/direita.
   - Renderização em faixas horizontais com projeção perspectiva; distância de desenho ~200 segmentos.
   - Objetos de cenário em sprites com escala por distância; colisão lateral com alguns deles.
   - Força centrífuga empurra o carro para fora nas curvas proporcionalmente à velocidade.
+  - Nos morros a câmera acompanha a estrada, a subida segura o carro (até 25%) e a descida ajuda (até 6%). Vale para os rivais.
 
 ## 2.2 Controle do carro
 - Acelerar, frear, esquerda/direita, **nitro**, trocar marcha (modo manual).
