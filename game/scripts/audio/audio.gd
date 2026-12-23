@@ -7,10 +7,25 @@ extends Node
 
 const MUSIC_DIR := "res://assets/audio/music/"
 const SFX_DIR := "res://assets/audio/sfx/"
-const RACE_SONGS: Array[String] = ["race1", "race2", "race3"]
+## Ordem das músicas nas corridas: três temas, cada um também numa versão com
+## mais graves e noutra com mais sintetizadores. O mesmo tema nunca vem em seguida.
+const RACE_SONGS: Array[String] = [
+	"race1",
+	"race2_bass",
+	"race3_synth",
+	"race2",
+	"race3_bass",
+	"race1_synth",
+	"race3",
+	"race1_bass",
+	"race2_synth",
+]
+## Versões do tema dos menus, que se revezam cada vez que ele volta a tocar.
+const TITLE_SONGS: Array[String] = ["title", "title_synth", "title_bass"]
 const SFX_VOICES := 8
 
 var current_song := ""
+var _title_version := 0
 var _music: AudioStreamPlayer
 var _voices: Array[AudioStreamPlayer] = []
 var _next_voice := 0
@@ -54,6 +69,9 @@ func play_music(song: String, loop := true) -> void:
 	if song == current_song and _music.playing:
 		return
 	current_song = song
+	if song == "title":
+		song = TITLE_SONGS[_title_version % TITLE_SONGS.size()]
+		_title_version += 1
 	_music.stream = load_stream(music_path(song), loop)
 	_music.play()
 
@@ -67,10 +85,9 @@ func music_path(song: String) -> String:
 	return MUSIC_DIR + song + ".ogg"
 
 
-## Música da corrida. Muda a cada corrida, e a primeira de cada região também
-## varia, para a mesma faixa não tocar duas vezes seguidas.
-func race_song(region_index: int, race_index: int) -> String:
-	return RACE_SONGS[posmod(region_index + race_index, RACE_SONGS.size())]
+## Música da corrida número [param race_number] (a primeira do campeonato é 0).
+func race_song(race_number: int) -> String:
+	return RACE_SONGS[posmod(race_number, RACE_SONGS.size())]
 
 
 func play(sfx: String, pitch := 1.0, volume_db := 0.0) -> void:
