@@ -73,13 +73,14 @@ Dados em `game/data/weather.json`; o clima de cada corrida sai dos pesos do tema
 |---|---|---|
 | Sol | 100% / 88% | Névoa leve no horizonte |
 | Nublado | 100% / 88% | Céu cinza, cores um pouco apagadas |
-| Chuva | 62% / 95% | Gotas, céu escuro, neblina média |
-| Tempestade | 55% / 90% | Chuva forte, raios, faróis acesos |
+| Chuva | 62% / 95% | De garoa a chuva forte, céu escuro, neblina média; trovoada em metade das corridas |
+| Tempestade | 55% / 90% | De chuva forte a aguaceiro, raios e trovões, faróis acesos |
 | Neve | 55% / 82% | Flocos, campo branco, neblina clara |
 | Neblina | 95% / 88% | Visibilidade bem curta |
 | Noite | 100% / 88% | Céu estrelado, escuridão pela distância, faróis |
 
 - No campeonato, a tela da região mostra a **previsão** e o jogador escolhe o **pneu** (seco ou chuva). Os níveis de upgrade de cada pneu multiplicam a aderência.
+- A chuva muda de intensidade durante a corrida (campo `storm` do clima: faixa de 0 a 1 e chance de raios). Muda o que se vê e se ouve, não a aderência.
 - Pouca aderência aumenta a força que empurra o carro para fora nas curvas e alonga a frenagem.
 - Os rivais sempre usam o pneu certo. Na corrida rápida, F4 troca o clima (atalho de teste).
 

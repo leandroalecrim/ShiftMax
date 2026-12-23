@@ -16,6 +16,11 @@ const NEAR_GRASS_BAND := 0.02
 const BOTTOM_BAR_H := 4.0
 ## Quanto o horizonte pode sair do lugar nos morros, em fração da altura dele.
 const PITCH_LIMIT := 0.7
+## Quanto a garoa e o aguaceiro multiplicam a neblina do clima.
+const RAIN_FOG := Vector2(0.6, 1.6)
+const SKY_FLASH := Color(0.8, 0.86, 1.0, 0.6)
+const BOLT_COLOR := Color(1.0, 1.0, 1.0)
+const BOLT_GLOW := Color(0.62, 0.72, 1.0, 0.45)
 
 ## Cores padrão; cada região pode trocar qualquer uma com [method set_palette].
 const DEFAULT_PALETTE := {
@@ -67,6 +72,8 @@ var bottom_bar := false
 var night_look := {}
 ## O céu do tema vale mesmo com o clima (ex.: cinza próprio na chuva).
 var keep_sky := false
+## Chuva da corrida (null sem chuva): fecha a neblina e risca raios no céu.
+var storm: RainStorm
 
 var _track: Track
 var _position := 0.0
@@ -233,7 +240,10 @@ func fog_amount(n: int) -> float:
 	if fog_density <= 0.0:
 		return 0.0
 	var d := float(n) / float(draw_distance)
-	return 1.0 - exp(-fog_density * d * d)
+	var density := fog_density
+	if storm:
+		density *= lerpf(RAIN_FOG.x, RAIN_FOG.y, storm.intensity)
+	return 1.0 - exp(-density * d * d)
 
 
 func _fogged(c: Color, amount: float) -> Color:
@@ -408,6 +418,8 @@ func _draw_sky(size: Vector2) -> void:
 		draw_rect(Rect2(0, -position.y, size.x, above), palette.sky_top)
 	if stars:
 		_draw_stars(size, horizon)
+	if storm:
+		_draw_lightning(size, horizon + pitch)
 	# Abaixo do horizonte fica o chão distante (visível ao descer de um morro).
 	horizon += pitch
 	draw_rect(Rect2(0, horizon, size.x, size.y - horizon), _fogged(palette.grass_dark, _far_fog()))
@@ -477,6 +489,26 @@ func _fog_at(density: float, n: int) -> float:
 ## Neblina no fim do desenho (morros e chão distante).
 func _far_fog() -> float:
 	return fog_amount(draw_distance)
+
+
+## Clarão no céu e o risco do raio, atrás do fundo da pista.
+func _draw_lightning(size: Vector2, horizon: float) -> void:
+	var flash := storm.flash()
+	if flash <= 0.0:
+		return
+	var top := -position.y
+	var sky := Rect2(0, top, size.x, horizon - top)
+	draw_rect(sky, Color(SKY_FLASH, SKY_FLASH.a * flash))
+	var alpha := minf(1.0, flash * 2.0)
+	var lines := storm.bolt()
+	for i in lines.size():
+		var points := PackedVector2Array()
+		for p in lines[i]:
+			points.append((sky.position + p * sky.size).round())
+		var trunk := i == 0
+		var glow := Color(BOLT_GLOW, BOLT_GLOW.a * alpha)
+		draw_polyline(points, glow, 5.0 if trunk else 3.0)
+		draw_polyline(points, Color(BOLT_COLOR, alpha), 2.0 if trunk else 1.0)
 
 
 func _draw_stars(size: Vector2, horizon: float) -> void:
