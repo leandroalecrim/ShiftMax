@@ -35,3 +35,25 @@ func test_corridas_seguidas_nao_repetem_o_tema() -> void:
 		heard[song] = true
 	assert_eq(heard.size(), 9)
 	audio.free()
+
+
+func test_clima_manda_na_musica_e_sem_ele_a_hora_do_dia() -> void:
+	assert_eq(AudioScript.mood_for("rain", "night"), "rain")
+	assert_eq(AudioScript.mood_for("clear", "night"), "night")
+	assert_eq(AudioScript.mood_for("night", "night"), "night")
+	assert_eq(AudioScript.mood_for("cloudy", "afternoon"), "afternoon")
+	assert_eq(AudioScript.mood_for("clear", "day"), "")
+
+
+func test_todo_clima_e_horario_tem_musica_para_os_tres_temas() -> void:
+	var audio: Node = AudioScript.new()
+	for weather_id in Weather.ids():
+		for period_id in DayTime.ids():
+			var mood := AudioScript.mood_for(weather_id, period_id)
+			for number in 3:
+				var path: String = audio.music_path(audio.race_song(number, mood))
+				assert_true(ResourceLoader.exists(path), path)
+	for mood in AudioScript.WEATHER_MOODS + AudioScript.PERIOD_MOODS:
+		var stream: AudioStream = audio.load_stream(audio.music_path("race1_" + mood), true)
+		assert_true(stream.loop and stream.get_length() > 60.0, mood)
+	audio.free()

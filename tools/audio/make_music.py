@@ -307,6 +307,7 @@ PATTERNS = {
         "pulse": "0.-.3.-.2.-.4.-.",
         "skip": "0..2..4.0..2..3.",
         "cascade": "5432432132104321",
+        "drops": "5.-3-.4.--1.-3.-",
     },
     "drums": {
         "club": {"kick": "X---X---X---X---", "clap": "----X-------X---", "hat": "g-g-g-gxg-g-g-gx",
@@ -322,6 +323,9 @@ PATTERNS = {
         "rush": {"kick": "X---X---X-X-X-X-", "snare": "x-x-x-x-xxxxXXXX"},
         "swell": {"snare": "ggggggggxxxxXXXX"},
         "heart": {"kick": "x--g------------"},
+        "breeze": {"kick": "x---x---x---x---", "clap": "----x-------x---", "hat": "x-gxx-gxx-gxx-gx"},
+        "skate": {"kick": "X-----x---x-----", "clap": "--------X-------", "hat": "x-g-x-g-x-g-x-gg", "open": "--g-------g-----"},
+        "drizzle": {"kick": "X-----x-x-------", "snare": "----x--g-g--x---", "hat": "xggxggxgxggxggxg"},
         "hats": {"hat": "x-g-x-g-x-g-x-g-"},
         "fill": {"kick": "X-----x---------", "snare": "----X---X-xX----", "tom1": "------------X---",
                  "tom2": "-------------X--", "tom3": "--------------X-", "hat": "x-g-x-g---------"},
@@ -350,8 +354,9 @@ def held(pattern):
 class Song:
     """Mesa de som: cada instrumento soma em estéreo, com envio para o eco."""
 
-    def __init__(self, bpm, steps, seed, tail=None):
+    def __init__(self, bpm, steps, seed, tail=None, key=0):
         self.step = 60.0 / bpm / 4
+        self.key = key  # Semitons a mais em todas as notas.
         self.loop = tail is None
         self.total = round(steps * self.step * RATE) + int((tail or 0) * RATE)
         self.dry = np.zeros((self.total, 2))
@@ -388,7 +393,7 @@ class Song:
     def note(self, voice, m, steps, position, gain, *extra, **mix):
         key = (voice, m, steps, extra)
         if key not in self.cache:
-            self.cache[key] = voice(m, steps * self.step, *extra)
+            self.cache[key] = voice(m + self.key, steps * self.step, *extra)
         self.add(position, self.cache[key], gain, **mix)
 
     def master(self, level, fade):
@@ -508,6 +513,7 @@ def play_melody(song, start, section, chords):
         return
     assert len(bars) == len(chords), f"{len(bars)} compassos de melodia para {len(chords)} acordes"
     voice, gain = SOLO[section.get("solo", "lead")]
+    gain *= section.get("solo_level", 1.0)
     size = section.get("steps", 16)
     for i, bar in enumerate(bars):
         pos = 0
@@ -705,6 +711,84 @@ def with_more_synths(song):
     return round(bpm * 1.03), out[:3] + [cascade] + out[3:]
 
 
+# --- Clima e hora do dia -----------------------------------------------------
+# Cada tema de corrida tem uma versão para cada momento. O dia claro usa as
+# músicas acima. speed: andamento; key: semitons; verse, chorus e calm: os
+# instrumentos de cada parte. O jogo escolhe a versão (Audio.mood_for).
+MOODS = {
+    # Manhã: leve e fresca, com dedilhados e a batida chegando aos poucos.
+    "morning": dict(
+        speed=0.97, key=2,
+        verse=dict(bass="offbeat", low_voice="organ", drums="breeze", comp="off", voice="keys", arp="wave",
+                   arp_voice="pluck", solo="keys"),
+        chorus=dict(bass="house", low_voice="organ", drums="house", comp="house", voice="piano", pad=True, solo="lead"),
+        calm=dict(pad=True, arp="run", solo="keys")),
+    # Tarde: funk quente, com metais.
+    "afternoon": dict(
+        speed=0.95, key=0,
+        verse=dict(bass="funk", drums="break", comp="off", voice="keys", solo="lead"),
+        chorus=dict(bass="funk", drums="house", comp="hits", voice="brass", pad=True, solo="lead", harmony=True),
+        calm=dict(pad=True, arp="skip", solo="lead")),
+    # Noite: trance profundo, com cordas, cascatas e solo de pulso.
+    "night": dict(
+        speed=1.0, key=-2,
+        verse=dict(bass="trance", low_voice="reese", drums="club", arp="cascade", arp_voice="pluck", strings=True,
+                   solo="mono"),
+        chorus=dict(bass="trance", sub=True, drums="club", comp="pump", strings=True, arp="skip", arp_voice="pluck",
+                    solo="trance", harmony=True),
+        calm=dict(strings=True, arp="cascade", arp_voice="pluck", sub=True, solo="mono")),
+    # Chuva: gotas dedilhadas, piano elétrico e batida quebrada.
+    "rain": dict(
+        speed=0.94, key=0,
+        verse=dict(bass="deep", low_voice="organ", sub=True, drums="drizzle", arp="drops", arp_voice="pluck", pad=True,
+                   solo="keys"),
+        chorus=dict(bass="dub", low_voice="reese", drums="break", comp="off", voice="keys", strings=True, arp="drops",
+                    arp_voice="pluck", solo="mono"),
+        calm=dict(pad=True, arp="drops", arp_voice="pluck", solo="keys")),
+    # Tempestade: a mais rápida e pesada, com linha ácida e baixo rasgado.
+    "storm": dict(
+        speed=1.05, key=-1,
+        verse=dict(bass="riff", low_voice="reese", drums="stomp", acid="squelch", solo="trance"),
+        chorus=dict(bass="trance", low_voice="reese", drums="break", comp="rave", voice="stab", strings=True,
+                    acid="squelch", solo="trance", harmony=True),
+        calm=dict(strings=True, sub=True, acid="low", solo="mono", shift=-12)),
+    # Neve: sinos, cordas e batida espaçada, como quem desliza.
+    "snow": dict(
+        speed=0.93, key=3,
+        verse=dict(bass="deep", low_voice="organ", drums="skate", arp="run", strings=True, solo="keys", solo_level=0.6),
+        chorus=dict(bass="offbeat", low_voice="organ", drums="club", arp="run", strings=True, solo="keys", solo_level=0.6,
+                    harmony=True),
+        calm=dict(strings=True, arp="wave", solo="keys", solo_level=0.6)),
+    # Neblina: grave, abafada e misteriosa.
+    "fog": dict(
+        speed=0.92, key=-2,
+        verse=dict(bass="dub", low_voice="organ", sub=True, drums="breeze", arp="pulse", arp_voice="pluck",
+                   strings=True, solo="mono", solo_level=0.65, shift=-12),
+        chorus=dict(bass="dub", low_voice="reese", drums="skate", comp="off", voice="stab", strings=True, solo="mono", solo_level=0.65),
+        calm=dict(strings=True, sub=True, arp="pulse", solo="mono", solo_level=0.65, shift=-12)),
+}
+
+
+def in_mood(song, mood):
+    """Rearranja um tema de corrida: entrada, tema, refrão, trecho calmo,
+    preparação, tema e refrão."""
+    bpm, sections = song()
+    sung = [s for s in sections if s.get("melody")]
+    verse, chorus = [s for s in sung if s.get("pump")][:2]
+    calm = next(s for s in sung if s["bass"] == "hold")
+    build = next(s for s in sections if s.get("riser"))
+    plan = MOODS[mood]
+
+    def part(source, look, **more):
+        return dict(chords=source["chords"], melody=source["melody"], **look, **more)
+
+    entry = dict(plan["verse"], chords=" ".join(verse["chords"].split()[:4]), pump=True, crash=True)
+    first = part(verse, plan["verse"], pump=True, crash=True)
+    second = part(chorus, plan["chorus"], pump=True, crash=True)
+    quiet = dict(dict(bass="hold", drums="hats"), **part(calm, plan["calm"]))
+    return round(bpm * plan["speed"]), [entry, first, second, quiet, dict(build), first, second]
+
+
 def finish():
     """Vinheta de chegada: ré maior, 135 bpm, quatro compassos."""
     return 135, [
@@ -802,13 +886,19 @@ SONGS = {f.__name__: f for f in (title, race1, race2, race3, finish, intro, podi
 for base in (title, race1, race2, race3):
     SONGS[base.__name__ + "_bass"] = functools.partial(with_more_bass, base)
     SONGS[base.__name__ + "_synth"] = functools.partial(with_more_synths, base)
+for base in (race1, race2, race3):
+    for mood in MOODS:
+        SONGS[f"{base.__name__}_{mood}"] = functools.partial(in_mood, base, mood)
 
 
 def render(name):
     bpm, sections = SONGS[name]()
     sizes = [len(s["chords"].split()) * s.get("steps", 16) for s in sections]
     tail, fade = ONE_SHOT.get(name, (None, 0.0))
-    song = Song(bpm, sum(sizes), len(name) + ord(name[-1]), tail)
+    mood = name.partition("_")[2] if name.startswith("race") else ""
+    key = MOODS[mood]["key"] if mood in MOODS else 0
+    quality = "1.5" if mood in MOODS else "4"  # São muitas: arquivos menores.
+    song = Song(bpm, sum(sizes), len(name) + ord(name[-1]), tail, key)
     start = 0
     for i, section in enumerate(sections):
         following = sections[(i + 1) % len(sections)]["chords"].split()[0]
@@ -818,7 +908,7 @@ def render(name):
     path = os.path.join(OUT, name + ".ogg")
     subprocess.run(
         ["ffmpeg", "-v", "error", "-y", "-f", "s16le", "-ar", str(RATE), "-ac", "2", "-i", "-",
-         "-c:a", "libvorbis", "-q:a", "4", "-map_metadata", "-1", "-fflags", "+bitexact", "-flags:a", "+bitexact", path],
+         "-c:a", "libvorbis", "-q:a", quality, "-map_metadata", "-1", "-fflags", "+bitexact", "-flags:a", "+bitexact", path],
         input=pcm.tobytes(), check=True)
     peak = np.abs(pcm).max() / 32767
     return f"{name}.ogg: {len(pcm) / RATE:.1f} s, pico {peak:.2f}, {os.path.getsize(path) // 1024} KB"
