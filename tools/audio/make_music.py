@@ -14,6 +14,7 @@ semicolcheias ("-" é pausa), e cada compasso soma 16, ou "steps" quando a seç�
 tem compassos mais curtos para acertar um corte da cena. Os acompanhamentos são
 desenhos de 16 posições que seguem o acorde do compasso (ver PATTERNS).
 """
+import functools
 import multiprocessing
 import os
 import subprocess
@@ -178,6 +179,61 @@ def organ_bass(m, length):
     return s * np.exp(-t * 2.4) * gate(t, length, 0.003, 0.028)
 
 
+def sub(m, length):
+    """Subgrave: quase uma senoide, sentida mais do que ouvida."""
+    t = axis(length)
+    ph = TAU * hz(m) * t
+    return np.tanh(1.3 * np.sin(ph) + 0.12 * np.sin(ph * 2)) * gate(t, length - 0.02, 0.012, 0.02)
+
+
+def reese(m, length):
+    """Baixo encorpado: serras quase iguais que ondulam entre si."""
+    t = axis(length + 0.03)
+    f = hz(m)
+    body = saw(f * 0.993, t) + saw(f * 1.007, t, 0.3) + 0.6 * saw(f * 2.004, t, 0.7)
+    body = smooth(body, 420) + 0.35 * smooth(body, 1300) * np.exp(-t * 6)
+    return np.tanh(body * 0.9 + 0.7 * np.sin(TAU * f * t)) * np.exp(-t * 0.8) * gate(t, length, 0.004, 0.028)
+
+
+def pluck(m, length):
+    """Sintetizador dedilhado: serra que abre e fecha num instante."""
+    t = axis(length + 0.1)
+    f = hz(m)
+    raw = saw(f * 0.998, t) + saw(f * 1.003, t, 0.4)
+    shine = np.exp(-t * 26)
+    tone = smooth(raw, 1000) * (1 - shine) + smooth(raw, 5200) * shine
+    return tone * 0.6 * np.exp(-t * 7) * gate(t, length, 0.002, 0.09)
+
+
+def stab(m, length):
+    """Acorde curto de sintetizador, no lugar do piano."""
+    t = axis(length + 0.08)
+    raw = saw(hz(m) * 0.994, t) + saw(hz(m), t, 0.3) + saw(hz(m) * 1.007, t, 0.6)
+    return smooth(raw, 3000) * 0.5 * np.exp(-t * 5) * gate(t, length, 0.003, 0.07)
+
+
+def strings(m, length, side):
+    """Cordas de sintetizador, largas e lentas."""
+    t = axis(length + 0.4)
+    raw = 0.0
+    for k, detune in enumerate((-0.008, -0.003, 0.004, 0.009)):
+        raw = raw + saw(hz(m) * (1 + detune + 0.001 * side), t, (0.29 * k + 0.17 * side) % 1.0)
+    return smooth(raw, 1900) / 2.2 * gate(t, length, 0.12, 0.38)
+
+
+def mono(m, length):
+    """Solo de sintetizador: pulso que muda de largura, com vibrato."""
+    t = axis(length + 0.08)
+    vib = 0.005 * np.sin(TAU * 5.6 * t) * np.clip((t - 0.18) / 0.2, 0, 1)
+    ph = np.cumsum(hz(m) * (1 + vib)) / RATE
+    width = 0.32 + 0.12 * np.sin(TAU * 0.9 * t + m)
+    # Pulso somado harmônico a harmônico, para não chiar.
+    out = 0.0
+    for k in range(1, int(min(18, 7000 / hz(m))) + 1):
+        out = out + np.sin(np.pi * k * width) / k * np.cos(TAU * k * ph) / (1 + (k * hz(m) / 3200) ** 2)
+    return out * (0.8 + 0.2 * np.exp(-t * 8)) * gate(t, length, 0.006, 0.075)
+
+
 def riser(seconds, rng):
     """Sopro que cresce e abre até o fim da seção."""
     t = axis(seconds)
@@ -228,6 +284,9 @@ PATTERNS = {
         "offbeat": "--r.--r.--r.--o.",
         "trance": "-.rr-.rr-.rr-.ro",
         "house": "r..r--o.-.r.-.f.",
+        "dub": "r..r..r.--r.o.n.",
+        "deep": "r.....r.--r...o.",
+        "riff": "r.r-o.r-s.r.f-sn",
     },
     # Linha ácida: maiúscula é acento. t é a terça do acorde.
     "acid": {
@@ -247,10 +306,13 @@ PATTERNS = {
         "run": "0.1.2.3.4.3.2.1.",
         "pulse": "0.-.3.-.2.-.4.-.",
         "skip": "0..2..4.0..2..3.",
+        "cascade": "5432432132104321",
     },
     "drums": {
         "club": {"kick": "X---X---X---X---", "clap": "----X-------X---", "hat": "g-g-g-gxg-g-g-gx",
                  "open": "--x---x---x---x-"},
+        "stomp": {"kick": "X--gX---X--gX-x-", "clap": "----X-------X---", "snare": "------------X---",
+                  "hat": "--g---g---g---g-", "open": "--g---x---g---x-"},
         "pulse": {"kick": "X-------X-------", "hat": "x-g-x-g-x-g-x-g-"},
         "house": {"kick": "X---X---X---X---", "clap": "----X-------X---", "snare": "-------g-g-----g",
                   "hat": "x-gxx-gxx-gxx-gx", "open": "--X---X---X---X-"},
@@ -266,7 +328,7 @@ PATTERNS = {
     },
 }
 # Levadas que ganham uma virada no último compasso da seção.
-FILLED = ("club", "house", "break")
+FILLED = ("club", "house", "break", "stomp")
 ACCENT = {"X": 1.0, "x": 0.72, "g": 0.34}
 STEREO = {"hat": 0.25, "open": 0.25, "crash": -0.3, "tom1": 0.35, "tom3": -0.35, "clap": -0.1}
 DRUM_LEVEL = {"kick": 0.85, "snare": 0.95, "hat": 0.62, "open": 0.5, "crash": 0.6,
@@ -366,7 +428,10 @@ class Song:
         return out
 
 
-COMP = {"keys": (keys, 0.15), "brass": (brass, 0.17), "pad": (pad, 0.1), "piano": (piano, 0.19)}
+LOW = {"slap": (bass, 0.17), "organ": (organ_bass, 0.17), "reese": (reese, 0.22)}
+SOLO = {"lead": (lead, 0.33), "keys": (keys, 0.3), "trance": (trance, 0.225), "mono": (mono, 0.27)}
+ARP = {"keys": (keys, 0.085), "pluck": (pluck, 0.3)}
+COMP = {"stab": (stab, 0.28), "keys": (keys, 0.15), "brass": (brass, 0.17), "pad": (pad, 0.1), "piano": (piano, 0.19)}
 
 
 def cut(pattern, size):
@@ -384,7 +449,7 @@ def play_section(song, start, section, following):
     size = section.get("steps", 16)
     pattern = {k: cut(v, size) for k, v in pattern.items()}
     level = section.get("level", 1.0)
-    low_voice = organ_bass if section.get("organ") else bass
+    low_voice, low_gain = LOW[section.get("low_voice", "slap")]
     for i, chord in enumerate(chords):
         at = start + i * size
         root, shape = chord_notes(chord)
@@ -395,7 +460,9 @@ def play_section(song, start, section, following):
             tones = {"r": low, "o": low + 12, "f": low + 7, "s": low + 10, "n": step_in + 12 * (step_in < 30)}
             for pos, symbol, steps in held(pattern["bass"]):
                 soft = 0.85 if symbol in "sn" else 1.0
-                song.note(low_voice, tones[symbol], steps, at + pos, 0.17 * soft, solid=True)
+                song.note(low_voice, tones[symbol], steps, at + pos, low_gain * soft, solid=True)
+        if section.get("sub"):
+            song.note(sub, low, size, at, 0.125)
         if pattern["acid"]:
             base = low + 12
             tones = {"r": base, "o": base + 12, "f": base + 7, "s": base + 10, "t": base + shape[1]}
@@ -409,11 +476,16 @@ def play_section(song, start, section, following):
         if section.get("pad"):
             for k, m in enumerate(voicing(chord, 55)):
                 song.note(pad, m, size, at, 0.065, pan=(1 - k) * 0.7, room=0.4)
+        if section.get("strings"):
+            for k, m in enumerate(voicing(chord, 55)):
+                for side in (0, 1):
+                    song.note(strings, m, size, at, 0.066, side, pan=1.6 * side - 0.8, room=0.3)
         if pattern["arp"]:
+            arp_voice, arp_gain = ARP[section.get("arp_voice", "keys")]
             tones = voicing(chord, 60)
             tones = tones + [m + 12 for m in tones]
             for pos, symbol, steps in held(pattern["arp"]):
-                song.note(keys, tones[int(symbol)], steps, at + pos, 0.085, pan=0.5 if pos % 8 < 4 else -0.5,
+                song.note(arp_voice, tones[int(symbol)], steps, at + pos, arp_gain, pan=0.5 if pos % 8 < 4 else -0.5,
                           echo=0.3, room=0.2)
         if pattern["drums"]:
             last = i == len(chords) - 1 and section.get("fill", True) and section["drums"] in FILLED
@@ -435,7 +507,7 @@ def play_melody(song, start, section, chords):
     if not bars:
         return
     assert len(bars) == len(chords), f"{len(bars)} compassos de melodia para {len(chords)} acordes"
-    voice, gain = {"lead": (lead, 0.33), "keys": (keys, 0.3), "trance": (trance, 0.225)}[section.get("solo", "lead")]
+    voice, gain = SOLO[section.get("solo", "lead")]
     size = section.get("steps", 16)
     for i, bar in enumerate(bars):
         pos = 0
@@ -443,7 +515,7 @@ def play_melody(song, start, section, chords):
             name, steps = token.split("/")
             steps = int(steps)
             if name != "-":
-                m = midi(name)
+                m = midi(name) + section.get("shift", 0)
                 at = start + i * size + pos
                 # Notas longas respiram antes da próxima.
                 sung = steps - 0.4 if steps > 2 else steps - 0.25
@@ -473,7 +545,7 @@ def title():
                G5/3 F#5/3 E5/2 B4/4 E5/4 | F#5/3 E5/3 C#5/2 A#4/8"""
     return 128, [
         dict(chords="Bm G D A", bass="hold", arp="run", pad=True, drums="pulse"),
-        dict(chords=verse, bass="house", organ=True, comp="house", voice="piano", drums="house", pump=True, crash=True,
+        dict(chords=verse, bass="house", low_voice="organ", comp="house", voice="piano", drums="house", pump=True, crash=True,
              solo="keys",
              melody="""-/4 F#4/2 B4/2 D5/4 C#5/2 B4/2 | D5/6 B4/6 G4/4 | -/4 A4/2 D5/2 F#5/4 E5/2 D5/2 | E5/6 C#5/6 A4/4 |
                        -/4 F#4/2 B4/2 D5/4 F#5/4 | G5/6 D5/6 B4/4 | E5/6 G5/6 E5/4 | C#5/12 -/4"""),
@@ -502,7 +574,7 @@ def race1():
              melody=theme),
         dict(chords=verse, bass="trance", comp="rave", voice="piano", pad=True, drums="break", pump=True, crash=True,
              solo="trance", harmony=True, melody=chorus),
-        dict(chords="Em Em C C", bass="house", organ=True, acid="squelch", drums="house", pump=True, crash=True),
+        dict(chords="Em Em C C", bass="house", low_voice="organ", acid="squelch", drums="house", pump=True, crash=True),
         dict(chords="Am Em F C Am Em", bass="hold", pad=True, arp="wave", drums="hats", solo="keys",
              melody="E5/8 C5/8 | B4/12 G4/4 | A4/8 C5/8 | G4/12 -/4 | C5/8 E5/8 | G5/12 E5/4"),
         dict(chords="F B", bass="offbeat", pad=True, arp="run", drums="rush", riser=True),
@@ -510,7 +582,7 @@ def race1():
              solo="trance", harmony=True, melody=theme),
         dict(chords=verse, bass="trance", comp="rave", voice="piano", pad=True, drums="break", pump=True, crash=True,
              solo="trance", harmony=True, melody=chorus),
-        dict(chords=verse, bass="house", organ=True, comp="house", voice="piano", acid="low", drums="house", pump=True,
+        dict(chords=verse, bass="house", low_voice="organ", comp="house", voice="piano", acid="low", drums="house", pump=True,
              crash=True),
     ]
 
@@ -537,7 +609,7 @@ def race2():
         dict(chords="F G A A F G", bass="hold", pad=True, arp="wave", drums="hats", solo="keys",
              melody="C5/8 A4/8 | B4/8 D5/8 | C#5/12 A4/4 | E4/12 -/4 | A4/8 C5/8 | D5/8 G5/8"),
         dict(chords="E E", bass="offbeat", pad=True, arp="run", drums="rush", riser=True),
-        dict(chords=verse, bass="house", organ=True, comp="hits", voice="brass", pad=True, drums="break", pump=True,
+        dict(chords=verse, bass="house", low_voice="organ", comp="hits", voice="brass", pad=True, drums="break", pump=True,
              crash=True, harmony=True, melody=theme),
         lift,
         dict(chords=verse, bass="funk", comp="house", voice="piano", arp="pulse", drums="house", pump=True, crash=True),
@@ -561,7 +633,7 @@ def race3():
         dict(chords=verse, bass="trance", acid="low", comp="pump", drums="club", pump=True, crash=True, solo="trance",
              melody=theme),
         lift,
-        dict(chords="Fm Ab Bbm C", bass="house", organ=True, acid="squelch", comp="off", voice="keys", drums="break",
+        dict(chords="Fm Ab Bbm C", bass="house", low_voice="organ", acid="squelch", comp="off", voice="keys", drums="break",
              pump=True, crash=True),
         dict(chords="Bbm Bbm Fm Fm Db Db", bass="hold", pad=True, arp="wave", drums="hats", solo="keys",
              melody="Db5/12 Bb4/4 | F4/12 -/4 | Ab4/12 C5/4 | F4/12 -/4 | F5/8 Db5/8 | Ab4/12 -/4"),
@@ -572,6 +644,65 @@ def race3():
         dict(chords=verse, bass="trance", acid="squelch", comp="off", voice="keys", drums="house", pump=True,
              crash=True),
     ]
+
+
+# --- Variações ---------------------------------------------------------------
+# Rearranjos de uma música pronta: a mesma harmonia e os mesmos temas, com
+# outros instrumentos, outra levada e uma seção a mais.
+
+def with_more_bass(song):
+    """Mais graves: subgrave, baixo encorpado, batida pesada e tema mais
+    baixo na primeira volta. Um pouco mais lenta."""
+    bpm, sections = song()
+    lines = {"trance": "dub", "offbeat": "dub", "house": "deep"}
+    beats = {"club": "stomp", "house": "break", "break": "stomp"}
+    out = []
+    themes = 0
+    for section in sections:
+        s = dict(section)
+        s["sub"] = True
+        if s["bass"] != "hold":
+            s.update(bass=lines.get(s["bass"], s["bass"]), low_voice="reese")
+        if "drums" in s:
+            s["drums"] = beats.get(s["drums"], s["drums"])
+        if s.get("pump"):
+            # Menos coisa em cima, para o grave ter espaço.
+            s.pop("arp", None)
+            if s.get("comp") == "rave":
+                s.update(comp="off")
+        if s.get("solo") == "trance":
+            themes += 1
+            if themes == 1:
+                s.update(shift=-12, harmony=False)
+        out.append(s)
+    first = next(s["chords"].split()[:4] for s in out if s.get("melody"))
+    riff = dict(chords=" ".join(first * 2), bass="riff", low_voice="reese", sub=True, acid="low", drums="stomp",
+                pump=True, crash=True)
+    return round(bpm * 0.96), out[:3] + [riff] + out[3:]
+
+
+def with_more_synths(song):
+    """Mais sintetizadores: cordas, acordes e arpejos de serra, linha ácida e
+    solo de pulso no lugar de piano, metais e sinos. Um pouco mais rápida."""
+    bpm, sections = song()
+    out = []
+    for section in sections:
+        s = dict(section, arp_voice="pluck")
+        if s.pop("pad", False) or s["bass"] == "hold":
+            s["strings"] = True
+        if s.get("voice") in ("piano", "brass", "keys"):
+            s["voice"] = "stab"
+        if s.get("pump"):
+            s.setdefault("arp", "skip" if s.get("melody") else "run")
+            if not s.get("melody"):
+                s["acid"] = "squelch"
+        if s.get("melody") and s.get("solo", "lead") != "trance":
+            s["solo"] = "mono"
+        out.append(s)
+    first = next(s["chords"].split()[:4] for s in out if s.get("melody"))
+    cascade = dict(chords=" ".join(first * 2), bass="trance", arp="cascade", arp_voice="pluck", strings=True,
+                   acid="low", drums="club", pump=True, crash=True)
+    return round(bpm * 1.03), out[:3] + [cascade] + out[3:]
 
 
 def finish():
@@ -615,7 +746,7 @@ def podium():
         dict(chords="D", bass="offbeat", arp="run", pad=True, drums="rush", riser=True),
         dict(chords=chords, bass="trance", comp="pump", pad=True, drums="club", pump=True, crash=True,
              solo="trance", harmony=True, melody=theme),
-        dict(chords=chords, bass="house", organ=True, comp="house", voice="piano", acid="squelch", drums="house",
+        dict(chords=chords, bass="house", low_voice="organ", comp="house", voice="piano", acid="squelch", drums="house",
              pump=True, crash=True),
     ]
 
@@ -633,7 +764,7 @@ def champion():
         dict(chords="G", bass="offbeat", arp="run", pad=True, drums="rush", riser=True),
         dict(chords=chords, bass="trance", comp="pump", pad=True, drums="club", pump=True, crash=True,
              solo="trance", harmony=True, melody=theme),
-        dict(chords=chords, bass="house", organ=True, comp="rave", voice="piano", arp="skip", drums="break",
+        dict(chords=chords, bass="house", low_voice="organ", comp="rave", voice="piano", arp="skip", drums="break",
              pump=True, crash=True),
         dict(chords=chords, bass="trance", comp="house", voice="piano", acid="squelch", drums="house", pump=True,
              crash=True, solo="trance", harmony=True, melody=theme),
@@ -648,7 +779,7 @@ def new_car():
                G5/3 F5/3 D5/2 B4/8 | D5/3 F5/3 D5/2 Bb4/4 D5/4 | E5/3 G5/3 E5/2 C5/4 E5/4 |
                F5/3 E5/3 D5/2 A4/8 | -/4 C5/2 D5/2 E5/4 G5/4"""
     return 126, [
-        dict(chords=chords, bass="house", organ=True, comp="house", voice="piano", drums="house", pump=True,
+        dict(chords=chords, bass="house", low_voice="organ", comp="house", voice="piano", drums="house", pump=True,
              crash=True, melody=theme),
         dict(chords="Dm G Dm C", bass="funk", comp="hits", voice="brass", acid="squelch", drums="house", pump=True,
              crash=True),
@@ -668,6 +799,9 @@ def campaign_end():
 
 
 SONGS = {f.__name__: f for f in (title, race1, race2, race3, finish, intro, podium, champion, new_car, campaign_end)}
+for base in (title, race1, race2, race3):
+    SONGS[base.__name__ + "_bass"] = functools.partial(with_more_bass, base)
+    SONGS[base.__name__ + "_synth"] = functools.partial(with_more_synths, base)
 
 
 def render(name):
