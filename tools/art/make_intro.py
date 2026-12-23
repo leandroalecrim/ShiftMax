@@ -26,10 +26,10 @@ import make_cars as mc  # noqa: E402
 OUT = mc.ROOT / "assets/sprites"
 CAR_W, CAR_H, CAR_PPM = 180, 58, 30.0
 CAR_ANCHOR = (129, 51)  # eixo traseiro no chão
-CLOSE_W, CLOSE_H, CLOSE_PPM = 640, 200, 190.0
+CLOSE_W, CLOSE_H, CLOSE_PPM = 640, 200, 203.0
 CLOSE_AXLE = (320, 130)
 WHEEL_BASE = 2.6  # model_sport
-WHEEL_R = 0.31
+WHEEL_R = 0.29  # model_sport
 WHEEL_SIZE, WHEEL_FRAMES, SPOKES = 128, 8, 5
 FRONT_W, FRONT_H, FRONT_PPM = 220, 130, 78.0
 FRONT_ANCHOR = (110, 108)

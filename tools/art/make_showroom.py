@@ -72,45 +72,6 @@ def add_front(mesh, name):
         quad(-gw + 0.03, gw - 0.03, y - 0.01, y + 0.01, 0.006, "mesh")
 
 
-# Rodas: raio, meia bitola, entre-eixos, quanto saem para fora da lataria e
-# quais eixos ganham para-lama (de perto, a roda dianteira ficaria solta).
-WHEELS = {
-    "sport": (0.31, 0.95, 2.6, 0.0, (1,)),
-    "gt": (0.31, 0.96, 2.7, 0.0, (1,)),
-    "muscle": (0.32, 0.98, 2.8, 0.11, (0, 1)),
-    "wedge": (0.31, 1.0, 2.5, 0.0, (1,)),
-}
-
-
-def add_fenders(mesh, name):
-    """Para-lamas em arco sobre as rodas (depois de mc.lower_body)."""
-    r, track, wb, out, axles = WHEELS[name]
-    if out:
-        mesh.tris = [
-            tuple(p + np.array([math.copysign(out, p[0]), 0, 0]) for p in t[:3]) + (t[3],)
-            if t[3] in mc.WHEEL_MATS else t
-            for t in mesh.tris
-        ]
-    angles = [math.radians(a) for a in range(-14, 195, 16)]
-    for axle in axles:
-        zc = wb * axle
-
-        def arc(ry, rz, zc=zc):
-            return [(r + ry * math.sin(a), zc + rz * math.cos(a)) for a in angles]
-
-        outer, inner = arc(r + 0.07, r + 0.17), arc(r + 0.015, r + 0.02)
-        for s in (-1, 1):
-            x_in, x_out = s * 0.62, s * (track + out + 0.015)
-            # Tampa do lado de dentro: do outro lado do carro ela aparece.
-            mesh.poly([(x_in, y, z) for y, z in outer], "body")
-            for k in range(len(angles) - 1):
-                (y0, z0), (y1, z1) = outer[k], outer[k + 1]
-                (v0, w0), (v1, w1) = inner[k], inner[k + 1]
-                mesh.quad((x_in, y0, z0), (x_out, y0, z0), (x_out, y1, z1), (x_in, y1, z1), "body")
-                mesh.quad((x_out, y0, z0), (x_out, v0, w0), (x_out, v1, w1), (x_out, y1, z1), "body")
-                mesh.quad((x_in, v0, w0), (x_out, v0, w0), (x_out, v1, w1), (x_in, v1, w1), "black")
-
-
 def project(p, yaw):
     """Ponto do modelo para pixels a partir da âncora (como em mc.render)."""
     th = math.radians(yaw)
@@ -133,7 +94,6 @@ def turntable(model):
     mesh = build(0.0)[0]
     add_front(mesh, name)
     mc.lower_body(mesh)
-    add_fenders(mesh, name)
     zc = spin.center_mesh(mesh)
     zf, (x0, x1, y0, y1), _, _ = FRONTS[name]
     lx, ly = mc.body_point((x0 + x1) / 2, (y0 + y1) / 2)
