@@ -3,6 +3,9 @@ extends Node
 ## Som da chuva de uma corrida: o chiado acompanha a intensidade da
 ## [RainStorm], um aguaceiro mais cheio entra na chuva forte e cada raio traz o
 ## seu trovão (estalo de perto, ronco de longe).
+##
+## Tudo fica abaixo da música: no auge, a chuva soa uns 7 dB mais baixa que ela, e
+## o trovão mais próximo não passa dos seus trechos fortes.
 
 const NEAR_DISTANCE := 0.4  ## Até aqui o trovão é um estalo.
 
@@ -38,19 +41,19 @@ func _process(_delta: float) -> void:
 
 
 static func light_volume(intensity: float) -> float:
-	return lerpf(0.12, 0.5, intensity)
+	return lerpf(0.04, 0.13, intensity)
 
 
 static func heavy_volume(intensity: float) -> float:
-	return 0.9 * smoothstep(0.35, 1.0, intensity)
+	return 0.24 * smoothstep(0.35, 1.0, intensity)
 
 
 ## Efeito e volume (dB) do trovão de um raio a [param distance] (0 a 1).
 static func thunder_for(distance: float) -> Array:
 	if distance < NEAR_DISTANCE:
-		return ["thunder_near", lerpf(-1.0, -4.0, distance / NEAR_DISTANCE)]
+		return ["thunder_near", lerpf(-9.0, -12.0, distance / NEAR_DISTANCE)]
 	var t := (distance - NEAR_DISTANCE) / (1.0 - NEAR_DISTANCE)
-	return ["thunder_far", lerpf(-2.0, -9.0, t)]
+	return ["thunder_far", lerpf(-9.0, -15.0, t)]
 
 
 func _on_thunder(distance: float) -> void:
