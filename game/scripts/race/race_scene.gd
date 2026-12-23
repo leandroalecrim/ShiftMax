@@ -255,11 +255,15 @@ func _quit() -> void:
 
 func _start_audio(weather: Dictionary) -> void:
 	var region := 0
+	var round_index := 0
 	if Session.in_championship():
 		region = Session.career.region_index
+		round_index = Session.career.race_index
 	else:
-		region = maxi(0, Session.quick_track_ref(Session.quick_track)[0])
-	Audio.play_music(Audio.race_song(region))
+		var ref := Session.quick_track_ref(Session.quick_track)
+		region = maxi(0, ref[0])
+		round_index = maxi(0, ref[1])
+	Audio.play_music(Audio.race_song(region, round_index))
 	_beep = ceili(race.countdown) + 1
 	_finish_played = false
 	var particles := String(weather.get("particles", ""))

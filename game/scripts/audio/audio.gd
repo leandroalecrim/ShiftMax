@@ -1,6 +1,6 @@
 extends Node
 ## Autoload `Audio`: música e efeitos (arquivos em `assets/audio`, gerados por
-## `tools/audio/make_audio.py`).
+## `tools/audio/make_audio.py` e `tools/audio/make_music.py`).
 ##
 ## A música toca no barramento "Music" e os efeitos em "SFX" (volumes nas
 ## opções). Sons contínuos, como o motor, ficam em [EngineSound].
@@ -29,7 +29,7 @@ func _ready() -> void:
 		_voices.append(p)
 
 
-## Carrega um WAV; com [param loop], repete do começo ao fim.
+## Carrega um som (WAV ou OGG); com [param loop], repete do começo ao fim.
 func load_stream(path: String, loop := false) -> AudioStream:
 	var key := "%s|%s" % [path, loop]
 	if _cache.has(key):
@@ -37,11 +37,14 @@ func load_stream(path: String, loop := false) -> AudioStream:
 	var stream: AudioStream = load(path)
 	# Sempre uma cópia: se o jogo fecha com um som tocando, o servidor de áudio
 	# ainda segura o stream, e o Godot acusaria o arquivo como recurso preso.
-	stream = stream.duplicate()
+	# Cópia profunda: no OGG, os dados ficam num recurso à parte.
+	stream = stream.duplicate(true)
 	if stream is AudioStreamWAV and loop:
 		stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
 		stream.loop_begin = 0
 		stream.loop_end = int(stream.get_length() * stream.mix_rate)
+	elif stream is AudioStreamOggVorbis:
+		stream.loop = loop
 	_cache[key] = stream
 	return stream
 
@@ -51,7 +54,7 @@ func play_music(song: String, loop := true) -> void:
 	if song == current_song and _music.playing:
 		return
 	current_song = song
-	_music.stream = load_stream(MUSIC_DIR + song + ".wav", loop)
+	_music.stream = load_stream(music_path(song), loop)
 	_music.play()
 
 
@@ -60,9 +63,16 @@ func stop_music() -> void:
 	_music.stop()
 
 
-## Música de corrida da região (alterna entre as faixas).
-func race_song(region_index: int) -> String:
-	return RACE_SONGS[posmod(region_index, RACE_SONGS.size())]
+## Arquivo da música: as de menu e corrida são OGG; as das cenas, WAV.
+func music_path(song: String) -> String:
+	var ogg := MUSIC_DIR + song + ".ogg"
+	return ogg if ResourceLoader.exists(ogg) else MUSIC_DIR + song + ".wav"
+
+
+## Música da corrida. Muda a cada corrida, e a primeira de cada região também
+## varia, para a mesma faixa não tocar duas vezes seguidas.
+func race_song(region_index: int, race_index: int) -> String:
+	return RACE_SONGS[posmod(region_index + race_index, RACE_SONGS.size())]
 
 
 func play(sfx: String, pitch := 1.0, volume_db := 0.0) -> void:
