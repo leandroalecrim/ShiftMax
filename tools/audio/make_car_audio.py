@@ -1,0 +1,293 @@
+#!/usr/bin/env python3
+"""Gera os sons dos carros na corrida: motor, derrapadas e capotagem (tudo
+original, sintetizado). Os outros efeitos ficam em make_audio.py.
+
+Uso: python3 tools/audio/make_car_audio.py   (precisa de numpy)
+Saída: game/assets/audio/sfx/{engine,skid,flip}_*.wav, 22050 Hz, mono, 16 bits.
+
+Os laços fecham sem clique porque tudo neles é periódico: os filtros são
+aplicados por FFT na volta inteira do laço (convolução circular). Cada arquivo
+tem o próprio sorteio de ruído, então mudar um som não altera os outros.
+"""
+import math
+import os
+import wave
+import zlib
+
+import numpy as np
+
+RATE = 22050
+OUT = os.path.join(os.path.dirname(__file__), "..", "..", "game", "assets", "audio", "sfx")
+
+# Motores. `fire` é o ângulo de ignição de cada cilindro (fração do ciclo de
+# duas voltas) e `bank` a saída de escape de cada um: no V8 do Trovão os tiros
+# de cada lado são desiguais, e é isso que faz o borbulhar.
+# `body` são as ressonâncias do escape: (Hz, largura em Hz, ganho).
+ENGINES = {
+    "sport": {  # 4 cilindros, seco e rouco.
+        "redline": 6800,
+        "fire": [0, 0.25, 0.5, 0.75],
+        "bank": [0, 1, 1, 0],
+        "bank_gain": 0.9,
+        "body": [(160, 160, 0.6), (430, 260, 1.0), (950, 500, 0.9), (1800, 900, 0.5)],
+        "uneven": 0.16,
+        "drive": 1.7,
+    },
+    "gt": {  # 6 em linha, liso e cheio.
+        "redline": 6500,
+        "fire": [k / 6 for k in range(6)],
+        "bank": [0, 1, 0, 1, 0, 1],
+        "bank_gain": 0.9,
+        "body": [(170, 170, 0.7), (370, 240, 1.0), (780, 420, 0.8), (1500, 800, 0.35)],
+        "uneven": 0.1,
+        "drive": 1.3,
+    },
+    "muscle": {  # V8 de virabrequim cruzado, grave e borbulhante.
+        "redline": 5400,
+        "fire": [k / 8 for k in range(8)],
+        "bank": [0, 1, 1, 0, 1, 0, 0, 1],
+        "bank_gain": 0.6,
+        "body": [(110, 110, 0.8), (270, 190, 1.0), (620, 380, 0.9), (1300, 800, 0.4)],
+        "uneven": 0.2,
+        "drive": 2.0,
+    },
+    "wedge": {  # V8 de virabrequim plano, de corrida: mais agudo e metálico.
+        "redline": 7600,
+        "fire": [k / 8 for k in range(8)],
+        "bank": [0, 1, 0, 1, 0, 1, 0, 1],
+        "bank_gain": 0.85,
+        "body": [(200, 180, 0.5), (520, 300, 1.0), (1100, 560, 0.9), (2000, 900, 0.5)],
+        "uneven": 0.14,
+        "drive": 1.6,
+    },
+}
+# Rotações gravadas, em fração da máxima (iguais às de EngineSound): acelerando
+# e com o pé fora do acelerador.
+LOAD_RPM = [0.2, 0.48, 0.95]
+COAST_RPM = [0.25, 0.75]
+
+
+def rng_for(name):
+    return np.random.default_rng(zlib.crc32(name.encode()))
+
+
+def t_axis(seconds):
+    return np.arange(int(seconds * RATE)) / RATE
+
+
+def write(name, data, rms_db, peak=0.95):
+    """Grava com o volume médio [rms_db]; os picos que passam são arredondados."""
+    data = data - np.mean(data)
+    data = data * 10 ** (rms_db / 20) / np.sqrt(np.mean(data**2))
+    data = peak * np.tanh(data / peak)
+    with wave.open(os.path.join(OUT, name + ".wav"), "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(RATE)
+        w.writeframes((data * 32767).astype("<i2").tobytes())
+    print(f"{name}: {len(data) / RATE:.2f} s")
+
+
+def filtered(x, response):
+    """Filtra em círculo; [response] recebe as frequências e devolve o ganho."""
+    f = np.fft.rfftfreq(len(x), 1 / RATE)
+    return np.fft.irfft(np.fft.rfft(x) * response(f), len(x))
+
+
+def low(f, cut, order=2):
+    return 1 / np.sqrt(1 + (f / cut) ** (2 * order))
+
+
+def high(f, cut, order=2):
+    return 1 - low(f, cut, order)
+
+
+def resonances(f, body):
+    out = np.zeros(len(f), complex)
+    for center, width, gain in body:
+        out += gain * 1j * f * width / (center**2 - f**2 + 1j * f * width)
+    return out
+
+
+def wander(rng, n, speed):
+    """Curva suave e periódica, de média 0 e desvio 1, que varia até [speed] Hz."""
+    x = filtered(rng.standard_normal(n), lambda f: (f > 0) * low(f, speed, 4))
+    return x / np.std(x)
+
+
+# --- Motor -------------------------------------------------------------------
+
+def engine_loop(name, spec, fraction, load):
+    rng = rng_for(name)
+    cycle = 120 / (spec["redline"] * fraction)  # Duas voltas do virabrequim.
+    cycles = max(8, round(1.6 / cycle))
+    n = round(cycles * cycle * RATE)
+    t = np.arange(n) / RATE
+    cycle = n / RATE / cycles
+    cylinders = len(spec["fire"])
+    # Cada cilindro tem sua força, igual em todos os ciclos: dá o ronco grave,
+    # abaixo da nota dos tiros.
+    strength = 1 + spec["uneven"] * rng.uniform(-1, 1, cylinders)
+    width = 0.00022 + 0.025 * cycle / cylinders
+    banks = np.zeros((2, n))
+    gate = np.zeros(n)
+    for c in range(cycles):
+        for k in range(cylinders):
+            jitter = rng.normal(0, 0.012 / cylinders)
+            at = (c + spec["fire"][k] + jitter) * cycle
+            dt = (t - at + t[-1] / 2) % (n / RATE) - t[-1] / 2
+            near = np.abs(dt) < width * 14
+            x = dt[near] / width
+            # Abertura da válvula: sobe de repente e esvazia aos poucos.
+            pulse = np.where(x > 0, x * np.exp(1 - x), 0.0)
+            force = strength[k] * (1 + rng.normal(0, 0.05 if load else 0.14))
+            banks[spec["bank"][k]][near] += pulse * force
+            gate[near] += pulse
+    banks[1] *= spec["bank_gain"]
+    # O segundo lado sai por um cano mais comprido (0,9 ms de atraso).
+    delay = lambda f: np.exp(-2j * math.pi * f * 0.0009)
+    pulses = banks[0] + filtered(banks[1], delay)
+    breath = rng.standard_normal(n) * gate
+    x = pulses / np.std(pulses) + breath / np.std(breath) * (0.3 if load else 0.18)
+    bright = 2000 + 1400 * fraction if load else 800 + 500 * fraction
+
+    def exhaust(f):
+        pipe = 1 + 0.25 * np.exp(-2j * math.pi * f * 0.0058)
+        return (resonances(f, spec["body"]) + 0.3) * pipe * low(f, bright) * high(f, 45)
+
+    x = filtered(x, exhaust)
+    x /= np.std(x)
+    drive = spec["drive"] if load else spec["drive"] * 0.4
+    x = np.tanh(x * drive * 0.6)
+    # A saturação cria agudos; o silenciador corta de novo.
+    x = filtered(x, lambda f: low(f, bright * 1.5) * high(f, 45))
+    write(name, x, -14.0)
+
+
+def engines():
+    for model, spec in ENGINES.items():
+        for i, fraction in enumerate(LOAD_RPM):
+            engine_loop(f"engine_{model}_load{i}", spec, fraction, True)
+        for i, fraction in enumerate(COAST_RPM):
+            engine_loop(f"engine_{model}_coast{i}", spec, fraction, False)
+
+
+# --- Derrapadas --------------------------------------------------------------
+
+def skids():
+    # Asfalto: a borracha prende e solta centenas de vezes por segundo. Três
+    # pneus em alturas vizinhas, que oscilam sozinhas, com chiado por baixo.
+    # Fica na região média (500 a 1000 Hz) para não cansar.
+    rng = rng_for("skid_road")
+    d = 3.0
+    t = t_axis(d)
+    n = len(t)
+    squeal = np.zeros(n)
+    for base, gain in ((520, 0.9), (655, 1.0), (790, 0.55)):
+        f = base * (1 + 0.035 * wander(rng, n, 5) + 0.012 * wander(rng, n, 45))
+        turns = np.cumsum(f) / RATE
+        turns *= round(turns[-1]) / turns[-1]  # Voltas inteiras: o laço fecha.
+        ph = 2 * math.pi * turns
+        tone = np.sin(ph) + 0.35 * np.sin(2 * ph + 0.6) + 0.12 * np.sin(3 * ph)
+        squeal += tone * gain * np.clip(0.65 + 0.35 * wander(rng, n, 7), 0.1, 1.5)
+    rub = filtered(rng.standard_normal(n), lambda f: high(f, 250) * low(f, 1300))
+    x = squeal / np.std(squeal) + rub / np.std(rub) * 0.75
+    write("skid_road", filtered(x, lambda f: low(f, 2600)), -15.0)
+
+    # Molhado: água espirrada, um chiado largo que ondula.
+    rng = rng_for("skid_wet")
+    hiss = filtered(rng.standard_normal(n), lambda f: high(f, 400) * low(f, 2000))
+    hiss *= np.clip(1 + 0.3 * wander(rng, n, 9), 0.2, 2)
+    body = filtered(rng.standard_normal(n), lambda f: high(f, 90) * low(f, 320))
+    write("skid_wet", hiss / np.std(hiss) + body / np.std(body) * 0.6, -16.0)
+
+    # Terra, grama e neve: chão arrastado com pedrinhas batendo na lata.
+    rng = rng_for("skid_dirt")
+    grind = filtered(rng.standard_normal(n), lambda f: high(f, 110) * low(f, 700))
+    grind *= np.clip(1 + 0.4 * wander(rng, n, 14), 0.1, 2.2)
+    stones = np.where(rng.random(n) < 0.006, rng.standard_normal(n), 0.0)
+    stones = filtered(stones, lambda f: resonances(f, [(850, 500, 1.0), (1900, 900, 0.7)]))
+    write("skid_dirt", grind / np.std(grind) + stones / np.std(stones) * 0.55, -15.0)
+
+
+# --- Capotagem ---------------------------------------------------------------
+
+def decaying(n, delay, rate):
+    """Envelope que começa em [delay] s (com 1 ms de subida) e cai a [rate] por s."""
+    t = np.arange(n) / RATE - delay
+    return np.where(t >= 0, np.minimum(1, t / 0.001) * np.exp(-np.maximum(t, 0) * rate), 0.0)
+
+
+def thump(n, start, end, rate):
+    """Baque: grave que cai de [start] para [end] Hz."""
+    t = np.arange(n) / RATE
+    ph = np.cumsum(end + (start - end) * np.exp(-t * 22)) / RATE
+    return np.sin(2 * math.pi * ph) * decaying(n, 0, rate)
+
+
+def sheet_metal(rng, n, delay, tone, rate):
+    """Lataria amassando: chapas que vibram em alturas sem relação entre si."""
+    t = np.arange(n) / RATE
+    out = np.zeros(n)
+    for _ in range(16):
+        f = tone * rng.uniform(0.6, 5.5)
+        level = (tone / f) ** 0.6 * rng.uniform(0.4, 1)
+        ring = np.sin(2 * math.pi * f * t + rng.uniform(0, 6.28))
+        out += ring * level * decaying(n, delay, rate * (0.7 + f / tone * 0.3))
+    crunch = filtered(rng.standard_normal(n), lambda f: high(f, 200) * low(f, 1800))
+    return out / 4 + crunch / np.std(crunch) * 0.55 * decaying(n, delay, rate * 1.3)
+
+
+def debris(rng, n, count, start, end, f_low, f_high):
+    """Cacos e peças soltas caindo, cada um com seu tilintar curto."""
+    t = np.arange(n) / RATE
+    out = np.zeros(n)
+    for at in np.sort(rng.uniform(start, end, count)):
+        f = rng.uniform(f_low, f_high)
+        fade = 1 - 0.75 * (at - start) / (end - start)
+        out += np.sin(2 * math.pi * f * t) * decaying(n, at, rng.uniform(35, 90)) * fade
+    return out
+
+
+def ending(n, seconds):
+    return np.clip((n - np.arange(n)) / (seconds * RATE), 0, 1)
+
+
+def flips():
+    # Pancada que joga o carro para o alto: baque, lataria e vidro.
+    rng = rng_for("flip_hit")
+    n = int(1.3 * RATE)
+    x = thump(n, 190, 62, 11) * 0.85
+    x += sheet_metal(rng, n, 0, 210, 9) * 1.1 + sheet_metal(rng, n, 0.07, 300, 12) * 0.7
+    x += debris(rng, n, 26, 0.06, 0.8, 1800, 4200) * 0.16
+    write("flip_hit", np.tanh(x * 1.4) * ending(n, 0.3), -14.0)
+    # Cada queda no chão, com três versões para as cambalhotas não se repetirem.
+    for i, (tone, start) in enumerate(((170, 165), (205, 185), (150, 150))):
+        rng = rng_for(f"flip_land{i}")
+        n = int(0.85 * RATE)
+        x = thump(n, start, 58, 13) * 0.9
+        x += sheet_metal(rng, n, 0, tone, 11) + sheet_metal(rng, n, 0.05, tone * 1.5, 16) * 0.5
+        x += debris(rng, n, 12, 0.08, 0.5, 1300, 3400) * 0.13
+        write(f"flip_land{i}", np.tanh(x * 1.4) * ending(n, 0.25), -14.5)
+    # O carro girando no ar entre uma queda e outra.
+    rng = rng_for("flip_air")
+    n = int(0.5 * RATE)
+    t = np.arange(n) / RATE
+    air = filtered(rng.standard_normal(n), lambda f: high(f, 180) * low(f, 900))
+    write("flip_air", air * np.sin(math.pi * t / 0.5) ** 2, -19.0)
+    # Arrastando de lado até parar: lata raspando, cada vez mais devagar.
+    rng = rng_for("flip_scrape")
+    n = int(1.1 * RATE)
+    t = np.arange(n) / RATE
+    body = [(260, 60, 1.0), (430, 70, 0.9), (790, 110, 0.7), (1350, 200, 0.35)]
+    grit = rng.standard_normal(n) * np.clip(1 + 0.6 * wander(rng, n, 25), 0, 3)
+    scrape = filtered(grit, lambda f: resonances(f, body) * low(f, 2400))
+    scrape *= np.minimum(1, t / 0.03) * (1 - t / 1.1) ** 1.3
+    write("flip_scrape", scrape, -17.0)
+
+
+if __name__ == "__main__":
+    os.makedirs(OUT, exist_ok=True)
+    engines()
+    skids()
+    flips()

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Gera os efeitos sonoros do Shift Max (tudo original, sintetizado).
-As músicas ficam em make_music.py.
+As músicas ficam em make_music.py; motor, derrapadas e capotagem, em
+make_car_audio.py.
 
 Uso: python3 tools/audio/make_audio.py   (precisa de numpy)
 Saída: game/assets/audio/sfx/*.wav, 22050 Hz, mono, 16 bits.
@@ -33,11 +34,6 @@ def t_axis(seconds):
 def square(f, seconds, duty=0.5):
     ph = (t_axis(seconds) * f) % 1.0
     return np.where(ph < duty, 1.0, -1.0)
-
-
-def saw(f, seconds):
-    ph = (t_axis(seconds) * f) % 1.0
-    return 2.0 * ph - 1.0
 
 
 def noise(seconds):
@@ -100,14 +96,6 @@ def skip_noise(samples):
 
 def sfx():
     out = os.path.join(ROOT, "sfx")
-    # Motor: laço curto e rico em harmônicos; o jogo muda a altura pela rotação.
-    d = 0.5
-    base = 70.0  # múltiplo de 1/d para o laço fechar sem clique
-    t = t_axis(d)
-    eng = (saw(base, d) * 0.5 + square(base * 2, d, 0.3) * 0.25 + square(base * 0.5, d, 0.5) * 0.3)
-    eng *= 0.85 + 0.15 * np.sin(2 * math.pi * 14 * t)
-    eng = lowpass(eng, 0.25)
-    write(os.path.join(out, "engine.wav"), eng, 0.7)
     # Batida: estouro de ruído com baque grave.
     d = 0.45
     t = t_axis(d)

@@ -228,6 +228,20 @@ func is_tumbling() -> bool:
 	return tumble != Tumble.NONE
 
 
+## Quanto os pneus derrapam (0 = nada, 1 = tudo): arrancada, freada em alta
+## ou curva fechada em alta. [param accelerating] é se o carro ganha velocidade.
+func skid_level(braking: bool, accelerating: bool) -> float:
+	var pct := speed_percent()
+	var level := 0.0
+	if accelerating and pct < 0.25 and speed > 1.0:
+		level = lerpf(0.8, 0.3, pct / 0.25)
+	if braking and pct > 0.35:
+		level = maxf(level, clampf(remap(pct, 0.35, 0.9, 0.5, 1.0), 0.5, 1.0))
+	if absf(steer) > 0.8 and pct > 0.75:
+		level = maxf(level, remap(absf(steer), 0.8, 1.0, 0.3, 0.75))
+	return level
+
+
 func speed_kmh() -> int:
 	return int(round(speed_percent() * KMH_AT_MAX_SPEED))
 

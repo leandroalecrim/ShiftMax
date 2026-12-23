@@ -85,8 +85,7 @@ func _emit(car: CarPhysics, braking: bool, delta: float) -> void:
 	while _emit_clock >= 1.0 / 60.0:
 		_emit_clock -= 1.0 / 60.0
 		# Fumaça de pneu: arrancada forte, freada em alta e curva fechada.
-		var skid := accelerating and pct < 0.25 and car.speed > 1.0
-		skid = skid or (braking and pct > 0.35) or (absf(car.steer) > 0.8 and pct > 0.75)
+		var skid := car.skid_level(braking, accelerating) > 0.0
 		if skid and not car.offroad and not wet:
 			# Os pneus traseiros ficam entre o carro e a câmera: a fumaça sai
 			# pelos lados e passa na frente da carroceria.
@@ -206,7 +205,6 @@ func _emit_tumble(base: Vector2, delta: float) -> void:
 func _land_burst(base: Vector2) -> void:
 	var p := particles
 	var k := car_scale
-	Audio.play("crash", p.randf_range(0.7, 0.85))
 	for i in 12:
 		var out := -1.0 if i % 2 == 0 else 1.0
 		p.emit(

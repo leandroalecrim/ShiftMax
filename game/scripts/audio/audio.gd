@@ -1,6 +1,6 @@
 extends Node
 ## Autoload `Audio`: música (OGG, `tools/audio/make_music.py`) e efeitos (WAV,
-## `tools/audio/make_audio.py`), em `assets/audio`.
+## `tools/audio/make_audio.py` e `make_car_audio.py`), em `assets/audio`.
 ##
 ## A música toca no barramento "Music" e os efeitos em "SFX" (volumes nas
 ## opções). Sons contínuos, como o motor, ficam em [EngineSound].
