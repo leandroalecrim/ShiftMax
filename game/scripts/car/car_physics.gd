@@ -21,6 +21,12 @@ const DECEL := -MAX_SPEED / 14.0  ## Sem acelerar: ~7% da máxima por segundo.
 ## a curva fecha). CORNER_LOSS é a perda na curva mais fechada.
 const CORNER_LOSS := 0.25
 const CORNER_MAX_CURVE := 6.0
+## Morros: a subida segura e a descida empurra um pouco (na referência, até 44%
+## a menos subindo e 6% a mais descendo; aqui a subida pesa menos).
+## A perda e o ganho chegam ao máximo na inclinação HILL_MAX_SLOPE.
+const HILL_CLIMB_LOSS := 0.25
+const HILL_DESCENT_GAIN := 0.06
+const HILL_MAX_SLOPE := 0.6
 const OVER_SPEED_RATE := 2.0  ## Por segundo: queda até o limite da curva.
 const ENGINE_BRAKE_RATE := 1.0  ## Por segundo: acima da máxima da marcha.
 ## Fora da pista: na referência o carro cai devagar até ~56% da máxima
@@ -137,6 +143,13 @@ func rpm() -> float:
 static func corner_factor(curve: float) -> float:
 	var k := clampf(absf(curve) / CORNER_MAX_CURVE, 0.0, 1.0)
 	return 1.0 - CORNER_LOSS * pow(k, 1.5)
+
+
+## Multiplicador da velocidade máxima na inclinação [param slope]
+## (veja [method Track.slope_at]).
+static func hill_factor(slope: float) -> float:
+	var k := clampf(slope / HILL_MAX_SLOPE, -1.0, 1.0)
+	return 1.0 - HILL_CLIMB_LOSS * pow(k, 1.35) if k > 0.0 else 1.0 - HILL_DESCENT_GAIN * k
 
 
 ## Aceleração (unidades/s²) na fração [param ratio] da velocidade máxima.
@@ -262,6 +275,11 @@ func update(dt: float, input: CarInput, track: Track, player_z: float) -> void:
 		nitro_time = maxf(nitro_time - dt, 0.0)
 		top_speed *= NITRO_SPEED
 
+	# O carro perde o embalo aos poucos na subida; a queda rápida é só da curva.
+	var corner_top := top_speed
+	top_speed *= hill_factor(track.slope_at(position + player_z))
+	corner_top = maxf(corner_top, top_speed)
+
 	var start_speed := speed
 	var tumbling := tumble != Tumble.NONE
 	gearbox.update(dt, speed, top_speed, input.gear_up, input.gear_down)
@@ -270,11 +288,11 @@ func update(dt: float, input: CarInput, track: Track, player_z: float) -> void:
 		# Pouca aderência também alonga a frenagem.
 		speed += BRAKING * input.brake * clampf(current_grip(), 0.6, 1.0) * dt
 	elif speed > gear_top:
-		# Fim do nitro, curva ou marcha reduzida: perde velocidade sem tranco.
-		# Marcha reduzida: freio-motor; curva ou fim do nitro: cai mais rápido.
+		# Fim do nitro, curva, subida ou marcha reduzida: perde velocidade sem tranco.
+		# Marcha reduzida ou subida: freio-motor; curva ou fim do nitro: cai mais rápido.
 		var drop := maxf(-DECEL, (speed - gear_top) * ENGINE_BRAKE_RATE)
-		if speed > top_speed:
-			drop = maxf(drop, (speed - top_speed) * OVER_SPEED_RATE)
+		if speed > corner_top:
+			drop = maxf(drop, (speed - corner_top) * OVER_SPEED_RATE)
 		speed = maxf(gear_top, speed - drop * dt)
 	elif input.accelerate > 0.0:
 		var gain: float

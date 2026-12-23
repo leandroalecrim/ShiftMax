@@ -16,6 +16,13 @@ const LAYOUT_SMOOTHING := 3
 const LAYOUT_SPREAD := 22
 ## Curva máxima (teto suave) de um traçado desenhado.
 const MAX_CURVE := 7.0
+## Morros de um traçado desenhado (medidas em segmentos): comprimento de cada
+## ladeira, plano entre duas ladeiras e altura máxima acumulada.
+const HILL_LENGTH := [70, 140]
+const HILL_GAP := [20, 70]
+const HILL_MAX_HEIGHT := 40.0
+## Plano no fim da volta, onde fica o grid (para ninguém largar numa ladeira).
+const GRID_FLAT := 130
 
 
 ## [param race]: `seed`, `length` (segmentos), `curviness` e `hilliness`
@@ -112,7 +119,7 @@ static func generate(race: Dictionary, theme: Dictionary) -> Track:
 ## reamostra em [param count] pontos igualmente espaçados e converte a
 ## mudança de direção em curva (na mesma escala do minimapa). A curvatura é
 ## espalhada (média móvel) para as curvas fechadas do desenho virarem curvas
-## jogáveis; a soma das voltas continua 360°. Morros suaves fecham na volta.
+## jogáveis; a soma das voltas continua 360°. Os morros vêm de [method _layout_hills].
 static func _layout_sections(
 	race: Dictionary, count: int, hilliness: float, rng: RandomNumberGenerator
 ) -> Dictionary:
@@ -158,23 +165,19 @@ static func _layout_sections(
 				sum += curves[posmod(k + o, count)]
 			smooth[k] = sum / (2 * spread + 1)
 		curves = smooth
-	# Morros: duas ondas que fecham na volta (sem desnível na largada).
-	var waves := [rng.randi_range(2, 3), rng.randi_range(4, 6)]
-	var phase := rng.randf() * TAU
-	var amp := 40.0 * hilliness
+	var heights := _layout_hills(count, hilliness, rng)
 	var sections := []
 	var curve_starts := []
 	var prev_h := 0.0
 	var was_sharp := false
 	for k in count:
-		var u := (k + 1.0) / count
-		var h := amp * (sin(TAU * waves[0] * u + phase) - sin(phase))
-		h += amp * 0.4 * sin(TAU * waves[1] * u)
 		# Curvas fechadas do desenho ficam jogáveis (teto suave); o minimapa
 		# usa a volta verdadeira de cada segmento (`turn`).
 		var curve := 0.0 if k < straight else MAX_CURVE * tanh(curves[k] / MAX_CURVE)
-		sections.append({"enter": 0, "hold": 1, "leave": 0, "curve": curve, "hill": h - prev_h})
-		prev_h = h
+		sections.append(
+			{"enter": 0, "hold": 1, "leave": 0, "curve": curve, "hill": heights[k] - prev_h}
+		)
+		prev_h = heights[k]
 		var sharp := absf(curve) >= SIGN_MIN_CURVE
 		if sharp and not was_sharp:
 			curve_starts.append([k, curve])
@@ -188,6 +191,43 @@ static func _layout_sections(
 		"heading": headings[0],
 		"turns": turns,
 	}
+
+
+## Altura (em segmentos) no fim de cada segmento de um traçado desenhado:
+## subidas e descidas sorteadas, com trechos planos no meio, que voltam à
+## altura da largada. [param hilliness] define quantas são emendadas (crista ou
+## vale sem plano no meio) e a inclinação delas: até ~20% em 0,2 e ~50% em 0,8.
+static func _layout_hills(
+	count: int, hilliness: float, rng: RandomNumberGenerator
+) -> PackedFloat32Array:
+	var heights := PackedFloat32Array()
+	heights.resize(count)
+	var last := count - GRID_FLAT
+	var at := START_STRAIGHT
+	var height := 0.0
+	while hilliness > 0.0 and at < last:
+		var steep := (0.1 + 0.5 * hilliness) * rng.randf_range(0.6, 1.0)
+		var size := rng.randi_range(HILL_LENGTH[0], HILL_LENGTH[1])
+		# A maior inclinação de uma ladeira suavizada é PI / 2 vezes a média.
+		var rise := steep * size * 2.0 / PI * (1.0 if rng.randf() < 0.5 else -1.0)
+		if absf(height + rise) > HILL_MAX_HEIGHT:
+			rise = -rise
+		var way_back := ceili(absf(height + rise) * PI / 2.0 / steep)
+		if at + size + HILL_GAP[1] + way_back > last:
+			# Última ladeira: volta à altura da largada.
+			rise = -height
+			size = mini(maxi(ceili(absf(rise) * PI / 2.0 / steep), HILL_LENGTH[0]), last - at)
+		for k in size:
+			heights[at + k] = height + rise * (0.5 - 0.5 * cos(PI * (k + 1.0) / size))
+		at += size
+		height += rise
+		if is_zero_approx(height) and at + HILL_LENGTH[1] > last:
+			break
+		var gap := 0 if rng.randf() < hilliness else rng.randi_range(HILL_GAP[0], HILL_GAP[1])
+		for k in mini(gap, last - at):
+			heights[at + k] = height
+		at += gap
+	return heights
 
 
 static func _add_theme_scenery(

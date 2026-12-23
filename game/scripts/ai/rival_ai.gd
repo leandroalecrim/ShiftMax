@@ -112,6 +112,9 @@ func think(me: Racer, others: Array, track: Track, dt: float) -> CarInput:
 				/ (max_curve * CarPhysics.CENTRIFUGAL / car.current_grip())
 			)
 		)
+	if target_p >= 1.0:
+		# Sem curva à frente, aproveita o embalo da descida.
+		target_p = maxf(1.0, CarPhysics.hill_factor(track.slope_at(my_z)))
 	target_p *= car.power
 	if p > target_p + 0.05:
 		input.brake = clampf((p - target_p) * 4.0, 0.2, 1.0)
