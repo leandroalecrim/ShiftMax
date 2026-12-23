@@ -64,7 +64,7 @@ func setup(p_race: Race, p_racer: Racer, number: int, view_size: Vector2i) -> vo
 	car_view.car_scale = road.player_car_scale()
 	weather_fx = WeatherOverlay.new()
 	viewport.add_child(weather_fx)
-	engine_sound = EngineSound.new()
+	engine_sound = EngineSound.new(racer.model)
 	if split:
 		engine_sound.volume_db = -10.0
 	add_child(engine_sound)
@@ -113,6 +113,8 @@ func set_look(theme_palette: Dictionary, weather: Dictionary, period := {}, them
 	var fx := String(weather.get("particles", ""))
 	car_view.wet = fx in ["rain", "storm"]
 	car_view.snow = fx == "snow"
+	engine_sound.wet = car_view.wet
+	engine_sound.snow = car_view.snow
 	car_view.dust_color = road.palette.grass_dark.lerp(Color("b89a6a"), 0.6)
 	_period_changes = period.get("to", period.get("from")) != period.get("from")
 	_apply_light()
@@ -151,7 +153,8 @@ func refresh(delta: float) -> void:
 	_sky_offset += SKY_SPEED * seg.curve * car.speed_percent()
 	car_view.update_from(car, racer.braking, delta)
 	weather_fx.speed_factor = car.speed_percent()
-	engine_sound.update_from(car, race.state == Race.State.RUNNING)
+	var running := race.state != Race.State.COUNTDOWN
+	engine_sound.update_from(car, running, racer.throttle, racer.braking, delta)
 	hud.update_from(car, car.nitro_capacity)
 	overlay.update_from(race, racer)
 	var length := track.length()

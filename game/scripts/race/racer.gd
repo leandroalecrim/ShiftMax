@@ -17,6 +17,7 @@ var lap := 0  ## 0 = ainda atrás da linha de largada; 1 = primeira volta.
 var finished := false
 var finish_time := 0.0
 var braking := false  ## Último comando de freio (luz de freio).
+var throttle := 0.0  ## Último comando de acelerador (som do motor).
 var lean := 0.0  ## Inclinação do desenho: segue o volante com suavidade.
 var lap_start_time := 0.0
 var last_lap_time := 0.0

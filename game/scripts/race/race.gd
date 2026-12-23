@@ -129,6 +129,8 @@ func update(dt: float, player_inputs: Dictionary) -> void:
 		if countdown <= 0.0:
 			state = State.RUNNING
 		for r in racers:
+			# Parado no grid, o acelerador só faz o motor roncar.
+			r.throttle = (player_inputs.get(r, CarInput.new()) as CarInput).accelerate
 			r.car.update(dt, CarInput.new(), track, r.offset)
 		return
 
@@ -144,6 +146,7 @@ func update(dt: float, player_inputs: Dictionary) -> void:
 		else:
 			input = player_inputs.get(r, CarInput.new())
 		r.braking = input.brake > 0.0
+		r.throttle = 0.0 if r.braking else input.accelerate
 		r.car.update(dt, input, track, r.offset)
 		if r.ai and not r.is_player:
 			var target := CarSprite.rival_lean(r.car.steer)

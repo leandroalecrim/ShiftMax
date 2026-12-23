@@ -1,21 +1,72 @@
 class_name EngineSound
 extends Node
-## Sons contínuos de um carro: motor (altura pela rotação), fora da pista e
-## efeitos de eventos (marcha, nitro, batida).
+## Sons de um carro de jogador: motor, derrapadas, fora da pista e efeitos de
+## eventos (marcha, nitro, batida e capotagem).
+##
+## Cada modelo de carro tem o próprio motor, em laços gravados em várias
+## rotações (`tools/audio/make_car_audio.py`): os vizinhos da rotação atual se
+## misturam, com um conjunto para o acelerador apertado e outro para solto.
 
-const MIN_PITCH := 0.6
-const MAX_PITCH := 2.4
+## Rotação de cada laço, em fração da máxima (as mesmas de make_car_audio.py).
+const LOAD_RPM: Array[float] = [0.2, 0.48, 0.95]
+const COAST_RPM: Array[float] = [0.25, 0.75]
+const DEFAULT_MODEL := "sport"
+const IDLE := 0.15  ## Marcha lenta, em fração da rotação máxima.
+const REV_UP := 3.0  ## Quanto a rotação sobe por segundo, no máximo.
+const REV_DOWN := 2.2
+const LAUNCH_REVS := 0.4  ## O motor não fica abaixo disso na arrancada.
+const FREE_REVS := 0.8  ## Acelerando parado, na contagem regressiva.
+const LOAD_RESPONSE := 9.0  ## Por segundo: troca entre acelerando e solto.
+const COAST_DB := -5.0
+const NITRO_DB := 2.0
+const SKID_DB := 4.0
+const CRASH_DB := -3.0  ## Batidas: folga para não estourar junto com a música.
+const SKID_ATTACK := 12.0  ## Por segundo: quão rápido o pneu começa a cantar.
+const SKID_RELEASE := 6.0
+## Derrapada comprida (curva longa) vai baixando, para não cansar.
+const SKID_TIRES_AFTER := 0.7
+const SKID_TIRES_TIME := 1.5
+const SKID_TIRED := 0.45
+const SILENT_DB := -80.0
 
-var volume_db := -6.0  ## Em 2 jogadores, cada motor toca mais baixo.
-var _engine: AudioStreamPlayer
+var volume_db := -6.0  ## Em 2 jogadores, cada carro toca mais baixo.
+var wet := false  ## Chão molhado: o pneu chia em vez de cantar.
+var snow := false
+var revs := IDLE  ## Rotação que se ouve (segue a do carro com inércia).
+var skid := 0.0  ## Força da derrapada que se ouve (0 a 1).
+var _model := ""
+var _load := 0.0
+var _load_loops: Array[AudioStreamPlayer] = []
+var _coast_loops: Array[AudioStreamPlayer] = []
+var _skid_loops := {}
 var _offroad: AudioStreamPlayer
 var _last_gear := 1
+var _last_speed := 0.0
+var _skid_time := 0.0
 var _nitro_was_active := false
 var _was_crashed := false
+var _was_flipping := false
+var _landings := 0
+
+
+## [param model] é a linha do carro na folha de sprites, como em [member Racer.model].
+func _init(model := 0) -> void:
+	_model = model_id(model)
+
+
+## Nome do modelo, usado nos arquivos de som do motor.
+static func model_id(model: int) -> String:
+	var models: Array = CarSprite.meta().get("models", [])
+	return String(models[model]) if model < models.size() else DEFAULT_MODEL
 
 
 func _ready() -> void:
-	_engine = _loop("engine")
+	for i in LOAD_RPM.size():
+		_load_loops.append(_loop("engine_%s_load%d" % [_model, i]))
+	for i in COAST_RPM.size():
+		_coast_loops.append(_loop("engine_%s_coast%d" % [_model, i]))
+	for surface: String in ["road", "wet", "dirt"]:
+		_skid_loops[surface] = _loop("skid_" + surface)
 	_offroad = _loop("offroad")
 
 
@@ -23,33 +74,161 @@ func _loop(sfx: String) -> AudioStreamPlayer:
 	var p := AudioStreamPlayer.new()
 	p.bus = "SFX"
 	p.stream = Audio.load_stream(Audio.SFX_DIR + sfx + ".wav", true)
-	p.volume_db = -80.0
+	p.volume_db = SILENT_DB
 	add_child(p)
 	p.play()
 	return p
 
 
-func update_from(car: CarPhysics, running: bool) -> void:
-	var rpm := car.rpm()
-	_engine.pitch_scale = lerpf(MIN_PITCH, MAX_PITCH, clampf(rpm, 0.0, 1.0))
-	_engine.volume_db = volume_db - 4.0 + 4.0 * car.speed_percent()
-	var off := car.offroad and car.speed > 100.0
-	_offroad.volume_db = volume_db if off else -80.0
+## Atualiza os sons depois de um tique de física. [param running] é falso na
+## contagem regressiva; [param throttle] (0 a 1) e [param braking] são os
+## comandos do piloto.
+func update_from(
+	car: CarPhysics, running: bool, throttle: float, braking: bool, delta: float
+) -> void:
+	_update_engine(car, running, throttle, delta)
+	_update_skid(car, braking, delta)
+	var off := car.offroad and car.speed > 100.0 and car.tumble != CarPhysics.Tumble.FLIP
+	_offroad.volume_db = volume_db if off else SILENT_DB
+	_play_events(car, running)
+	_last_speed = car.speed
+
+
+func _update_engine(car: CarPhysics, running: bool, throttle: float, delta: float) -> void:
+	var pressed := throttle
+	if car.is_tumbling() or car.gearbox.is_shifting():
+		pressed = 0.0
+	var target := target_revs(car, running, throttle)
+	revs = move_toward(revs, target, (REV_UP if target > revs else REV_DOWN) * delta)
+	_load = move_toward(_load, pressed, LOAD_RESPONSE * delta)
+	var level := volume_db + lerpf(-3.0, 2.0, revs)
+	if car.is_nitro_active():
+		level += NITRO_DB
+	# Soma de potências: o volume total não afunda no meio da troca.
+	_mix(_load_loops, LOAD_RPM, level, sqrt(_load))
+	_mix(_coast_loops, COAST_RPM, level + COAST_DB, sqrt(1.0 - _load))
+
+
+## Rotação (fração da máxima) que o motor busca.
+static func target_revs(car: CarPhysics, running: bool, throttle: float) -> float:
+	if not running:
+		return lerpf(IDLE, FREE_REVS, throttle)
+	if car.tumble == CarPhysics.Tumble.FLIP:
+		# Rodas no ar: o motor dispara e depois morre até a marcha lenta.
+		return lerpf(1.0, IDLE, clampf(car.tumble_progress() * 2.0, 0.0, 1.0))
+	var target := maxf(car.rpm(), IDLE)
+	if car.is_tumbling():
+		return target
+	return maxf(target, LAUNCH_REVS * throttle)
+
+
+func _mix(
+	loops: Array[AudioStreamPlayer], speeds: Array[float], level: float, share: float
+) -> void:
+	var gains := blend(revs, speeds)
+	for i in loops.size():
+		loops[i].pitch_scale = revs / speeds[i]
+		_set_gain(loops[i], level, gains[i] * share)
+
+
+## Ganho de cada laço gravado nas rotações [param speeds] para se ouvir a
+## rotação [param at]: só os dois vizinhos tocam, com potência total 1.
+static func blend(at: float, speeds: Array[float]) -> Array[float]:
+	var gains: Array[float] = []
+	gains.resize(speeds.size())
+	gains.fill(0.0)
+	var last := speeds.size() - 1
+	if at <= speeds[0]:
+		gains[0] = 1.0
+	elif at >= speeds[last]:
+		gains[last] = 1.0
+	else:
+		var i := 0
+		while at > speeds[i + 1]:
+			i += 1
+		var t := log(at / speeds[i]) / log(speeds[i + 1] / speeds[i])
+		gains[i] = cos(t * PI / 2.0)
+		gains[i + 1] = sin(t * PI / 2.0)
+	return gains
+
+
+static func _set_gain(p: AudioStreamPlayer, level: float, gain: float) -> void:
+	p.volume_db = maxf(level + linear_to_db(gain), SILENT_DB) if gain > 0.0001 else SILENT_DB
+
+
+func _update_skid(car: CarPhysics, braking: bool, delta: float) -> void:
+	var target := car.skid_level(braking, car.speed > _last_speed + 0.5)
+	var spinning := car.is_tumbling()
+	if car.tumble == CarPhysics.Tumble.FLIP:
+		target = 0.0
+	elif spinning:
+		target = lerpf(1.0, 0.6, car.tumble_progress())
+	_skid_time = _skid_time + delta if target > 0.0 and not spinning else 0.0
+	var tired := clampf((_skid_time - SKID_TIRES_AFTER) / SKID_TIRES_TIME, 0.0, 1.0)
+	target *= lerpf(1.0, SKID_TIRED, tired)
+	skid = move_toward(skid, target, (SKID_ATTACK if target > skid else SKID_RELEASE) * delta)
+	var gains := skid_gains(car.offroad, wet, snow, spinning)
+	for surface: String in _skid_loops:
+		var p: AudioStreamPlayer = _skid_loops[surface]
+		# O pneu canta mais grave conforme o carro perde velocidade.
+		p.pitch_scale = lerpf(0.8, 1.05, clampf(car.speed_percent(), 0.0, 1.0))
+		_set_gain(p, volume_db + SKID_DB, skid * float(gains[surface]))
+
+
+## Quanto toca de cada som de derrapada no piso atual. No rodopio o pneu canta
+## um pouco também na grama, porque o carro quase sempre começa a rodar nela.
+static func skid_gains(offroad: bool, on_wet: bool, on_snow: bool, spinning: bool) -> Dictionary:
+	var gains := {"road": 0.0, "wet": 0.0, "dirt": 0.0}
+	if offroad or on_snow:
+		gains.dirt = 1.0
+		gains.road = 0.6 if spinning and not on_wet and not on_snow else 0.0
+	elif on_wet:
+		gains.wet = 1.0
+	else:
+		gains.road = 1.0
+	return gains
+
+
+func _play_events(car: CarPhysics, running: bool) -> void:
+	# Em 2 jogadores os efeitos também tocam mais baixo.
+	var level := volume_db + 6.0
 	var gear := car.gearbox.gear
 	if running and gear != _last_gear:
-		Audio.play("shift", 1.0, -6.0)
+		Audio.play("shift", 1.0, level - 6.0)
 	_last_gear = gear
 	var nitro := car.is_nitro_active()
 	if nitro and not _nitro_was_active:
-		Audio.play("nitro")
+		Audio.play("nitro", 1.0, level)
 	_nitro_was_active = nitro
-	if car.crashed and not _was_crashed:
-		Audio.play("crash", randf_range(0.9, 1.1))
+	var flipping := car.tumble == CarPhysics.Tumble.FLIP
+	if flipping and not _was_flipping:
+		_landings = 0
+		Audio.play("flip_hit", randf_range(0.95, 1.05), level + CRASH_DB)
+		Audio.play("flip_air", 1.0, level)
+	elif car.crashed and not _was_crashed:
+		Audio.play("crash", randf_range(0.9, 1.1), level + CRASH_DB)
+	if flipping:
+		_play_landings(CarTumble.flip_landings(car.tumble_progress()), level)
+	_was_flipping = flipping
 	_was_crashed = car.crashed
 
 
+## Capotagem: uma pancada a cada queda no chão, cada vez mais fraca, e a
+## lataria arrastando depois da última.
+func _play_landings(landings: int, level: float) -> void:
+	if landings <= _landings:
+		return
+	_landings = landings
+	var hit_level := level + CRASH_DB - 1.5 * (landings - 1)
+	Audio.play("flip_land%d" % (landings - 1), randf_range(0.95, 1.05), hit_level)
+	if landings < CarTumble.FLIP_HOPS:
+		Audio.play("flip_air", randf_range(0.9, 1.1), level)
+	else:
+		Audio.play("flip_scrape", 1.0, level)
+
+
 func stop() -> void:
-	for p in [_engine, _offroad]:
+	for p: AudioStreamPlayer in get_children():
 		p.stop()
 		p.stream = null
 
