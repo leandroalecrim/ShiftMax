@@ -5,7 +5,8 @@ modelos 3D dos carros (make_cars.py) e com as cores-marcador, que o jogo pinta.
 Saídas, em game/assets/sprites:
   intro_cars.png   os carros de lado, pequenos: um modelo por linha, uma fase
                    de roda por coluna (CAR_W x CAR_H)
-  intro_close.png  close da dianteira do carro inicial, sem a roda; o eixo
+  intro_close.png  close da dianteira do carro inicial, com a caixa de roda
+                   vazada (a roda vai por baixo); o eixo
                    dianteiro fica em CLOSE_AXLE
   intro_wheel.png  a roda do close em WHEEL_FRAMES fases (um raio até o outro)
   intro_front.png  o carro inicial visto de frente, com os faróis apagados
@@ -26,10 +27,10 @@ import make_cars as mc  # noqa: E402
 OUT = mc.ROOT / "assets/sprites"
 CAR_W, CAR_H, CAR_PPM = 180, 58, 30.0
 CAR_ANCHOR = (129, 51)  # eixo traseiro no chão
-CLOSE_W, CLOSE_H, CLOSE_PPM = 640, 200, 190.0
+CLOSE_W, CLOSE_H, CLOSE_PPM = 640, 200, 210.0
 CLOSE_AXLE = (320, 130)
 WHEEL_BASE = 2.6  # model_sport
-WHEEL_R = 0.31
+WHEEL_R = 0.28  # model_sport
 WHEEL_SIZE, WHEEL_FRAMES, SPOKES = 128, 8, 5
 FRONT_W, FRONT_H, FRONT_PPM = 220, 130, 78.0
 FRONT_ANCHOR = (110, 108)
@@ -84,10 +85,25 @@ def close_body():
     part = body[max(y0, 0) : y0 + CLOSE_H, max(x0, 0) : x0 + CLOSE_W]
     oy, ox = max(-y0, 0), max(-x0, 0)
     out[oy : oy + part.shape[0], ox : ox + part.shape[1]] = part
-    # Caixa de roda escura, só onde há lataria.
+    # Abertura do para-lama: transparente, porque a roda é desenhada antes da
+    # lataria e aparece por ela, com o topo do pneu coberto.
     yy, xx = np.mgrid[0:CLOSE_H, 0:CLOSE_W]
-    arch = np.hypot(xx - CLOSE_AXLE[0], yy - CLOSE_AXLE[1]) < WHEEL_SIZE / 2 + 5
-    out[arch & (out[..., 3] > 0)] = DARK
+    dx = xx - CLOSE_AXLE[0]
+    dy = yy - (CLOSE_AXLE[1] + mc.WELL_DROP * CLOSE_PPM * near)
+    rad = (WHEEL_R + mc.WELL_GAP) * CLOSE_PPM * near
+    dist = np.where(dy < 0, np.hypot(dx, dy), np.abs(dx)) - rad
+    solid = out[..., 3] > 0
+    ink = np.all(out[..., :3] == mc.INK, -1)
+    # Borda dobrada do para-lama: pega luz em cima e fica escura nos lados.
+    lip = solid & ~ink & (dist >= 0) & (dist < 4)
+    top = dy < -0.55 * rad
+    out[lip & top] = mc.B[0] + (255,)
+    out[lip & ~top] = mc.B[3] + (255,)
+    out[solid & (dist < 0)] = 0
+    # Sombra do para-lama sobre o pneu, em degraus, sumindo para os lados.
+    fade = np.clip(-dy / rad * 1.6, 0, 1)
+    for depth, alpha in ((17, 90), (10, 160), (4, 235)):
+        out[solid & (dist < 0) & (dist >= -depth * fade) & (dy < 0)] = (8, 8, 12, alpha)
     # Detalhes que só o close mostra: vinco da porta, saída de ar e farol.
     img = Image.fromarray(out, "RGBA")
     d = ImageDraw.Draw(img)

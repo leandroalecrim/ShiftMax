@@ -14,6 +14,8 @@ const FIELD_OF_VIEW := 100.0  ## Graus.
 ## fica liso com [member solid_near_grass].
 const NEAR_GRASS_BAND := 0.02
 const BOTTOM_BAR_H := 4.0
+## Quanto o horizonte pode sair do lugar nos morros, em fração da altura dele.
+const PITCH_LIMIT := 0.7
 
 ## Cores padrão; cada região pode trocar qualquer uma com [method set_palette].
 const DEFAULT_PALETTE := {
@@ -75,6 +77,10 @@ var _projected: Array[Dictionary] = []
 var _frame_half_w := 160.0
 var _frame_horizon := 112.0
 var _frame_scale_y := 112.0
+## Quanto o horizonte desce (subida) ou sobe (descida), em pixels, e a altura da
+## câmera (veja [method _aim_camera]).
+var _frame_pitch := 0.0
+var _frame_camera_y := CAMERA_HEIGHT
 var _frame_scale_x := 160.0
 ## Triângulos do chão do quadro, enviados de uma vez (veja [method _flush_ground]).
 var _ground_points := PackedVector2Array()
@@ -282,7 +288,6 @@ func _project() -> void:
 	var track_length := _track.length()
 	var base := _track.find_segment(_position)
 	var base_percent := fposmod(_position, Track.SEGMENT_LENGTH) / Track.SEGMENT_LENGTH
-	var camera_y := CAMERA_HEIGHT + camera_lift + _track.height_at(_position + player_distance())
 	var max_y := size.y
 	var x := 0.0
 	var dx: float = -(base.curve * base_percent)
@@ -292,6 +297,8 @@ func _project() -> void:
 	_frame_horizon = size.y * horizon_ratio
 	_frame_scale_y = _scale_y(size)
 	_frame_scale_x = _frame_scale_y * BASE_ASPECT
+	_aim_camera()
+	var camera_y := _frame_camera_y
 	# O segmento da frente é o mesmo de trás do seguinte: projeta cada borda uma vez.
 	var p1 := {}
 	for n in draw_distance:
@@ -314,6 +321,23 @@ func _project() -> void:
 		p1 = p2
 
 
+## Inclina a câmera junto com a estrada: ela gira em torno do carro, então o chão
+## perto dele fica sempre igual e o que se mexe é o fundo, que desce na subida e
+## sobe na descida. Em ladeiras muito fortes a câmera para de acompanhar
+## ([constant PITCH_LIMIT]) para o fundo não sair da tela.
+func _aim_camera() -> void:
+	var at_car := _position + player_distance()
+	var per_slope := camera_depth * _frame_scale_y
+	var limit := _frame_horizon * PITCH_LIMIT
+	_frame_pitch = limit * tanh(_track.slope_at(at_car) * per_slope / limit)
+	_frame_camera_y = (
+		CAMERA_HEIGHT
+		+ camera_lift
+		+ _track.height_at(at_car)
+		- _frame_pitch / per_slope * player_distance()
+	)
+
+
 ## Projeta um ponto de mundo na tela. Retorna x, y, w (meia largura da pista em
 ## pixels), scale e a profundidade relativa à câmera.
 ## Usa as medidas da tela guardadas em [method _project].
@@ -324,7 +348,7 @@ func _project_point(
 	var scale := camera_depth / maxf(depth, 0.001)
 	return {
 		"x": roundf(_frame_half_w - scale * cam_x * _frame_scale_x),
-		"y": roundf(_frame_horizon - scale * (world_y - cam_y) * _frame_scale_y),
+		"y": roundf(_frame_horizon + _frame_pitch - scale * (world_y - cam_y) * _frame_scale_y),
 		"w": roundf(scale * Track.ROAD_WIDTH * _frame_scale_x),
 		"scale": scale,
 		"depth": depth,
@@ -337,10 +361,13 @@ func _project_point(
 func ground_point(depth: float, x: float) -> Vector3:
 	var scale := camera_depth / maxf(depth, 0.001)
 	var z := _position + depth
-	var camera_y := CAMERA_HEIGHT + camera_lift + _track.height_at(_position + player_distance())
 	return Vector3(
 		_frame_half_w + scale * (x * Track.ROAD_WIDTH - _camera_x) * _frame_scale_x,
-		_frame_horizon - scale * (_track.height_at(z) - camera_y) * _frame_scale_y,
+		(
+			_frame_horizon
+			+ _frame_pitch
+			- scale * (_track.height_at(z) - _frame_camera_y) * _frame_scale_y
+		),
 		player_distance() / maxf(depth, 0.001)
 	)
 
@@ -370,17 +397,19 @@ func _draw() -> void:
 func _draw_sky(size: Vector2) -> void:
 	var horizon := size.y * horizon_ratio
 	_ensure_backdrop(size, horizon)
-	draw_texture(_backdrop.sky, Vector2.ZERO)
+	# O céu sobe e desce com o horizonte; o que sobra em cima tem a cor do topo.
+	var pitch := roundf(_frame_pitch)
+	var at := Vector2(0, pitch)
+	draw_texture(_backdrop.sky, at)
 	if _crossfading():
-		draw_texture(
-			_backdrop_to.sky, Vector2.ZERO, Color(1, 1, 1, CarSprite.safe_alpha(time_blend))
-		)
-	if position.y > 0.0:
-		# Câmera olhando para cima: o céu continua acima do degradê.
-		draw_rect(Rect2(0, -position.y, size.x, position.y), palette.sky_top)
+		draw_texture(_backdrop_to.sky, at, Color(1, 1, 1, CarSprite.safe_alpha(time_blend)))
+	var above := position.y + pitch
+	if above > 0.0:
+		draw_rect(Rect2(0, -position.y, size.x, above), palette.sky_top)
 	if stars:
 		_draw_stars(size, horizon)
 	# Abaixo do horizonte fica o chão distante (visível ao descer de um morro).
+	horizon += pitch
 	draw_rect(Rect2(0, horizon, size.x, size.y - horizon), _fogged(palette.grass_dark, _far_fog()))
 
 
@@ -456,10 +485,10 @@ func _draw_stars(size: Vector2, horizon: float) -> void:
 	var shift := _sky_offset * 0.2 * size.x
 	for i in 60:
 		var sx := fposmod(rng.randf() * size.x * 2.0 - shift, size.x)
-		var sy := rng.randf() * horizon * 0.85
+		var sy := rng.randf() * horizon * 0.85 + _frame_pitch
 		var c := Color(1, 1, 1, rng.randf_range(0.3, 0.9) * _star_alpha())
 		draw_rect(Rect2(floorf(sx), floorf(sy), 1, 1), c)
-		if position.y > 0.0:
+		if position.y + _frame_pitch > 0.0:
 			draw_rect(Rect2(floorf(sx), floorf(sy - horizon * 0.85), 1, 1), c)
 
 
@@ -470,7 +499,7 @@ func _star_alpha() -> float:
 
 
 func _draw_hills(size: Vector2) -> void:
-	var horizon := size.y * horizon_ratio + 1.0
+	var horizon := size.y * horizon_ratio + roundf(_frame_pitch) + 1.0
 	var shift := _sky_offset * size.x
 	Backdrop.draw_layer(self, _backdrop.far, horizon, shift * 0.5, size.x)
 	Backdrop.draw_layer(self, _backdrop.near, horizon, shift, size.x)

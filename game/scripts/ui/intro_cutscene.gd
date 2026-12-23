@@ -28,6 +28,8 @@ const CAR_FRAME := Vector2(180, 58)
 const CAR_ANCHOR := Vector2(129, 51)
 const CAR_NOSE := -115.0  ## Bico, a partir do eixo traseiro.
 const CLOSE_AXLE := Vector2(320, 130)
+## Fundo escuro da caixa de roda, em relação ao eixo.
+const CLOSE_WELL := Rect2(-70, -60, 140, 102)
 const WHEEL_SIZE := 128.0
 const WHEEL_FRAMES := 8
 const FRONT_ANCHOR := Vector2(110, 125)  ## Chão sob os pneus da frente.
@@ -407,7 +409,9 @@ func _draw_wheel_shot(ci: CanvasItem, w: float, t: float) -> void:
 	var bob := Vector2(0, 1.0 if fmod(t * 14.0, 2.0) < 0.8 else 0.0)
 	var close := UiKit.texture(CLOSE_PATH).get_size()
 	var dest := Rect2(axle - CLOSE_AXLE + bob, close)
-	_sprite(ci, CLOSE_PATH, dest, Rect2(Vector2.ZERO, close), _body, night)
+	# Fundo da caixa de roda, roda e, por cima, a lataria vazada: o para-lama
+	# cobre o topo do pneu.
+	ci.draw_rect(Rect2(axle + CLOSE_WELL.position + bob, CLOSE_WELL.size), Color("07070b"))
 	var phase := posmod(int(t * 38.0), WHEEL_FRAMES)
 	var src := Rect2(phase * WHEEL_SIZE, 0, WHEEL_SIZE, WHEEL_SIZE)
 	var at := Rect2(axle - Vector2.ONE * WHEEL_SIZE / 2.0, Vector2.ONE * WHEEL_SIZE)
@@ -416,6 +420,7 @@ func _draw_wheel_shot(ci: CanvasItem, w: float, t: float) -> void:
 	for i in 3:
 		var a := -t * 23.0 + i * TAU / 3.0
 		ci.draw_arc(axle, 24.0 + i * 7.0, a, a + 1.1, 12, _a(Color.WHITE, 0.22), 1.0)
+	_sprite(ci, CLOSE_PATH, dest, Rect2(Vector2.ZERO, close), _body, night)
 	# Faíscas e poeira saindo do pneu.
 	for i in 18:
 		var h := _hash(i + 40)

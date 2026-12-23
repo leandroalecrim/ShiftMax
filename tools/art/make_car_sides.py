@@ -35,29 +35,8 @@ def _split(mesh, keep):
 
 
 def render_side(mesh):
-    """Carroceria e rodas do lado de cá em passadas separadas: os modelos
-    não têm caixa de roda (vistos de trás não precisam), então as rodas
-    próximas vão por cima, com um vão escuro em volta."""
-
-    def near_wheel(t):
-        return t[3] in mc.WHEEL_MATS and (t[0][0] + t[1][0] + t[2][0]) < 0
-
-    body = mc.render(_split(mesh, lambda t: t[3] not in mc.WHEEL_MATS), YAW)
-    wheels = mc.render(_split(mesh, near_wheel), YAW)
-    solid = wheels[..., 3] > 0
-    gap = solid.copy()
-    for _ in range(2):
-        grow = gap.copy()
-        grow[1:, :] |= gap[:-1, :]
-        grow[:-1, :] |= gap[1:, :]
-        grow[:, 1:] |= gap[:, :-1]
-        grow[:, :-1] |= gap[:, 1:]
-        gap = grow
-    arch = gap & ~solid & (body[..., 3] > 0)
-    out = body.copy()
-    out[arch] = (24, 24, 30, 255)
-    out[solid] = wheels[solid]
-    return out
+    """Carro de lado; as caixas de roda já vêm recortadas em lower_body."""
+    return mc.render(mesh, YAW)
 
 
 def main():

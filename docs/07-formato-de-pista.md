@@ -48,3 +48,10 @@ Placas de curva: coloque `sign_right` do lado **esquerdo** (offset negativo) ant
 ## Dicas
 - Uma volta de ~1000 segmentos dura cerca de 30–40 s em velocidade máxima.
 - Teste a pista com `game/scenes/test_drive.tscn` (setas para acelerar e mover a câmera).
+
+## Morros
+
+- A **inclinação** é a variação de altura dividida pelo comprimento: 0,1 sobe 10%. `Track.slope_at()` devolve a média em volta de um ponto.
+- **Câmera:** `RoadRenderer` inclina junto com a estrada, então o fundo desce na subida e sobe na descida, até 70% da altura do horizonte.
+- **Velocidade:** `CarPhysics.hill_factor()` tira até 25% da máxima na subida e dá até 6% na descida. O efeito é total em inclinação de 0,6 e vale também para os rivais.
+- **Pistas do campeonato:** `hilliness` (em `championship.json`) controla o relevo. Nas pistas com traçado desenhado (`layout`), 0,3 dá ladeiras de até ~25% e 0,8 de até ~50%, com os últimos 130 segmentos planos para o grid.
