@@ -44,4 +44,4 @@ func test_folhas_batem_com_as_medidas() -> void:
 		assert_eq(meta.lamps[model].size(), frames, model)
 		assert_eq(meta.lamps[model][frames / 2].size(), 2, "faróis à vista de frente")
 	assert_true(ResourceLoader.exists("res://assets/audio/sfx/drumroll.wav"))
-	assert_true(ResourceLoader.exists("res://assets/audio/music/new_car.wav"))
+	assert_true(ResourceLoader.exists("res://assets/audio/music/new_car.ogg"))

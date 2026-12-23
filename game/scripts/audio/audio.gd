@@ -1,6 +1,6 @@
 extends Node
-## Autoload `Audio`: música e efeitos (arquivos em `assets/audio`, gerados por
-## `tools/audio/make_audio.py` e `tools/audio/make_music.py`).
+## Autoload `Audio`: música (OGG, `tools/audio/make_music.py`) e efeitos (WAV,
+## `tools/audio/make_audio.py`), em `assets/audio`.
 ##
 ## A música toca no barramento "Music" e os efeitos em "SFX" (volumes nas
 ## opções). Sons contínuos, como o motor, ficam em [EngineSound].
@@ -63,10 +63,8 @@ func stop_music() -> void:
 	_music.stop()
 
 
-## Arquivo da música: as de menu e corrida são OGG; as das cenas, WAV.
 func music_path(song: String) -> String:
-	var ogg := MUSIC_DIR + song + ".ogg"
-	return ogg if ResourceLoader.exists(ogg) else MUSIC_DIR + song + ".wav"
+	return MUSIC_DIR + song + ".ogg"
 
 
 ## Música da corrida. Muda a cada corrida, e a primeira de cada região também

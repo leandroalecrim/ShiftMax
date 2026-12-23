@@ -1,12 +1,9 @@
 #!/usr/bin/env python3
-"""Gera os efeitos sonoros e as músicas das cenas (tudo original, sintetizado).
-As músicas do título e das corridas ficam em make_music.py.
+"""Gera os efeitos sonoros do Shift Max (tudo original, sintetizado).
+As músicas ficam em make_music.py.
 
 Uso: python3 tools/audio/make_audio.py   (precisa de numpy)
-Saída: game/assets/audio/{music,sfx}/*.wav, 22050 Hz, mono, 16 bits.
-
-As músicas são escritas aqui mesmo, em notação de texto: cada compasso tem
-8 colcheias; "." sustenta a nota anterior e "-" é pausa.
+Saída: game/assets/audio/sfx/*.wav, 22050 Hz, mono, 16 bits.
 """
 import math
 import os
@@ -36,11 +33,6 @@ def t_axis(seconds):
 def square(f, seconds, duty=0.5):
     ph = (t_axis(seconds) * f) % 1.0
     return np.where(ph < duty, 1.0, -1.0)
-
-
-def triangle(f, seconds):
-    ph = (t_axis(seconds) * f) % 1.0
-    return 4.0 * np.abs(ph - 0.5) - 1.0
 
 
 def saw(f, seconds):
@@ -87,56 +79,9 @@ def write(path, data, gain=0.9):
     print(f"{os.path.relpath(path, ROOT)}: {len(pcm) / RATE:.1f} s")
 
 
-# --- Sequenciador ------------------------------------------------------------
-
 def place(buf, start, sound):
     end = min(len(buf), start + len(sound))
     buf[start:end] += sound[: end - start]
-
-
-def render_line(bars, step_s, total, voice):
-    """bars: lista de strings com 8 colcheias por compasso."""
-    buf = np.zeros(total)
-    tokens = " ".join(bars).split()
-    i = 0
-    while i < len(tokens):
-        tok = tokens[i]
-        if tok in (".", "-"):
-            i += 1
-            continue
-        length = 1
-        while i + length < len(tokens) and tokens[i + length] == ".":
-            length += 1
-        place(buf, int(i * step_s * RATE), voice(freq(tok), length * step_s))
-        i += length
-    return buf
-
-
-def lead_voice(duty):
-    def v(f, d):
-        s = square(f, d, duty) * 0.6 + square(f * 1.004, d, duty) * 0.4
-        vib = 1.0 + 0.004 * np.sin(2 * math.pi * 5.5 * t_axis(d))
-        s = square(f, d, duty) if d < 0.25 else np.sign(np.sin(2 * math.pi * np.cumsum(f * vib) / RATE))
-        return s * env(len(s), 0.004, 0.1, 0.55, 0.04) * 0.9
-    return v
-
-
-def bass_voice(f, d):
-    s = triangle(f, d) * 0.8 + square(f, d, 0.5) * 0.15
-    return s * env(len(s), 0.003, 0.05, 0.8, 0.02)
-
-
-def arp_voice(f, d):
-    s = square(f, d, 0.125)
-    return s * env(len(s), 0.002, 0.04, 0.25, 0.02) * 0.6
-
-
-def kick():
-    d = 0.18
-    t = t_axis(d)
-    f = 120 * np.exp(-t * 25) + 45
-    s = np.sin(2 * math.pi * np.cumsum(f) / RATE)
-    return s * np.exp(-t * 14) * 1.2
 
 
 def snare():
@@ -145,91 +90,10 @@ def snare():
     return (noise(d) * 0.8 + np.sin(2 * math.pi * 190 * t) * 0.4) * np.exp(-t * 20)
 
 
-def hat():
-    d = 0.04
-    n = noise(d)
-    n = n - lowpass(n, 0.5)
-    return n * np.exp(-t_axis(d) * 90) * 0.5
-
-
-def drums(pattern, bars, step16, total):
-    """pattern: dict com strings de 16 posições por compasso (x = toca)."""
-    buf = np.zeros(total)
-    sounds = {"kick": kick(), "snare": snare(), "hat": hat()}
-    for bar in range(bars):
-        for name, pat in pattern.items():
-            for i, c in enumerate(pat):
-                if c == "x":
-                    place(buf, int((bar * 16 + i) * step16 * RATE), sounds[name])
-    return buf
-
-
-CHORDS = {
-    "Am": ["A", "C", "E"], "F": ["F", "A", "C"], "C": ["C", "E", "G"], "G": ["G", "B", "D"],
-    "Em": ["E", "G", "B"], "D": ["D", "F#", "A"], "Bm": ["B", "D", "F#"], "A": ["A", "C#", "E"],
-    "Cm": ["C", "Eb", "G"], "Ab": ["Ab", "C", "Eb"], "Eb": ["Eb", "G", "Bb"], "Bb": ["Bb", "D", "F"],
-    "Dm": ["D", "F", "A"], "Fm": ["F", "Ab", "C"], "Gm": ["G", "Bb", "D"],
-}
-
-
-def bass_bars(chords, octave=2):
-    out = []
-    for ch in chords:
-        r = CHORDS[ch][0]
-        f = CHORDS[ch][2]
-        out.append(f"{r}{octave} {r}{octave} {r}{octave + 1} {r}{octave} {f}{octave} {r}{octave} {r}{octave + 1} {f}{octave}")
-    return out
-
-
-def arp_bars(chords, octave=4):
-    out = []
-    for ch in chords:
-        n = CHORDS[ch]
-        seq = [n[0], n[1], n[2], n[1]] * 2
-        out.append(" ".join(f"{x}{octave}" for x in seq))
-    return out
-
-
-def song(name, bpm, chords, lead, pattern, loop=True, lead_duty=0.25):
-    step_s = 60.0 / bpm / 2  # colcheia
-    bars = len(chords)
-    total = int(bars * 8 * step_s * RATE) + (0 if loop else int(1.0 * RATE))
-    mix = (
-        render_line(lead, step_s, total, lead_voice(lead_duty)) * 0.32
-        + render_line(bass_bars(chords), step_s, total, bass_voice) * 0.38
-        + render_line(arp_bars(chords), step_s / 2 * 2, total, arp_voice) * 0.12
-        + drums(pattern, bars, step_s / 2, total) * 0.35
-    )
-    if loop:
-        # Rabo de notas que passam do fim volta para o começo (loop sem clique).
-        mix = mix[:total]
-    write(os.path.join(ROOT, "music", name + ".wav"), mix, 0.85)
-
-
-ROCK = {
-    "kick": "x.......x.x.....",
-    "snare": "....x.......x...",
-    "hat": "x.x.x.x.x.x.x.x.",
-}
-DRIVE = {
-    "kick": "x...x...x...x...",
-    "snare": "....x.......x..x",
-    "hat": "xxx.xxx.xxx.xxx.",
-}
-HALF = {
-    "kick": "x.........x.....",
-    "snare": "........x.......",
-    "hat": "x...x...x...x...",
-}
-
-
-def skip_old_songs():
-    """As músicas de menu e corrida saem de make_music.py. Antes elas eram
-    geradas aqui e sorteavam o ruído de caixa e prato primeiro; o sorteio
-    continua para os efeitos seguintes não mudarem."""
-    for _ in range(5):
-        snare()
-        hat()
+def skip_noise(samples):
+    """Avança o sorteio de ruído. As músicas eram geradas aqui, no meio dos
+    efeitos; pular o que elas sorteavam mantém os efeitos iguais."""
+    RNG.uniform(-1.0, 1.0, samples)
 
 
 # --- Efeitos -----------------------------------------------------------------
@@ -292,16 +156,10 @@ def sfx():
     write(os.path.join(out, "coin.wav"), np.concatenate(parts + [np.zeros(int(0.05 * RATE))]), 0.5)
 
 
-
 def celebration():
-    """Cena de campeão: tema em dó maior, triunfal, e o estouro dos fogos.
-    Fica depois de sfx() para não mudar o ruído dos outros sons."""
-    song("champion", 126, ["C", "G", "Am", "F", "C", "G", "F", "G"] * 2, [
-        "C5 . E5 G5 C6 . . .", "B5 . G5 . D5 . G5 .", "C6 . . A5 E5 . A5 .", "F5 . A5 . C6 . A5 .",
-        "E5 . G5 . C6 . E6 .", "D6 . . B5 G5 . D6 .", "C6 . A5 . F5 . A5 C6", "D6 . . . B5 . . .",
-        "E6 . . D6 C6 . G5 .", "D6 . . B5 G5 . . .", "C6 . E6 . A5 . C6 .", "A5 . . F5 . A5 . C6",
-        "G5 . C6 . E6 . G6 .", "F6 . E6 . D6 . B5 .", "C6 . A5 . F5 . A5 .", "B5 . D6 . G6 . . .",
-    ], ROCK, lead_duty=0.5)
+    """Fogos da cena de campeão (ChampionCutscene). Fica depois de sfx() para
+    não mudar o ruído dos outros sons."""
+    skip_noise(4410)
     # Fogos: assobio que sobe e estouro de ruído com estalos.
     d = 1.1
     t = t_axis(d)
@@ -317,49 +175,9 @@ def celebration():
 
 
 def opening():
-    """Abertura (IntroCutscene): trilha de 11 s a 120 bpm com as viradas nos
-    cortes da cena (2, 6, 7,5, 9 e 11 s) e os sons dela. Fica por último para
-    não mudar o ruído dos outros sons."""
-    beat = 0.5
-    total = int(22 * beat * RATE)
-
-    def line(start_beat, bars, voice):
-        buf = np.zeros(total)
-        part = render_line(bars, beat / 2, total, voice)
-        place(buf, int(start_beat * beat * RATE), part)
-        return buf
-
-    def hits(sound, beats, gain=1.0):
-        buf = np.zeros(total)
-        for b in beats:
-            place(buf, int(b * beat * RATE), sound * gain)
-        return buf
-
-    # 0-2 s: tela preta, só um pulso grave e o tique do prato.
-    low = line(0, ["A1 . . . A1 . . ."], bass_voice)
-    drum = hits(kick(), [0, 0.5, 2, 2.5], 0.9) + hits(hat(), [1, 3, 3.5], 0.8)
-    # 2-6 s: rodovia, com baixo correndo e o tema.
-    low += line(4, bass_bars(["Am", "F"]), bass_voice)
-    top = line(4, ["A4 . C5 . E5 . A5 G5", "F5 . E5 C5 A4 . C5 E5"], lead_voice(0.25))
-    arp = line(4, arp_bars(["Am", "F"]), arp_voice)
-    road = range(4, 12)
-    drum += hits(kick(), [b for b in road if b % 2 == 0] + [9.5]) + hits(snare(), [b for b in road if b % 2])
-    drum += hits(hat(), [b / 2 for b in range(8, 24)], 0.8)
-    # 6-9 s: roda e conta-giros, notas repetidas subindo.
-    low += line(12, ["G1 G1 G2 G1 G1 G2", "E1 E1 E2 E1 E2 E2"], bass_voice)
-    top += line(12, ["G4 G4 B4 B4 D5 D5", "E5 E5 G#5 G#5 B5 B5"], lead_voice(0.25))
-    drum += hits(kick(), range(12, 18)) + hits(snare(), [13, 15, 16.5, 17, 17.25, 17.5, 17.75], 0.8)
-    drum += hits(hat(), [b / 4 for b in range(48, 72)], 0.7)
-    # 9-11 s: silêncio tenso com os faróis e a caixa crescendo até o clarão.
-    low += line(18, ["A1 . . . E1 . . ."], bass_voice)
-    for k in range(16):
-        drum += hits(snare(), [20 + k / 8], 0.15 + 0.055 * k)
-    rise_t = t_axis(1.0)
-    rise = np.zeros(total)
-    sweep = np.sin(2 * math.pi * (110 * rise_t + 165 * rise_t**2)) * rise_t**2
-    place(rise, int(10.0 * RATE), sweep)
-    mix = top * 0.32 + low * 0.42 + arp * 0.12 + drum * 0.38 + rise * 0.3
-    write(os.path.join(ROOT, "music", "intro.wav"), mix, 0.85)
+    """Sons da abertura (IntroCutscene). Fica depois dos outros pelo mesmo
+    motivo."""
+    skip_noise(66150)
     # Carro passando: ruído que cresce e some, com o motor caindo de tom.
     d = 0.9
     t = t_axis(d)
@@ -383,29 +201,8 @@ def opening():
 
 
 def podium():
-    """Pódio da região (PodiumCutscene): marcha em sol maior a 120 bpm. Os dois
-    primeiros compassos (4 s) são só rufos e chamadas que sobem com os degraus;
-    a melodia entra com o clarão. Mais três sons: degrau, rolha e torcida."""
-    beat = 0.5
-    chords = ["G", "D", "G", "C", "G", "D", "Em", "C", "D", "G"]
-    total = int(len(chords) * 4 * beat * RATE)
-    lead = [
-        "G4 . . G4 B4 . . .", "D5 . . D5 F#5 . A5 .",
-        "G5 . D5 . B5 . G5 .", "E5 . G5 . C6 . . .", "B5 . G5 . D5 . G5 B5", "A5 . F#5 . D5 . . .",
-        "G5 . B5 . E6 . B5 .", "C6 . . B5 A5 . G5 .", "F#5 . A5 . D6 . A5 .", "B5 . . . G5 . . .",
-    ]
-    top = render_line(lead, beat / 2, total, lead_voice(0.5))
-    low = render_line(bass_bars(chords), beat / 2, total, bass_voice)
-    arp = render_line(arp_bars(chords), beat / 2, total, arp_voice)
-    drum = np.zeros(total)
-    for k in range(64):  # rufo que cresce até o clarão
-        place(drum, int(k * beat / 8 * RATE), snare() * (0.12 + 0.009 * k))
-    party = drums(ROCK, len(chords) - 2, beat / 4, total)
-    place(drum, int(8 * beat * RATE), party)
-    quiet = int(8 * beat * RATE)
-    low[:quiet] *= 0.6
-    arp[:quiet] = 0
-    write(os.path.join(ROOT, "music", "podium.wav"), top * 0.32 + low * 0.38 + arp * 0.12 + drum * 0.35, 0.85)
+    """Sons do pódio da região (PodiumCutscene): degrau, rolha e torcida."""
+    skip_noise(230202)
     # Degrau travando no lugar: baque grave com um estalo de metal.
     d = 0.35
     t = t_axis(d)
@@ -452,8 +249,8 @@ def travel():
 
 
 def new_car():
-    """Entrega do carro novo (NewCarCutscene): rufo até a cortina abrir e o
-    tema da vitrine. Fica por último para não mudar o ruído dos outros sons."""
+    """Entrega do carro novo (NewCarCutscene): rufo até a cortina abrir. Fica
+    por último para não mudar o ruído dos outros sons."""
     # Rufo de caixa que cresce por 2,4 s, com um grave subindo por baixo.
     d = 2.4
     t = t_axis(d)
@@ -464,32 +261,12 @@ def new_car():
         place(roll, int(at * RATE), hit * (0.12 + 0.6 * (at / d) ** 2) * (1.0 if k % 2 else 0.8))
     roll += np.sin(2 * math.pi * (50 * t + 14 * t**2)) * (t / d) ** 2 * 0.35
     write(os.path.join(ROOT, "sfx", "drumroll.wav"), roll, 0.7)
-    # Tema da vitrine: fá maior, balançado e brilhante, em laço.
-    song("new_car", 116, ["F", "C", "Dm", "Bb", "F", "C", "Bb", "C"], [
-        "A5 . C6 . . A5 G5 F5", "G5 . . E5 . C5 . .", "F5 . A5 . . F5 A5 C6", "D6 . . Bb5 . F5 . .",
-        "C6 . . A5 . F5 A5 C6", "E6 . . C6 . G5 . .", "D6 . C6 . Bb5 . A5 .", "G5 . . C6 . E6 . .",
-    ], ROCK, lead_duty=0.5)
+    skip_noise(4410)
 
 
 def campaign_end():
-    """Fim de campanha (CampaignEndCutscene): tema lento em lá menor (10 s, sem
-    laço) e os sons da cena. Fica por último para não mudar o ruído dos outros."""
-    beat = 0.75
-    total = int(10 * RATE)
-
-    def soft(f, d):
-        s = triangle(f, d) * 0.75 + square(f, d, 0.5) * 0.12
-        return s * env(int(d * RATE), 0.03, 0.2, 0.7, min(0.3, d * 0.4))
-
-    # Lá menor, fá e mi; o último acorde cai com o título, aos 6 s.
-    top = render_line(["E5 . C5 . A4 . B4 C5", "A4 . . F4 G#4 . B4 .", "A4 . . . . . . ."], beat / 2, total, soft)
-    low = render_line(["A2 . E3 . A2 . E3 .", "F2 . C3 . E2 . B2 .", "A2 . . . E2 . . ."], beat / 2, total, soft)
-    pad = np.zeros(total)
-    for at, d, notes in [(0, 3, "A3 C4 E4"), (3, 1.5, "A3 C4 F4"), (4.5, 1.5, "G#3 B3 E4"), (6, 4, "A3 C4 E4")]:
-        chord = sum(triangle(freq(n), d) for n in notes.split())
-        place(pad, int(at * RATE), chord * env(int(d * RATE), 0.25, 0.3, 0.7, d * 0.5))
-    fade = np.clip((10 - np.arange(total) / RATE) / 2.5, 0, 1)
-    write(os.path.join(ROOT, "music", "campaign_end.wav"), (top * 0.4 + low * 0.45 + pad * 0.13) * fade, 0.7)
+    """Sons do fim de campanha (CampaignEndCutscene). Fica por último para não
+    mudar o ruído dos outros."""
     # Chuva e motor: o carro chega, para (3,4 s) e desliga (4 s); a porta
     # fecha (4,7 s) e a chuva fica abafada até sumir.
     d = 11.0
@@ -521,7 +298,7 @@ def campaign_end():
 
 
 if __name__ == "__main__":
-    skip_old_songs()
+    skip_noise(22050)
     sfx()
     celebration()
     opening()
