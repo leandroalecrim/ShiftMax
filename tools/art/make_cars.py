@@ -55,8 +55,10 @@ FLAT_PIVOT = 0.3
 FLAT_WIDEN = 1.04
 WHEEL_MATS = {"tire", "groove", "tire_side", "rim", "rim_hi", "rim_lo", "rim_dark", "caliper"}
 # Caixas de roda: a lataria desce até perto do chão e é recortada em volta de
-# cada roda, que fica embutida nela, com só um vão fino entre pneu e para-lama.
-WELL_GAP = 0.025  # metros entre o pneu e a borda do para-lama
+# cada roda, que fica recuada lá dentro. O arco é um pouco mais baixo que a
+# roda: o para-lama cobre o topo do pneu e sobra só um vão fino nos lados.
+WELL_GAP = 0.02  # metros entre o pneu e a lataria, nos lados
+WELL_DROP = 0.05  # metros que o centro do arco fica abaixo do eixo
 WELL_SIDES = 14  # lados do arco
 PITCH = math.radians(10)  # câmera acima do carro
 CAM_DIST = 9.0  # metros atrás da traseira (perspectiva leve)
@@ -349,8 +351,8 @@ def model_sport(phase):
         (0.34, body_section(w, 0.22, 0.78, w - 0.15, 0.89, -0.03, flare=0.02)),
         (0.95, body_section(w - 0.05, 0.2, 0.68, w - 0.21, 0.85, 0.02, flare=0.02)),
         (1.7, body_section(w - 0.05, 0.2, 0.67, w - 0.21, 0.84, 0.02, flare=0.02)),
-        (2.26, body_section(w - 0.01, 0.2, 0.77, w - 0.16, 0.87, -0.05, flare=0.01)),
-        (2.86, body_section(w - 0.02, 0.2, 0.75, w - 0.17, 0.84, -0.08, flare=0.01)),
+        (2.26, body_section(w - 0.01, 0.2, 0.77, w - 0.16, 0.89, -0.05, flare=0.01)),
+        (2.86, body_section(w - 0.02, 0.2, 0.75, w - 0.17, 0.86, -0.08, flare=0.01)),
         (3.2, body_section(w - 0.07, 0.2, 0.6, w - 0.26, 0.71, -0.02)),
         (zf, body_section(w - 0.16, 0.2, 0.44, w - 0.36, 0.54, 0.02)),
     ]
@@ -367,7 +369,7 @@ def model_sport(phase):
     add_mirrors(m, 0.86, 0.9, 2.0)
     # Aileron alto na cor do carro, bem acima da tampa e do vidro traseiro.
     add_wing(m, 0.86, 1.14, zr - 0.02, 0.3, "body", posts=(0.5,), base_y=0.8, post_mat="black", end_plates=True)
-    add_wheels(m, 0.95, 0.29, 2.6, 0.25, phase, rim=0.74, spokes=5)
+    add_wheels(m, 0.93, 0.28, 2.6, 0.25, phase, rim=0.74, spokes=5)
     z = zr - 0.012
     rear = []
     # Lanternas retangulares com contorno escuro (l3 borda, l2 corpo, l1 filete).
@@ -423,7 +425,7 @@ def model_gt(phase):
     m.box(-0.82, 0.82, 0.74, 0.79, zr + 0.01, zr + 0.18, "body", {"back": "black"})
     # Aerofólio baixo na cor do carro, sobre colunas pretas.
     add_wing(m, 0.8, 0.92, zr + 0.03, 0.24, "body", posts=(0.5,), base_y=0.76, post_mat="black")
-    add_wheels(m, 0.97, 0.285, 2.7, 0.25, phase, rim=0.74, spokes=6)
+    add_wheels(m, 0.945, 0.275, 2.7, 0.25, phase, rim=0.74, spokes=6)
     z = zr - 0.012
     # Faixa de LED de ponta a ponta.
     m.rear_poly([(-0.9, 0.56), (0.9, 0.56), (0.9, 0.66), (-0.9, 0.66)], z, "black")
@@ -472,7 +474,7 @@ def model_muscle(phase):
     m.box(-0.92, 0.92, 0.88, 0.97, zr - 0.02, zr + 0.14, "body", {"back": "body"})
     # Asa traseira alta na cor do carro, com placas laterais.
     add_wing(m, 0.9, 1.07, zr + 0.0, 0.24, "body", posts=(0.62,), base_y=0.94, end_plates=True)
-    add_wheels(m, 1.0, 0.305, 2.8, 0.26, phase, rim=0.7, spokes=5)
+    add_wheels(m, 0.98, 0.295, 2.8, 0.26, phase, rim=0.7, spokes=5)
     z = zr - 0.012
     m.rear_poly([(-0.94, 0.52), (0.94, 0.52), (0.94, 0.8), (-0.94, 0.8)], z, "black")
     rear = []
@@ -534,7 +536,7 @@ def model_wedge(phase):
     for side in (-1, 1):
         m.box(side * 0.98 - 0.03, side * 0.98 + 0.03, 0.9, 1.13, zr - 0.02, zr + 0.4, "carbon")
         m.box(side * 0.36 - 0.03, side * 0.36 + 0.03, 0.7, 1.02, zr + 0.1, zr + 0.22, "black")
-    add_wheels(m, 1.0, 0.28, 2.5, 0.27, phase, rim=0.76, spokes=10)
+    add_wheels(m, 0.97, 0.27, 2.5, 0.27, phase, rim=0.76, spokes=10)
     z = zr - 0.012
     # Grade de ventilação preta de ponta a ponta.
     m.rear_poly([(-0.96, 0.44), (0.96, 0.44), (0.96, 0.66), (-0.96, 0.66)], z, "black")
@@ -771,12 +773,12 @@ def cut_wheel_wells(mesh):
     chão) e forra o vão por dentro com preto."""
     for zc, r, x_in, _ in mesh.wheels:
         x_in -= 0.04
-        rad = r + WELL_GAP
+        rad, yc = r + WELL_GAP, r - WELL_DROP
         body = [t for t in mesh.tris if t[3] == "body"]
         wheel = [t for t in mesh.tris if t[3] in WHEEL_MATS]
         rest = [t for t in mesh.tris if t[3] not in WHEEL_MATS]
         arc = [math.pi * k / WELL_SIDES for k in range(WELL_SIDES + 1)]
-        rim = [(r + rad * math.sin(a), zc + rad * math.cos(a)) for a in arc]
+        rim = [(yc + rad * math.sin(a), zc + rad * math.cos(a)) for a in arc]
         for side in (-1, 1):
             # Planos que delimitam o vão: (normal para fora, distância).
             planes = [
@@ -787,7 +789,7 @@ def cut_wheel_wells(mesh):
             for a0, a1 in zip(arc, arc[1:]):
                 am = (a0 + a1) / 2
                 n = np.array([0.0, math.sin(am), math.cos(am)])
-                planes.append((n, float(np.dot(n, (0, r, zc))) + rad * math.cos((a1 - a0) / 2)))
+                planes.append((n, float(np.dot(n, (0, yc, zc))) + rad * math.cos((a1 - a0) / 2)))
             kept = []
             for tri in rest:
                 pts = np.array(tri[:3])
