@@ -19,7 +19,7 @@ func test_sons_da_abertura_existem_e_estao_em_ordem() -> void:
 		last = cue[0]
 		assert_true(ResourceLoader.exists("res://assets/audio/sfx/%s.wav" % cue[1]), str(cue[1]))
 	assert_true(last <= IntroCutscene.END)
-	var song: AudioStream = load("res://assets/audio/music/intro.wav")
+	var song: AudioStream = load("res://assets/audio/music/intro.ogg")
 	assert_near(song.get_length(), IntroCutscene.END, 0.05)
 
 
