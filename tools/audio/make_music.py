@@ -195,6 +195,14 @@ def reese(m, length):
     return np.tanh(body * 0.9 + 0.7 * np.sin(TAU * f * t)) * np.exp(-t * 0.8) * gate(t, length, 0.004, 0.028)
 
 
+def power(m, length, muted):
+    """Quinta distorcida e grave; abafada e curta quando [muted]."""
+    t = axis(length + 0.05)
+    raw = saw(hz(m) * 0.997, t) + saw(hz(m) * 1.003, t, 0.4) + saw(hz(m + 7), t, 0.2) + 0.7 * saw(hz(m + 12), t, 0.6)
+    s = smooth(np.tanh(raw * 1.6), 1300 if muted else 2300)
+    return s * np.exp(-t * (14 if muted else 1.4)) * gate(t, length, 0.004, 0.045)
+
+
 def pluck(m, length):
     """Sintetizador dedilhado: serra que abre e fecha num instante."""
     t = axis(length + 0.1)
@@ -293,6 +301,12 @@ PATTERNS = {
         "squelch": "R-rOr-tR-rOr-rfS",
         "low": "R-r-r-R-r-r-R-o-",
     },
+    # Quintas distorcidas: x é abafado.
+    "power": {
+        "chug": "X.xxX.xxX.xxX.X.",
+        "gallop": "X.xxx.xxX.xxx.X.",
+        "open": "X.....X...X.....",
+    },
     "comp": {
         "hold": "X...............",
         "off": "--x.--x.--x.--x.",
@@ -325,7 +339,6 @@ PATTERNS = {
         "heart": {"kick": "x--g------------"},
         "breeze": {"kick": "x---x---x---x---", "clap": "----x-------x---", "hat": "x-gxx-gxx-gxx-gx"},
         "skate": {"kick": "X-----x---x-----", "clap": "--------X-------", "hat": "x-g-x-g-x-g-x-gg", "open": "--g-------g-----"},
-        "drizzle": {"kick": "X-----x-x-------", "snare": "----x--g-g--x---", "hat": "xggxggxgxggxggxg"},
         "hats": {"hat": "x-g-x-g-x-g-x-g-"},
         "fill": {"kick": "X-----x---------", "snare": "----X---X-xX----", "tom1": "------------X---",
                  "tom2": "-------------X--", "tom3": "--------------X-", "hat": "x-g-x-g---------"},
@@ -450,7 +463,7 @@ def play_section(song, start, section, following):
     """Escreve uma seção na mesa, a partir da semicolcheia [start].
     [following] é o acorde da seção seguinte."""
     chords = section["chords"].split()
-    pattern = {k: PATTERNS[k][section[k]] if k in section else None for k in ("bass", "acid", "comp", "arp", "drums")}
+    pattern = {k: PATTERNS[k][section[k]] if k in section else None for k in ("bass", "acid", "power", "comp", "arp", "drums")}
     size = section.get("steps", 16)
     pattern = {k: cut(v, size) for k, v in pattern.items()}
     level = section.get("level", 1.0)
@@ -473,6 +486,12 @@ def play_section(song, start, section, following):
             tones = {"r": base, "o": base + 12, "f": base + 7, "s": base + 10, "t": base + shape[1]}
             for pos, symbol, steps in held(pattern["acid"]):
                 song.note(acid, tones[symbol.lower()], steps, at + pos, 0.2, symbol.isupper(), pan=0.2, echo=0.12)
+        if pattern["power"]:
+            m = low + 12 if low < 33 else low
+            for pos, symbol, steps in held(pattern["power"]):
+                # Duas tomadas quase juntas, uma de cada lado.
+                for late, side in ((0.0, -0.7), (0.13, 0.7)):
+                    song.note(power, m, steps, at + pos + late, 0.1 * ACCENT[symbol], symbol == "x", pan=side, room=0.12)
         if pattern["comp"]:
             voice, gain = COMP[section.get("voice", "pad")]
             for pos, symbol, steps in held(pattern["comp"]):
@@ -711,21 +730,94 @@ def with_more_synths(song):
     return round(bpm * 1.03), out[:3] + [cascade] + out[3:]
 
 
+# --- Temas em outro tom -------------------------------------------------------
+# Só as partes que in_mood usa: tema, refrão, trecho calmo e preparação.
+
+def parts(bpm, verse, theme, chorus, hook, calm, song, build):
+    return bpm, [
+        dict(chords=verse, melody=theme, pump=True, bass="trance"),
+        dict(chords=chorus, melody=hook, pump=True, bass="trance"),
+        dict(chords=calm, melody=song, bass="hold"),
+        dict(chords=build, bass="offbeat", pad=True, arp="run", drums="rush", riser=True),
+    ]
+
+
+def race1_bright():
+    """Tema 1 alegre: sol maior, com o mesmo desenho de arpejos."""
+    return parts(
+        146, "G D Em C G D C D",
+        """D5/2 B4/2 G4/2 B4/2 D5/2 G5/2 F#5/2 E5/2 | F#5/3 D5/3 A4/2 D5/4 F#5/4 |
+           E5/2 B4/2 G4/2 B4/2 E5/2 G5/2 A5/2 G5/2 | G5/3 E5/3 C5/2 E5/8 |
+           D5/2 B4/2 G4/2 B4/2 D5/2 G5/2 F#5/2 G5/2 | A5/3 F#5/3 D5/2 F#5/4 A5/4 |
+           G5/3 E5/3 C5/2 E5/4 G5/4 | F#5/3 A5/3 D5/2 A5/8""",
+        "C D G Em C D G G",
+        """G5/6 E5/2 G5/4 C5/4 | A5/6 F#5/2 D5/8 | B5/6 A5/2 G5/4 D5/4 | G5/3 E5/3 B4/2 E5/8 |
+           E5/3 G5/3 E5/2 C5/4 E5/4 | F#5/3 A5/3 F#5/2 D5/4 F#5/4 | G5/6 D5/2 B4/4 D5/4 | G5/4 B5/4 G5/8""",
+        "C G Am D C D",
+        "E5/8 G5/8 | D5/12 B4/4 | C5/8 E5/8 | D5/12 -/4 | E5/8 C5/8 | F#5/12 A5/4",
+        "C D")
+
+
+def race2_dark():
+    """Tema 2 pesado: fá sustenido menor, o relativo do tom alegre."""
+    return parts(
+        134, "F#m D A E F#m D Bm C#",
+        """-/2 C#5/2 F#5/2 E5/3 C#5/3 A4/2 F#4/2 | F#5/3 D5/3 A4/2 D5/4 F#5/4 |
+           -/2 A4/2 C#5/2 E5/3 C#5/3 A4/2 E4/2 | G#5/3 E5/3 B4/2 E5/8 |
+           -/2 C#5/2 F#5/2 E5/3 F#5/3 A5/4 | F#5/3 D5/3 A4/2 D5/8 |
+           D5/3 F#5/3 B4/2 D5/4 F#5/4 | F5/3 C#5/3 G#4/2 C#5/8""",
+        "D E F#m C#m D E C# C#",
+        """F#5/6 D5/2 A5/8 | G#5/6 E5/2 B4/8 | A5/6 F#5/2 C#5/4 F#5/4 | G#5/6 E5/2 C#5/8 |
+           F#5/3 A5/3 F#5/2 D5/4 A4/4 | G#5/3 B5/3 G#5/2 E5/8 | F5/3 G#5/3 C#5/2 F5/4 G#5/4 | C#5/4 F5/4 G#5/8""",
+        "Bm F#m D A Bm C#",
+        "D5/12 B4/4 | C#5/12 A4/4 | F#4/8 A4/8 | E5/12 -/4 | D5/8 F#5/8 | F5/12 C#5/4",
+        "Bm C#")
+
+
+def race3_bright():
+    """Tema 3 alegre: lá bemol maior, o relativo do tom noturno."""
+    return parts(
+        150, "Ab Eb Fm Db Ab Eb Db Eb",
+        """Eb5/2 C5/2 Ab4/2 C5/2 Eb5/3 F5/3 Eb5/2 | G5/3 Eb5/3 Bb4/2 Eb5/4 G5/4 |
+           F5/2 C5/2 Ab4/2 C5/2 F5/3 G5/3 Ab5/2 | Ab5/3 F5/3 Db5/2 F5/8 |
+           Eb5/2 C5/2 Ab4/2 C5/2 Eb5/3 F5/3 Ab5/2 | G5/3 Bb5/3 G5/2 Eb5/8 |
+           F5/3 Ab5/3 F5/2 Db5/4 F5/4 | G5/3 F5/3 Eb5/2 Bb4/8""",
+        "Db Eb Ab Fm Db Eb Ab Ab",
+        """Ab5/6 F5/2 Db5/4 F5/4 | G5/6 Eb5/2 Bb4/4 Eb5/4 | Eb5/6 C5/2 Ab5/8 | Ab5/3 F5/3 C5/2 F5/8 |
+           F5/3 Ab5/3 F5/2 Db5/4 F5/4 | G5/3 Bb5/3 G5/2 Eb5/4 G5/4 | Ab5/6 Eb5/2 C5/4 Eb5/4 | Ab5/4 C6/4 Ab5/8""",
+        "Db Ab Bbm Eb Db Eb",
+        "F5/8 Ab5/8 | Eb5/12 C5/4 | Db5/8 F5/8 | Eb5/12 -/4 | F5/8 Db5/8 | G5/12 Bb5/4",
+        "Db Eb")
+
+
+# Os temas 1 e 3 já são menores, e o 2 já é maior.
+TONES = {("race1", "bright"): race1_bright, ("race3", "bright"): race3_bright, ("race2", "dark"): race2_dark}
+
+
 # --- Clima e hora do dia -----------------------------------------------------
 # Cada tema de corrida tem uma versão para cada momento. O dia claro usa as
-# músicas acima. speed: andamento; key: semitons; verse, chorus e calm: os
-# instrumentos de cada parte. O jogo escolhe a versão (Audio.mood_for).
+# músicas acima quando está nublado. speed: andamento; key: semitons; tone:
+# alegre ("bright") com tempo aberto, pesado ("dark") com chuva e noite muito
+# escura; verse, chorus e calm: os instrumentos de cada parte. O jogo escolhe
+# a versão (Audio.mood_for).
 MOODS = {
+    # Dia de sol: house alegre, com piano e metais. O tema 2 já é assim.
+    "sunny": dict(
+        speed=1.0, key=0, tone="bright",
+        verse=dict(bass="house", low_voice="organ", drums="house", comp="house", voice="piano", arp="skip",
+                   arp_voice="pluck", solo="lead"),
+        chorus=dict(bass="trance", drums="club", comp="rave", voice="piano", pad=True, solo="trance", harmony=True),
+        calm=dict(pad=True, arp="run", solo="keys")),
     # Manhã: leve e fresca, com dedilhados e a batida chegando aos poucos.
     "morning": dict(
-        speed=0.97, key=2,
+        speed=0.99, key=2, tone="bright",
         verse=dict(bass="offbeat", low_voice="organ", drums="breeze", comp="off", voice="keys", arp="wave",
                    arp_voice="pluck", solo="keys"),
         chorus=dict(bass="house", low_voice="organ", drums="house", comp="house", voice="piano", pad=True, solo="lead"),
         calm=dict(pad=True, arp="run", solo="keys")),
     # Tarde: funk quente, com metais.
     "afternoon": dict(
-        speed=0.95, key=0,
+        speed=0.97, key=0, tone="bright",
         verse=dict(bass="funk", drums="break", comp="off", voice="keys", solo="lead"),
         chorus=dict(bass="funk", drums="house", comp="hits", voice="brass", pad=True, solo="lead", harmony=True),
         calm=dict(pad=True, arp="skip", solo="lead")),
@@ -737,19 +829,27 @@ MOODS = {
         chorus=dict(bass="trance", sub=True, drums="club", comp="pump", strings=True, arp="skip", arp_voice="pluck",
                     solo="trance", harmony=True),
         calm=dict(strings=True, arp="cascade", arp_voice="pluck", sub=True, solo="mono")),
-    # Chuva: gotas dedilhadas, piano elétrico e batida quebrada.
+    # Noite muito escura: a mais grave, com quintas distorcidas e solo baixo.
+    "deep_night": dict(
+        speed=0.96, key=-3, tone="dark",
+        verse=dict(bass="dub", low_voice="reese", sub=True, power="chug", drums="stomp", acid="low", strings=True,
+                   solo="mono", solo_level=0.75, shift=-12),
+        chorus=dict(bass="trance", low_voice="reese", sub=True, power="open", drums="stomp", strings=True,
+                    solo="trance"),
+        calm=dict(strings=True, sub=True, drums="heart", arp="pulse", solo="mono", solo_level=0.75, shift=-12)),
+    # Chuva: gotas dedilhadas sobre baixo rasgado e batida pesada.
     "rain": dict(
-        speed=0.94, key=0,
-        verse=dict(bass="deep", low_voice="organ", sub=True, drums="drizzle", arp="drops", arp_voice="pluck", pad=True,
-                   solo="keys"),
-        chorus=dict(bass="dub", low_voice="reese", drums="break", comp="off", voice="keys", strings=True, arp="drops",
-                    arp_voice="pluck", solo="mono"),
-        calm=dict(pad=True, arp="drops", arp_voice="pluck", solo="keys")),
-    # Tempestade: a mais rápida e pesada, com linha ácida e baixo rasgado.
+        speed=0.94, key=-2, tone="dark",
+        verse=dict(bass="dub", low_voice="reese", sub=True, drums="stomp", arp="drops", arp_voice="pluck",
+                   strings=True, solo="mono"),
+        chorus=dict(bass="dub", low_voice="reese", sub=True, power="open", drums="break", strings=True, arp="drops",
+                    arp_voice="pluck", solo="trance"),
+        calm=dict(strings=True, sub=True, arp="drops", arp_voice="pluck", solo="keys")),
+    # Tempestade: a mais rápida e agressiva, com quintas distorcidas.
     "storm": dict(
-        speed=1.05, key=-1,
-        verse=dict(bass="riff", low_voice="reese", drums="stomp", acid="squelch", solo="trance"),
-        chorus=dict(bass="trance", low_voice="reese", drums="break", comp="rave", voice="stab", strings=True,
+        speed=1.05, key=-2, tone="dark",
+        verse=dict(bass="riff", low_voice="reese", power="gallop", drums="stomp", acid="squelch", solo="trance"),
+        chorus=dict(bass="trance", low_voice="reese", sub=True, power="chug", drums="break", strings=True,
                     acid="squelch", solo="trance", harmony=True),
         calm=dict(strings=True, sub=True, acid="low", solo="mono", shift=-12)),
     # Neve: sinos, cordas e batida espaçada, como quem desliza.
@@ -772,12 +872,12 @@ MOODS = {
 def in_mood(song, mood):
     """Rearranja um tema de corrida: entrada, tema, refrão, trecho calmo,
     preparação, tema e refrão."""
-    bpm, sections = song()
+    plan = MOODS[mood]
+    bpm, sections = TONES.get((song.__name__, plan.get("tone")), song)()
     sung = [s for s in sections if s.get("melody")]
     verse, chorus = [s for s in sung if s.get("pump")][:2]
     calm = next(s for s in sung if s["bass"] == "hold")
     build = next(s for s in sections if s.get("riser"))
-    plan = MOODS[mood]
 
     def part(source, look, **more):
         return dict(chords=source["chords"], melody=source["melody"], **look, **more)
@@ -888,6 +988,8 @@ for base in (title, race1, race2, race3):
     SONGS[base.__name__ + "_synth"] = functools.partial(with_more_synths, base)
 for base in (race1, race2, race3):
     for mood in MOODS:
+        if (base, mood) == (race2, "sunny"):
+            continue  # O dia de sol do tema 2 usa race2 e as variações dela.
         SONGS[f"{base.__name__}_{mood}"] = functools.partial(in_mood, base, mood)
 
 

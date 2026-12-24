@@ -37,23 +37,34 @@ func test_corridas_seguidas_nao_repetem_o_tema() -> void:
 	audio.free()
 
 
-func test_clima_manda_na_musica_e_sem_ele_a_hora_do_dia() -> void:
-	assert_eq(AudioScript.mood_for("rain", "night"), "rain")
-	assert_eq(AudioScript.mood_for("clear", "night"), "night")
-	assert_eq(AudioScript.mood_for("night", "night"), "night")
-	assert_eq(AudioScript.mood_for("cloudy", "afternoon"), "afternoon")
-	assert_eq(AudioScript.mood_for("clear", "day"), "")
+func test_chuva_e_noite_escura_sao_pesadas_e_ceu_aberto_e_alegre() -> void:
+	assert_eq(AudioScript.mood_for("rain", "night", 1.0), "rain")
+	assert_eq(AudioScript.mood_for("clear", "night", 0.9), "deep_night")
+	assert_eq(AudioScript.mood_for("night", "night", 0.9), "deep_night")
+	assert_eq(AudioScript.mood_for("clear", "night", 0.4), "night")
+	assert_eq(AudioScript.mood_for("night", "morning", 0.9), "morning")
+	assert_eq(AudioScript.mood_for("clear", "day"), "sunny")
+	assert_eq(AudioScript.mood_for("clear", "afternoon"), "afternoon")
+	assert_eq(AudioScript.mood_for("cloudy", "afternoon"), "")
+	assert_eq(AudioScript.mood_for("cloudy", "day"), "")
 
 
 func test_todo_clima_e_horario_tem_musica_para_os_tres_temas() -> void:
 	var audio: Node = AudioScript.new()
 	for weather_id in Weather.ids():
 		for period_id in DayTime.ids():
-			var mood := AudioScript.mood_for(weather_id, period_id)
-			for number in 3:
-				var path: String = audio.music_path(audio.race_song(number, mood))
-				assert_true(ResourceLoader.exists(path), path)
-	for mood in AudioScript.WEATHER_MOODS + AudioScript.PERIOD_MOODS:
+			for darkness: float in [0.0, 0.5, 1.0]:
+				var mood := AudioScript.mood_for(weather_id, period_id, darkness)
+				for number in 3:
+					var path: String = audio.music_path(audio.race_song(number, mood))
+					assert_true(ResourceLoader.exists(path), path)
+	audio.free()
+
+
+func test_versoes_de_clima_repetem_sem_cansar() -> void:
+	var audio: Node = AudioScript.new()
+	var moods := AudioScript.WEATHER_MOODS + ["sunny", "morning", "afternoon", "night", "deep_night"]
+	for mood: String in moods:
 		var stream: AudioStream = audio.load_stream(audio.music_path("race1_" + mood), true)
 		assert_true(stream.loop and stream.get_length() > 60.0, mood)
 	audio.free()
