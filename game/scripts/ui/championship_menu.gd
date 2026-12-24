@@ -783,7 +783,11 @@ func _draw_result(size: Vector2) -> void:
 	_result_panel(band, 2)
 	UiKit.bold_outlined(self, Vector2(cx, band.position.y + 16), result_status(), 15, TEXT, 0)
 
-	_center(Vector2(cx, band.end.y + 18), "Saldo: %s" % money(c.money), 9, TEXT)
+	var bonus := int(r.get("bonus", 0))
+	var balance := "Saldo: %s" % money(c.money)
+	if bonus > 0:
+		balance = "Moedas da pista: +%s     %s" % [money(bonus), balance]
+	_center(Vector2(cx, band.end.y + 18), balance, 9, TEXT)
 	_center(Vector2(cx, size.y - 10), "START / ENTER: continuar", 8, ACCENT)
 
 

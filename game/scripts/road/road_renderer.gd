@@ -50,6 +50,9 @@ var horizon_ratio := 0.5
 var draw_distance := DRAW_DISTANCE
 ## Altura extra da câmera (cena de pré-largada; 0 na corrida).
 var camera_lift := 0.0
+## Tamanho de tudo na estrada: menor que 1 abre o ângulo da câmera (impulso).
+var lens := 1.0
+var anim_time := 0.0  ## Relógio dos bônus e do fogo dos rivais, em segundos.
 var palette := DEFAULT_PALETTE.duplicate()
 ## Neblina pela distância: 1 - exp(-densidade × d²), com d de 0 a 1 até o fim
 ## do desenho. Também faz a escuridão da noite (neblina preta).
@@ -275,14 +278,26 @@ func _fogged(c: Color, amount: float) -> Color:
 
 ## Pixels por unidade projetada no eixo vertical: do horizonte à base da tela.
 func _scale_y(size: Vector2) -> float:
-	return size.y * (1.0 - horizon_ratio)
+	return size.y * (1.0 - horizon_ratio) * lens
 
 
-## Escala do [CarSprite] do jogador para a largura bater com a dos rivais.
+## Escala do [CarSprite] do jogador para a largura bater com a dos rivais (já
+## com a [member lens]).
 func player_car_scale() -> float:
 	var size := get_viewport_rect().size
 	var px_per_unit := (camera_depth / player_distance()) * _scale_y(size) * BASE_ASPECT
 	return CarPhysics.CAR_WIDTH * Track.ROAD_WIDTH * px_per_unit / CarSprite.BASE_WIDTH
+
+
+## Ponto da tela para onde a estrada some numa reta.
+func vanishing_point() -> Vector2:
+	return Vector2(_frame_half_w, _frame_horizon + _frame_pitch)
+
+
+## Quanto a base do carro do jogador sobe na tela com o carro no tamanho
+## [param zoom] (1 = o normal).
+func car_rise(zoom: float) -> float:
+	return get_viewport_rect().size.y * (1.0 - horizon_ratio) * (1.0 - zoom)
 
 
 ## Distância fixa entre a câmera e o carro do jogador (unidades de mundo).
@@ -630,8 +645,42 @@ func _draw_segment(item: Dictionary, size: Vector2, fog := 0.0) -> void:
 			)
 			lx1 += lane_w1
 			lx2 += lane_w2
+	for bonus: Dictionary in seg.get("bonus", []):
+		if bonus.kind == RoadBonus.Kind.TURBO:
+			_draw_turbo_pad(item, bonus, fog * 0.6)
 	if light > 0.0:
 		_draw_lamp_pools(item, fog)
+
+
+## Um segmento da faixa de turbo: placa escura com setas que acendem em
+## sequência, para a frente. Cada seta ocupa três segmentos.
+func _draw_turbo_pad(item: Dictionary, bonus: Dictionary, fog: float) -> void:
+	var p1: Dictionary = item.p1
+	var p2: Dictionary = item.p2
+	var row: int = posmod(item.seg.index - bonus.index, _track.segments.size())
+	var strip := func(from: float, to: float, far_from: float, far_to: float, c: Color) -> void:
+		_quad(
+			p1.x + p1.w * (bonus.x + from),
+			p1.y,
+			p1.x + p1.w * (bonus.x + to),
+			p2.x + p2.w * (bonus.x + far_to),
+			p2.y,
+			p2.x + p2.w * (bonus.x + far_from),
+			_fogged(c, fog)
+		)
+	var half := RoadBonus.PAD_HALF_WIDTH
+	strip.call(-half, half, -half, half, RoadBonus.PAD_BASE)
+	for side: float in [-1.0, 1.0]:
+		var edge := side * half
+		strip.call(edge - 0.012, edge + 0.012, edge - 0.012, edge + 0.012, RoadBonus.PAD_EDGE)
+	var lit := posmod(floori(anim_time * 12.0) - row / 3, 3) == 0
+	var color := RoadBonus.PAD_LIGHT if lit else RoadBonus.PAD_DARK
+	var arm := half - 0.03
+	var near := arm * (1.0 - (row % 3) / 3.0)
+	var far := arm * (1.0 - (row % 3 + 1) / 3.0)
+	const THICK := 0.075
+	strip.call(-near, minf(-near + THICK, 0.0), -far, minf(-far + THICK, 0.0), color)
+	strip.call(maxf(near - THICK, 0.0), near, maxf(far - THICK, 0.0), far, color)
 
 
 ## Cor [param key] da paleta sob a luz de poste [param light] (0 a 1).
@@ -775,6 +824,8 @@ func _draw_scenery(item: Dictionary, size: Vector2) -> void:
 	if _cars_by_segment.has(seg.index):
 		_draw_cars(item, _cars_by_segment[seg.index], size)
 	var px_per_unit: float = p1.scale * _scale_y(size) * BASE_ASPECT
+	for bonus: Dictionary in seg.get("bonus", []):
+		_draw_bonus(item, bonus, px_per_unit)
 	if seg.index == 0 and p1.y <= item.clip + 1.0:
 		# Pórtico da linha de chegada, na frente dos carros deste segmento.
 		FinishGate.draw(self, p1.x, p1.w, p1.y, px_per_unit)
@@ -787,6 +838,17 @@ func _draw_scenery(item: Dictionary, size: Vector2) -> void:
 		if bottom > item.clip + 1.0:
 			continue
 		SceneryCatalog.draw(self, obj.type, center_x, bottom, px_per_unit, obj.offset < 0.0)
+
+
+## Bônus flutuando na pista; o da faixa de turbo fica no meio dela.
+func _draw_bonus(item: Dictionary, bonus: Dictionary, px_per_unit: float) -> void:
+	var at: int = bonus.index
+	if bonus.kind == RoadBonus.Kind.TURBO:
+		at = (at + RoadBonus.PAD_LENGTH / 2) % _track.segments.size()
+	if bonus.taken or item.seg.index != at or item.p1.y > item.clip + 1.0:
+		return
+	var x: float = item.p1.x + item.p1.w * bonus.x
+	RoadBonus.draw(self, bonus, x, item.p1.y, px_per_unit, anim_time)
 
 
 ## Fios entre os postes de energia, com a barriga entre um e outro. Somem na
@@ -851,6 +913,10 @@ func _draw_cars(item: Dictionary, cars: Array, size: Vector2) -> void:
 			)
 			continue
 		CarSprite.draw(self, cx, by, sprite_scale, car.color, lean, car.braking, -1.0, model, wheel)
+		if car.get("boosting", false):
+			BoostFx.draw_on_car(
+				self, Vector2(cx, by), sprite_scale, model, lean, car.get("turbo", false), anim_time
+			)
 		if night_level > 0.05:
 			CarSprite.draw_tail_glow(
 				self, cx, by, sprite_scale, night_level, car.braking, model, lean

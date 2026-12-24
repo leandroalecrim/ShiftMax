@@ -1,7 +1,7 @@
 class_name CarParticles
 extends RefCounted
 ## Partículas em pixel art do carro do jogador: fumaça de pneu, poeira fora
-## da pista, spray de água, faíscas de batida e chama do nitro.
+## da pista, spray de água, faíscas de batida e de bônus.
 ##
 ## Cada partícula é um quadrado de pixels inteiros que muda de cor pela vida
 ## (rampa de cores) e cresce ou encolhe. As de trás saem antes do carro e as
@@ -13,7 +13,6 @@ const SMOKE := [Color("f4f4f4"), Color("d8dce2"), Color("aab0ba"), Color("80868f
 const SNOW := [Color("ffffff"), Color("eef4fb"), Color("cfdbe8")]
 const SPRAY := [Color("ffffff"), Color("cfe8ff"), Color("8fc4f0")]
 const SPARK := [Color("ffffff"), Color("ffe14d"), Color("ff9a1f"), Color("e8361c")]
-const FLAME := [Color("ffffff"), Color("bfe6ff"), Color("ffe14d"), Color("ff8a00"), Color("e8361c")]
 
 var _items: Array[Dictionary] = []
 var _rng := RandomNumberGenerator.new()
