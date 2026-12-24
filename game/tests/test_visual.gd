@@ -187,6 +187,30 @@ func test_portico_de_chegada_vermelho_sobre_pilares_cinza() -> void:
 	)
 
 
+func test_sombra_da_capotagem_tem_forma_por_quadro() -> void:
+	var flip: Dictionary = CarTumble.flip_meta()
+	var spin: Dictionary = CarTumble.spin_meta()
+	for name in CarSprite.meta().models:
+		var a: Array = flip.shadow[name]
+		var b: Array = spin.shadow[name]
+		assert_eq(a.size(), int(flip.frames), "uma sombra por quadro da capotagem")
+		assert_eq(b.size(), int(spin.frames), "uma sombra por quadro do rodopio")
+		assert_true((a[0] as Array).size() >= 6, "contorno com 3 pontos ou mais")
+	# De lado (rodopio a 90 graus) a sombra é mais larga que de costas.
+	var back: Array = spin.shadow["sport"][0]
+	var side: Array = spin.shadow["sport"][int(spin.frames) / 4]
+	assert_true(_width(side) > _width(back) * 1.5)
+
+
+func _width(points: Array) -> float:
+	var lo := INF
+	var hi := -INF
+	for i in range(0, points.size(), 2):
+		lo = minf(lo, float(points[i]))
+		hi = maxf(hi, float(points[i]))
+	return hi - lo
+
+
 func test_dano_no_hud_piora_por_partes() -> void:
 	for part in RaceHud.BODY_PARTS:
 		assert_eq(RaceHud.part_state(0.0, part), 0, "sem dano, tudo inteiro")

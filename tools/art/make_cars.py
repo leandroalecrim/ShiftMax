@@ -97,6 +97,15 @@ FIXED = {
     "l1": L1,
     "l2": L2,
     "l3": L3,
+    "frame": (26, 26, 32),
+}
+# Parte de baixo (só aparece na capotagem): (claro, médio, escuro).
+UNDER = {
+    "under": ((72, 74, 82), (52, 54, 62), (36, 37, 44)),
+    "steel": ((170, 172, 178), (122, 124, 132), (78, 80, 88)),
+    "exhaust": ((156, 146, 136), (112, 102, 94), (74, 68, 64)),
+    "engine": ((98, 100, 110), (72, 74, 82), (50, 52, 58)),
+    "tank": ((92, 98, 90), (64, 68, 62), (44, 48, 44)),
 }
 
 
@@ -588,6 +597,9 @@ def shade(mat, n):
         return FIXED["tire_hi"] if lit > 0.7 else FIXED["tire"] if lit > 0.3 else FIXED["tire_lo"]
     if mat == "carbon":
         return FIXED["carbon_hi"] if lit > 0.7 else FIXED["carbon"]
+    if mat in UNDER:
+        hi, mid, lo = UNDER[mat]
+        return hi if lit > 0.6 else mid if lit > 0.2 else lo
     return FIXED[mat]
 
 
@@ -815,6 +827,97 @@ def cut_wheel_wells(mesh):
                     (side * x_in, y0, z0), (side * e0, y0, z0), (side * e1, y1, z1), (side * x_in, y1, z1), "black"
                 )
         mesh.tris = rest + lining.tris + wheel
+
+
+def body_floor(tris, x, z):
+    """Altura da parte de baixo da lataria em (x, z) (None se fora)."""
+    best = None
+    for a, b, c, _ in tris:
+        den = (b[2] - c[2]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[2] - c[2])
+        if abs(den) < 1e-9:
+            continue
+        u = ((b[2] - c[2]) * (x - c[0]) + (c[0] - b[0]) * (z - c[2])) / den
+        v = ((c[2] - a[2]) * (x - c[0]) + (a[0] - c[0]) * (z - c[2])) / den
+        if min(u, v, 1 - u - v) >= -1e-6:
+            y = u * a[1] + v * b[1] + (1 - u - v) * c[1]
+            best = y if best is None else min(best, y)
+    return best
+
+
+def rod(m, p0, p1, r, mat, sides=6):
+    """Barra cilíndrica (prisma) de p0 a p1."""
+    p0, p1 = np.asarray(p0, float), np.asarray(p1, float)
+    d = p1 - p0
+    d /= np.linalg.norm(d)
+    u = np.cross(d, [0.0, 1.0, 0.0] if abs(d[1]) < 0.9 else [1.0, 0.0, 0.0])
+    u /= np.linalg.norm(u)
+    v = np.cross(d, u)
+    ring = [u * math.cos(2 * math.pi * k / sides) + v * math.sin(2 * math.pi * k / sides) for k in range(sides)]
+    for k in range(sides):
+        a, b = ring[k] * r, ring[(k + 1) % sides] * r
+        m.quad(p0 + a, p1 + a, p1 + b, p0 + b, mat)
+    m.poly([p0 + q * r for q in reversed(ring)], mat)
+    m.poly([p1 + q * r for q in ring], mat)
+
+
+def add_underbody(mesh, exhausts):
+    """Detalha a parte de baixo para a capotagem: assoalho escuro, longarinas,
+    travessas, motor e câmbio, cardã, diferencial, semieixos, braços de
+    suspensão, tanque e escapamento com catalisador e abafador. Usa a
+    malha já rebaixada (lower_body) e os escapamentos já em body_point."""
+    body = [t for t in mesh.tris if t[3] == "body"]
+    zs = [p[2] for t in body for p in t[:3]]
+    zr, zf = min(zs), max(zs)
+    (zb, r, x_in, _), (zfa, _, _, _) = sorted(mesh.wheels)[0], sorted(mesh.wheels)[-1]
+    # Faces da lataria deitadas e rentes ao chão viram assoalho escuro (o
+    # sentido dos triângulos varia, então vale a altura e não a normal).
+    for i, (a, b, c, mat) in enumerate(mesh.tris):
+        if mat == "body" and max(a[1], b[1], c[1]) < 0.3:
+            n = np.cross(b - a, c - a)
+            nn = np.linalg.norm(n)
+            if nn > 0 and abs(n[1]) / nn > 0.75:
+                mesh.tris[i] = (a, b, c, "under")
+
+    def floor(x, z):
+        y = body_floor(body, x, z)
+        return 0.15 if y is None else y
+
+    def slab(x0, x1, z0, z1, drop, mat):
+        """Peça presa no assoalho, descendo [param drop] metros."""
+        y = min(floor(x, z) for x in (x0, x1, (x0 + x1) / 2) for z in (z0, z1, (z0 + z1) / 2))
+        y0 = max(0.025, y - drop)
+        mesh.box(x0, x1, y0, y + 0.05, z0, z1, mat)
+        return y0
+
+    m = mesh
+    # Longarinas e travessas.
+    for side in (-1, 1):
+        x = side * 0.5
+        slab(x - 0.045, x + 0.045, zr + 0.2, zf - 0.35, 0.03, "frame")
+    for z in (zb + 0.4, (zb + zfa) / 2, zfa - 0.45):
+        slab(-0.52, 0.52, z - 0.04, z + 0.04, 0.025, "frame")
+    # Motor (cárter) e câmbio na frente; cardã até o diferencial atrás.
+    slab(-0.3, 0.3, zfa - 0.2, zfa + 0.5, 0.07, "engine")
+    y_gear = slab(-0.17, 0.17, zfa - 0.75, zfa - 0.2, 0.06, "engine")
+    y_diff = slab(-0.17, 0.17, zb - 0.16, zb + 0.16, 0.07, "steel")
+    rod(m, (0, y_gear + 0.03, zfa - 0.75), (0, y_diff + 0.03, zb + 0.16), 0.035, "steel")
+    # Semieixos e braços de suspensão até os cubos das rodas.
+    for side in (-1, 1):
+        for z, y0 in ((zb, y_diff + 0.03), (zfa, floor(0, zfa) - 0.03)):
+            rod(m, (side * 0.17, y0, z), (side * (x_in - 0.02), r * 0.85, z), 0.028, "steel")
+            for dz in (-0.28, 0.28):
+                rod(m, (side * 0.42, floor(side * 0.42, z + dz) - 0.02, z + dz), (side * (x_in - 0.04), r * 0.6, z), 0.022, "frame")
+    # Tanque à frente do eixo traseiro.
+    slab(-0.42, 0.42, zb + 0.28, zb + 0.85, 0.045, "tank")
+    # Escapamento: das ponteiras ao abafador, catalisador e motor.
+    muffler_z0, muffler_z1 = zr + 0.12, zr + 0.6
+    y_m = slab(-0.32, 0.32, muffler_z0, muffler_z1, 0.07, "exhaust")
+    for x, y in exhausts:
+        rod(m, (x, y, zr - 0.02), (x * 0.7, y_m + 0.04, muffler_z0 + 0.05), 0.04, "exhaust")
+    xp = 0.25
+    y_cat = slab(xp - 0.1, xp + 0.1, (zb + zfa) / 2 - 0.2, (zb + zfa) / 2 + 0.2, 0.065, "exhaust")
+    rod(m, (xp, y_m + 0.035, muffler_z1), (xp, y_cat + 0.03, (zb + zfa) / 2 - 0.2), 0.035, "exhaust")
+    rod(m, (xp, y_cat + 0.03, (zb + zfa) / 2 + 0.2), (0.18, floor(0.18, zfa - 0.2) - 0.03, zfa - 0.2), 0.035, "exhaust")
 
 
 def build_sheet():
