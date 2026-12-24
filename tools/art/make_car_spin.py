@@ -123,8 +123,10 @@ def build_flip_sheet():
     lifts, anchors = {}, {}
     for mi, (name, build) in enumerate(mc.MODELS):
         mc._bias = mc.SHADE_BIAS.get(name, 0.0)
-        mesh, _, _ = build(0.0)
+        mesh, _, exhausts = build(0.0)
         mc.lower_body(mesh)
+        # Na capotagem a parte de baixo aparece: assoalho e mecânica.
+        mc.add_underbody(mesh, [mc.body_point(x, y) for x, y in exhausts])
         zc = center_mesh(mesh)
         anchors[name] = [FLIP_ANCHOR[0], rear_anchor(zc)[1] + FLIP_ANCHOR[1] - ANCHOR[1]]
         ys = [p[1] for tr in mesh.tris for p in tr[:3]]
