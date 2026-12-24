@@ -22,7 +22,10 @@ Saídas:
   game/assets/sprites/car_flip.png       linha = modelo, coluna = ângulo da
                                          cambalhota (0 = normal)
   game/assets/sprites/car_flip_mips.png
-  game/data/car_flip.json                quadro, âncora, lift por quadro
+  game/data/car_flip.json                quadro, âncora, lift e sombra por quadro
+
+Nos dois JSON, "shadow" guarda, por quadro, o contorno da sombra no chão
+(pixels da escala 1, relativo à âncora).
 
 Uso: python3 tools/art/make_car_spin.py [--preview arquivo.png]
 """
@@ -66,17 +69,72 @@ def rear_anchor(zc):
     return [ANCHOR[0], round(ANCHOR[1] - up * mc.BASE_WIDTH / 2.0 * k, 1)]
 
 
+def convex_hull(pts):
+    """Fecho convexo (cadeia monótona), no sentido anti-horário."""
+    pts = sorted(set(pts))
+    if len(pts) < 3:
+        return pts
+
+    def cross(o, a, b):
+        return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+
+    lower, upper = [], []
+    for p in pts:
+        while len(lower) >= 2 and cross(lower[-2], lower[-1], p) <= 0:
+            lower.pop()
+        lower.append(p)
+    for p in reversed(pts):
+        while len(upper) >= 2 and cross(upper[-2], upper[-1], p) <= 0:
+            upper.pop()
+        upper.append(p)
+    return lower[:-1] + upper[:-1]
+
+
+def footprint(points, yaw_deg=0.0):
+    """Sombra do carro no chão (sol a pino) vista pela câmera: contorno
+    convexo em pixels da escala 1, relativo à âncora (chão sob o centro do
+    carro), sem os pontos que quase não mudam a forma."""
+    th = math.radians(yaw_deg)
+    ppm = mc.BASE_WIDTH / 2.0
+    sp, cp = math.sin(mc.PITCH), math.cos(mc.PITCH)
+    scr = []
+    for x, z in points:
+        x2 = x * math.cos(th) + z * math.sin(th)
+        z2 = -x * math.sin(th) + z * math.cos(th)
+        k = mc.CAM_DIST / (mc.CAM_DIST + z2 * cp)
+        scr.append((round(x2 * ppm * k, 1), round(-z2 * sp * ppm * k, 1)))
+    hull = convex_hull(scr)
+    changed = True
+    while changed and len(hull) > 6:
+        changed = False
+        for i in range(len(hull)):
+            a, b, c = hull[i - 1], hull[i], hull[(i + 1) % len(hull)]
+            area = abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) / 2
+            if area < 4.0:
+                del hull[i]
+                changed = True
+                break
+    return [v for p in hull for v in p]
+
+
+def ground_points(tris):
+    pts = {(round(float(p[0]), 3), round(float(p[2]), 3)) for t in tris for p in t[:3]}
+    return list(pts)
+
+
 def build_sheet():
     # O renderizador de make_cars lê o tamanho do quadro e a âncora dos globais.
     mc.FW, mc.FH, mc.ANCHOR = FW, FH, ANCHOR
     sheet = np.zeros((FH * len(mc.MODELS), FW * STEPS, 4), np.uint8)
-    anchors = {}
+    anchors, shadows = {}, {}
     for mi, (name, build) in enumerate(mc.MODELS):
         mc._bias = mc.SHADE_BIAS.get(name, 0.0)
         mesh, _, _ = build(0.0)
         mc.lower_body(mesh)
         zc = center_mesh(mesh)
         anchors[name] = rear_anchor(zc)
+        pts = ground_points(mesh.tris)
+        shadows[name] = [footprint(pts, yaw) for yaw in YAWS]
         for col, yaw in enumerate(YAWS):
             sheet[mi * FH : (mi + 1) * FH, col * FW : (col + 1) * FW] = mc.render(mesh, yaw)
         print(f"{name}: centro a {zc:.2f} m do eixo traseiro")
@@ -86,6 +144,7 @@ def build_sheet():
         "rear_anchor": anchors,
         "frames": STEPS,
         "yaws": YAWS,
+        "shadow": shadows,
         "models": [name for name, _ in mc.MODELS],
     }
     return sheet, meta
@@ -120,7 +179,7 @@ def build_flip_sheet():
     t = math.radians(FLIP_TILT)
     axis = (math.cos(t), math.sin(t), 0.0)
     ppm = mc.BASE_WIDTH / 2.0
-    lifts, anchors = {}, {}
+    lifts, anchors, shadows = {}, {}, {}
     for mi, (name, build) in enumerate(mc.MODELS):
         mc._bias = mc.SHADE_BIAS.get(name, 0.0)
         mesh, _, exhausts = build(0.0)
@@ -132,16 +191,18 @@ def build_flip_sheet():
         ys = [p[1] for tr in mesh.tris for p in tr[:3]]
         center = np.array([0.0, (min(ys) + max(ys)) / 2.0, 0.0])
         base = list(mesh.tris)
-        row = []
+        row, shade = [], []
         for i in range(FLIP_STEPS):
             # Positivo = bico para baixo (para a frente) com o eixo inclinado.
             ang = 2 * math.pi * i / FLIP_STEPS
             mesh.tris = rotate_tris(base, axis, ang, center)
             low = min(p[1] for tr in mesh.tris for p in tr[:3])
             row.append(round(max(0.0, -low) * ppm, 1))
+            shade.append(footprint(ground_points(mesh.tris)))
             sheet[mi * FLIP_FH : (mi + 1) * FLIP_FH, i * FLIP_FW : (i + 1) * FLIP_FW] = mc.render(mesh, 0.0)
         mesh.tris = base
         lifts[name] = row
+        shadows[name] = shade
         print(f"{name}: cambalhota, lift máx {max(row)} px")
     meta = {
         "frame": [FLIP_FW, FLIP_FH],
@@ -150,6 +211,7 @@ def build_flip_sheet():
         "frames": FLIP_STEPS,
         "tilt": FLIP_TILT,
         "lift": lifts,
+        "shadow": shadows,
         "models": [name for name, _ in mc.MODELS],
     }
     return sheet, meta

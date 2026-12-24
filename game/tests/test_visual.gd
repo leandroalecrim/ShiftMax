@@ -185,3 +185,27 @@ func test_portico_de_chegada_vermelho_sobre_pilares_cinza() -> void:
 	assert_true(
 		FinishGate.BAR_BOTTOM > RoadRenderer.CAMERA_HEIGHT, "travessa acima da altura do carro"
 	)
+
+
+func test_sombra_da_capotagem_tem_forma_por_quadro() -> void:
+	var flip: Dictionary = CarTumble.flip_meta()
+	var spin: Dictionary = CarTumble.spin_meta()
+	for name in CarSprite.meta().models:
+		var a: Array = flip.shadow[name]
+		var b: Array = spin.shadow[name]
+		assert_eq(a.size(), int(flip.frames), "uma sombra por quadro da capotagem")
+		assert_eq(b.size(), int(spin.frames), "uma sombra por quadro do rodopio")
+		assert_true((a[0] as Array).size() >= 6, "contorno com 3 pontos ou mais")
+	# De lado (rodopio a 90 graus) a sombra é mais larga que de costas.
+	var back: Array = spin.shadow["sport"][0]
+	var side: Array = spin.shadow["sport"][int(spin.frames) / 4]
+	assert_true(_width(side) > _width(back) * 1.5)
+
+
+func _width(points: Array) -> float:
+	var lo := INF
+	var hi := -INF
+	for i in range(0, points.size(), 2):
+		lo = minf(lo, float(points[i]))
+		hi = maxf(hi, float(points[i]))
+	return hi - lo

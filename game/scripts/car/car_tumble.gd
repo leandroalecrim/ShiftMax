@@ -27,6 +27,12 @@ const SETTLE_BOUNCES := [9.0, 3.0]
 ## caberia na tela.
 const FLIP_SCALE := 0.72
 
+## Camadas da sombra: (escala do contorno, opacidade); somadas, o miolo fica
+## mais escuro que a borda.
+const SHADOW_LAYERS := [Vector2(1.12, 0.18), Vector2(1.0, 0.2), Vector2(0.78, 0.24)]
+## Altura (pixels na escala 1) em que a sombra fica mais clara e espalhada.
+const SHADOW_FADE_HEIGHT := 90.0
+
 static var _spin_sheet: Texture2D
 static var _spin_meta := {}
 static var _flip_sheet: Texture2D
@@ -105,10 +111,9 @@ static func draw(
 	# que está um pouco à frente na tela.
 	var ground := Vector2(cx, by) - Vector2(0.0, float(anc[1]) - center.y) * s
 	CarSprite.ensure_filter(ci)
-	# A sombra fica no chão e encolhe com a altura.
-	var shrink := 1.0 - 0.4 * clampf(height / 80.0, 0.0, 1.0)
-	var w := (84.0 if flip else 112.0) * s * shrink
-	ci.draw_rect(Rect2(ground.x - w / 2.0, ground.y - 4 * s, w, 7 * s), Tint.of(CarSprite.SHADOW))
+	var outline: Array = (m.get("shadow", {}) as Dictionary).get(name, [])
+	var points: Array = outline[col] if col < outline.size() else []
+	draw_shadow(ci, ground, s, points, height, p.mirror)
 	var origin := ground - Vector2(0.0, height) * s
 	var src := Rect2(Vector2(col * size.x, row * size.y), size)
 	var dest := Rect2(-center * s, size * s)
@@ -127,6 +132,39 @@ static func draw(
 		ci.draw_texture_rect_region(CarSprite.silhouette_texture(sheet), dest, src, fog)
 	if mirrored:
 		ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## Sombra no chão com a forma do carro naquele quadro ([param points]:
+## contorno em pixels da escala 1, relativo a [param ground]). Em camadas, do
+## contorno mais largo e claro ao miolo mais escuro; quanto mais alto o carro,
+## mais clara e espalhada.
+static func draw_shadow(
+	ci: CanvasItem, ground: Vector2, s: float, points: Array, height: float, mirror := false
+) -> void:
+	if points.size() < 6:
+		var w := 84.0 * s
+		ci.draw_rect(
+			Rect2(ground.x - w / 2.0, ground.y - 4 * s, w, 7 * s), Tint.of(CarSprite.SHADOW)
+		)
+		return
+	var up := clampf(height / SHADOW_FADE_HEIGHT, 0.0, 1.0)
+	var alpha := lerpf(1.0, 0.45, up)
+	var spread := 1.0 + 0.15 * up
+	var poly := PackedVector2Array()
+	var center := Vector2.ZERO
+	for i in range(0, points.size() - 1, 2):
+		var v := Vector2(float(points[i]), float(points[i + 1]))
+		if mirror:
+			v.x = -v.x
+		poly.append(v)
+		center += v
+	center /= poly.size()
+	for layer in SHADOW_LAYERS:
+		var k: float = layer.x * spread
+		var shape := PackedVector2Array()
+		for v in poly:
+			shape.append(ground + (center + (v - center) * k) * s)
+		ci.draw_colored_polygon(shape, Tint.of(Color(0, 0, 0, layer.y * alpha)))
 
 
 ## Pose da animação: "frame" (coluna da folha), "mirror" (desenha espelhado),
