@@ -36,11 +36,14 @@ const TYPES := {
 	"cone_marker": {"w": 320.0, "h": 440.0, "solid": true},
 	"snow_rock": {"w": 700.0, "h": 420.0, "solid": true, "shadow": true},
 	"snow_post": {"w": 110.0, "h": 560.0, "solid": true},
+	"power_pole": {"w": 1100.0, "h": 2600.0, "hit": 110.0, "solid": true},
 }
 
 const ATLAS_PATH := "res://assets/sprites/scenery.png"
 const REGIONS_PATH := "res://data/scenery_sprites.json"
 const LAMP_LIGHT := Color("ffe9a0")
+## Luminária do poste de energia, em frações do sprite a partir do centro e do topo.
+const POLE_LAMP := Rect2(-0.47, 0.235, 0.15, 0.012)
 const NEON_COLORS: Array[Color] = [Color("ff4fd8"), Color("3ff2ff"), Color("ffe14d")]
 
 static var _regions := {}
@@ -48,9 +51,11 @@ static var _texture: ImageTexture
 static var _silhouette: ImageTexture
 
 
-## Largura do objeto em meias larguras de pista (mesma unidade de x do carro).
+## Largura de colisão (`hit`, se for menor que o desenho) em meias larguras de
+## pista (mesma unidade de x do carro).
 static func width_in_road_units(type: String) -> float:
-	return TYPES.get(type, {"w": 0.0}).w / Track.ROAD_WIDTH
+	var info: Dictionary = TYPES.get(type, {"w": 0.0})
+	return info.get("hit", info.w) / Track.ROAD_WIDTH
 
 
 static func is_solid(type: String) -> bool:
@@ -59,7 +64,10 @@ static func is_solid(type: String) -> bool:
 
 ## Desenha o objeto [param type] com a base centrada em ([param cx], [param bottom]).
 ## [param k] converte unidades de mundo em pixels nessa distância.
-static func draw(ci: CanvasItem, type: String, cx: float, bottom: float, k: float) -> void:
+## [param flip] espelha o desenho (postes à esquerda, com o braço para a pista).
+static func draw(
+	ci: CanvasItem, type: String, cx: float, bottom: float, k: float, flip := false
+) -> void:
 	if not TYPES.has(type):
 		return
 	var w: float = TYPES[type].w * k
@@ -73,6 +81,8 @@ static func draw(ci: CanvasItem, type: String, cx: float, bottom: float, k: floa
 	var dest := Rect2(cx - w / 2.0, bottom - h, w, h)
 	if TYPES[type].get("shadow", false) and w >= 3.0:
 		_shadow(ci, cx, bottom, w)
+	if flip:
+		dest.size.x = -w  # Largura negativa espelha sem mudar o lugar.
 	var src: Rect2 = _regions[type]
 	ci.draw_texture_rect_region(_texture, dest, src)
 	if Tint.amount > 0.0:
@@ -89,6 +99,8 @@ static func draw(ci: CanvasItem, type: String, cx: float, bottom: float, k: floa
 			if Tint.night > 0.05:
 				_lamp_glow(ci, lamp, bottom, w, Tint.night)
 			ci.draw_rect(lamp, LAMP_LIGHT)
+		"power_pole":
+			_draw_pole_lamp(ci, cx, bottom, w, h, flip)
 		"neon":
 			if w > 4.0:
 				for i in 3:
@@ -134,6 +146,45 @@ static func _lamp_glow(ci: CanvasItem, lamp: Rect2, ground: float, w: float, lev
 	)
 	var halo := Color(1.0, 0.92, 0.65, 0.3 * level)
 	ci.draw_rect(lamp.grow(maxf(1.0, w * 0.8)), halo)
+
+
+## Luminária do poste de energia: apagada de dia; à noite, facho e halo.
+static func _draw_pole_lamp(
+	ci: CanvasItem, cx: float, bottom: float, w: float, h: float, flip: bool
+) -> void:
+	var lamp := Rect2(
+		cx + POLE_LAMP.position.x * w,
+		bottom - h + POLE_LAMP.position.y * h,
+		POLE_LAMP.size.x * w,
+		maxf(1.0, POLE_LAMP.size.y * h)
+	)
+	if flip:
+		lamp.position.x = 2.0 * cx - lamp.end.x
+	var level := Tint.night
+	if level <= 0.05:
+		return
+	var foot := w * 0.75
+	var c := lamp.get_center()
+	var top := Color(1.0, 0.88, 0.58, 0.24 * level)
+	var end := Color(1.0, 0.88, 0.58, 0.03 * level)
+	(
+		ci
+		. draw_polygon(
+			PackedVector2Array(
+				[
+					Vector2(lamp.position.x, lamp.end.y),
+					lamp.end,
+					Vector2(c.x + foot, bottom),
+					Vector2(c.x - foot, bottom),
+				]
+			),
+			PackedColorArray([top, top, end, end])
+		)
+	)
+	for i in 2:
+		var grow := maxf(1.0, w * 0.035 * (i + 1))
+		ci.draw_rect(lamp.grow(grow), Color(1.0, 0.9, 0.62, 0.26 * level))
+	ci.draw_rect(lamp, Color(LAMP_LIGHT, CarSprite.safe_alpha(level)))
 
 
 static func _load() -> void:

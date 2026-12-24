@@ -68,6 +68,7 @@ func start_race() -> void:
 
 	var count: int = InputSetup.player_count
 	var champ := Session.in_championship()
+	PowerLine.install(track, period)
 	race = Race.new(track)
 	for i in count:
 		var name: String = Session.career.player_name if champ else PLAYER_NAMES[i]
@@ -146,7 +147,9 @@ func _start_cutscene() -> void:
 			"%s - Corrida %d de %d"
 			% [champ.region(region).name, index + 1, champ.races_per_region()]
 		)
-	_cutscene = GridCutscene.new(place, detail, weather_id, String(period.from))
+	_cutscene = GridCutscene.new(
+		place, detail, weather_id, String(period.from), true, DayTime.darkness_of(period)
+	)
 	var layer := CanvasLayer.new()
 	layer.layer = 5
 	add_child(layer)
@@ -237,7 +240,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif _key(event, KEY_F5) and not Session.in_championship():
 		# Teste: próximo período de largada, com transição na última volta.
 		var from := DayTime.next(String(period.from))
-		period = {"from": from, "to": DayTime.next(from)}
+		period = {"from": from, "to": DayTime.next(from), "darkness": randf()}
 		start_race()
 	elif event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_T:
 		var gearbox := players[0].car.gearbox

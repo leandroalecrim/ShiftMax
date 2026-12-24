@@ -1,5 +1,5 @@
 {
-	"_comment": "Períodos do dia do Shift Max, aplicados por cima do clima. tint: tinge toda a paleta. palette: cores do céu (só onde o clima não troca). fog: cor e densidade mínima da neblina. night: 0 a 1, acende faróis, postes e lanternas. order: sequência das transições na última volta. weights: chance de cada período começar a corrida. transition_chance: corridas que mudam de período na última volta.",
+	"_comment": "Períodos do dia do Shift Max, aplicados por cima do clima. tint: tinge toda a paleta. palette: cores do céu (só onde o clima não troca). fog: cor e densidade mínima da neblina. night: 0 a 1, acende faróis, postes e lanternas. order: sequência das transições na última volta. weights: chance de cada período começar a corrida. darkness (na noite): multiplicadores para [noite mais clara, noite mais escura], com 1 na noite normal; light é a luz que sobra na paleta, sky o brilho do céu, stars o das estrelas e fog a densidade da escuridão. transition_chance: corridas que mudam de período na última volta.",
 	"order": ["morning", "day", "afternoon", "night"],
 	"weights": {"morning": 2, "day": 4, "afternoon": 3, "night": 1},
 	"transition_chance": 0.4,
@@ -25,6 +25,7 @@
 			"palette": {"sky_top": "03040a", "sky_horizon": "1a2040"},
 			"fog": {"color": "05070f", "density": 10.0},
 			"stars": true,
+			"darkness": {"light": [1.25, 0.55], "sky": [2.4, 0.4], "stars": [0.6, 1.3], "fog": [0.45, 2.2]},
 			"night": 1.0
 		}
 	}

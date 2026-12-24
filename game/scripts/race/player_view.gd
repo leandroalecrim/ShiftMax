@@ -29,6 +29,7 @@ var _viewport: SubViewport
 var _split := false
 var _was_crashed := false
 var _period_changes := false
+var _lamp_light := 0.0  ## Luz de poste sobre o carro do jogador (0 a 1).
 
 
 ## Monta a visão para [param view_size] pixels.
@@ -129,7 +130,7 @@ func set_storm(storm: RainStorm) -> void:
 ## Atualiza escurecimento do carro e faróis com o visual atual da estrada.
 func _apply_light() -> void:
 	car_view.dim_color = road.fog_color
-	car_view.dim_amount = road.sprite_dim * 0.5
+	car_view.dim_amount = road.sprite_dim * 0.5 * road.shade_left(_lamp_light)
 	car_view.light_level = road.headlight_level()
 	car_view.headlights = car_view.light_level > 0.02
 	car_view.night_level = road.night_level
@@ -180,6 +181,10 @@ func render(delta: float, alpha: float) -> void:
 	var sky := lerpf(_sky_prev, _sky_offset, alpha)
 	var position := racer.render_position(alpha, length)
 	road.update_view(race.track, position, racer.render_x(alpha), sky, _other_cars(alpha))
+	var light := road.lamp_light_at(position + racer.offset)
+	if light != _lamp_light:
+		_lamp_light = light
+		_apply_light()
 	weather_fx.step(delta)
 
 

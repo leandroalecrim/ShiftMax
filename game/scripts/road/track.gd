@@ -18,6 +18,8 @@ var lanes := DEFAULT_LANES
 ## Direção da largada no minimapa (radianos; 0 = para a direita).
 var map_heading := 0.0
 var segments: Array[Dictionary] = []
+## Lados com postes de energia (-1 e 1; vazio sem postes). Veja [PowerLine].
+var pole_sides: Array[float] = []
 
 
 ## Comprimento total da pista em unidades de mundo.
