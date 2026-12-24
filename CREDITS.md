@@ -15,5 +15,6 @@ Registre aqui todo asset (arte, áudio, fonte) com autor e licença.
 | Viagem entre países (`game/assets/ui/travel_*.png` e `postcards.png`) | Equipe Shift Max | Mesma licença do projeto | Pixel art gerada por `tools/art/make_travel.py` |
 | Carros no palco giratório (`game/assets/sprites/showroom_*.png`) | Equipe Shift Max | Mesma licença do projeto | Pixel art gerada por `tools/art/make_showroom.py` |
 | Garagem e cidade do fim de campanha (`game/assets/sprites/garage*.png`) | Equipe Shift Max | Mesma licença do projeto | Pixel art gerada por `tools/art/make_garage.py` |
+| Carro de dano e velocímetro do HUD (`game/assets/ui/damage_car.png`, `rev_bar.png`, `speed_digits.png`) | Equipe Shift Max | Mesma licença do projeto | Pixel art gerada por `tools/art/make_damage_car.py` e `make_speedometer.py` |
 | Logotipo, padrão de fundo e ícones (`game/assets/ui/`) | Equipe Shift Max | Mesma licença do projeto | Pixel art gerada por `tools/art/make_ui.py` |
 | Estrada, céu, serras e HUD | Equipe Shift Max | Mesma licença do projeto | Desenhados em código no jogo |

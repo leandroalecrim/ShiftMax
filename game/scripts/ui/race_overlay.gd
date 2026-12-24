@@ -41,20 +41,21 @@ func _draw() -> void:
 ## Volta e posição centralizadas sob o mini-mapa; tempos menores embaixo
 ## quando há altura (fora da tela dividida).
 func _draw_standing(size: Vector2) -> void:
+	var compact := size.y < 150.0
 	var x := info_anchor.x
-	var y := info_anchor.y
+	var y := info_anchor.y + (1.0 if compact else 3.0)
 	var lap := clampi(_player.lap, 1, _race.laps)
 	var lap_text := "VOLTA %d/%d" % [lap, _race.laps]
 	PixelFont.draw_outlined(self, Vector2(x, y + 7), lap_text, 8, TEXT, 0)
 	var place := ordinal(_race.position_of(_player))
-	UiKit.bold_outlined(self, Vector2(x, y + 25), place, 16, ACCENT, 0)
-	if size.y < 150.0:
+	UiKit.bold_outlined(self, Vector2(x, y + 27), place, 16, ACCENT, 0)
+	if compact:
 		return
 	var lap_time := format_time(_player.current_lap_time(_race.clock))
-	PixelFont.draw_outlined(self, Vector2(x, y + 36), lap_time, 8, TEXT, 0)
+	PixelFont.draw_outlined(self, Vector2(x, y + 41), lap_time, 8, TEXT, 0)
 	if _player.best_lap_time > 0.0:
 		var best := "MELHOR " + format_time(_player.best_lap_time)
-		PixelFont.draw_outlined(self, Vector2(x, y + 46), best, 8, ACCENT, 0)
+		PixelFont.draw_outlined(self, Vector2(x, y + 54), best, 8, ACCENT, 0)
 
 
 ## Posição como ordinal: 1º, 2º, 20º.
