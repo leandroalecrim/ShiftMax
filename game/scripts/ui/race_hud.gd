@@ -17,6 +17,8 @@ const NITRO_SHINE := Color("bfe6ff")
 const NITRO_ACTIVE := Color("ff7a1f")
 const NITRO_EMPTY := Color("2a2f3d")
 const MARGIN := Vector2(6, 5)
+const GAP := 4  ## Espaço livre entre as linhas do HUD.
+const GAP_COMPACT := 3  ## O mesmo, na tela dividida.
 ## Barra de rotação (tools/art/make_speedometer.py): um quadro por linha, de
 ## nenhum a todos os segmentos acesos.
 const BAR_SHEET := preload("res://assets/ui/rev_bar.png")
@@ -78,20 +80,22 @@ func update_from(car: CarPhysics, max_charges: int) -> void:
 
 func _draw() -> void:
 	var size := get_viewport_rect().size
-	var compact := size.y < 150.0  # Tela dividida: menos espaço entre linhas.
+	var gap := GAP_COMPACT if size.y < 150.0 else GAP
 	var pos := MARGIN
-	_draw_bar(pos - Vector2(1, 3))
-	var bar_end := pos.x + BAR_SIZE.x - 4
+	var bar_pos := pos - Vector2(1, 3)
+	_draw_bar(bar_pos)
 	# Velocidade logo abaixo da ponta direita da barra.
-	var speed_y := pos.y + (28 if compact else 30)
-	var unit_w := _text_width("km/h", 8)
-	_draw_speed(Vector2(bar_end - unit_w - 1, speed_y))
-	PixelFont.draw_outlined(self, Vector2(bar_end - unit_w, speed_y), "km/h", 8, ACCENT)
-	var gear_y := speed_y + (9 if compact else 11)
+	var bar_end := pos.x + BAR_SIZE.x - 4
+	var speed_y := bar_pos.y + BAR_SIZE.y + gap + DIGIT_SIZE.y - 2
+	var unit_x := bar_end - _text_width("km/h", 8)
+	_draw_speed(Vector2(unit_x - 3, speed_y))
+	PixelFont.draw_outlined(self, Vector2(unit_x, speed_y), "km/h", 8, ACCENT)
+	# A marcha em destaque vai de 10 pixels acima a 3 abaixo da linha de base.
+	var gear_y := speed_y + 2 + gap + 10
 	_draw_gearbox(Vector2(pos.x, gear_y))
-	var body_y := gear_y + (4 if compact else 6)
+	var body_y := gear_y + 3 + gap
 	_draw_body(Vector2(pos.x - 1, body_y))
-	_draw_nitro(Vector2(pos.x + BODY_SIZE.x + 5, body_y + 4))
+	_draw_nitro(Vector2(pos.x + BODY_SIZE.x + 6, body_y + 4))
 	if _offroad and _blink < 0.3:
 		PixelFont.draw_outlined(self, Vector2(size.x / 2.0, 48), "FORA DA PISTA", 8, BAR_RED, 0)
 
@@ -118,8 +122,8 @@ func _draw_speed(end: Vector2) -> void:
 func _draw_gearbox(pos: Vector2) -> void:
 	_draw_shift_arrow(pos + Vector2(0, -7))
 	var mode := "MAN" if _manual else "AUTO"
-	PixelFont.draw_outlined(self, pos + Vector2(10, 0), mode, 8, ACCENT)
-	var x := pos.x + 12 + _text_width(mode, 8) + 3
+	PixelFont.draw_outlined(self, pos + Vector2(12, 0), mode, 8, ACCENT)
+	var x := pos.x + 14 + _text_width(mode, 8) + 4
 	for g in range(1, _gear_count + 1):
 		var label := str(g)
 		var w := _text_width(label, 8)
@@ -137,7 +141,7 @@ func _draw_gearbox(pos: Vector2) -> void:
 			)
 		else:
 			PixelFont.draw_outlined(self, Vector2(x, pos.y), label, 8, DIM)
-		x += w + 4
+		x += w + 6
 
 
 ## Seta para cima: acesa na troca automática ou pedindo a troca no manual
@@ -197,8 +201,8 @@ func _draw_nitro(pos: Vector2) -> void:
 			color = NITRO_FULL
 		elif i == _charges and _nitro_active:
 			color = NITRO_ACTIVE
-		var x := pos.x + (i % 6) * 7
-		var y := pos.y + (i / 6) * 12
+		var x := pos.x + (i % 6) * 9
+		var y := pos.y + (i / 6) * 15
 		draw_rect(Rect2(x - 1, y - 1, 7, 13), OUTLINE)
 		draw_rect(Rect2(x + 1, y, 3, 1), color.lightened(0.2))
 		draw_rect(Rect2(x, y + 1, 5, 10), color)
