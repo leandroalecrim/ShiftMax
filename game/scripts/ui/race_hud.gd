@@ -158,8 +158,8 @@ func _draw_shift_arrow(top_left: Vector2) -> void:
 	draw_rect(Rect2(top_left + Vector2(2, 4), Vector2(3, 4)), color)
 
 
-## Carro visto de cima (frente à direita): cada parte passa de verde a
-## amarelo, laranja e vermelho, com riscos, amassados e rasgos.
+## Contorno do carro visto de cima (frente à direita): o traço de cada parte
+## passa de verde a amarelo, laranja e vermelho, riscado, torto e quebrado.
 func _draw_body(pos: Vector2) -> void:
 	var now := Time.get_ticks_msec() / 1000.0
 	var light := Color.WHITE
@@ -168,8 +168,7 @@ func _draw_body(pos: Vector2) -> void:
 			light = Color(2.2, 2.2, 2.2)
 	elif _damage >= CRITICAL_AT:
 		light = Color.WHITE.lerp(Color(1.35, 1.25, 1.25), 0.5 + 0.5 * sin(now * TAU * 1.5))
-	# Os vidros trincam junto com o capô.
-	_draw_body_cell(pos, 1 if part_state(_damage, 1) == 3 else 0, 0, light)
+	_draw_body_cell(pos, 0, 0, Color.WHITE)
 	for part in BODY_PARTS:
 		_draw_body_cell(pos, part_state(_damage, part), part + 1, light)
 
