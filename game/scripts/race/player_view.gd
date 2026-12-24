@@ -20,6 +20,7 @@ var road: RoadRenderer
 var car_view: CarView
 var hud: RaceHud
 var overlay: RaceOverlay
+var notice: RaceNotice
 var mini_map: MiniMap
 var weather_fx: WeatherOverlay
 var engine_sound: EngineSound
@@ -74,7 +75,8 @@ func setup(p_race: Race, p_racer: Racer, number: int, view_size: Vector2i) -> vo
 	viewport.add_child(layer)
 	hud = RaceHud.new()
 	overlay = RaceOverlay.new()
-	for control in [hud, overlay]:
+	notice = RaceNotice.new()
+	for control in [hud, notice, overlay]:
 		control.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		control.size = view_size
 		layer.add_child(control)
@@ -91,7 +93,7 @@ func setup(p_race: Race, p_racer: Racer, number: int, view_size: Vector2i) -> vo
 func resize(view_size: Vector2i) -> void:
 	size = view_size
 	_viewport.size = view_size
-	for control in [hud, overlay]:
+	for control in [hud, notice, overlay]:
 		control.size = view_size
 	# Canto superior direito, com volta e posição centralizadas embaixo; o
 	# esquerdo é do conta-giros e do câmbio.
@@ -165,6 +167,7 @@ func refresh(delta: float) -> void:
 	engine_sound.update_from(car, running, racer.throttle, racer.braking, delta)
 	hud.update_from(car, car.nitro_capacity)
 	overlay.update_from(race, racer)
+	notice.update_from(race, racer, delta)
 	var length := track.length()
 	mini_map.update_cars(_map_dots(length))
 	if car.crashed and not _was_crashed:
@@ -213,7 +216,7 @@ func render_cutscene(delta: float, shot: Dictionary) -> void:
 
 ## Liga ([param active]) ou desliga o modo da cena de pré-largada, sem HUD.
 func set_cutscene(active: bool) -> void:
-	for control in [hud, overlay, mini_map]:
+	for control in [hud, notice, overlay, mini_map]:
 		control.visible = not active
 	if active:
 		return
