@@ -11,26 +11,36 @@ const DIM := Color("8a93a8")
 const OUTLINE := Color("101018")
 const BAR_OFF := Color("2a2f3d")
 const BAR_GREEN := Color("39d353")
-const BAR_YELLOW := Color("ffd23f")
 const BAR_RED := Color("ff3b30")
 const NITRO_FULL := Color("3fa9ff")
 const NITRO_SHINE := Color("bfe6ff")
 const NITRO_ACTIVE := Color("ff7a1f")
 const NITRO_EMPTY := Color("2a2f3d")
-const BODY_OK := Color("39d353")
-const BODY_WORN := Color("ffd23f")
-const BODY_BAD := Color("ff3b30")
 const MARGIN := Vector2(6, 5)
+## Barra de rotação (tools/art/make_speedometer.py): um quadro por linha, de
+## nenhum a todos os segmentos acesos.
+const BAR_SHEET := preload("res://assets/ui/rev_bar.png")
+const BAR_SIZE := Vector2(97, 18)
 const SEGMENTS := 18
-const SEG_W := 4  ## Largura de cada segmento da barra.
-const SEG_GAP := 1
-const SEG_SKEW := 2  ## Inclinação (pixels) de cada segmento.
-const BAR_MIN_H := 4
-const BAR_MAX_H := 13
+## Algarismos da velocidade, de 0 a 9, inclinados como a barra.
+const DIGITS_SHEET := preload("res://assets/ui/speed_digits.png")
+const DIGIT_SIZE := Vector2(15, 17)
+const DIGIT_ADVANCE := 12  ## Largura fixa: o número não treme ao mudar.
 const SHIFT_HINT_AT := 0.9  ## Rotação em que a seta pede a troca no manual.
-## Partes do diagrama do carro, da frente para trás. A ordem em que se
-## desgastam alterna frente e traseira, como batidas dos dois lados.
+## Carro visto de cima (tools/art/make_damage_car.py): a linha 0 é a base e as
+## seguintes são as partes, da frente para trás (bico, capô, portas, teto,
+## tampa traseira e traseira), com uma coluna por estado.
+const BODY_SHEET := preload("res://assets/ui/damage_car.png")
+const BODY_SIZE := Vector2(46, 20)
 const BODY_PARTS := 6
+## Desgaste da parte a partir do qual ela fica riscada e amassada (em 1,
+## destruída).
+const WORN_AT := 0.15
+const DENTED_AT := 0.5
+const HIT_FLASH := 0.35  ## Segundos em que o carro pisca ao se danificar.
+const CRITICAL_AT := 0.85  ## Dano em que o carro pulsa sem parar.
+## Ordem em que as partes se desgastam: alterna frente e traseira, como
+## batidas dos dois lados; o teto é o último.
 const WEAR_ORDER: Array[int] = [0, 5, 1, 4, 2, 3]
 
 var _kmh := 0
@@ -43,7 +53,8 @@ var _gear_count := 5
 var _manual := false
 var _shifting := false
 var _rpm := 0.0
-var _damage := 0.0
+var _damage := -1.0  ## -1: ainda não recebeu o estado do carro.
+var _hit_at := -1.0  ## Hora (s) em que o dano subiu pela última vez.
 var _blink := 0.0
 
 
@@ -58,6 +69,8 @@ func update_from(car: CarPhysics, max_charges: int) -> void:
 	_manual = car.gearbox.mode == Gearbox.Mode.MANUAL
 	_shifting = car.gearbox.is_shifting()
 	_rpm = car.rpm()
+	if _damage >= 0.0 and car.damage > _damage:
+		_hit_at = Time.get_ticks_msec() / 1000.0
 	_damage = car.damage
 	_blink = fmod(Time.get_ticks_msec() / 1000.0, 0.5)
 	queue_redraw()
@@ -67,53 +80,37 @@ func _draw() -> void:
 	var size := get_viewport_rect().size
 	var compact := size.y < 150.0  # Tela dividida: menos espaço entre linhas.
 	var pos := MARGIN
-	var bar_end := _draw_bar(pos + Vector2(0, BAR_MAX_H))
+	_draw_bar(pos - Vector2(1, 3))
+	var bar_end := pos.x + BAR_SIZE.x - 4
 	# Velocidade logo abaixo da ponta direita da barra.
-	var speed_y := pos.y + BAR_MAX_H + (15 if compact else 17)
+	var speed_y := pos.y + (28 if compact else 30)
 	var unit_w := _text_width("km/h", 8)
-	PixelFont.draw_outlined(self, Vector2(bar_end - unit_w - 3, speed_y), str(_kmh), 20, TEXT, 1)
+	_draw_speed(Vector2(bar_end - unit_w - 1, speed_y))
 	PixelFont.draw_outlined(self, Vector2(bar_end - unit_w, speed_y), "km/h", 8, ACCENT)
 	var gear_y := speed_y + (9 if compact else 11)
 	_draw_gearbox(Vector2(pos.x, gear_y))
-	_draw_body(Rect2(pos.x, gear_y + (4 if compact else 6), 38, 14))
-	_draw_nitro(Vector2(pos.x + 44, gear_y + (4 if compact else 6)))
+	var body_y := gear_y + (4 if compact else 6)
+	_draw_body(Vector2(pos.x - 1, body_y))
+	_draw_nitro(Vector2(pos.x + BODY_SIZE.x + 5, body_y + 4))
 	if _offroad and _blink < 0.3:
 		PixelFont.draw_outlined(self, Vector2(size.x / 2.0, 48), "FORA DA PISTA", 8, BAR_RED, 0)
 
 
-## Barra de rotação: segmentos inclinados que crescem da esquerda para a
-## direita, como uma rampa. Devolve o x da ponta direita.
-func _draw_bar(base: Vector2) -> float:
-	var lit := roundi(_rpm * SEGMENTS)
-	var x := base.x
-	for i in SEGMENTS:
-		var t := i / float(SEGMENTS - 1)
-		# Curva suave: cresce devagar no começo e mais rápido no fim.
-		var h := roundf(lerpf(BAR_MIN_H, BAR_MAX_H, t * t * 0.6 + t * 0.4))
-		var color := BAR_OFF
-		if i < lit:
-			color = BAR_GREEN
-			if i >= SEGMENTS - 3:
-				color = BAR_RED
-			elif i >= SEGMENTS - 7:
-				color = BAR_YELLOW
-		var quad := _slanted(Vector2(x, base.y), SEG_W, h)
-		draw_colored_polygon(_slanted(Vector2(x - 1, base.y + 1), SEG_W + 2, h + 2), OUTLINE)
-		draw_colored_polygon(quad, color)
-		if color != BAR_OFF:
-			# Brilho no topo dá volume ao segmento aceso.
-			var top := Vector2(x + SEG_SKEW, base.y - h)
-			draw_line(top, top + Vector2(SEG_W - 1, 0), color.lightened(0.5))
-		x += SEG_W + SEG_GAP
-	return x + SEG_SKEW
+func _draw_bar(pos: Vector2) -> void:
+	var lit := clampi(roundi(_rpm * SEGMENTS), 0, SEGMENTS)
+	var src := Rect2(Vector2(0, lit) * BAR_SIZE, BAR_SIZE)
+	draw_texture_rect_region(BAR_SHEET, Rect2(pos, BAR_SIZE), src)
 
 
-## Paralelogramo com base em [param bottom_left], inclinado para a direita.
-func _slanted(bottom_left: Vector2, w: float, h: float) -> PackedVector2Array:
-	var top_left := bottom_left + Vector2(SEG_SKEW, -h)
-	return PackedVector2Array(
-		[bottom_left, top_left, top_left + Vector2(w, 0), bottom_left + Vector2(w, 0)]
-	)
+## Velocidade com a base dos algarismos em [param end], alinhada à direita.
+func _draw_speed(end: Vector2) -> void:
+	var text := str(_kmh)
+	var pos := end - Vector2(text.length() * DIGIT_ADVANCE + 3, DIGIT_SIZE.y - 2)
+	pos = pos.floor()
+	for c in text:
+		var src := Rect2(Vector2(int(c) * DIGIT_SIZE.x, 0), DIGIT_SIZE)
+		draw_texture_rect_region(DIGITS_SHEET, Rect2(pos, DIGIT_SIZE), src)
+		pos.x += DIGIT_ADVANCE
 
 
 ## Seta de troca, modo (AUTO/MAN) e as marchas lado a lado, com a atual
@@ -161,68 +158,36 @@ func _draw_shift_arrow(top_left: Vector2) -> void:
 	draw_rect(Rect2(top_left + Vector2(2, 4), Vector2(3, 4)), color)
 
 
-## Carro visto de cima, de lado (frente à direita), em partes que passam de
-## verde a amarelo e vermelho conforme o dano.
-func _draw_body(rect: Rect2) -> void:
-	var r := rect
-	# Silhueta: capô afinando à frente, cabine no meio, traseira reta.
-	var outline := PackedVector2Array(
-		[
-			r.position + Vector2(1, 1),
-			r.position + Vector2(r.size.x - 5, 1),
-			r.position + Vector2(r.size.x, 4),
-			r.position + Vector2(r.size.x, r.size.y - 4),
-			r.position + Vector2(r.size.x - 5, r.size.y - 1),
-			r.position + Vector2(1, r.size.y - 1),
-		]
-	)
-	draw_colored_polygon(_grown(outline, r.get_center(), 1.5), OUTLINE)
-	# Rodas.
-	for wx: float in [6.0, r.size.x - 10]:
-		draw_rect(Rect2(r.position + Vector2(wx, -1), Vector2(6, 2)), OUTLINE)
-		draw_rect(Rect2(r.position + Vector2(wx, r.size.y - 1), Vector2(6, 2)), OUTLINE)
-	var part_w := r.size.x / BODY_PARTS
-	for i in BODY_PARTS:
-		var front := BODY_PARTS - 1 - i  # 0 = frente (direita).
-		var wear := clampf(_damage * BODY_PARTS - WEAR_ORDER.find(front), 0.0, 1.0)
-		var color := BODY_OK
-		if wear > 0.15:
-			color = BODY_WORN if wear < 1.0 else BODY_BAD
-		var x0 := r.position.x + i * part_w
-		var part := Rect2(x0 + 1, r.position.y, part_w - 1, r.size.y)
-		draw_colored_polygon(_clip(outline, part), color)
-	# Cabine e vidros em cima das partes.
-	var cabin := Rect2(
-		r.position + Vector2(r.size.x * 0.38, 3), Vector2(r.size.x * 0.3, r.size.y - 6)
-	)
-	draw_rect(cabin, OUTLINE)
-	draw_rect(cabin.grow(-1), Color("3c5a78"))
-	draw_rect(
-		Rect2(cabin.position + Vector2(cabin.size.x - 3, 1), Vector2(1, cabin.size.y - 2)),
-		Color("8fc4ff")
-	)
+## Carro visto de cima (frente à direita): cada parte passa de verde a
+## amarelo, laranja e vermelho, com riscos, amassados e rasgos.
+func _draw_body(pos: Vector2) -> void:
+	var now := Time.get_ticks_msec() / 1000.0
+	var light := Color.WHITE
+	if _hit_at >= 0.0 and now - _hit_at < HIT_FLASH:
+		if fmod(now - _hit_at, 0.14) < 0.07:
+			light = Color(2.2, 2.2, 2.2)
+	elif _damage >= CRITICAL_AT:
+		light = Color.WHITE.lerp(Color(1.35, 1.25, 1.25), 0.5 + 0.5 * sin(now * TAU * 1.5))
+	# Os vidros trincam junto com o capô.
+	_draw_body_cell(pos, 1 if part_state(_damage, 1) == 3 else 0, 0, light)
+	for part in BODY_PARTS:
+		_draw_body_cell(pos, part_state(_damage, part), part + 1, light)
 
 
-func _grown(poly: PackedVector2Array, center: Vector2, amount: float) -> PackedVector2Array:
-	var out := PackedVector2Array()
-	for p in poly:
-		var d := p - center
-		out.append(p + Vector2(signf(d.x), signf(d.y)) * amount)
-	return out
+func _draw_body_cell(pos: Vector2, column: int, row: int, light: Color) -> void:
+	var src := Rect2(Vector2(column, row) * BODY_SIZE, BODY_SIZE)
+	draw_texture_rect_region(BODY_SHEET, Rect2(pos, BODY_SIZE), src, light)
 
 
-## Parte da silhueta dentro de uma faixa vertical.
-func _clip(poly: PackedVector2Array, band: Rect2) -> PackedVector2Array:
-	var box := PackedVector2Array(
-		[
-			band.position,
-			Vector2(band.end.x, band.position.y),
-			band.end,
-			Vector2(band.position.x, band.end.y)
-		]
-	)
-	var parts := Geometry2D.intersect_polygons(poly, box)
-	return parts[0] if not parts.is_empty() else PackedVector2Array()
+## Estado da parte [param part] (0 = frente) para o dano total: 0 inteira,
+## 1 riscada, 2 amassada e 3 destruída.
+static func part_state(damage: float, part: int) -> int:
+	var wear := damage * BODY_PARTS - WEAR_ORDER.find(part)
+	if wear >= 1.0 or is_equal_approx(wear, 1.0):
+		return 3
+	if wear >= DENTED_AT:
+		return 2
+	return 1 if wear > WORN_AT else 0
 
 
 ## Garrafas de nitro: cheias, em uso (laranja) e vazias.
