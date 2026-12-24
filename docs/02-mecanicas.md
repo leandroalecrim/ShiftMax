@@ -29,6 +29,7 @@ Cada mecânica traz: **o que observamos na referência** (só como inspiração 
 - **20 carros** na pista (jogadores + IA).
 - Corridas de **3 a 5 voltas** conforme o tamanho da pista.
 - HUD: posição, volta, tempo, velocímetro, marcha, cargas de nitro, mini-mapa do traçado, nível de combustível/dano.
+- Avisos rápidos no centro da tela: volta completa (com o tempo) e posição ganha ou perdida.
 - Em 2P: tela dividida horizontal; cada jogador tem HUD próprio.
 
 ## 2.5 Campeonato
