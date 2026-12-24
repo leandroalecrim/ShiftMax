@@ -4,6 +4,7 @@ extends RefCounted
 
 const DEFAULT_PATH := "res://data/weather.json"
 const CLEAR := "clear"
+const CLOUDY := "cloudy"
 ## Pneu recomendado por clima: chuva, tempestade e neve pedem pneu de chuva.
 const WET := ["rain", "storm", "snow"]
 

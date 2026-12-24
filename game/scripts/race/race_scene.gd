@@ -266,8 +266,11 @@ func _start_audio() -> void:
 	if Session.in_championship():
 		var per_region := Session.championship.races_per_region()
 		number = Session.career.region_index * per_region + Session.career.race_index
-	Audio.play_music(Audio.race_song(number, Audio.mood_for(weather_id, String(period.from))))
-	_next_song = Audio.race_song(number, Audio.mood_for(weather_id, String(period.to)))
+	var dark := DayTime.darkness_of(period)
+	var mood := Audio.mood_for(weather_id, String(period.from), dark)
+	var next_mood := Audio.mood_for(weather_id, String(period.to), dark)
+	Audio.play_music(Audio.race_song(number, mood))
+	_next_song = Audio.race_song(number, next_mood)
 	# Já deixa carregada, para a troca no meio da corrida não engasgar.
 	Audio.load_stream(Audio.music_path(_next_song), true)
 	_beep = ceili(race.countdown) + 1
