@@ -22,10 +22,8 @@ const RACE_SONGS: Array[String] = [
 ]
 ## Versões do tema dos menus, que se revezam cada vez que ele volta a tocar.
 const TITLE_SONGS: Array[String] = ["title", "title_synth", "title_bass"]
-## Momentos com versão própria de cada tema de corrida. Os climas mandam na
-## música; sem eles, manda a hora do dia. O dia claro usa [constant RACE_SONGS].
-const WEATHER_MOODS: Array[String] = ["rain", "storm", "snow", "fog", "night"]
-const PERIOD_MOODS: Array[String] = ["morning", "afternoon", "night"]
+## Climas com versão própria de cada tema de corrida (veja [method mood_for]).
+const WEATHER_MOODS: Array[String] = ["rain", "storm", "snow", "fog"]
 const SFX_VOICES := 8
 
 var current_song := ""
@@ -123,20 +121,28 @@ func music_path(song: String) -> String:
 	return MUSIC_DIR + song + ".ogg"
 
 
-## Momento da corrida para a música; vazio é o dia claro (ou nublado).
-static func mood_for(weather_id: String, period_id: String) -> String:
+## Momento da corrida para a música: pesado na chuva, na tempestade e na noite
+## muito escura, alegre com o céu aberto. Vazio é o tempo nublado de dia, que
+## usa [constant RACE_SONGS].
+static func mood_for(weather_id: String, period_id: String, darkness := 0.5) -> String:
 	if weather_id in WEATHER_MOODS:
 		return weather_id
-	return period_id if period_id in PERIOD_MOODS else ""
+	if period_id == DayTime.NIGHT:
+		return "deep_night" if darkness >= DayTime.DARKNESS_STEPS[1] else "night"
+	if weather_id == Weather.CLOUDY:
+		return ""
+	return "sunny" if period_id == DayTime.DAY else period_id
 
 
 ## Música da corrida número [param race_number] (a primeira do campeonato é 0)
 ## no momento [param mood] (veja [method mood_for]).
 func race_song(race_number: int, mood := "") -> String:
 	var song := RACE_SONGS[posmod(race_number, RACE_SONGS.size())]
-	if mood.is_empty():
+	var theme := song.get_slice("_", 0)
+	# O tema 2 já é alegre: no dia de sol, ele usa as próprias variações.
+	if mood.is_empty() or (mood == "sunny" and theme == "race2"):
 		return song
-	return "%s_%s" % [song.get_slice("_", 0), mood]
+	return "%s_%s" % [theme, mood]
 
 
 func play(sfx: String, pitch := 1.0, volume_db := 0.0) -> void:
