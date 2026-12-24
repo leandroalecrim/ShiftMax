@@ -63,7 +63,9 @@ func test_todo_clima_e_horario_tem_musica_para_os_tres_temas() -> void:
 
 func test_versoes_de_clima_repetem_sem_cansar() -> void:
 	var audio: Node = AudioScript.new()
-	var moods := AudioScript.WEATHER_MOODS + ["sunny", "morning", "afternoon", "night", "deep_night"]
+	var moods := (
+		AudioScript.WEATHER_MOODS + ["sunny", "morning", "afternoon", "night", "deep_night"]
+	)
 	for mood: String in moods:
 		var stream: AudioStream = audio.load_stream(audio.music_path("race1_" + mood), true)
 		assert_true(stream.loop and stream.get_length() > 60.0, mood)
