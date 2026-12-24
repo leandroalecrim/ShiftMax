@@ -19,6 +19,11 @@ const PITCH_LIMIT := 0.7
 ## Quanto a garoa e o aguaceiro multiplicam a neblina do clima.
 const RAIN_FOG := Vector2(0.6, 1.6)
 const SKY_FLASH := Color(0.8, 0.86, 1.0, 0.6)
+const LAMP_ROAD := 0.55  ## Quanto da cor original o poste devolve à pista.
+const LAMP_CLEARS := 0.6  ## Quanto da escuridão some embaixo do poste.
+const LAMP_WARM := Color(1.0, 0.88, 0.66)
+const LAMP_GLOW := Color(1.0, 0.8, 0.45, 0.09)
+const WIRE_COLOR := Color("565c72")
 const BOLT_COLOR := Color(1.0, 1.0, 1.0)
 const BOLT_GLOW := Color(0.62, 0.72, 1.0, 0.45)
 
@@ -100,6 +105,8 @@ var _backdrop_key := ""
 ## Visual completo (paleta, neblina etc.) do período de largada e de chegada.
 var _look_from := {}
 var _look_to := {}
+## Paleta sem o escuro da noite, amarelada: a cor da pista sob um poste.
+var _lit_palette := {}
 
 
 ## Usa o fundo e o detalhe de chão do tema (campos `backdrop`, `grass_detail`,
@@ -151,17 +158,17 @@ func apply_weather(weather: Dictionary) -> void:
 
 
 ## Monta o visual de tema + clima + período do dia. [param period] tem
-## `from` e `to` (veja [DayTime]); com períodos diferentes, use
+## `from`, `to` e `darkness` (veja [DayTime]); com períodos diferentes, use
 ## [method set_time_blend] para a transição.
 func set_look(theme_palette: Dictionary, weather: Dictionary, period: Dictionary) -> void:
 	# O clima "noite" vira o período da noite com céu limpo (sem escurecer duas vezes).
 	if String(weather.get("id", "")) == DayTime.NIGHT:
 		weather = Weather.get_weather(Weather.CLEAR)
-	_look_from = _compose(
-		theme_palette, weather, DayTime.get_period(String(period.get("from", DayTime.DAY)))
-	)
+	var darkness := DayTime.darkness_of(period)
+	var from_id := String(period.get("from", DayTime.DAY))
+	_look_from = _compose(theme_palette, weather, DayTime.get_period(from_id), darkness)
 	var to_id := String(period.get("to", period.get("from", DayTime.DAY)))
-	_look_to = _compose(theme_palette, weather, DayTime.get_period(to_id))
+	_look_to = _compose(theme_palette, weather, DayTime.get_period(to_id), darkness)
 	_backdrop_key = ""
 	set_time_blend(0.0)
 
@@ -177,6 +184,7 @@ func set_time_blend(t: float) -> void:
 	palette = {}
 	for key in a.palette:
 		palette[key] = (a.palette[key] as Color).lerp(b.palette[key], u)
+		_lit_palette[key] = (a.lit[key] as Color).lerp(b.lit[key], u)
 	fog_color = (a.fog_color as Color).lerp(b.fog_color, u)
 	fog_density = lerpf(a.fog_density, b.fog_density, u)
 	sprite_dim = lerpf(a.sprite_dim, b.sprite_dim, u)
@@ -191,7 +199,9 @@ func headlight_level() -> float:
 	return lerpf(_look_from.headlights, _look_to.headlights, time_blend)
 
 
-func _compose(theme_palette: Dictionary, weather: Dictionary, period: Dictionary) -> Dictionary:
+func _compose(
+	theme_palette: Dictionary, weather: Dictionary, period: Dictionary, darkness: float
+) -> Dictionary:
 	set_palette(theme_palette)
 	apply_weather(weather)
 	var weather_palette: Dictionary = weather.get("palette", {})
@@ -200,6 +210,12 @@ func _compose(theme_palette: Dictionary, weather: Dictionary, period: Dictionary
 	var is_night := float(period.get("night", 0.0)) > 0.0
 	if is_night and night_look.has("tint"):
 		amount = float(night_look.tint)
+	if is_night:
+		var left := (1.0 - amount) * DayTime.night_scale("light", darkness)
+		amount = clampf(1.0 - left, 0.0, 1.0)
+	var lit := {}
+	for key in palette:
+		lit[key] = palette[key] * LAMP_WARM
 	if amount > 0.0:
 		var tint_color := Color(str(tint.color))
 		for key in palette:
@@ -211,6 +227,9 @@ func _compose(theme_palette: Dictionary, weather: Dictionary, period: Dictionary
 	for key in overrides:
 		if palette.has(key) and not weather_palette.has(key):
 			palette[key] = Color(str(overrides[key]))
+			if is_night:
+				var glow := DayTime.night_scale("sky", darkness)
+				palette[key] = (palette[key] * Color(glow, glow, glow)).clamp()
 	var fog: Dictionary = period.get("fog", {})
 	var weather_fog: Dictionary = weather.get("fog", {})
 	if fog.has("color") and not weather_fog.has("color"):
@@ -220,17 +239,21 @@ func _compose(theme_palette: Dictionary, weather: Dictionary, period: Dictionary
 	var period_density := float(fog.get("density", 0.0))
 	if is_night and night_look.has("fog_density"):
 		period_density = float(night_look.fog_density)
+	if is_night:
+		period_density *= DayTime.night_scale("fog", darkness)
 	fog_density = maxf(fog_density, period_density)
 	var night := float(period.get("night", 0.0))
 	# Estrelas só com céu limpo (o clima não troca a cor do céu).
 	var clear_sky := not weather_palette.has("sky_top")
+	var star_glow := 1.0 if not is_night else DayTime.night_scale("stars", darkness)
 	return {
 		"palette": palette.duplicate(),
+		"lit": lit,
 		"fog_color": fog_color,
 		"fog_density": fog_density,
 		"sprite_dim": 1.0 - (1.0 - sprite_dim) * (1.0 - amount),
 		"night": night,
-		"stars": 1.0 if (bool(period.get("stars", false)) or stars) and clear_sky else 0.0,
+		"stars": star_glow if (bool(period.get("stars", false)) or stars) and clear_sky else 0.0,
 		"headlights": maxf(1.0 if bool(weather.get("headlights", false)) else 0.0, night),
 	}
 
@@ -397,9 +420,11 @@ func _draw() -> void:
 	Tint.color = fog_color
 	Tint.night = night_level
 	for i in range(_projected.size() - 1, 0, -1):
-		Tint.amount = maxf(fog_amount(i), sprite_dim)
+		var light := float(_projected[i].seg.get("lamp_light", 0.0)) * night_level
+		Tint.amount = maxf(fog_amount(i), sprite_dim) * shade_left(light)
 		_draw_scenery(_projected[i], size)
 	Tint.reset()
+	_draw_wires(size)
 	if bottom_bar:
 		draw_rect(Rect2(0, size.y - BOTTOM_BAR_H, size.x, BOTTOM_BAR_H), Color("0b0c10"))
 
@@ -555,9 +580,11 @@ func _draw_segment(item: Dictionary, size: Vector2, fog := 0.0) -> void:
 	if grass_detail or dirt_detail:
 		_draw_grass_tufts(item, size, fog)
 
+	# Perto de um poste aceso a pista recupera as cores que a noite tirou.
+	var light := float(seg.get("lamp_light", 0.0)) * night_level
 	var r1: float = p1.w / maxf(6.0, 2.0 * lanes)
 	var r2: float = p2.w / maxf(6.0, 2.0 * lanes)
-	var rumble: Color = _fogged(palette.rumble_dark if dark else palette.rumble_light, fog)
+	var rumble: Color = _lit("rumble_dark" if dark else "rumble_light", fog, light)
 	_quad(p1.x - p1.w - r1, p1.y, p1.x - p1.w, p2.x - p2.w, p2.y, p2.x - p2.w - r2, rumble)
 	_quad(p1.x + p1.w, p1.y, p1.x + p1.w + r1, p2.x + p2.w + r2, p2.y, p2.x + p2.w, rumble)
 	_quad(
@@ -567,13 +594,13 @@ func _draw_segment(item: Dictionary, size: Vector2, fog := 0.0) -> void:
 		p2.x + p2.w,
 		p2.y,
 		p2.x - p2.w,
-		_fogged(palette.road_dark if dark else palette.road_light, fog)
+		_lit("road_dark" if dark else "road_light", fog, light)
 	)
 
 	# Linha de bordo contínua e faixa escura de acostamento junto à zebra.
 	var e1: float = p1.w / 36.0
 	var e2: float = p2.w / 36.0
-	var edge := _fogged(palette.lane, fog)
+	var edge := _lit("lane", fog, light)
 	var x1l: float = p1.x - p1.w
 	var x2l: float = p2.x - p2.w
 	_quad(x1l + e1, p1.y, x1l + e1 * 2.0, x2l + e2 * 2.0, p2.y, x2l + e2, edge)
@@ -599,10 +626,57 @@ func _draw_segment(item: Dictionary, size: Vector2, fog := 0.0) -> void:
 				lx2 + l2 / 2.0,
 				p2.y,
 				lx2 - l2 / 2.0,
-				_fogged(palette.lane, fog)
+				_lit("lane", fog, light)
 			)
 			lx1 += lane_w1
 			lx2 += lane_w2
+	if light > 0.0:
+		_draw_lamp_pools(item, fog)
+
+
+## Cor [param key] da paleta sob a luz de poste [param light] (0 a 1).
+func _lit(key: String, fog: float, light: float) -> Color:
+	var c: Color = palette[key]
+	if light <= 0.0:
+		return _fogged(c, fog)
+	return _fogged(c.lerp(_lit_palette[key], light * LAMP_ROAD), fog * shade_left(light))
+
+
+## Quanto da escuridão resta sob a luz de poste [param light].
+func shade_left(light: float) -> float:
+	return 1.0 - LAMP_CLEARS * light
+
+
+## Luz de poste (0 a 1) na posição [param z] da pista, no visual atual.
+func lamp_light_at(z: float) -> float:
+	if _track == null or night_level <= 0.0:
+		return 0.0
+	return float(_track.find_segment(z).get("lamp_light", 0.0)) * night_level
+
+
+## Poças de luz no chão embaixo dos postes, em camadas (mais claras no meio).
+func _draw_lamp_pools(item: Dictionary, fog: float) -> void:
+	var p1: Dictionary = item.p1
+	var p2: Dictionary = item.p2
+	var color := Color(LAMP_GLOW, LAMP_GLOW.a * night_level * (1.0 - fog * 0.6))
+	for pool: Vector2 in item.seg.lamp_pools:
+		for ring: float in [1.0, 0.72, 0.42]:
+			# Raio lateral do anel neste segmento (elipse no chão).
+			var inside := ring * ring - pool.y * pool.y
+			if inside <= 0.0:
+				continue
+			var half := sqrt(inside) * PowerLine.POOL_WIDTH
+			var a := pool.x - half
+			var b := pool.x + half
+			_quad(
+				p1.x + p1.w * a,
+				p1.y,
+				p1.x + p1.w * b,
+				p2.x + p2.w * b,
+				p2.y,
+				p2.x + p2.w * a,
+				color
+			)
 
 
 ## Tufos de grama e manchas claras ou de terra espalhados pelo gramado do segmento, em
@@ -712,7 +786,33 @@ func _draw_scenery(item: Dictionary, size: Vector2) -> void:
 		# Objetos com a base escondida atrás de um morro não são desenhados.
 		if bottom > item.clip + 1.0:
 			continue
-		SceneryCatalog.draw(self, obj.type, center_x, bottom, px_per_unit)
+		SceneryCatalog.draw(self, obj.type, center_x, bottom, px_per_unit, obj.offset < 0.0)
+
+
+## Fios entre os postes de energia, com a barriga entre um e outro. Somem na
+## escuridão ao longe e atrás dos morros.
+func _draw_wires(size: Vector2) -> void:
+	if _track == null or _track.pole_sides.is_empty():
+		return
+	for side: float in _track.pole_sides:
+		for spread: float in PowerLine.WIRE_SPREAD:
+			var x := side * PowerLine.POLE_OFFSET + spread
+			var points := PackedVector2Array()
+			var colors := PackedColorArray()
+			for i in range(1, _projected.size()):
+				var item := _projected[i]
+				var p1: Dictionary = item.p1
+				if p1.depth <= camera_depth:
+					continue
+				var alpha := 0.8 * (1.0 - maxf(fog_amount(i), sprite_dim * 0.5))
+				var k: float = p1.scale * _scale_y(size) * BASE_ASPECT
+				var at := Vector2(p1.x + p1.w * x, p1.y - k * float(item.seg.wire))
+				if alpha < 0.08 or at.y > item.clip:
+					break
+				points.append(at)
+				colors.append(Color(WIRE_COLOR, alpha))
+			if points.size() > 1:
+				draw_polyline_colors(points, colors, 1.0)
 
 
 ## Desenha carros de um segmento, interpolando entre as bordas projetadas.

@@ -30,7 +30,7 @@ SIZES = {  # mesmos tamanhos de SceneryCatalog.TYPES (largura, altura)
     "shrub": (1300, 900), "shrub_dry": (800, 440), "post_blue": (80, 500),
     "post_dark": (90, 420), "tire_stack_gray": (520, 620), "lamp_arm": (420, 1500),
     "post_pair": (260, 520), "cone_marker": (320, 440), "snow_rock": (700, 420),
-    "snow_post": (110, 560),
+    "snow_post": (110, 560), "power_pole": (1100, 2600),
 }
 INK = (18, 20, 26)
 
@@ -340,6 +340,30 @@ def draw(kind, rng):
         c.rect(1, 2, 8, 3, pole[3])
         c.rect(2, 4, 7, 5, lamp[1])
         c.rect(3, 4, 6, 4, lamp[0])
+    elif kind == "power_pole":
+        # Poste de energia de concreto: cruzeta com isoladores no alto,
+        # transformador e braço de luz para a esquerda (o jogo espelha os do
+        # outro lado e acende a luminária).
+        pole, wood, metal = ramp(hexc("8d8c88")), ramp(hexc("6a4f38")), ramp(hexc("7d8590"))
+        c.rect(m - 3, 4, m + 3, h - 1, pole[2])
+        c.rect(m - 3, 4, m - 2, h - 1, pole[1])
+        c.rect(m + 2, 4, m + 3, h - 1, pole[3])
+        c.rect(m - 5, h - 8, m + 5, h - 1, pole[3])
+        c.rect(m - 27, 10, m + 27, 13, wood[2])
+        c.rect(m - 27, 10, m + 27, 10, wood[0])
+        c.rect(m - 27, 13, m + 27, 13, wood[4])
+        for side in (-1, 1):
+            c.line(m + side * 16, 14, m + side * 3, 24, metal[3], 2)
+            for off in (13, 25):
+                c.rect(m + side * off - 1, 4, m + side * off + 1, 9, (214, 222, 226))
+                c.rect(m + side * off + 1, 4, m + side * off + 1, 9, (150, 162, 170))
+        c.rect(m + 5, 34, m + 17, 56, metal[2])
+        c.rect(m + 5, 34, m + 7, 56, metal[1])
+        c.rect(m + 15, 34, m + 17, 56, metal[4])
+        c.rect(m + 5, 34, m + 17, 35, metal[0])
+        c.line(m - 3, 62, m - 26, 50, metal[2], 3)
+        c.rect(1, 46, m - 26, 49, metal[2])
+        c.rect(1, 46, m - 26, 46, metal[0])
     elif kind == "barn":
         red, trim, roof = ramp(hexc("a8322d")), ramp(hexc("f1e9da")), ramp(hexc("4a3a34"))
         c.rect(4, h * 0.38, w - 5, h - 1, red[2])

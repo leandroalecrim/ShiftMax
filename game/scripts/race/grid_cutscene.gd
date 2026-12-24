@@ -46,11 +46,16 @@ var _dark := false
 
 ## [param p_place] é a cidade; [param p_detail], a linha de cima (país e corrida).
 func _init(
-	p_place: String, p_detail: String, weather_id: String, period_id: String, sounds := true
+	p_place: String,
+	p_detail: String,
+	weather_id: String,
+	period_id: String,
+	sounds := true,
+	darkness := DayTime.NORMAL_DARKNESS
 ) -> void:
 	place = p_place.to_upper()
 	detail = p_detail.to_upper()
-	condition = condition_text(weather_id, period_id).to_upper()
+	condition = condition_text(weather_id, period_id, darkness).to_upper()
 	icon = icon_for(weather_id, period_id)
 	_dark = (
 		period_id == DayTime.NIGHT or bool(Weather.get_weather(weather_id).get("headlights", false))
@@ -59,8 +64,10 @@ func _init(
 
 
 ## Horário e clima da largada. À noite, "Sol" vira "Céu limpo".
-static func condition_text(weather_id: String, period_id: String) -> String:
-	var when := DayTime.display_name(period_id)
+static func condition_text(
+	weather_id: String, period_id: String, darkness := DayTime.NORMAL_DARKNESS
+) -> String:
+	var when := DayTime.full_name(period_id, darkness)
 	if weather_id == DayTime.NIGHT:
 		weather_id = Weather.CLEAR
 	if weather_id == Weather.CLEAR and period_id == DayTime.NIGHT:
