@@ -3,9 +3,9 @@ extends TestCase
 const AudioScript := preload("res://scripts/audio/audio.gd")
 
 
-func test_musicas_do_titulo_e_das_corridas_repetem_sem_cansar() -> void:
+func test_musicas_dos_menus_e_das_corridas_repetem_sem_cansar() -> void:
 	var audio: Node = AudioScript.new()
-	for song: String in AudioScript.TITLE_SONGS + AudioScript.RACE_SONGS:
+	for song: String in AudioScript.MENU_SONGS + AudioScript.RACE_SONGS:
 		var stream: AudioStream = audio.load_stream(audio.music_path(song), true)
 		assert_true(stream is AudioStreamOggVorbis, song)
 		assert_true(stream.loop, "%s não repete" % song)
@@ -19,6 +19,16 @@ func test_musicas_das_cenas_existem() -> void:
 	var audio: Node = AudioScript.new()
 	for song: String in ["intro", "champion", "podium", "new_car", "campaign_end"]:
 		assert_true(ResourceLoader.exists(audio.music_path(song)), song)
+	audio.free()
+
+
+func test_cada_tela_do_campeonato_tem_musica() -> void:
+	var audio: Node = AudioScript.new()
+	var menu := preload("res://scripts/ui/championship_menu.gd")
+	for song: String in menu.SCREEN_SONGS.values() + ["garage"]:
+		if not song.is_empty():
+			assert_true(ResourceLoader.exists(audio.music_path(song)), song)
+	assert_eq(menu.SCREEN_SONGS[menu.Screen.REGION_END], menu.SCREEN_SONGS[menu.Screen.TRAVEL])
 	audio.free()
 
 

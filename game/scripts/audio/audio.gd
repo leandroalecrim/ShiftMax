@@ -20,14 +20,14 @@ const RACE_SONGS: Array[String] = [
 	"race1_bass",
 	"race2_synth",
 ]
-## Versões do tema dos menus, que se revezam cada vez que ele volta a tocar.
-const TITLE_SONGS: Array[String] = ["title", "title_synth", "title_bass"]
+## Músicas dos menus: título e menu principal, menus do campeonato (boxes,
+## oficina, concessionária e resultado) e fim de região com a viagem.
+const MENU_SONGS: Array[String] = ["title", "garage", "travel"]
 ## Climas com versão própria de cada tema de corrida (veja [method mood_for]).
 const WEATHER_MOODS: Array[String] = ["rain", "storm", "snow", "fog"]
 const SFX_VOICES := 8
 
 var current_song := ""
-var _title_version := 0
 var _music: AudioStreamPlayer
 var _leaving: AudioStreamPlayer  ## Música que some numa troca suave.
 var _fade: Tween
@@ -77,9 +77,6 @@ func play_music(song: String, loop := true) -> void:
 		return
 	_end_fade()
 	current_song = song
-	if song == "title":
-		song = TITLE_SONGS[_title_version % TITLE_SONGS.size()]
-		_title_version += 1
 	_music.stream = load_stream(music_path(song), loop)
 	_music.play()
 
@@ -139,10 +136,7 @@ static func mood_for(weather_id: String, period_id: String, darkness := 0.5) -> 
 func race_song(race_number: int, mood := "") -> String:
 	var song := RACE_SONGS[posmod(race_number, RACE_SONGS.size())]
 	var theme := song.get_slice("_", 0)
-	# O tema 2 já é alegre: no dia de sol, ele usa as próprias variações.
-	if mood.is_empty() or (mood == "sunny" and theme == "race2"):
-		return song
-	return "%s_%s" % [theme, mood]
+	return song if mood.is_empty() else "%s_%s" % [theme, mood]
 
 
 func play(sfx: String, pitch := 1.0, volume_db := 0.0) -> void:
