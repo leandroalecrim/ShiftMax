@@ -88,21 +88,27 @@ func is_region_complete(championship: Championship) -> bool:
 
 
 ## Registra a chegada ([param finish_order] = nomes do 1º ao último).
-## Soma pontos de todos, paga o prêmio do jogador e avança uma corrida.
-## Devolve {place, points, prize}.
+## Soma pontos de todos, paga o prêmio do jogador e o dinheiro das moedas da
+## pista ([param bonus]) e avança uma corrida.
+## Devolve {place, points, prize, bonus}.
 func apply_race_result(
-	championship: Championship, finish_order: Array, car_damage := 0.0
+	championship: Championship, finish_order: Array, car_damage := 0.0, bonus := 0
 ) -> Dictionary:
 	for i in finish_order.size():
 		var name: String = finish_order[i]
 		points[name] = int(points.get(name, 0)) + championship.points_for(i + 1)
 	var place := finish_order.find(player_name) + 1
 	var prize := championship.prize_for(place) if place > 0 else 0
-	money += prize
+	money += prize + bonus
 	damage = clampf(car_damage, 0.0, 1.0)
 	last_results = finish_order.duplicate()
 	race_index += 1
-	return {"place": place, "points": championship.points_for(place), "prize": prize}
+	return {
+		"place": place,
+		"points": championship.points_for(place),
+		"prize": prize,
+		"bonus": bonus,
+	}
 
 
 ## Classificação da região: [[nome, pontos], ...] do maior para o menor.

@@ -63,7 +63,8 @@ var _blink := 0.0
 func update_from(car: CarPhysics, max_charges: int) -> void:
 	_kmh = car.speed_kmh()
 	_charges = car.nitro_charges
-	_max_charges = max_charges
+	# As cargas pegas na pista podem passar da capacidade do carro.
+	_max_charges = maxi(max_charges, _charges + (1 if car.is_nitro_active() else 0))
 	_nitro_active = car.is_nitro_active()
 	_offroad = car.offroad
 	_gear = car.gearbox.gear

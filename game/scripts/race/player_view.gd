@@ -12,6 +12,7 @@ const MAP_SIZE := 56.0
 ## Ampliação a partir da qual o carro do jogador ainda não aparece na cena.
 const CUTSCENE_MAX_ZOOM := 4.0
 const MAP_SIZE_SPLIT := 44.0
+const BONUS_DB := 4.0  ## Sons dos bônus em relação ao motor.
 
 var player_number := 1
 var racer: Racer
@@ -21,6 +22,8 @@ var car_view: CarView
 var hud: RaceHud
 var overlay: RaceOverlay
 var notice: RaceNotice
+var popup: BonusPopup
+var boost: BoostFx
 var mini_map: MiniMap
 var weather_fx: WeatherOverlay
 var engine_sound: EngineSound
@@ -62,7 +65,10 @@ func setup(p_race: Race, p_racer: Racer, number: int, view_size: Vector2i) -> vo
 	car_view = CarView.new()
 	car_view.color = racer.color
 	car_view.model = racer.model
+	boost = BoostFx.new(car_view)
+	viewport.add_child(boost.back)
 	viewport.add_child(car_view)
+	viewport.add_child(boost.front)
 	car_view.car_scale = road.player_car_scale()
 	weather_fx = WeatherOverlay.new()
 	viewport.add_child(weather_fx)
@@ -76,7 +82,8 @@ func setup(p_race: Race, p_racer: Racer, number: int, view_size: Vector2i) -> vo
 	hud = RaceHud.new()
 	overlay = RaceOverlay.new()
 	notice = RaceNotice.new()
-	for control in [hud, notice, overlay]:
+	popup = BonusPopup.new()
+	for control in [popup, hud, notice, overlay]:
 		control.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		control.size = view_size
 		layer.add_child(control)
@@ -93,7 +100,7 @@ func setup(p_race: Race, p_racer: Racer, number: int, view_size: Vector2i) -> vo
 func resize(view_size: Vector2i) -> void:
 	size = view_size
 	_viewport.size = view_size
-	for control in [hud, notice, overlay]:
+	for control in [popup, hud, notice, overlay]:
 		control.size = view_size
 	# Canto superior direito, com volta e posição centralizadas embaixo; o
 	# esquerdo é do conta-giros e do câmbio.
@@ -168,11 +175,26 @@ func refresh(delta: float) -> void:
 	hud.update_from(car, car.nitro_capacity)
 	overlay.update_from(race, racer)
 	notice.update_from(race, racer, delta)
+	if boost.update_from(car, delta):
+		InputSetup.rumble(player_number, 0.7, 0.35)
+		car_view.burst(boost.colors())
+	if popup.update_from(racer, delta):
+		_celebrate_bonus()
 	var length := track.length()
 	mini_map.update_cars(_map_dots(length))
 	if car.crashed and not _was_crashed:
 		InputSetup.rumble(player_number, 0.4 + 0.6 * car.speed_percent(), 0.2)
 	_was_crashed = car.crashed
+
+
+## Som e faíscas do bônus que o jogador acabou de pegar.
+func _celebrate_bonus() -> void:
+	car_view.burst(RoadBonus.SPARKLE[racer.last_bonus])
+	match racer.last_bonus:
+		RoadBonus.Kind.NITRO:
+			Audio.play("pickup_nitro", 1.0, engine_sound.volume_db + BONUS_DB)
+		RoadBonus.Kind.MONEY:
+			Audio.play("coin", 1.0, engine_sound.volume_db + BONUS_DB)
 
 
 ## Desenha a estrada a cada quadro de tela, com os carros na posição
@@ -183,7 +205,15 @@ func render(delta: float, alpha: float) -> void:
 	var length := race.track.length()
 	var sky := lerpf(_sky_prev, _sky_offset, alpha)
 	var position := racer.render_position(alpha, length)
+	road.anim_time += delta
+	road.lens = boost.lens()
+	road.position = boost.shake()
 	road.update_view(race.track, position, racer.render_x(alpha), sky, _other_cars(alpha))
+	# Com a câmera mais aberta o carro fica menor e mais perto do horizonte.
+	var zoom := road.lens * boost.lunge()
+	car_view.car_scale = road.player_car_scale() * boost.lunge()
+	car_view.position = Vector2(0, -roundf(road.car_rise(zoom))) + road.position
+	boost.place(road.vanishing_point() + road.position, Vector2(_viewport.size))
 	var light := road.lamp_light_at(position + racer.offset)
 	if light != _lamp_light:
 		_lamp_light = light
@@ -216,7 +246,7 @@ func render_cutscene(delta: float, shot: Dictionary) -> void:
 
 ## Liga ([param active]) ou desliga o modo da cena de pré-largada, sem HUD.
 func set_cutscene(active: bool) -> void:
-	for control in [hud, notice, overlay, mini_map]:
+	for control in [popup, hud, notice, overlay, mini_map]:
 		control.visible = not active
 	if active:
 		return
@@ -246,6 +276,8 @@ func _other_cars(alpha: float) -> Array:
 					"lean": r.lean,
 					"model": r.model,
 					"wheel": CarSprite.wheel_phase(z),
+					"boosting": r.car.is_boosting(),
+					"turbo": r.car.turbo_time > 0.0,
 					"tumble": r.car.tumble,
 					"tumble_progress": r.car.tumble_progress(),
 					"tumble_dir": r.car.tumble_dir,

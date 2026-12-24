@@ -69,6 +69,7 @@ func start_race() -> void:
 	var count: int = InputSetup.player_count
 	var champ := Session.in_championship()
 	PowerLine.install(track, period)
+	RoadBonus.install(track, champ)
 	race = Race.new(track)
 	for i in count:
 		var name: String = Session.career.player_name if champ else PLAYER_NAMES[i]
@@ -320,7 +321,7 @@ func _finish_championship_race() -> void:
 	var order := []
 	for r in race.standings():
 		order.append(r.name)
-	Session.record_race(order, players[0].car.damage)
+	Session.record_race(order, players[0].car.damage, players[0].money)
 	get_tree().change_scene_to_file(CHAMPIONSHIP)
 
 

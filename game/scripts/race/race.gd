@@ -148,6 +148,8 @@ func update(dt: float, player_inputs: Dictionary) -> void:
 		r.braking = input.brake > 0.0
 		r.throttle = 0.0 if r.braking else input.accelerate
 		r.car.update(dt, input, track, r.offset)
+		if r.is_player and not r.finished:
+			RoadBonus.collect(track, r)
 		if r.ai and not r.is_player:
 			var target := CarSprite.rival_lean(r.car.steer)
 			r.lean = lerpf(r.lean, target, minf(dt * CarSprite.RIVAL_LEAN_SMOOTH, 1.0))

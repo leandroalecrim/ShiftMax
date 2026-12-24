@@ -23,7 +23,16 @@ Cada mecânica traz: **o que observamos na referência** (só como inspiração 
   - Começa com **3 cargas** (upgrade até 6).
   - Cada carga: +30% de velocidade máxima e aceleração por 3 s.
   - Usar nitro em curva fechada aumenta muito a derrapagem (risco/recompensa).
-  - Itens na pista podem dar +1 carga.
+  - Garrafas na pista dão +1 carga (veja 2.3.1), até 8.
+  - Impulso visível: o carro salta à frente, a câmera abre o ângulo, riscos de velocidade saem do horizonte e o fogo dos escapamentos deixa rastro no asfalto (`BoostFx`).
+
+### 2.3.1 Bônus na pista
+- **Referência:** três bônus que só o jogador pega: carga de nitro (até 8 no total), dinheiro (1/10 do prêmio do 1º lugar) e velocidade (o mesmo efeito do nitro por ~3,3 s, sem gastar carga). Nitro e dinheiro somem depois de pegos; o de velocidade vale em toda volta. Menos da metade das pistas tem algum.
+- **Nosso jogo** (`RoadBonus`), em todas as corridas, em lugares sorteados pela pista e sempre iguais:
+  - **Garrafa de nitro** (1 ou 2 por pista): +1 carga, uma vez por corrida.
+  - **Moedas** (fila de 4 a 6, só no campeonato): $500 cada, somadas ao saldo no fim da corrida.
+  - **Faixa de turbo** (1 por pista, no trecho mais reto dos sorteados): impulso de 3,3 s em toda volta. O nitro ligado não gasta enquanto o turbo empurra.
+  - Os rivais não pegam bônus. Em dois jogadores, garrafa pega por um some para o outro.
 
 ## 2.4 Corrida
 - **20 carros** na pista (jogadores + IA).
@@ -49,7 +58,7 @@ Cada mecânica traz: **o que observamos na referência** (só como inspiração 
 - Prêmio pelas posições 1º a 15º: $12.000, 9.000, 7.000, 5.500, 4.500, 3.800, 3.200, 2.700, 2.300, 2.000 (até o 10º, zona de classificação) e $1.000, 800, 600, 400, 200 do 11º ao 15º.
 - Começa com $5.000.
 - Reparo entre corridas: dano total custa $8.000 (proporcional). Sem dinheiro suficiente, conserta só o que der.
-- Bônus coletáveis na pista ficam para depois.
+- Moedas na pista: $500 cada (veja 2.3.1).
 
 ## 2.7 Upgrades (oficina)
 Entre corridas, na oficina:

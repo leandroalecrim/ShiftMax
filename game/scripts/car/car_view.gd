@@ -29,7 +29,6 @@ var dust_color := Color("b89a6a")
 var particles := CarParticles.new()
 var _steer := 0.0
 var _braking := false
-var _nitro := false
 var _bounce := 0.0
 var _wheel := 0  ## Fase do giro das rodas.
 var _time := 0.0
@@ -53,7 +52,6 @@ func update_from(car: CarPhysics, braking: bool, delta: float) -> void:
 	_steer = lerpf(_steer, car.steer, minf(delta * CarSprite.LEAN_SMOOTH, 1.0))
 	_braking = braking
 	_wheel = CarSprite.wheel_phase(car.position)
-	_nitro = car.is_nitro_active()
 	_damage = car.damage
 	if car.tumble != _tumble:
 		_landings = 0
@@ -72,12 +70,39 @@ func update_from(car: CarPhysics, braking: bool, delta: float) -> void:
 	queue_redraw()
 
 
+## Meio da base do carro, no chão, em pixels deste nó.
+func base_point() -> Vector2:
+	var size := get_viewport_rect().size if is_inside_tree() else Vector2(320, 224)
+	return Vector2(roundf(size.x / 2.0), size.y - 6.0 * car_scale + _bounce)
+
+
+## Quanto o desenho está virado (veja [method CarSprite.frame_for]).
+func lean() -> float:
+	return _steer
+
+
+## Rajada de faíscas em volta do carro nas cores [param ramp].
+func burst(ramp: Array) -> void:
+	var p := particles
+	for i in 16:
+		var out := -1.0 if i % 2 == 0 else 1.0
+		p.emit(
+			base_point() + Vector2(out * p.randf_range(6, 40), p.randf_range(-34, -4)) * car_scale,
+			Vector2(out * p.randf_range(30, 110), p.randf_range(-130, -20)) * car_scale,
+			p.randf_range(0.3, 0.55),
+			3.0,
+			1.0,
+			ramp,
+			true,
+			180.0
+		)
+
+
 ## Solta partículas conforme o estado do carro (a 60 emissões por segundo).
 func _emit(car: CarPhysics, braking: bool, delta: float) -> void:
 	_emit_clock += delta
-	var size := get_viewport_rect().size if is_inside_tree() else Vector2(320, 224)
 	var k := car_scale
-	var base := Vector2(roundf(size.x / 2.0), size.y - 6.0 * k + _bounce)
+	var base := base_point()
 	var tires := [base + Vector2(-36, -2) * k, base + Vector2(36, -2) * k]
 	var pct := car.speed_percent()
 	var accelerating := car.speed > _last_speed + 0.5
@@ -141,21 +166,6 @@ func _emit(car: CarPhysics, braking: bool, delta: float) -> void:
 					4.0 * k,
 					13.0 * k,
 					[ramp2[1], ramp2[2], ramp2[2]],
-					true
-				)
-		# Chama do nitro: bolas de fogo que abrem nos escapamentos (vêm na
-		# direção da câmera, então crescem em vez de escorrer).
-		if car.is_nitro_active():
-			var pipes := CarSprite.points("exhausts", model, _steer)
-			for i in 4:
-				var ex: Vector2 = pipes[i % pipes.size()] if not pipes.is_empty() else Vector2.ZERO
-				p.emit(
-					base + (ex + Vector2(p.randf_range(-1, 1), 0)) * k,
-					Vector2(p.randf_range(-30, 30), p.randf_range(-25, 15)) * k,
-					p.randf_range(0.08, 0.16),
-					3.0 * k,
-					9.0 * k,
-					CarParticles.FLAME,
 					true
 				)
 	_emit_tumble(base, delta)
@@ -234,7 +244,6 @@ func _land_burst(base: Vector2) -> void:
 
 func _draw() -> void:
 	var size := get_viewport_rect().size
-	var flame := -1.0  # A chama agora vem das partículas.
 	particles.draw(self, false)
 	var tumbling := _tumble != CarPhysics.Tumble.NONE
 	if headlights and not tumbling:
@@ -266,7 +275,7 @@ func _draw() -> void:
 		color,
 		_steer,
 		_braking,
-		flame,
+		-1.0,
 		model,
 		_wheel
 	)
