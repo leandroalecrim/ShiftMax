@@ -13,7 +13,7 @@ extends RefCounted
 ## O desenho tem três camadas, como em [ChampionCutscene]: fundo na tela toda
 ## ([method draw_backdrop]), conteúdo 320x224 centrado ([method draw]) e frente
 ## ([method draw_front]). A arte vem de tools/art/make_landmarks.py e
-## tools/art/make_podium.py; a música "podium", de tools/audio/make_audio.py.
+## tools/art/make_podium.py; a música "podium", de tools/audio/make_music.py.
 
 const LANDMARKS_PATH := "res://assets/sprites/landmarks.png"
 const LANDMARKS_META := "res://data/landmarks.json"

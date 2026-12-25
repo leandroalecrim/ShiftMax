@@ -41,6 +41,16 @@ const DIM := Color(1, 1, 1, 0.55)
 const ACCENT := Color("ff8052")  # vermelho-alaranjado claro, legível no escuro
 const GOOD := Color("7ee081")
 const BAD := Color("ff6b6b")
+## Música de cada tela; as outras usam a dos boxes. Vazio: a própria cena
+## escolhe a hora da música.
+const SCREEN_SONGS := {
+	Screen.NEW_CAR: "",
+	Screen.PODIUM: "podium",
+	Screen.CAMPAIGN_END: "campaign_end",
+	Screen.REGION_END: "travel",
+	Screen.TRAVEL: "travel",
+	Screen.CHAMPION: "champion",
+}
 const PIT_OPTIONS: Array[String] = ["CORRER", "PNEUS", "OFICINA", "CARROS", "SAIR"]
 const PIT_TIRES := 1  ## Índice da opção PNEUS (esquerda/direita alterna).
 const PIT_BAR := Vector2(150, 20)  ## Tamanho das barras dos boxes.
@@ -78,7 +88,6 @@ var _content_offset := Vector2.ZERO  ## Deslocamento do conteúdo centrado na te
 
 func _ready() -> void:
 	InputSetup.configure(1)
-	Audio.play_music("title")
 	if not Session.in_championship():
 		_go(Screen.SLOTS)
 	elif not Session.last_result.is_empty():
@@ -99,9 +108,11 @@ func _go(next: Screen) -> void:
 	selected = 0
 	_screen_time = 0.0
 	slot_new_game = false
+	var song: String = SCREEN_SONGS.get(next, "garage")
+	if not song.is_empty():
+		Audio.play_music(song, next != Screen.CAMPAIGN_END)
 	if next == Screen.CHAMPION:
 		cutscene = ChampionCutscene.new(Session.career, Session.championship)
-		Audio.play_music("champion")
 	elif next == Screen.TRAVEL:
 		travel = TravelCutscene.new(region_name, Session.championship, Session.career.region_index)
 	queue_redraw()
@@ -130,10 +141,8 @@ func _close_region() -> void:
 	Session.close_region()
 	if region_qualified:
 		_go(Screen.PODIUM)
-		Audio.play_music("podium")
 	else:
 		_go(Screen.CAMPAIGN_END)
-		Audio.play_music("campaign_end", false)
 
 
 ## Primeiro START mostra o fim da cena; o segundo segue para o fim de região.
@@ -143,7 +152,6 @@ func _advance_campaign_end() -> void:
 		return
 	campaign_end = null
 	Audio.stop_sfx()
-	Audio.play_music("title")
 	_go(Screen.REGION_END)
 
 
@@ -153,7 +161,6 @@ func _advance_podium() -> void:
 		podium.skip()
 		return
 	podium = null
-	Audio.play_music("title")
 	_go(Screen.REGION_END)
 
 
@@ -408,7 +415,6 @@ func _advance_new_car() -> void:
 		new_car.skip()
 		return
 	new_car = null
-	Audio.play_music("title")
 	_go(Screen.DEALER)
 
 

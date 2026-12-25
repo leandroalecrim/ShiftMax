@@ -13,7 +13,7 @@ extends RefCounted
 ## cresce para a direita, com a porta da garagem em 0, e y é o do conteúdo
 ## 320x224. Os textos ficam no conteúdo centrado ([method draw]). A arte vem de
 ## tools/art/make_garage.py e make_intro.py (carros); a música "campaign_end" e
-## os sons, de tools/audio/make_audio.py, seguem os tempos abaixo.
+## os sons, de tools/audio (make_music.py e make_audio.py), seguem os tempos abaixo.
 
 const GARAGE_PATH := "res://assets/sprites/garage.png"
 const CITY_PATH := "res://assets/sprites/garage_city.png"

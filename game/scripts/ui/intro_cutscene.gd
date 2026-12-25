@@ -15,7 +15,7 @@ extends RefCounted
 ##
 ## Tudo depende só de [member time], então pular é trocar de tela. A imagem é
 ## uma faixa de 224 px de altura, com tarjas pretas em cima e embaixo. A arte
-## vem de tools/art/make_intro.py; a trilha "intro" (tools/audio/make_audio.py)
+## vem de tools/art/make_intro.py; a trilha "intro" (tools/audio/make_music.py)
 ## tem as viradas nos mesmos tempos dos cortes.
 
 const CARS_PATH := "res://assets/sprites/intro_cars.png"
