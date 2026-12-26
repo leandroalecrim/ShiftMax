@@ -8,8 +8,9 @@ Saídas:
 
 Cada objeto é desenhado com 1 pixel = UNIT unidades de mundo, na mesma
 proporção dos tamanhos de SceneryCatalog.TYPES (as ruas das cidades ficam em
-scenery_city.py, com mais definição). Luz vem do alto à esquerda;
-todo objeto ganha contorno escuro de 1 pixel.
+scenery_city.py e os elementos típicos de cada cidade em scenery_typical.py, com
+mais definição). Luz vem do alto à esquerda;
+quase todo objeto ganha contorno escuro de 1 pixel.
 
 Uso: python3 tools/art/make_scenery.py
 """
@@ -21,6 +22,7 @@ from pathlib import Path
 from PIL import Image
 
 import scenery_city
+import scenery_typical
 
 ROOT = Path(__file__).resolve().parents[2] / "game"
 UNIT = 12.0
@@ -148,6 +150,8 @@ class Canvas:
 def size_of(kind):
     if kind in scenery_city.SIZES:
         return scenery_city.pixel_size(kind)
+    if kind in scenery_typical.SIZES:
+        return scenery_typical.pixel_size(kind)
     w, h = SIZES[kind]
     return max(3, round(w / UNIT)), max(3, round(h / UNIT))
 
@@ -478,9 +482,10 @@ def draw(kind, rng):
         c.rect(0, h * 0.85, w - 1, h - 1, (40, 44, 52))
     elif not (_road_hazard(c, kind, w, h) or _northeast(c, kind, w, h) or _north(c, kind, w, h) or _midwest(c, kind, w, h)
               or _southeast(c, kind, w, h) or _south(c, kind, w, h)
-              or _city(c, kind, w, h)):
+              or _city(c, kind, w, h) or scenery_typical.draw(c, kind, w, h, hexc, ramp, shade)):
         raise ValueError(f"sem desenho para {kind}")
-    c.outline()
+    if kind not in scenery_typical.NO_OUTLINE:
+        c.outline()
     return c
 
 
@@ -1703,7 +1708,7 @@ def _shrub(c, w, h, rng, leaf="2f8f3a", shadow="226b30", flowers=True):
 
 def main():
     rng = random.Random(1234)
-    sprites = {k: draw(k, rng) for k in [*SIZES, *scenery_city.SIZES]}
+    sprites = {k: draw(k, rng) for k in [*SIZES, *scenery_city.SIZES, *scenery_typical.SIZES]}
     for k in GAIT:
         for i in range(GAIT_FRAMES):
             sprites[f"{k}_walk{i}"] = walk_frame(k, i)

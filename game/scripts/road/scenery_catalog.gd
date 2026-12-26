@@ -122,6 +122,18 @@ const TYPES := {
 	"manhole_closed": {"w": 600.0, "h": 230.0, "solid": false},
 	"sign_bump": {"w": 460.0, "h": 860.0, "solid": true},
 	"sign_works": {"w": 460.0, "h": 860.0, "solid": true},
+	# Elementos típicos: Bahia (as fitinhas atravessam a rua, veja LocalScenery).
+	"acaraje_stall": {"w": 900.0, "h": 820.0, "solid": true, "shadow": true},
+	"sound_truck": {"w": 960.0, "h": 1500.0, "solid": true, "shadow": true},
+	"ribbon_span_a": {"w": 5200.0, "h": 2300.0, "solid": false},
+	"ribbon_span_b": {"w": 5200.0, "h": 2300.0, "solid": false},
+	"townhouse_ochre": {"w": 1400.0, "h": 1720.0, "solid": true},
+	"townhouse_green": {"w": 1400.0, "h": 1720.0, "solid": true},
+	"river_pool": {"w": 1500.0, "h": 560.0, "solid": true},
+	"cacao_tree": {"w": 1100.0, "h": 1400.0, "hit": 300.0, "solid": true, "shadow": true},
+	"cacao_barge": {"w": 2100.0, "h": 1080.0, "solid": true},
+	"discovery_mark": {"w": 620.0, "h": 1000.0, "solid": true, "shadow": true},
+	"ribbon_fence": {"w": 1500.0, "h": 460.0, "solid": true},
 }
 
 const ATLAS_PATH := "res://assets/sprites/scenery.png"

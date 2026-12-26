@@ -29,6 +29,7 @@
 				"sky_horizon": "bfe6f4"
 			},
 			"street_buildings": [["house_yellow", 2], ["house_blue", 2], ["house_pink", 2], ["shop_house", 3], ["apartment", 3], ["mural_building", 1]],
+			"street_props": [["acaraje_stall", 3], ["sound_truck", 2], ["bus_stop", 2], ["phone_booth", 2], ["newsstand", 1], ["dumpster", 1], ["graffiti_wall", 1], ["traffic_light", 1], ["tree", 2]],
 			"scenery": [["coconut", 4], ["house_yellow", 2], ["house_blue", 2], ["house_pink", 2], ["bush", 2]],
 			"scenery_gap": [7, 18],
 			"scenery_offset": [1.7, 4.2],
@@ -50,7 +51,8 @@
 				"sky_top": "4a8fd8",
 				"sky_horizon": "d8e8ea"
 			},
-			"scenery": [["red_rock", 4], ["bush", 3], ["tree", 2], ["shrub_dry", 2]],
+			"scenery": [["red_rock", 4], ["river_pool", 1], ["bush", 3], ["tree", 2], ["shrub_dry", 2]],
+			"surface_scenery": {"cobble": [["townhouse_ochre", 3], ["townhouse_green", 3], ["house_pink", 1], ["house_blue", 1]]},
 			"scenery_gap": [7, 18],
 			"scenery_offset": [1.7, 4.2],
 			"weather": [["clear", 4], ["cloudy", 3], ["storm", 1], ["fog", 1], ["night", 1]]
@@ -73,7 +75,7 @@
 				"sky_top": "3f8ccc",
 				"sky_horizon": "c4e4ea"
 			},
-			"scenery": [["coconut", 4], ["tree", 3], ["shrub", 2], ["raft", 1]],
+			"scenery": [["cacao_tree", 5], ["coconut", 3], ["cacao_barge", 1], ["tree", 1], ["shrub", 2], ["raft", 1]],
 			"scenery_gap": [7, 18],
 			"scenery_offset": [1.7, 4.2],
 			"weather": [["rain", 4], ["clear", 3], ["cloudy", 3]]
@@ -95,7 +97,7 @@
 				"sky_top": "2a86da",
 				"sky_horizon": "c0e8f4"
 			},
-			"scenery": [["coconut", 5], ["parasol", 2], ["house_blue", 1], ["house_yellow", 1], ["raft", 1]],
+			"scenery": [["coconut", 5], ["ribbon_fence", 3], ["parasol", 2], ["house_blue", 1], ["house_yellow", 1], ["raft", 1]],
 			"scenery_gap": [7, 18],
 			"scenery_offset": [1.7, 4.2],
 			"weather": [["clear", 5], ["rain", 3], ["cloudy", 1], ["night", 1]]
@@ -1454,6 +1456,7 @@
 					"hilliness": 0.3,
 					"laps": 4,
 					"streets": [2, 280],
+					"passage": ["ribbons", 48],
 					"hazards": [["pothole", 4], ["speed_bump", 2], ["manhole", 2], ["stray_dog", 1], ["manhole_closed", 4]]
 				},
 				{
@@ -1489,6 +1492,7 @@
 					"hilliness": 0.35,
 					"laps": 3,
 					"surfaces": [["dirt", 2, 220]],
+					"landmarks": [["discovery_mark", 0.9]],
 					"hazards": [["pothole", 3]]
 				}
 			]

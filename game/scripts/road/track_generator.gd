@@ -38,7 +38,9 @@ const GRID_FLAT := 130
 ## `post_type` (balizador da beira da pista; "none" = sem balizadores).
 ## Os campos `surfaces` e `hazards` de [param race] trazem o piso e os
 ## obstáculos do lugar (veja [RoadSurface] e [RoadHazard]) e `streets`, os
-## trechos de rua entre prédios (veja [CityStreets]).
+## trechos de rua entre prédios (veja [CityStreets]). O campo `passage` da
+## corrida e `surface_scenery` do tema trazem o que é típico do lugar (veja
+## [LocalScenery]).
 static func generate(race: Dictionary, theme: Dictionary) -> Track:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(race.get("seed", 1))
@@ -117,6 +119,7 @@ static func generate(race: Dictionary, theme: Dictionary) -> Track:
 		track.segments[k]["turn"] = turns[k]
 	RoadSurface.install(track, race.get("surfaces", []))
 	CityStreets.install(track, race.get("streets", []), theme, int(race.get("seed", 1)))
+	LocalScenery.install(track, race, theme)
 	RoadPatches.install(track, race.get("hazards", []), int(race.get("seed", 1)))
 	RoadPaint.install(track, int(race.get("seed", 1)))
 	RoadHazard.install(track, race.get("hazards", []), int(race.get("seed", 1)))
