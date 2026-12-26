@@ -20,7 +20,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2] / "game"
 UNIT = 12.0
-SIZES = {  # mesmos tamanhos de SceneryCatalog.TYPES (largura, altura)
+SIZES = {  # tamanhos de SceneryCatalog.TYPES (largura, altura); os bichos têm só a mesma proporção
     "tree": (900, 1800), "pine": (700, 2000), "bush": (700, 350), "post": (80, 500),
     "sign_left": (700, 800), "sign_right": (700, 800), "rock": (600, 400),
     "building": (1800, 2800), "palm": (900, 2200), "cactus": (400, 900),

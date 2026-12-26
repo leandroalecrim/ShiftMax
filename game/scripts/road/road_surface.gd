@@ -27,9 +27,9 @@ const COLORS := {
 	"sand_light": Color("d2b67c"),
 	"sand_dark": Color("c8ab70"),
 	"sand_mark": Color("a5854e"),
-	"cobble_light": Color("8f8a84"),
-	"cobble_dark": Color("827d78"),
-	"cobble_mark": Color("67625f"),
+	"cobble_light": Color("aaa49b"),
+	"cobble_dark": Color("9c968d"),
+	"cobble_mark": Color("4e4a48"),
 	"wood_light": Color("b48a5a"),
 	"wood_dark": Color("a47a4c"),
 	"wood_mark": Color("54391f"),
@@ -124,7 +124,7 @@ static func _draw_cobble(road: RoadRenderer, item: Dictionary, mark: Color, near
 	if not near:
 		return
 	var size := 2.0 / COBBLE_COLUMNS
-	var tone := Color(mark, 0.45)
+	var tone := Color(mark, 0.7)
 	for i in range(item.seg.index % 2, COBBLE_COLUMNS, 2):
 		var x := -1.0 + i * size
 		road.strip(item, x, x + size, x, x + size, tone)

@@ -76,19 +76,45 @@ func test_buraco_tira_velocidade_so_de_quem_passa_em_cima() -> void:
 		assert_eq(car.speed < CarPhysics.MAX_SPEED * 0.97, x > 0.0)
 
 
-func test_bicho_foge_e_volta_e_o_carro_nao_capota() -> void:
+func test_bicho_foge_antes_do_carro_chegar_e_depois_volta() -> void:
+	for kind: String in RoadHazard.ANIMALS:
+		var track := _track()
+		var animal := RoadHazard.add(track, kind, 90, 0.25)
+		var race := _race(track)
+		_drive(race, 1.7)
+		assert_true(race.racers[0].z(track.length()) > 91.0 * Track.SEGMENT_LENGTH)
+		assert_true(absf(animal.x) > 1.0, "%s saiu da pista" % kind)
+		assert_eq(race.racers[0].car.damage, 0.0, kind)
+		race.racers[0].car.speed = 0.0
+		for i in int(12.0 / DT):
+			RoadHazard.step(track, race.racers, DT)
+		assert_true(absf(animal.x) < 1.0, "%s voltou" % kind)
+
+
+func test_bicho_nao_se_assusta_com_carro_longe() -> void:
 	var track := _track()
-	var animal := RoadHazard.add(track, "capybara", 40, 0.25)
+	var animal := RoadHazard.add(track, "capybara", 200, 0.25)
 	var race := _race(track)
-	_drive(race, 0.8)
+	_drive(race, 0.5)
+	assert_eq(animal.scared, 0.0)
+
+
+func test_batida_no_bicho_so_tira_velocidade() -> void:
+	var track := _track()
+	var animal := RoadHazard.add(track, "zebu", 6, 0.25)  # Perto demais para fugir.
+	var race := _race(track)
+	_drive(race, 0.3)
 	var car := race.racers[0].car
-	assert_true(animal.flee > 0.0, "fugiu")
+	assert_true(animal.safe > 0.0, "bateu")
 	assert_true(not car.is_tumbling())
 	assert_true(car.speed < CarPhysics.MAX_SPEED * 0.8)
-	race.racers[0].place(0.0, -0.75, track.length())
-	for i in int(RoadHazard.FLEE_TIME / DT) + 2:
-		RoadHazard.step(track, DT)
-	assert_near(animal.x, animal.home, 0.02)
+
+
+func test_bichos_na_escala_do_carro() -> void:
+	var car := CarPhysics.CAR_WIDTH * Track.ROAD_WIDTH
+	for kind: String in RoadHazard.ANIMALS:
+		var width: float = SceneryCatalog.TYPES[kind].w
+		assert_true(width > car * 0.35 and width < car * 1.35, kind)
 
 
 func test_pedra_de_frente_a_toda_capota() -> void:
@@ -157,8 +183,8 @@ func test_rival_desvia() -> void:
 func test_recomecar_devolve_os_bichos() -> void:
 	var track := _track()
 	var animal := RoadHazard.add(track, "donkey", 40, -0.25)
-	animal.flee = 3.0
+	animal.scared = 3.0
 	animal.x = 2.0
 	_race(track)
 	assert_near(animal.x, -0.25)
-	assert_eq(animal.flee, 0.0)
+	assert_eq(animal.scared, 0.0)

@@ -71,5 +71,5 @@ Cada corrida de `championship.json` pode ter dois campos com o que é típico da
   - `pothole`: tira 14% da velocidade e dá um pouco de dano.
   - Manchas: `mud` e `sand_drift` seguram o carro; `puddle` e `grain` tiram a aderência.
   - `fallen_rock`: batida de verdade (a toda e de frente, capota).
-  - Bichos (`donkey`, `zebu`, `hereford`, `caiman`, `capybara`, `anteater`, `maned_wolf`, `coati`): atravessam devagar. Na batida o carro perde velocidade e o bicho foge ileso, voltando depois.
+  - Bichos (`donkey`, `zebu`, `hereford`, `caiman`, `capybara`, `anteater`, `maned_wolf`, `coati`): têm o tamanho proporcional ao carro, atravessam devagar e correm para o acostamento quando um carro chega perto (0,6 s antes), voltando depois. Se ainda assim houver batida, o carro perde velocidade e o bicho sai ileso.
 - Pedra e bicho só aparecem onde dá para ver de longe e desviar, com uma placa amarela antes. Sempre sobra pelo menos uma faixa livre, e os rivais também desviam.

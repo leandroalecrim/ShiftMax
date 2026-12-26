@@ -6,7 +6,8 @@ extends RefCounted
 ## Ficam em `track.hazards` e, para achar rápido, em `hazards` de cada segmento
 ## em que tocam. Cada um é um Dictionary com `kind`, `index` (segmento em que
 ## começa), `size` (segmentos), `x`, `half` (meia largura) e, nos bichos,
-## `home`, `dir` e `flee` (segundos que faltam para voltar à pista).
+## `home`, `dir`, `scared` (segundos de susto que faltam) e `safe` (segundos em
+## que não apanha de novo depois de uma batida).
 
 ## Manchas: `grip` multiplica a aderência em cima delas e `limit` é a fração da
 ## velocidade máxima até onde seguram o carro ([constant DRAG] por segundo).
@@ -24,17 +25,17 @@ const COLORS := {
 	"pothole": Color("26242a"),
 	"pothole_rim": Color("918c86"),
 }
-## Bichos: desenho do [SceneryCatalog], meia largura da batida e velocidade com
-## que atravessam (meias larguras por segundo; 0 = parado na pista).
+## Bichos: desenho do [SceneryCatalog], meia largura da batida e velocidades, em
+## meias larguras por segundo: atravessando a pista e fugindo de um carro.
 const ANIMALS := {
-	"donkey": {"half": 0.13, "speed": 0.05},
-	"zebu": {"half": 0.16, "speed": 0.04},
-	"hereford": {"half": 0.18, "speed": 0.04},
-	"caiman": {"half": 0.2, "speed": 0.03},
-	"capybara": {"half": 0.13, "speed": 0.07},
-	"anteater": {"half": 0.17, "speed": 0.07},
-	"maned_wolf": {"half": 0.12, "speed": 0.12},
-	"coati": {"half": 0.1, "speed": 0.12},
+	"donkey": {"half": 0.11, "walk": 0.05, "run": 2.0},
+	"zebu": {"half": 0.15, "walk": 0.04, "run": 1.8},
+	"hereford": {"half": 0.14, "walk": 0.04, "run": 1.8},
+	"caiman": {"half": 0.13, "walk": 0.03, "run": 1.7},
+	"capybara": {"half": 0.08, "walk": 0.07, "run": 2.2},
+	"anteater": {"half": 0.13, "walk": 0.07, "run": 1.9},
+	"maned_wolf": {"half": 0.08, "walk": 0.12, "run": 2.8},
+	"coati": {"half": 0.05, "walk": 0.12, "run": 2.2},
 }
 const POTHOLE := "pothole"
 const ROCK := "fallen_rock"
@@ -45,16 +46,19 @@ const POTHOLE_DAMAGE := 0.02
 const ROCK_HALF := 0.12
 const ROCK_KEEP := 0.625
 const ROCK_DAMAGE := 0.09
-## O bicho leva um susto e foge, sem se machucar; o carro perde velocidade.
+## O bicho foge sem se machucar; o carro perde velocidade.
 const ANIMAL_KEEP := 0.55
 const ANIMAL_DAMAGE := 0.05
 const DRAG := 0.9  ## Fração da máxima perdida por segundo numa mancha.
 const HIT_COOLDOWN := 0.5
 const LANES: Array[float] = [-0.75, -0.25, 0.25, 0.75]
 const ROAM := 0.85  ## Até onde o bicho vai antes de dar meia-volta.
-const FLEE_SPEED := 2.2
-const FLEE_TIME := 9.0  ## Segundos até o bicho voltar para o lugar dele.
-const HIDDEN := 2.6  ## Além disto (meias larguras) o bicho em fuga some.
+const REACTION := 0.6  ## Foge de um carro que chegaria nele em tantos segundos.
+const REACTION_MIN := 8.0 * Track.SEGMENT_LENGTH  ## Distância mínima do susto.
+const VERGE := 1.5  ## Onde o bicho para de fugir, já fora da pista.
+const SCARE_TIME := 2.5  ## Segundos na beira, depois do último carro.
+const SAFE_TIME := 1.5
+const HOP := 45.0  ## Altura do galope, em unidades de mundo.
 const FIRST := 90  ## Segmentos livres depois da largada.
 const LAST := 150  ## Segmentos livres no fim da volta, onde fica o grid.
 const GAP := 24  ## Segmentos entre um obstáculo e o seguinte.
@@ -120,7 +124,7 @@ static func half_of(kind: String) -> float:
 static func add(track: Track, kind: String, index: int, x: float) -> Dictionary:
 	var item := {"kind": kind, "index": index, "size": size_of(kind), "x": x, "half": half_of(kind)}
 	if ANIMALS.has(kind):
-		item.merge({"home": x, "dir": -1.0 if x > 0.0 else 1.0, "flee": 0.0})
+		item.merge({"home": x, "dir": -1.0 if x > 0.0 else 1.0, "scared": 0.0, "safe": 0.0})
 	track.hazards.append(item)
 	for i in item.size:
 		var seg := track.segments[(index + i) % track.segments.size()]
@@ -136,24 +140,46 @@ static func reset(track: Track) -> void:
 		if item.has("home"):
 			item.x = item.home
 			item.dir = -1.0 if item.home > 0.0 else 1.0
-			item.flee = 0.0
+			item.scared = 0.0
+			item.safe = 0.0
 
 
-## Anda com os bichos.
-static func step(track: Track, dt: float) -> void:
+## Anda com os bichos: atravessam devagar, fogem para o acostamento quando um
+## carro se aproxima e voltam quando a pista sossega.
+static func step(track: Track, racers: Array[Racer], dt: float) -> void:
 	for item in track.hazards:
 		if not item.has("home"):
 			continue
-		if item.flee > 0.0:
-			item.flee -= dt
-			item.x += item.dir * FLEE_SPEED * dt
-			if item.flee <= 0.0:
-				item.x = item.home
+		var pace: Dictionary = ANIMALS[item.kind]
+		item.safe = maxf(item.safe - dt, 0.0)
+		var car := _approaching(track, item, racers)
+		if car:
+			if item.scared <= 0.0:
+				# Corre para longe do carro; de frente, para a beira mais perto.
+				var gap: float = item.x - car.x
+				item.dir = signf(gap) if absf(gap) > 0.08 else (1.0 if item.x >= 0.0 else -1.0)
+			item.scared = SCARE_TIME
+		if item.scared > 0.0:
+			item.scared -= dt
+			item.x = clampf(item.x + item.dir * pace.run * dt, -VERGE, VERGE)
 			continue
-		item.x += item.dir * ANIMALS[item.kind].speed * dt
 		if absf(item.x) > ROAM:
-			item.x = clampf(item.x, -ROAM, ROAM)
 			item.dir = -signf(item.x)
+		var hurry := 5.0 if absf(item.x) > 1.0 else 1.0  # Volta logo do acostamento.
+		item.x += item.dir * pace.walk * hurry * dt
+
+
+## Carro que está chegando no bicho (null = nenhum).
+static func _approaching(track: Track, item: Dictionary, racers: Array[Racer]) -> CarPhysics:
+	var length := track.length()
+	for racer in racers:
+		var speed := racer.car.speed
+		if speed < CarPhysics.MAX_SPEED * 0.05:
+			continue
+		var gap := fposmod(item.index * Track.SEGMENT_LENGTH - racer.z(length), length)
+		if gap < maxf(speed * REACTION, REACTION_MIN):
+			return racer.car
+	return null
 
 
 ## Bate [param racer] nos obstáculos entre a posição do tique anterior e a atual
@@ -171,7 +197,7 @@ static func touch(track: Track, racer: Racer) -> void:
 	var last := floori(now / Track.SEGMENT_LENGTH)
 	for i in range(floori((now - moved) / Track.SEGMENT_LENGTH), last + 1):
 		for item: Dictionary in track.segments[posmod(i, count)].get("hazards", []):
-			if PATCHES.has(item.kind) or item.get("flee", 0.0) > 0.0:
+			if PATCHES.has(item.kind) or item.get("safe", 0.0) > 0.0:
 				continue
 			# O buraco pega a roda; pedra e bicho, qualquer parte do carro.
 			var reach: float = item.half + CarPhysics.CAR_WIDTH / 2.0
@@ -206,7 +232,8 @@ static func _hit(item: Dictionary, racer: Racer) -> void:
 	car.speed *= ANIMAL_KEEP
 	car.add_damage(ANIMAL_DAMAGE)
 	item.dir = -away
-	item.flee = FLEE_TIME
+	item.scared = SCARE_TIME
+	item.safe = SAFE_TIME
 
 
 ## Mancha embaixo de um carro na posição lateral [param x] ("" = nenhuma).
@@ -231,8 +258,8 @@ static func ahead(track: Track, from: int, reach: int, x: float) -> Dictionary:
 
 
 static func blocks(item: Dictionary, x: float) -> bool:
-	if item.get("flee", 0.0) > 0.0:
-		return false
+	if item.get("scared", 0.0) > 0.0:
+		return false  # Já está saindo da frente.
 	return absf(item.x - x) < item.half + CarPhysics.CAR_WIDTH * 0.6
 
 
@@ -333,8 +360,11 @@ static func draw_solids(road: RoadRenderer, item: Dictionary, px_per_unit: float
 	if item.p1.y > item.clip + 1.0:
 		return
 	for hazard: Dictionary in item.seg.hazards:
-		if not is_solid(hazard.kind) or absf(hazard.x) > HIDDEN:
+		if not is_solid(hazard.kind):
 			continue
 		var x: float = item.p1.x + item.p1.w * hazard.x
 		var left: bool = hazard.get("dir", 1.0) < 0.0
-		SceneryCatalog.draw(road, hazard.kind, x, item.p1.y, px_per_unit, left)
+		var ground: float = item.p1.y
+		if hazard.get("scared", 0.0) > 0.0 and absf(hazard.x) < VERGE:
+			ground -= absf(sin(road.anim_time * 16.0)) * HOP * px_per_unit
+		SceneryCatalog.draw(road, hazard.kind, x, ground, px_per_unit, left)

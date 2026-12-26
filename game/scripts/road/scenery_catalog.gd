@@ -6,6 +6,7 @@ extends RefCounted
 ## sprite de cada tipo tem a mesma proporção e é desenhado com mipmaps, para
 ## os objetos distantes não virarem ruído.
 
+## Os bichos seguem a escala do carro (500 unidades de largura = ~1,8 m).
 const TYPES := {
 	"tree": {"w": 900.0, "h": 1800.0, "solid": true},
 	"pine": {"w": 700.0, "h": 2000.0, "solid": true},
@@ -49,14 +50,14 @@ const TYPES := {
 	"dune": {"w": 2200.0, "h": 620.0, "solid": false},
 	"party_flags": {"w": 1700.0, "h": 1300.0, "solid": true},
 	"red_rock": {"w": 900.0, "h": 700.0, "solid": true, "shadow": true},
-	"donkey": {"w": 860.0, "h": 760.0, "solid": true, "shadow": true},
+	"donkey": {"w": 470.0, "h": 415.0, "solid": true, "shadow": true},
 	"sign_animal": {"w": 460.0, "h": 860.0, "solid": true},
 	"sign_rocks": {"w": 460.0, "h": 860.0, "solid": true},
 	"fallen_rock": {"w": 520.0, "h": 380.0, "solid": true, "shadow": true},
 	# Norte.
 	"brazil_nut": {"w": 1300.0, "h": 3000.0, "hit": 260.0, "solid": true},
 	"acai": {"w": 1000.0, "h": 1900.0, "hit": 300.0, "solid": true},
-	"zebu": {"w": 1000.0, "h": 760.0, "solid": true, "shadow": true},
+	"zebu": {"w": 640.0, "h": 486.0, "solid": true, "shadow": true},
 	"golden_grass": {"w": 760.0, "h": 520.0, "solid": false, "shadow": true},
 	"stilt_house": {"w": 1700.0, "h": 1500.0, "solid": true},
 	"straw_hut": {"w": 1300.0, "h": 1150.0, "solid": true},
@@ -68,16 +69,16 @@ const TYPES := {
 	"soy": {"w": 1300.0, "h": 300.0, "solid": false},
 	"harvester": {"w": 1900.0, "h": 1200.0, "solid": true, "shadow": true},
 	"termite_mound": {"w": 560.0, "h": 760.0, "solid": true, "shadow": true},
-	"jabiru": {"w": 640.0, "h": 1150.0, "hit": 300.0, "solid": true, "shadow": true},
-	"caiman": {"w": 1500.0, "h": 300.0, "solid": true, "shadow": true},
-	"capybara": {"w": 900.0, "h": 600.0, "solid": true, "shadow": true},
+	"jabiru": {"w": 220.0, "h": 395.0, "solid": true, "shadow": true},
+	"caiman": {"w": 560.0, "h": 112.0, "solid": true, "shadow": true},
+	"capybara": {"w": 330.0, "h": 220.0, "solid": true, "shadow": true},
 	"ipe_yellow": {"w": 1300.0, "h": 1900.0, "hit": 300.0, "solid": true},
 	"ipe_purple": {"w": 1300.0, "h": 1900.0, "hit": 300.0, "solid": true},
 	"eucalyptus": {"w": 640.0, "h": 2700.0, "hit": 260.0, "solid": true},
 	"water_slide": {"w": 1900.0, "h": 1700.0, "solid": true},
 	"house_white": {"w": 1300.0, "h": 1250.0, "solid": true},
-	"maned_wolf": {"w": 900.0, "h": 950.0, "solid": true, "shadow": true},
-	"anteater": {"w": 1200.0, "h": 620.0, "solid": true, "shadow": true},
+	"maned_wolf": {"w": 330.0, "h": 348.0, "solid": true, "shadow": true},
+	"anteater": {"w": 560.0, "h": 290.0, "solid": true, "shadow": true},
 	# Sudeste.
 	"araucaria": {"w": 1500.0, "h": 2400.0, "hit": 260.0, "solid": true},
 	"chalet": {"w": 1600.0, "h": 1600.0, "solid": true},
@@ -91,12 +92,12 @@ const TYPES := {
 	"lantern": {"w": 300.0, "h": 1200.0, "hit": 120.0, "solid": true},
 	"granite_rock": {"w": 1100.0, "h": 760.0, "solid": true, "shadow": true},
 	# Sul.
-	"coati": {"w": 800.0, "h": 760.0, "solid": true, "shadow": true},
+	"coati": {"w": 210.0, "h": 200.0, "solid": true, "shadow": true},
 	"apple_tree": {"w": 1200.0, "h": 1400.0, "hit": 260.0, "solid": true, "shadow": true},
 	"araucaria_snow": {"w": 1500.0, "h": 2400.0, "hit": 260.0, "solid": true},
 	"balloon": {"w": 1700.0, "h": 2600.0, "hit": 500.0, "solid": true, "shadow": true},
 	"tall_mill": {"w": 2000.0, "h": 2500.0, "hit": 1000.0, "solid": true},
-	"hereford": {"w": 1300.0, "h": 900.0, "solid": true, "shadow": true},
+	"hereford": {"w": 610.0, "h": 422.0, "solid": true, "shadow": true},
 	"basalt_rock": {"w": 1300.0, "h": 1000.0, "solid": true, "shadow": true},
 	"topiary": {"w": 900.0, "h": 1000.0, "solid": true, "shadow": true},
 	"christmas_tree": {"w": 1100.0, "h": 1900.0, "hit": 300.0, "solid": true, "shadow": true},

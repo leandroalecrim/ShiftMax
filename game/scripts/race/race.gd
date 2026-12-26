@@ -140,7 +140,7 @@ func update(dt: float, player_inputs: Dictionary) -> void:
 		_bump_timer[r] = maxf(0.0, _bump_timer[r] - dt)
 	var length := track.length()
 	_apply_rubber_band()
-	RoadHazard.step(track, dt)
+	RoadHazard.step(track, racers, dt)
 	for r in racers:
 		var input: CarInput
 		if r.ai:
