@@ -143,7 +143,7 @@ static func _is_hidden(seg: Dictionary, patch: Dictionary, x: float) -> bool:
 static func _draw_end(
 	road: RoadRenderer, item: Dictionary, patch: Dictionary, t1: float, t2: float, color: Color
 ) -> void:
-	var slice := {"p1": _between(item, t1), "p2": _between(item, t2)}
+	var slice := {"p1": point_at(item, t1), "p2": point_at(item, t2)}
 	# De longe ela ainda ocupa uma linha inteira.
 	if slice.p1.y - slice.p2.y >= 1.0:
 		road.strip(slice, patch.from, patch.to, patch.from, patch.to, color)
@@ -158,7 +158,7 @@ static func screen_share(item: Dictionary, t: float) -> float:
 
 
 ## Ponto do chão a [param t] (0 a 1) do comprimento do segmento, com perspectiva.
-static func _between(item: Dictionary, t: float) -> Dictionary:
+static func point_at(item: Dictionary, t: float) -> Dictionary:
 	var p1: Dictionary = item.p1
 	var p2: Dictionary = item.p2
 	var k := screen_share(item, t)
