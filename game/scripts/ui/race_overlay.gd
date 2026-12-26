@@ -26,7 +26,6 @@ func _draw() -> void:
 	if _race == null:
 		return
 	var font := ThemeDB.fallback_font
-	var size := get_viewport_rect().size
 	_draw_standing(size)
 	if _race.state == Race.State.COUNTDOWN:
 		var n := ceili(_race.countdown)
