@@ -94,3 +94,22 @@ func test_save_keeps_its_route() -> void:
 	c.adopt_route(copy)
 	assert_eq(copy.route, c.route)
 	assert_eq(copy.region_index, s.region_index)
+
+
+## Cada estado tem quatro quantidades de voltas, de 2 a 6, e um estado não
+## começa com a mesma quantidade com que o anterior terminou.
+func test_laps_vary_between_races() -> void:
+	var c := _champ()
+	var seen := {}
+	var last := 0
+	for id: String in c.route:
+		var laps := []
+		for race: Dictionary in c.region(c.index_of(id)).races:
+			assert_true(not int(race.laps) in laps, "voltas repetidas em %s" % id)
+			laps.append(int(race.laps))
+			seen[int(race.laps)] = true
+		assert_true(laps[0] != last, "%s repete as voltas da corrida anterior" % id)
+		last = laps[-1]
+	var values := seen.keys()
+	values.sort()
+	assert_eq(values, [2, 3, 4, 5, 6])
