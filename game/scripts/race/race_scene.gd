@@ -10,7 +10,6 @@ extends Node2D
 ## câmbio do jogador 1, F3 mostra FPS e custo por quadro e F4 troca o clima
 ## da corrida rápida (atalhos de teste).
 
-const RIVALS_PATH := "res://data/rivals.json"
 const FIELD_SIZE := 20
 const DIVIDER := 2
 const DIVIDER_COLOR := Color("101010")
@@ -86,7 +85,11 @@ func start_race() -> void:
 		racer.car.gearbox.mode = Settings.gearbox_mode(i + 1)
 		players.append(racer)
 	var power_scale: float = Session.rival_power_scale() if champ else 1.0
-	race.add_rivals_from_file(RIVALS_PATH, FIELD_SIZE - count, randi(), power_scale)
+	var ref: Array = Session.quick_track_ref(Session.quick_track)
+	if champ:
+		ref = [Session.career.region_index, Session.career.race_index]
+	var rivals := Rivals.grid_for(Session.championship, ref, weather_id, period)
+	race.add_rivals(rivals, FIELD_SIZE - count, randi(), power_scale)
 	var weather := Weather.get_weather(weather_id)
 	for r in race.racers:
 		r.car.set_weather(weather)
@@ -96,6 +99,9 @@ func start_race() -> void:
 		players[0].car.rain_tires = Session.uses_rain_tires()
 
 	_storm = RainStorm.for_weather(weather, randi())
+	if _storm:
+		RoadSurface.soak(track, track.segments.size())
+		RoadFlood.install(track, _storm.intensity)
 	var screen := Display.size
 	var view_h := _view_height(race_area(screen).size.y, count)
 	for i in count:
@@ -361,6 +367,7 @@ func _process(delta: float) -> void:
 		return
 	if _storm:
 		_storm.step(delta)
+		RoadFlood.step(track, _storm.intensity, delta)
 	if _cutscene:
 		_cutscene.tick(delta)
 		if not _cutscene.finished():

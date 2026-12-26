@@ -35,6 +35,8 @@ var _viewport: SubViewport
 var _hud_layer: CanvasLayer
 var _split := false
 var _was_crashed := false
+var _shiver := 0.0  ## Segundos até a próxima vibração do calçamento ou do atoleiro.
+var _was_floating := false  ## Aquaplanando no quadro anterior.
 var _period_changes := false
 var _lamp_light := 0.0  ## Luz de poste sobre o carro do jogador (0 a 1).
 
@@ -193,7 +195,7 @@ func refresh(delta: float) -> void:
 	notice.update_from(race, racer, delta)
 	if boost.update_from(car, delta):
 		InputSetup.rumble(player_number, 0.7, 0.35)
-		car_view.burst(boost.colors())
+		car_view.burst(BoostFx.COLORS)
 	if popup.update_from(racer, delta):
 		_celebrate_bonus()
 	var length := track.length()
@@ -201,7 +203,16 @@ func refresh(delta: float) -> void:
 	if car.crashed and not _was_crashed:
 		InputSetup.rumble(player_number, 0.4 + 0.6 * car.speed_percent(), 0.2)
 	if car.jolted:
-		InputSetup.rumble(player_number, 0.5 * minf(car.jolt_power, 1.5), 0.12)
+		var long := car.jolt_kind == RoadHazard.MANHOLE
+		var strength := minf(0.5 * car.jolt_power, 1.0 if long else 0.75)
+		InputSetup.rumble(player_number, strength, 0.4 if long else 0.12)
+	_shiver -= delta
+	if _shiver <= 0.0 and (car.surface == "cobble" or car.stuck > 0.0) and car.speed > 1.0:
+		_shiver = 0.2
+		InputSetup.rumble(player_number, 0.45 if car.stuck > 0.0 else 0.15, 0.22)
+	if car.aqua > 0.0 and not _was_floating:
+		InputSetup.rumble(player_number, 0.25, 0.3)
+	_was_floating = car.aqua > 0.0
 	_was_crashed = car.crashed
 
 
@@ -225,7 +236,7 @@ func render(delta: float, alpha: float) -> void:
 	var position := racer.render_position(alpha, length)
 	road.anim_time += delta
 	road.lens = boost.lens()
-	road.position = boost.shake()
+	road.position = boost.shake() + car_view.screen_shake()
 	road.update_view(race.track, position, racer.render_x(alpha), sky, _other_cars(alpha))
 	# Com a câmera mais aberta o carro fica menor e mais perto do horizonte.
 	var zoom := road.lens * boost.lunge()
@@ -302,8 +313,7 @@ func _other_cars(alpha: float) -> Array:
 					"lean": r.lean,
 					"model": r.model,
 					"wheel": CarSprite.wheel_phase(z),
-					"boosting": r.car.is_boosting(),
-					"turbo": r.car.turbo_time > 0.0,
+					"boosting": r.car.is_nitro_active(),
 					"tumble": r.car.tumble,
 					"tumble_progress": r.car.tumble_progress(),
 					"tumble_dir": r.car.tumble_dir,

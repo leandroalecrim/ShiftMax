@@ -1,54 +1,46 @@
 class_name UiKit
 extends RefCounted
-## Peças de interface dos menus (arte de tools/art/make_ui.py): fundo com
-## padrão, molduras, botões em barra, placas de nome, ícones e logotipo.
-## Tudo é desenhado direto num [CanvasItem], na resolução de 320x224.
+## Peças de interface dos menus, no estilo das placas de rodovia brasileiras
+## (arte de tools/art/make_signs.py): placas, botões, escudos de BR, logotipo
+## e ícones. Verde informa, amarelo é o que está escolhido, azul mostra o
+## dinheiro e vermelho avisa. Tudo é desenhado direto num [CanvasItem], na
+## resolução de 320x224; os fundos ficam em [MenuBackdrop].
+
+## Placas de signs.png, na ordem do atlas.
+enum Sign { GREEN, YELLOW, BLUE, RED, GRAY, ASPHALT }
 
 const CONTENT_MAX_W := 400.0  ## Largura máxima dos menus em telas largas.
 const LOGO_PATH := "res://assets/ui/logo.png"
-const PATTERN_PATH := "res://assets/ui/pattern.png"
+const LOGO_SMALL_PATH := "res://assets/ui/logo_small.png"
+const SIGNS_PATH := "res://assets/ui/signs.png"
+const SIGN_TILE := 30.0  ## Lado de cada placa no atlas.
 const ICONS_PATH := "res://assets/ui/icons.png"
 const ICON_REGIONS_PATH := "res://data/ui_icons.json"
 
-# Paleta dos menus: fundo grafite quase preto, texto branco gelo e destaques
-# em vermelho-alaranjado (o mesmo tom do logotipo).
-const INK := Color("040507")
+const INK := Color("0a0b0e")
 const ICE := Color("e6f0f7")  ## Texto principal: branco gelo.
-const ACCENT := Color("ff5a24")  ## Vermelho-alaranjado: cantos, etiquetas, seleção.
-const ACCENT_DARK := Color("a8300f")
+const YELLOW := Color("ffc726")  ## Placa de advertência: seleção e destaques.
+const YELLOW_DARK := Color("d99a12")
+const GREEN := Color("0a6b3f")  ## Fundo das placas de indicação.
+const GREEN_DARK := Color("07502f")
+const MIST := Color("a5d8bb")  ## Texto secundário sobre o verde.
+const ACCENT := Color("ff5a24")  ## Vermelho-alaranjado das cenas e do HUD.
 const WHITE := ICE
 const DIM := Color("8794a6")
 const GOOD := Color("7ee081")
 const BAD := Color("ff6b6b")
-const BAR_TOP := Color("262a33")
 const BAR_BOTTOM := Color("14161b")
 const BAR_EDGE := Color("4d5563")
-const SELECT := ACCENT
-const PANEL := Color(0.03, 0.035, 0.045, 0.92)
-const PANEL_EDGE := Color("3a414e")
 
 static var _textures := {}
 static var _icon_regions := {}
+static var _sign_boxes := {}
 
 
 static func texture(path: String) -> Texture2D:
 	if not _textures.has(path):
 		_textures[path] = load(path)
 	return _textures[path]
-
-
-## Fundo de ladrilhos com o padrão dos menus, rolando na diagonal.
-static func background(ci: CanvasItem, size: Vector2, time: float) -> void:
-	var tile := texture(PATTERN_PATH)
-	var step := tile.get_size()
-	var shift := Vector2(fposmod(time * 6.0, step.x), fposmod(time * 6.0, step.y))
-	var y := -step.y + shift.y
-	while y < size.y:
-		var x := -step.x + shift.x
-		while x < size.x:
-			ci.draw_texture(tile, Vector2(x, y).floor())
-			x += step.x
-		y += step.y
 
 
 ## Começa o conteúdo de um menu: ele foi desenhado para 320x224 e fica
@@ -64,101 +56,127 @@ static func end_content(ci: CanvasItem) -> void:
 	ci.draw_set_transform_matrix(Transform2D.IDENTITY)
 
 
-## Logotipo centrado em [param center_x], topo em [param top]; [param half]
-## desenha na metade do tamanho.
-static func logo(ci: CanvasItem, center_x: float, top: float, half := false) -> void:
-	var tex := texture(LOGO_PATH)
-	var s := tex.get_size() * (0.5 if half else 1.0)
-	ci.draw_texture_rect(tex, Rect2(Vector2(roundf(center_x - s.x / 2.0), top), s), false)
+## Placa do logotipo centrada em [param center_x], topo em [param top];
+## [param small] usa a versão do alto dos menus.
+static func logo(ci: CanvasItem, center_x: float, top: float, small := false) -> void:
+	var tex := texture(LOGO_SMALL_PATH if small else LOGO_PATH)
+	ci.draw_texture(tex, Vector2(roundf(center_x - tex.get_width() / 2.0) + 1, top))
 
 
-## Moldura: fundo escuro, contorno preto, filete grafite e cantos
-## vermelho-alaranjados.
-static func panel(ci: CanvasItem, rect: Rect2, title := "") -> void:
-	rect = Rect2(rect.position.round(), rect.size.round())
-	ci.draw_rect(rect.grow(2), INK)
-	ci.draw_rect(rect, PANEL)
-	ci.draw_rect(rect.grow(1), PANEL_EDGE, false, 1.0)
-	for corner in [
-		rect.position,
-		Vector2(rect.end.x - 3, rect.position.y),
-		Vector2(rect.position.x, rect.end.y - 3),
-		rect.end - Vector2(3, 3)
-	]:
-		ci.draw_rect(Rect2(corner - Vector2(1, 1), Vector2(4, 4)), ACCENT)
-	if not title.is_empty():
-		var w := _width(title, 8) + 10
-		var tag := Rect2(rect.position.x + 8, rect.position.y - 6, w, 11)
-		ci.draw_rect(tag.grow(1), INK)
-		ci.draw_rect(tag, ACCENT)
-		ci.draw_rect(Rect2(tag.position, Vector2(tag.size.x, 1)), ACCENT.lightened(0.4))
-		ci.draw_string(
-			PixelFont.get_font(),
-			tag.position + Vector2(5, 9),
-			title,
-			HORIZONTAL_ALIGNMENT_LEFT,
-			-1,
-			8,
-			INK
+## Placa de rodovia ocupando [param rect]; contorno e sombra passam um pouco
+## para fora. [param thin] deixa o filete rente à borda, para placas baixas.
+static func board(ci: CanvasItem, rect: Rect2, kind := Sign.GREEN, thin := false) -> void:
+	var key := int(kind) * 2 + int(thin)
+	if not _sign_boxes.has(key):
+		var box := StyleBoxTexture.new()
+		box.texture = texture(SIGNS_PATH)
+		box.region_rect = Rect2(
+			int(kind) * SIGN_TILE, SIGN_TILE if thin else 0.0, SIGN_TILE, SIGN_TILE
 		)
+		# A placa vai de 2 a 22 no ladrilho; o resto é contorno e sombra.
+		for side: Side in [SIDE_LEFT, SIDE_TOP]:
+			box.set_texture_margin(side, 8)
+			box.set_expand_margin(side, 2)
+		for side: Side in [SIDE_RIGHT, SIDE_BOTTOM]:
+			box.set_texture_margin(side, 14)
+			box.set_expand_margin(side, 8)
+		_sign_boxes[key] = box
+	ci.draw_style_box(_sign_boxes[key], Rect2(rect.position.round(), rect.size.round()))
 
 
-## Botão em barra: faixa grafite em dois tons com filete claro e rebites; o
-## selecionado ganha borda vermelho-alaranjada e setas que pulsam.
+## Cor do texto sobre cada placa.
+static func ink_on(kind: Sign) -> Color:
+	if kind == Sign.YELLOW:
+		return INK
+	return Color("b9c1ca") if kind == Sign.GRAY else ICE
+
+
+## Texto liso, sem contorno, como o pintado nas placas. [param align] -1 =
+## esquerda, 0 = centro, 1 = direita.
+static func label(
+	ci: CanvasItem, pos: Vector2, text: String, font_size: int, color: Color, align := -1
+) -> void:
+	if align != -1:
+		var w := _width(text, font_size)
+		pos.x -= w if align == 1 else floorf(w / 2.0)
+	ci.draw_string(
+		font_for(font_size),
+		pos.floor(),
+		text,
+		HORIZONTAL_ALIGNMENT_LEFT,
+		-1,
+		display_size(font_size),
+		color
+	)
+
+
+## Placa verde grande, com o título numa plaquinha amarela em cima.
+static func panel(ci: CanvasItem, rect: Rect2, title := "", kind := Sign.GREEN) -> void:
+	board(ci, rect, kind)
+	if not title.is_empty():
+		var tag := Rect2(rect.position.x + 8, rect.position.y - 7, _width(title, 8) + 14, 13)
+		board(ci, tag, Sign.YELLOW, true)
+		label(ci, tag.position + Vector2(7, 10), title, 8, INK)
+
+
+## Faixa amarela da linha escolhida dentro de uma placa.
+static func row_band(ci: CanvasItem, rect: Rect2) -> void:
+	ci.draw_rect(rect.grow_individual(-1, 0, -1, 0), YELLOW)
+	ci.draw_rect(rect.grow_individual(0, -1, 0, -1), YELLOW)
+
+
+## Botão: placa verde; amarela se está escolhido e cinza se não dá para usar.
+## [param arrow] desenha a seta de direção à direita e alinha o texto à
+## esquerda, como nas placas de destino.
 static func bar(
-	ci: CanvasItem, rect: Rect2, text: String, selected: bool, time := 0.0, enabled := true
+	ci: CanvasItem, rect: Rect2, text: String, selected: bool, enabled := true, arrow := ""
 ) -> void:
 	rect = Rect2(rect.position.round(), rect.size.round())
-	var edge := SELECT if selected else BAR_EDGE
-	ci.draw_rect(rect.grow(2), INK)
-	ci.draw_rect(rect.grow(1), edge)
-	var half := floorf(rect.size.y / 2.0)
-	var top := BAR_TOP if enabled else BAR_TOP.darkened(0.45)
-	var bottom := BAR_BOTTOM if enabled else BAR_BOTTOM.darkened(0.45)
+	var kind := Sign.GREEN
+	if not enabled:
+		kind = Sign.GRAY
+	elif selected:
+		kind = Sign.YELLOW
 	if selected:
-		top = top.lightened(0.12)
-	ci.draw_rect(Rect2(rect.position, Vector2(rect.size.x, half)), top)
-	ci.draw_rect(
-		Rect2(rect.position + Vector2(0, half), Vector2(rect.size.x, rect.size.y - half)), bottom
-	)
-	ci.draw_rect(Rect2(rect.position, Vector2(rect.size.x, 1)), top.lightened(0.35))
-	var color := ICE if enabled else DIM
+		rect = rect.grow_side(SIDE_LEFT, 2).grow_side(SIDE_RIGHT, 2)
+	board(ci, rect, kind, rect.size.y < 17)
 	var size := 16 if rect.size.y >= 17 else 8
-	# Rebites só quando sobra espaço: em barras estreitas eles colavam no texto.
-	if rect.size.x - _width(text, size) >= 28:
-		for x in [rect.position.x + 4, rect.end.x - 6]:
-			ci.draw_rect(Rect2(x, rect.position.y + 2, 2, 1), ACCENT)
-			ci.draw_rect(Rect2(x, rect.end.y - 3, 2, 1), ACCENT)
 	# Maiúsculas de 9 px (destaque) ou 7 px centradas; acentos e cedilha
 	# cabem nas sobras de cima e de baixo.
-	var baseline := floorf(rect.get_center().y) + (5.0 if size == 16 else 4.0)
-	bold(ci, Vector2(rect.get_center().x, baseline), text, size, color, 0)
-	# Setas só nos botões grandes: nos pequenos (em grade) elas invadiam o
-	# botão vizinho; a borda vermelha já marca a seleção.
-	if selected and size == 16:
-		var pulse := 1.0 if fmod(time, 0.6) < 0.3 else 0.0
-		var cy := rect.get_center().y
-		_arrow(ci, Vector2(rect.position.x - 8 - pulse, cy), 1)
-		_arrow(ci, Vector2(rect.end.x + 8 + pulse, cy), -1)
+	var base := floorf(rect.get_center().y) + (5.0 if size == 16 else 4.0)
+	var color := ink_on(kind)
+	if arrow.is_empty():
+		label(ci, Vector2(rect.get_center().x, base), text, size, color, 0)
+		return
+	label(ci, Vector2(rect.position.x + (13 if selected else 11), base), text, size, color)
+	_arrow(ci, Vector2(rect.end.x - (17 if selected else 15), rect.get_center().y), arrow, color)
 
 
-## Placa de nome (região, cidade): fundo grafite, borda vermelho-alaranjada e
-## texto branco gelo com contorno.
-static func plate(ci: CanvasItem, center: Vector2, text: String, font_size := 16) -> Rect2:
-	var w := _width(text, font_size) + 14
-	var h := 19.0 if font_size >= 15 else 12.0
-	var rect := Rect2((center - Vector2(w, h) / 2.0).round(), Vector2(w, h))
-	ci.draw_rect(rect.grow(2), INK)
-	ci.draw_rect(rect.grow(1), ACCENT)
-	ci.draw_rect(rect, BAR_BOTTOM)
-	ci.draw_rect(Rect2(rect.position, Vector2(rect.size.x, floorf(h / 2.0))), BAR_TOP.darkened(0.2))
-	if font_size >= 15:
-		var base := floorf(rect.get_center().y) + 5.0
-		bold(ci, Vector2(rect.get_center().x, base), text, font_size, WHITE, 0)
-	else:
-		var base := rect.position.y + h / 2.0 + 3.0
-		PixelFont.draw_outlined(ci, Vector2(rect.get_center().x, base), text, font_size, WHITE, 0)
+## Placa de nome (região, cidade, carro), centrada em [param center].
+static func plate(
+	ci: CanvasItem, center: Vector2, text: String, font_size := 16, kind := Sign.GREEN
+) -> Rect2:
+	var big := font_size >= 15
+	var extent := Vector2(_width(text, font_size) + (22 if big else 16), 21 if big else 13)
+	var rect := Rect2((center - extent / 2.0).round(), extent)
+	board(ci, rect, kind, not big)
+	var base := floorf(rect.get_center().y) + (5.0 if big else 4.0)
+	label(ci, Vector2(rect.get_center().x, base), text, font_size, ink_on(kind), 0)
 	return rect
+
+
+## Placa azul com o dinheiro, encostada em [param right].
+static func money_sign(ci: CanvasItem, right: float, top: float, money: String) -> void:
+	var w := _width(money, 16) + _width("SALDO", 8) + 30
+	var rect := Rect2(right - w, top, w, 21)
+	board(ci, rect, Sign.BLUE)
+	label(ci, rect.position + Vector2(10, 14), "SALDO", 8, ICE)
+	label(ci, Vector2(rect.end.x - 10, rect.position.y + 15), money, 16, ICE, 1)
+
+
+## Instruções do rodapé, com contorno para ler sobre qualquer fundo.
+static func hint(ci: CanvasItem, pos: Vector2, text: String, color := ICE) -> void:
+	PixelFont.draw_outlined(ci, pos, text, 8, color, 0)
 
 
 ## Texto "negrito" (desenhado duas vezes) com sombra, como nos títulos.
@@ -239,12 +257,36 @@ static func _load_icons() -> void:
 		_icon_regions[k] = Rect2(r[0], r[1], r[2], r[3])
 
 
-static func _arrow(ci: CanvasItem, tip: Vector2, dir: int) -> void:
-	tip = tip.round()
-	for i in 4:
-		var x := tip.x - dir * i
-		ci.draw_rect(Rect2(x - dir * 1, tip.y - i - 1, 1, i * 2 + 2), INK)
-		ci.draw_rect(Rect2(x, tip.y - i, 1, i * 2 + 1), ACCENT)
+## Símbolo da direita das placas de destino, centrado em [param c]: "up",
+## "right", "exit" (retorno), "swap" (alterna) ou "tune" (ajustes).
+static func _arrow(ci: CanvasItem, c: Vector2, kind: String, color: Color) -> void:
+	var rects: Array[Rect2] = []
+	match kind:
+		"up":
+			rects.append(Rect2(-1, -2, 3, 8))
+			for i in 5:
+				rects.append(Rect2(-i, -6 + i, i * 2 + 1, 1))
+		"right":
+			rects.append(Rect2(-6, -1, 8, 3))
+			for i in 5:
+				rects.append(Rect2(5 - i, -i, 1, i * 2 + 1))
+		"exit":
+			rects.append(Rect2(-6, 1, 4, 3))
+			for i in 7:
+				rects.append(Rect2(-4 + i, 1 - i, 3, 3))
+			rects.append(Rect2(-1, -6, 6, 2))
+			rects.append(Rect2(3, -6, 2, 6))
+		"swap":
+			for side: float in [-1.0, 1.0]:
+				for i in 4:
+					var x := side * (6 - i)
+					rects.append(Rect2(x, -i, 1, i * 2 + 1))
+		"tune":
+			for i in 3:
+				rects.append(Rect2(-6, -5 + i * 5, 13, 1))
+				rects.append(Rect2([-4, 2, -2][i], -6 + i * 5, 3, 3))
+	for rect in rects:
+		ci.draw_rect(Rect2(c.floor() + rect.position, rect.size), color)
 
 
 ## Largura de [param text] desenhado com [method bold] em [param font_size].

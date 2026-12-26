@@ -645,46 +645,20 @@ func _draw_segment(item: Dictionary, size: Vector2, fog := 0.0) -> void:
 		_quad(x1l - r1 * 1.6, p1.y, x1l - r1, x2l - r2, p2.y, x2l - r2 * 1.6, gravel)
 		_quad(x1r + r1, p1.y, x1r + r1 * 1.6, x2r + r2 * 1.6, p2.y, x2r + r2, gravel)
 	if paved:
-		RoadPaint.draw(self, item, lanes, fog, light)
+		if seg.has("crossing"):
+			RoadCrossing.draw_ground(self, item, fog, light)
+		else:
+			RoadPaint.draw(self, item, lanes, fog, light)
+		if seg.has("cracks"):
+			RoadCracks.draw(self, item, fog, light)
 	if seg.has("hazards"):
 		RoadHazard.draw_ground(self, item, fog, light)
+	if seg.has("flood") and _track.flood > 0.0:
+		RoadFlood.draw(self, item, _track, fog, light)
 	if heat > 0.0 and paved:
 		HotSun.draw_mirage(self, item)
-	for bonus: Dictionary in seg.get("bonus", []):
-		if bonus.kind == RoadBonus.Kind.TURBO:
-			_draw_turbo_pad(item, bonus, fog * 0.6)
 	if light > 0.0:
 		_draw_lamp_pools(item, fog)
-
-
-## Um segmento da faixa de turbo: placa escura com setas que acendem em
-## sequência, para a frente. Cada seta ocupa três segmentos.
-func _draw_turbo_pad(item: Dictionary, bonus: Dictionary, fog: float) -> void:
-	var x: float = bonus.x
-	var row: int = posmod(item.seg.index - bonus.index, _track.segments.size())
-	var half := RoadBonus.PAD_HALF_WIDTH
-	strip(item, -half, half, -half, half, _fogged(RoadBonus.PAD_BASE, fog), x)
-	for side: float in [-1.0, 1.0]:
-		var edge := side * half
-		strip(
-			item,
-			edge - 0.012,
-			edge + 0.012,
-			edge - 0.012,
-			edge + 0.012,
-			_fogged(RoadBonus.PAD_EDGE, fog),
-			x
-		)
-	var on := posmod(floori(anim_time * 12.0) - row / 3, 3) == 0
-	var color := RoadBonus.PAD_LIGHT if on else RoadBonus.PAD_DARK
-	var arm := half - 0.03
-	var near := arm * (1.0 - (row % 3) / 3.0)
-	var far := arm * (1.0 - (row % 3 + 1) / 3.0)
-	const THICK := 0.075
-	strip(
-		item, -near, minf(-near + THICK, 0.0), -far, minf(-far + THICK, 0.0), _fogged(color, fog), x
-	)
-	strip(item, maxf(near - THICK, 0.0), near, maxf(far - THICK, 0.0), far, _fogged(color, fog), x)
 
 
 ## Faixa do chão num segmento, de [param from] a [param to] na borda de perto e
@@ -859,6 +833,8 @@ func _draw_scenery(item: Dictionary, size: Vector2) -> void:
 		_draw_bonus(item, bonus, px_per_unit)
 	if seg.has("hazards"):
 		RoadHazard.draw_solids(self, item, px_per_unit)
+	if seg.has("walkers"):
+		RoadCrossing.draw_people(self, item, px_per_unit)
 	if seg.index == 0 and p1.y <= item.clip + 1.0:
 		# Pórtico da linha de chegada, na frente dos carros deste segmento.
 		FinishGate.draw(self, p1.x, p1.w, p1.y, px_per_unit)
@@ -870,15 +846,14 @@ func _draw_scenery(item: Dictionary, size: Vector2) -> void:
 		# Objetos com a base escondida atrás de um morro não são desenhados.
 		if bottom > item.clip + 1.0:
 			continue
-		SceneryCatalog.draw(self, obj.type, center_x, bottom, px_per_unit, obj.offset < 0.0)
+		var left: bool = obj.offset < 0.0
+		var pose := SandDune.pose(obj)
+		SceneryCatalog.draw(self, obj.type, center_x, bottom, px_per_unit, left, pose)
 
 
-## Bônus flutuando na pista; o da faixa de turbo fica no meio dela.
+## Bônus flutuando na pista.
 func _draw_bonus(item: Dictionary, bonus: Dictionary, px_per_unit: float) -> void:
-	var at: int = bonus.index
-	if bonus.kind == RoadBonus.Kind.TURBO:
-		at = (at + RoadBonus.PAD_LENGTH / 2) % _track.segments.size()
-	if bonus.taken or item.seg.index != at or item.p1.y > item.clip + 1.0:
+	if bonus.taken or item.p1.y > item.clip + 1.0:
 		return
 	var x: float = item.p1.x + item.p1.w * bonus.x
 	RoadBonus.draw(self, bonus, x, item.p1.y, px_per_unit, anim_time)
@@ -947,9 +922,7 @@ func _draw_cars(item: Dictionary, cars: Array, size: Vector2) -> void:
 			continue
 		CarSprite.draw(self, cx, by, sprite_scale, car.color, lean, car.braking, -1.0, model, wheel)
 		if car.get("boosting", false):
-			BoostFx.draw_on_car(
-				self, Vector2(cx, by), sprite_scale, model, lean, car.get("turbo", false), anim_time
-			)
+			BoostFx.draw_on_car(self, Vector2(cx, by), sprite_scale, model, lean, anim_time)
 		if night_level > 0.05:
 			CarSprite.draw_tail_glow(
 				self, cx, by, sprite_scale, night_level, car.braking, model, lean

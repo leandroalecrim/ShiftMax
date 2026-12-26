@@ -50,6 +50,7 @@ var _charges := 0
 var _max_charges := 0
 var _nitro_active := false
 var _offroad := false
+var _stuck := false  ## Preso num atoleiro.
 var _gear := 1
 var _gear_count := 5
 var _manual := false
@@ -67,6 +68,7 @@ func update_from(car: CarPhysics, max_charges: int) -> void:
 	_max_charges = maxi(max_charges, _charges + (1 if car.is_nitro_active() else 0))
 	_nitro_active = car.is_nitro_active()
 	_offroad = car.offroad
+	_stuck = car.stuck > 0.0
 	_gear = car.gearbox.gear
 	_gear_count = car.gearbox.gear_count()
 	_manual = car.gearbox.mode == Gearbox.Mode.MANUAL
@@ -96,7 +98,11 @@ func _draw() -> void:
 	var body_y := gear_y + 2 + gap
 	_draw_body(Vector2(pos.x - 1, body_y))
 	_draw_nitro(Vector2(pos.x + BODY_SIZE.x + 6, body_y + 4))
-	if _offroad and _blink < 0.3:
+	if _stuck:
+		var hint := "ATOLOU! BALANCE O VOLANTE"
+		# Embaixo dos avisos do meio e longe do câmbio.
+		PixelFont.draw_outlined(self, Vector2(size.x / 2.0, 112), hint, 8, ACCENT, 0)
+	elif _offroad and _blink < 0.3:
 		PixelFont.draw_outlined(self, Vector2(size.x / 2.0, 48), "FORA DA PISTA", 8, BAR_RED, 0)
 
 

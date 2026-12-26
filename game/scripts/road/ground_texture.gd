@@ -10,6 +10,10 @@ extends RefCounted
 
 const PATH := "res://assets/sprites/ground_%s.png"
 const MEAN := 230.0 / 255.0  ## Tom médio de todas; a cor compensa.
+## Os blocos do calçamento são mais escuros, para caber mais contraste; a cor
+## deles na paleta é mais clara e compensa.
+const BLOCK_MEAN := 153.0 / 255.0
+const BLOCKS := ["cobble", "octagon"]
 const SEGMENTS := 16  ## Segmentos da pista por repetição.
 const SLICE := 6.0  ## Altura, em pixels, de cada fatia com perspectiva própria.
 const MAX_SLICES := 8
@@ -20,6 +24,8 @@ const SURFACES := {
 	"red_dirt": "dirt",
 	"sand": "sand",
 	"cobble": "cobble",
+	"wet_dirt": "mud",
+	"wet_red_dirt": "mud",
 	"wood": "wood",
 }
 
