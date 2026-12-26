@@ -3,7 +3,7 @@ extends TestCase
 
 func test_all_weathers_have_grip_for_both_tires() -> void:
 	var ids := Weather.ids()
-	for id in ["clear", "cloudy", "rain", "storm", "snow", "fog", "night"]:
+	for id in ["clear", "hot_sun", "cloudy", "rain", "storm", "snow", "fog", "night"]:
 		assert_true(id in ids, "clima %s existe" % id)
 	for id in ids:
 		var g: Dictionary = Weather.get_weather(id).grip

@@ -128,6 +128,8 @@ static func mood_for(weather_id: String, period_id: String, darkness := 0.5) -> 
 		return "deep_night" if darkness >= DayTime.DARKNESS_STEPS[1] else "night"
 	if weather_id == Weather.CLOUDY:
 		return ""
+	if weather_id == Weather.HOT_SUN:
+		return "sunny"
 	return "sunny" if period_id == DayTime.DAY else period_id
 
 

@@ -5,6 +5,9 @@ extends RefCounted
 const DEFAULT_PATH := "res://data/weather.json"
 const CLEAR := "clear"
 const CLOUDY := "cloudy"
+const HOT_SUN := "hot_sun"
+## Climas de sol: à noite são só céu limpo.
+const SUNNY := [CLEAR, HOT_SUN]
 ## Pneu recomendado por clima: chuva, tempestade e neve pedem pneu de chuva.
 const WET := ["rain", "storm", "snow"]
 

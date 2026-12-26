@@ -23,6 +23,7 @@ var light_level := 1.0
 var night_level := 0.0
 ## Chão molhado (spray de água) ou com neve; cor da poeira fora da pista.
 var wet := false
+var dry_heat := false  ## Sol forte: chão seco, que solta mais poeira.
 var rain_intensity := 0.5  ## 0 a 1: mais chuva, mais água levantada.
 var snow := false
 var dust_color := Color("b89a6a")
@@ -128,15 +129,16 @@ func _emit(car: CarPhysics, braking: bool, delta: float) -> void:
 				)
 		# Poeira fora da pista.
 		if car.offroad and pct > 0.08 and p.chance(0.4 + pct):
+			var puff := 1.5 if dry_heat else 1.0
 			var tire2: Vector2 = tires[p._rng.randi() % 2]
 			var out2 := signf(tire2.x - base.x)
 			var dust := [dust_color.lightened(0.25), dust_color, dust_color.darkened(0.25)]
 			p.emit(
 				tire2 + Vector2(out2 * p.randf_range(2, 10), 0) * k,
 				Vector2(out2 * p.randf_range(10, 60), p.randf_range(-45, -10)) * k,
-				p.randf_range(0.4, 0.8),
-				3.0 * k,
-				11.0 * k,
+				p.randf_range(0.4, 0.8) * puff,
+				3.0 * k * puff,
+				11.0 * k * puff,
 				dust,
 				true,
 				60.0
