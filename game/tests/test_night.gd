@@ -73,6 +73,36 @@ func test_mais_escuro_mais_postes_e_nenhum_de_dia() -> void:
 	assert_true(not track.segments[0].has("wire"))
 
 
+func test_rede_de_dia_so_onde_ha_poste() -> void:
+	var champ := Championship.load_file()
+	var day := {"from": "day", "to": "day", "darkness": 0.0}
+	for region in champ.region_count():
+		for i in champ.races_per_region():
+			var track := champ.build_track(region, i)
+			var place: String = champ.race(region, i).name
+			PowerLine.install(track, day)
+			var poles := 0
+			for seg in track.segments:
+				var here: Array = seg.scenery.filter(
+					func(obj): return obj.type in [PowerLine.TYPE, PowerLine.ROAD_TYPE]
+				)
+				poles += here.size()
+				assert_true(here.is_empty() or seg.has("wire"), "poste sem fio em %s" % place)
+				if seg.has("wire") and track.power_line == "street":
+					assert_true(seg.has("street"), "fio fora da rua em %s" % place)
+				if seg.has("wire"):
+					for obj in seg.scenery:
+						assert_true(obj.offset != 0.0, "fio dentro da passagem em %s" % place)
+			assert_eq(poles > 3, track.power_line != "", "%d postes em %s" % [poles, place])
+			assert_true(track.segments.all(func(seg): return not seg.has("lamp_light")))
+			PowerLine.install(track, _night(0.5))
+			for seg in track.segments:
+				assert_true(
+					seg.scenery.all(func(obj): return obj.type != PowerLine.ROAD_TYPE),
+					"à noite todo poste tem luz"
+				)
+
+
 func test_postes_iluminam_a_pista_com_trechos_escuros_entre_eles() -> void:
 	var track := _track()
 	PowerLine.install(track, _night(1.0))
