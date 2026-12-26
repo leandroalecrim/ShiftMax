@@ -49,6 +49,9 @@ var race_rect := Rect2()
 ## Ligado durante a abertura: os botões somem e um toque em qualquer lugar vale
 ## como START.
 var tap_anywhere := false
+## Ligado nas telas em que se toca direto nas opções: com a tela deitada os
+## botões somem, para não cobrir a lista.
+var direct_touch := false
 var shown := false
 var forced := false  ## `--touch`: sempre visíveis (testes no computador).
 ## Botões: id -> {"pos": Vector2, "r": float}.
@@ -102,10 +105,15 @@ func is_race_layout() -> bool:
 
 
 func _process(_delta: float) -> void:
-	if not shown:
+	visible = shown and not _is_out_of_the_way()
+	if not visible:
 		return
 	layout(Display.size, is_race_layout())
 	_canvas.queue_redraw()
+
+
+func _is_out_of_the_way() -> bool:
+	return direct_touch and not Display.is_portrait()
 
 
 ## Posiciona os botões numa tela de [param screen] pixels.
@@ -147,6 +155,8 @@ func layout(screen: Vector2, racing: bool) -> void:
 
 ## Botão sob [param pos] (ou "" se nenhum).
 func button_at(pos: Vector2) -> String:
+	if _is_out_of_the_way():
+		return ""
 	var best := ""
 	var best_d := INF
 	var racing := is_race_layout()
