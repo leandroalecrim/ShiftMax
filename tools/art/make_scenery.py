@@ -2,7 +2,8 @@
 """Gera os sprites originais de cenário (pixel art 16-bit).
 
 Saídas:
-  game/assets/sprites/scenery.png   atlas com todos os objetos
+  game/assets/sprites/scenery.png   atlas com todos os objetos e os passos dos
+                                    bichos ("<bicho>_walk0", "_walk1"...)
   game/data/scenery_sprites.json    região de cada tipo no atlas
 
 Cada objeto é desenhado com 1 pixel = UNIT unidades de mundo, na mesma
@@ -72,6 +73,7 @@ def ramp(base):
 class Canvas:
     def __init__(self, w, h):
         self.w, self.h = w, h
+        self.phase = None  # Passo do bicho, de 0 a 1 (None = parado).
         self.px = [[None] * w for _ in range(h)]
 
     def set(self, x, y, c):
@@ -476,15 +478,85 @@ def draw(kind, rng):
     return c
 
 
+GAIT_FRAMES = 8
+GAIT = {  # quadris (x), altura do quadril, largura da perna, passo, altura do casco (ou meia)
+    "donkey": ((0.2, 0.3, 0.58, 0.68), 0.6, 4, 0.13, 4),
+    "anteater": ((0.4, 0.48, 0.64, 0.7), 0.6, 5, 0.08, 4),
+    "zebu": ((0.18, 0.3, 0.62, 0.74), 0.6, 5, 0.11, 4),
+    "hereford": ((0.14, 0.26, 0.56, 0.67), 0.6, 7, 0.09, 6),
+    "capybara": ((0.2, 0.32, 0.6, 0.7), 0.7, 4, 0.09, 0),
+    "maned_wolf": ((0.2, 0.3, 0.58, 0.67), 0.54, 3, 0.15, 0),
+    "coati": ((0.22, 0.32, 0.56, 0.66), 0.66, 3, 0.1, 0),
+    "caiman": ((0.3, 0.38, 0.56, 0.64), 0.62, 6, 0.04, 0),
+}
+
+
+class Bob:
+    """Tela deslocada na vertical: o corpo sobe e desce sobre as pernas."""
+
+    def __init__(self, c, dy):
+        self.c, self.dy, self.phase = c, dy, c.phase
+
+    def set(self, x, y, col):
+        self.c.set(x, y + self.dy, col)
+
+    def rect(self, x0, y0, x1, y1, col):
+        self.c.rect(x0, y0 + self.dy, x1, y1 + self.dy, col)
+
+    def ball(self, cx, cy, *args):
+        self.c.ball(cx, cy + self.dy, *args)
+
+    def poly(self, pts, col):
+        self.c.poly([(x, y + self.dy) for x, y in pts], col)
+
+    def line(self, x0, y0, x1, y1, col, width=1):
+        self.c.line(x0, y0 + self.dy, x1, y1 + self.dy, col, width)
+
+
+def _walk(c, kind, w, h, near, far, hoof=None):
+    """Desenha as pernas no passo c.phase, em trote: as diagonais andam juntas.
+    Devolve a tela onde desenhar o corpo, que balança um pixel."""
+    hips, top, width, stride, hoof_h = GAIT[kind]
+    for i in (1, 3, 0, 2):  # As de longe primeiro.
+        x0, y0, ground = w * hips[i], h * top, h - 1
+        a = 2 * math.pi * (c.phase + (0.0 if i in (0, 3) else 0.5))
+        foot = x0 + math.cos(a) * w * stride
+        up = max(0.0, -math.sin(a))  # No ar enquanto volta para a frente.
+        y1 = ground - up * h * (1 - top) * 0.32
+        # Joelho: dobra para a frente na dianteira; o jarrete, para trás.
+        bend = (1 if i >= 2 else -1) * stride * w * (0.11 + 0.44 * up)
+        kx, ky = (x0 + foot) / 2 + bend, (y0 + y1) / 2 - up * h * 0.03
+        tone = near if i in (0, 2) else far
+        c.poly([(x0 - 1, y0 - 2), (x0 + width + 1, y0 - 2), (kx + width, ky + 1), (kx, ky + 1)], tone)
+        c.poly([(kx, ky), (kx + width, ky), (foot + width, y1 + 1), (foot, y1 + 1)], tone)
+        if hoof_h:
+            c.rect(foot, y1 - hoof_h + 1, foot + width - 1, y1, hoof)
+    return Bob(c, 1 if math.cos(4 * math.pi * c.phase) > 0.0 else 0)
+
+
+def walk_frame(kind, k):
+    """Quadro [param k] do passo de um bicho."""
+    w, h = size_of(kind)
+    c = Canvas(w, h)
+    c.phase = k / GAIT_FRAMES
+    if not any(f(c, kind, w, h) for f in (_road_hazard, _north, _midwest, _south)):
+        raise ValueError(f"sem passo para {kind}")
+    c.outline()
+    return c
+
+
 def _road_hazard(c, kind, w, h):
     """Bichos, pedras e placas dos obstáculos da pista; False se não é um deles."""
     if kind == "donkey":
         # Jegue cinza, de lado, com a cruz escura no lombo e o focinho claro.
         fur, dark, pale = ramp(hexc("9a8c80")), ramp(hexc("4c423c")), ramp(hexc("e4dcd0"))
-        for x in (0.2, 0.3, 0.58, 0.68):
-            back = x in (0.3, 0.68)
-            c.rect(w * x, h * 0.6, w * x + 4, h - 1, fur[4 if back else 3])
-            c.rect(w * x, h - 4, w * x + 4, h - 1, dark[3])
+        if c.phase is not None:
+            c = _walk(c, kind, w, h, fur[3], fur[4], dark[3])
+        else:
+            for x in (0.2, 0.3, 0.58, 0.68):
+                back = x in (0.3, 0.68)
+                c.rect(w * x, h * 0.6, w * x + 4, h - 1, fur[4 if back else 3])
+                c.rect(w * x, h - 4, w * x + 4, h - 1, dark[3])
         c.poly([(w * 0.12, h * 0.42), (w * 0.2, h * 0.34), (w * 0.62, h * 0.35), (w * 0.76, h * 0.42),
                 (w * 0.74, h * 0.62), (w * 0.58, h * 0.7), (w * 0.24, h * 0.69), (w * 0.14, h * 0.6)], fur[2])
         c.poly([(w * 0.2, h * 0.34), (w * 0.62, h * 0.35), (w * 0.62, h * 0.42), (w * 0.18, h * 0.42)], fur[1])
@@ -507,10 +579,13 @@ def _road_hazard(c, kind, w, h):
                 (w * 0.24, h * 0.82), (w * 0.06, h * 0.92)], dark[1])
         for k in range(9):
             c.line(w * (0.03 + k * 0.035), h * (0.24 + (k % 3) * 0.05), w * (0.06 + k * 0.03), h * 0.84, fur[k % 2 * 2])
-        for x in (0.4, 0.48, 0.64, 0.7):
-            near = x in (0.4, 0.64)
-            c.rect(w * x, h * 0.6, w * x + 5, h - 1, (pale if x == 0.64 else fur if near else dark)[2])
-            c.rect(w * x, h - 4, w * x + 6, h - 1, dark[3])
+        if c.phase is not None:
+            c = _walk(c, kind, w, h, fur[2], dark[2], dark[3])
+        else:
+            for x in (0.4, 0.48, 0.64, 0.7):
+                near = x in (0.4, 0.64)
+                c.rect(w * x, h * 0.6, w * x + 5, h - 1, (pale if x == 0.64 else fur if near else dark)[2])
+                c.rect(w * x, h - 4, w * x + 6, h - 1, dark[3])
         c.poly([(w * 0.34, h * 0.36), (w * 0.48, h * 0.2), (w * 0.66, h * 0.22), (w * 0.76, h * 0.34),
                 (w * 0.74, h * 0.64), (w * 0.58, h * 0.74), (w * 0.38, h * 0.7)], fur[2])
         c.poly([(w * 0.36, h * 0.36), (w * 0.48, h * 0.2), (w * 0.66, h * 0.22), (w * 0.6, h * 0.32)], fur[1])
@@ -760,9 +835,12 @@ def _north(c, kind, w, h):
     elif kind == "zebu":
         # Boi branco de cupim, de lado.
         hide, dark = ramp(hexc("ece6d8")), ramp(hexc("7a7264"))
-        for x in (0.18, 0.3, 0.62, 0.74):
-            c.rect(w * x, h * 0.6, w * x + 5, h - 1, hide[2 if x in (0.18, 0.62) else 3])
-            c.rect(w * x, h - 4, w * x + 5, h - 1, dark[3])
+        if c.phase is not None:
+            c = _walk(c, kind, w, h, hide[2], hide[3], dark[3])
+        else:
+            for x in (0.18, 0.3, 0.62, 0.74):
+                c.rect(w * x, h * 0.6, w * x + 5, h - 1, hide[2 if x in (0.18, 0.62) else 3])
+                c.rect(w * x, h - 4, w * x + 5, h - 1, dark[3])
         c.poly([(w * 0.12, h * 0.36), (w * 0.2, h * 0.28), (w * 0.56, h * 0.3), (w * 0.62, h * 0.12), (w * 0.7, h * 0.14),
                 (w * 0.76, h * 0.3), (w * 0.8, h * 0.62), (w * 0.6, h * 0.72), (w * 0.2, h * 0.7)], hide[1])
         c.poly([(w * 0.13, h * 0.54), (w * 0.8, h * 0.56), (w * 0.78, h * 0.64), (w * 0.6, h * 0.73), (w * 0.2, h * 0.71)], hide[3])
@@ -977,27 +1055,36 @@ def _midwest(c, kind, w, h):
         c.poly([(w * 0.7, h * 0.05), (w * 0.99, h * 0.16), (w * 0.99, h * 0.19), (w * 0.7, h * 0.15)], black[1])
         c.set(w * 0.67, h * 0.08, (244, 244, 240))
     elif kind == "caiman":
-        # Jacaré deitado na beira da pista.
+        # Jacaré: deitado quando para, erguido nas pernas quando anda.
         g = ramp(hexc("5a6a3c"))
+        if c.phase is not None:
+            c = _walk(c, kind, w, h, g[3], g[4])
+            c.dy -= 5  # Anda erguido do chão.
         for x in range(1, w - 1):
             u = x / w
             tall = 0.12 + 0.55 * math.sin(min(1, u / 0.62) * math.pi / 2) ** 2 if u < 0.62 else 0.67 - 0.42 * ((u - 0.62) / 0.38)
             if 0.74 < u < 0.8:
                 tall += 0.12
-            y0 = h * (0.92 - tall)
-            for y in range(int(y0), int(h * 0.93)):
-                v = (y - y0) / max(1, h * 0.93 - y0)
+            sway = 0.0
+            if c.phase is not None and u < 0.4:
+                sway = h * 0.12 * (1 - u / 0.4) * (math.sin(2 * math.pi * c.phase + u * 12) - 1)
+            y0, y1 = h * (0.92 - tall) + sway, h * 0.93 + sway
+            for y in range(int(y0), int(y1)):
+                v = (y - y0) / max(1, y1 - y0)
                 c.set(x, y, g[0 if v < 0.12 else 1 if v < 0.35 else 2 if v < 0.65 else 4])
             if u < 0.72 and x % 5 < 2:
                 c.rect(x, y0 - 2, x, y0, g[3])
         c.rect(w * 0.8, h * 0.72, w - 3, h * 0.73, (240, 236, 214))
         c.set(w * 0.77, h * 0.26, (244, 208, 64))
-        for x in (0.36, 0.64):
+        for x in (0.36, 0.64) if c.phase is None else ():
             c.rect(w * x, h * 0.78, w * x + 8, h - 1, g[3])
     elif kind == "capybara":
         fur = ramp(hexc("9a6a40"))
-        for x in (0.2, 0.32, 0.6, 0.7):
-            c.rect(w * x, h * 0.7, w * x + 4, h - 1, fur[3 if x in (0.2, 0.6) else 4])
+        if c.phase is not None:
+            c = _walk(c, kind, w, h, fur[3], fur[4])
+        else:
+            for x in (0.2, 0.32, 0.6, 0.7):
+                c.rect(w * x, h * 0.7, w * x + 4, h - 1, fur[3 if x in (0.2, 0.6) else 4])
         c.poly([(w * 0.06, h * 0.62), (w * 0.08, h * 0.34), (w * 0.24, h * 0.16), (w * 0.54, h * 0.16), (w * 0.7, h * 0.3), (w * 0.72, h * 0.78), (w * 0.2, h * 0.84)], fur[2])
         c.poly([(w * 0.1, h * 0.36), (w * 0.24, h * 0.17), (w * 0.54, h * 0.17), (w * 0.66, h * 0.28), (w * 0.4, h * 0.34)], fur[1])
         c.poly([(w * 0.08, h * 0.64), (w * 0.72, h * 0.62), (w * 0.72, h * 0.78), (w * 0.2, h * 0.84)], fur[3])
@@ -1072,8 +1159,11 @@ def _midwest(c, kind, w, h):
     elif kind == "maned_wolf":
         # Lobo-guará: pernas compridas e pretas, pelo alaranjado.
         fur, dark = ramp(hexc("cf7a38")), ramp(hexc("33282a"))
-        for x in (0.2, 0.3, 0.58, 0.67):
-            c.rect(w * x, h * 0.54, w * x + 3, h - 1, dark[1 if x in (0.2, 0.58) else 3])
+        if c.phase is not None:
+            c = _walk(c, kind, w, h, dark[1], dark[3])
+        else:
+            for x in (0.2, 0.3, 0.58, 0.67):
+                c.rect(w * x, h * 0.54, w * x + 3, h - 1, dark[1 if x in (0.2, 0.58) else 3])
         c.poly([(w * 0.14, h * 0.4), (w * 0.24, h * 0.32), (w * 0.62, h * 0.32), (w * 0.72, h * 0.4), (w * 0.7, h * 0.58), (w * 0.24, h * 0.6)], fur[2])
         c.poly([(w * 0.18, h * 0.36), (w * 0.24, h * 0.32), (w * 0.62, h * 0.32), (w * 0.68, h * 0.38)], fur[0])
         c.poly([(w * 0.2, h * 0.52), (w * 0.7, h * 0.5), (w * 0.7, h * 0.58), (w * 0.24, h * 0.6)], fur[3])
@@ -1294,8 +1384,11 @@ def _south(c, kind, w, h):
             t = k / 33
             c.ball(w * (0.16 - 0.06 * math.sin(t * 3)), h * (0.6 - 0.56 * t), 4.5 - 1.5 * t,
                    dark if k // 4 % 2 else fur)
-        for x in (0.22, 0.32, 0.56, 0.66):
-            c.rect(w * x, h * 0.66, w * x + 3, h - 1, dark[2])
+        if c.phase is not None:
+            c = _walk(c, kind, w, h, dark[2], dark[4])
+        else:
+            for x in (0.22, 0.32, 0.56, 0.66):
+                c.rect(w * x, h * 0.66, w * x + 3, h - 1, dark[2])
         c.ball(w * 0.28, h * 0.62, w * 0.15, fur, rng, 0.2)
         c.ball(w * 0.45, h * 0.6, w * 0.15, fur, rng, 0.2)
         c.ball(w * 0.6, h * 0.6, w * 0.13, fur, rng, 0.2)
@@ -1376,9 +1469,12 @@ def _south(c, kind, w, h):
     elif kind == "hereford":
         # Gado do pampa: pelo vermelho, cara e barriga brancas.
         hide, white = ramp(hexc("8a3e24")), ramp(hexc("f4efe4"))
-        for x in (0.14, 0.26, 0.56, 0.67):
-            c.rect(w * x, h * 0.6, w * x + 7, h - 1, hide[3])
-            c.rect(w * x, h * 0.84, w * x + 7, h - 3, white[2])
+        if c.phase is not None:
+            c = _walk(c, kind, w, h, hide[3], hide[4], white[2])
+        else:
+            for x in (0.14, 0.26, 0.56, 0.67):
+                c.rect(w * x, h * 0.6, w * x + 7, h - 1, hide[3])
+                c.rect(w * x, h * 0.84, w * x + 7, h - 3, white[2])
         for bx, r in ((0.24, 0.2), (0.4, 0.2), (0.58, 0.2)):
             c.ball(w * bx, h * 0.42, w * r, hide, rng, 0.15)
         c.rect(w * 0.16, h * 0.68, w * 0.66, h * 0.72, white[3])
@@ -1597,6 +1693,9 @@ def _shrub(c, w, h, rng, leaf="2f8f3a", shadow="226b30", flowers=True):
 def main():
     rng = random.Random(1234)
     sprites = {k: draw(k, rng) for k in SIZES}
+    for k in GAIT:
+        for i in range(GAIT_FRAMES):
+            sprites[f"{k}_walk{i}"] = walk_frame(k, i)
     # Empacotamento simples em prateleiras.
     sheet_w = 512
     x = y = shelf = 0
