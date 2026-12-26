@@ -37,6 +37,18 @@ const TYPES := {
 	"snow_rock": {"w": 700.0, "h": 420.0, "solid": true, "shadow": true},
 	"snow_post": {"w": 110.0, "h": 560.0, "solid": true},
 	"power_pole": {"w": 1100.0, "h": 2600.0, "hit": 110.0, "solid": true},
+	# Nordeste.
+	"coconut": {"w": 1200.0, "h": 2500.0, "hit": 300.0, "solid": true},
+	"mandacaru": {"w": 760.0, "h": 1300.0, "solid": true, "shadow": true},
+	"carnauba": {"w": 900.0, "h": 2000.0, "hit": 300.0, "solid": true},
+	"house_blue": {"w": 1300.0, "h": 1250.0, "solid": true},
+	"house_yellow": {"w": 1300.0, "h": 1250.0, "solid": true},
+	"house_pink": {"w": 1300.0, "h": 1250.0, "solid": true},
+	"raft": {"w": 1500.0, "h": 1500.0, "solid": true},
+	"parasol": {"w": 800.0, "h": 760.0, "solid": false, "shadow": true},
+	"dune": {"w": 2200.0, "h": 620.0, "solid": false},
+	"party_flags": {"w": 1700.0, "h": 1300.0, "solid": true},
+	"red_rock": {"w": 900.0, "h": 700.0, "solid": true, "shadow": true},
 }
 
 const ATLAS_PATH := "res://assets/sprites/scenery.png"

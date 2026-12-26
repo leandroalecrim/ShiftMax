@@ -3,7 +3,7 @@ extends Control
 ## corrida, oficina, concessionária (com a entrega do carro novo,
 ## [NewCarCutscene]), resultado, classificação, pódio da região
 ## ([PodiumCutscene]) ou fim de campanha ([CampaignEndCutscene], quando não se
-## classifica), fim de região (com a viagem ao próximo país, [TravelCutscene]) e
+## classifica), fim de região (com a viagem ao próximo estado, [TravelCutscene]) e
 ## a cena de campeão ([ChampionCutscene]).
 ##
 ## Cima/baixo (setas ou WASD) escolhe, esquerda/direita alterna, Enter/Start/A
@@ -29,8 +29,7 @@ enum Screen {
 
 const RACE := "res://scenes/race.tscn"
 const MAIN_MENU := "res://scenes/main_menu.tscn"
-const GLOBE_PATH := "res://assets/ui/globe.png"  ## tools/art/make_globe.py
-const GLOBE_RISE := 0.9  ## Segundos para o globo subir ao entrar na troca de país.
+const MAP_FADE := 0.6  ## Segundos para o mapa clarear ao entrar no fim da região.
 const RESULT_PATTERN_PATH := "res://assets/ui/result_pattern.png"  ## tools/art/make_ui.py
 const RESULT_EDGE := Color("6fe3ff")  ## Contorno ciano dos painéis do resultado.
 const RESULT_TOP := Color("2448c8")  ## Azul-royal no alto dos painéis.
@@ -171,7 +170,7 @@ func _process(delta: float) -> void:
 		queue_redraw()
 	if screen == Screen.GARAGE:
 		garage.tick(delta)
-	if screen == Screen.REGION_END and _screen_time < GLOBE_RISE + 0.1:
+	if screen == Screen.REGION_END:
 		queue_redraw()
 	if screen in [Screen.CAR, Screen.DEALER]:
 		picker.tick(delta)
@@ -467,7 +466,7 @@ func _garage_input(event: InputEvent) -> void:
 func _draw() -> void:
 	var full := get_viewport_rect().size
 	if screen == Screen.REGION_END:
-		_draw_globe_backdrop(full)
+		_draw_map_backdrop(full)
 	elif screen == Screen.RESULT:
 		_draw_result_backdrop(full)
 	elif screen in [Screen.GARAGE, Screen.PITS]:
@@ -512,7 +511,7 @@ func _draw() -> void:
 		Screen.REGION_END:
 			_draw_region_end(size)
 		Screen.TRAVEL:
-			travel.draw(self, size, _content_offset.x)
+			travel.draw(self, size)
 		Screen.CHAMPION:
 			cutscene.draw(self, size)
 	UiKit.end_content(self)
@@ -569,7 +568,7 @@ func _draw_hub(size: Vector2) -> void:
 	var region := Session.current_region()
 	var race := Session.current_race()
 	_draw_panorama(Rect2(0, 0, size.x, 72))
-	var region_label := "REGIÃO %d/%d" % [c.region_index + 1, champ.region_count()]
+	var region_label := "ESTADO %d/%d" % [c.region_index + 1, champ.region_count()]
 	PixelFont.draw_outlined(self, Vector2(6, 11), region_label, 8, UiKit.WHITE)
 	PixelFont.draw_outlined(self, Vector2(size.x - 6, 11), money(c.money), 8, GOOD, 1)
 	var dmg := "DANO %d%%" % roundi(c.damage * 100)
@@ -916,36 +915,45 @@ func _draw_region_end(size: Vector2) -> void:
 	var c := Session.career
 	if region_qualified:
 		_center(Vector2(size.x / 2, 40), "CLASSIFICADO!", 22, GOOD)
-		_center(Vector2(size.x / 2, 62), "%dº lugar em %s" % [region_place, region_name], 10, TEXT)
+		_center(Vector2(size.x / 2, 62), "%dº lugar - %s" % [region_place, region_name], 10, TEXT)
 		if not c.champion:
 			var next := String(Session.current_region().name)
-			_center(Vector2(size.x / 2, 86), "Próxima região: %s" % next, 11, ACCENT)
+			_center(Vector2(size.x / 2, 86), "Próximo estado: %s" % next, 11, ACCENT)
 			_center(Vector2(size.x / 2, 100), "Checkpoint salvo.", 8, DIM)
 	else:
 		_center(Vector2(size.x / 2, 40), "NÃO CLASSIFICOU", 20, BAD)
-		_center(Vector2(size.x / 2, 62), "%dº lugar em %s" % [region_place, region_name], 10, TEXT)
+		_center(Vector2(size.x / 2, 62), "%dº lugar - %s" % [region_place, region_name], 10, TEXT)
 		_center(
 			Vector2(size.x / 2, 82),
 			"Precisa ficar entre os %d primeiros." % Session.championship.qualify_position(),
 			9,
 			TEXT
 		)
-		_center(Vector2(size.x / 2, 98), "Voltando ao checkpoint: início da região,", 8, DIM)
+		_center(Vector2(size.x / 2, 98), "Voltando ao checkpoint: início do estado,", 8, DIM)
 		_center(Vector2(size.x / 2, 109), "com o dinheiro e os upgrades de antes.", 8, DIM)
 	_center(Vector2(size.x / 2, size.y - 10), "START / ENTER: continuar", 8, ACCENT)
 
 
-## Fundo da troca de país: espaço preto e o topo do globo recortado na base
-## da tela, subindo devagar quando a tela abre.
-func _draw_globe_backdrop(full: Vector2) -> void:
-	draw_rect(Rect2(Vector2.ZERO, full), UiKit.INK)
-	var globe := UiKit.texture(GLOBE_PATH)
-	var t := clampf(_screen_time / GLOBE_RISE, 0.0, 1.0)
-	var rise := (1.0 - t) * (1.0 - t) * 40.0
-	var pos := Vector2(
-		floorf((full.x - globe.get_width()) / 2.0), full.y - globe.get_height() + rise
-	)
-	draw_texture(globe, pos.floor())
+## Fundo do fim de região: mapa do Brasil com a câmera no estado disputado.
+## Ele e os anteriores ficam dourados se o jogador se classificou.
+func _draw_map_backdrop(full: Vector2) -> void:
+	var c := Session.career
+	var here := c.region_index
+	if region_qualified and not c.champion:
+		here -= 1
+	var done: Array[String] = []
+	for i in here + (1 if region_qualified else 0):
+		done.append(String(Session.championship.region(i).id))
+	var id := String(Session.championship.region(here).id)
+	BrazilMap.draw(self, full, BrazilMap.center(id), done, id, _screen_time)
+	# Sombra atrás do texto, em degraus que somem antes do estado.
+	var shade := floorf(full.y * 0.44)
+	draw_rect(Rect2(0, 0, full.x, shade), Color(UiKit.INK, 0.66))
+	for i in 6:
+		draw_rect(Rect2(0, shade + i * 4, full.x, 4), Color(UiKit.INK, 0.56 - i * 0.1))
+	var dark := 1.0 - clampf(_screen_time / MAP_FADE, 0.0, 1.0)
+	if dark > 0.0:
+		draw_rect(Rect2(Vector2.ZERO, full), Color(UiKit.INK, dark))
 
 
 # --- Utilidades -------------------------------------------------------------

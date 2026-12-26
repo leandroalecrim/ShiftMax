@@ -1,6 +1,6 @@
 # Shift Max
 
-Jogo de corrida arcade **original**, em pseudo-3D, com campeonato por países, tela dividida para 2 jogadores, prêmios em dinheiro, upgrades e nitro.
+Jogo de corrida arcade **original**, em pseudo-3D, com campeonato brasileiro por estados, tela dividida para 2 jogadores, prêmios em dinheiro, upgrades e nitro.
 
 As mecânicas são inspiradas nos clássicos de corrida dos consoles 16-bit (referência principal: *Top Gear 2*, Mega Drive). **Nome, arte, música, sons, pistas e código são criados do zero.** Veja [docs/05-referencia-e-originalidade.md](docs/05-referencia-e-originalidade.md).
 

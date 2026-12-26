@@ -137,12 +137,15 @@ func test_posicao_no_hud_usa_ordinal() -> void:
 	assert_eq(RaceOverlay.ordinal(20), "20º")
 
 
-func test_globo_da_troca_de_pais_cobre_a_base_da_tela() -> void:
-	var img: Image = load("res://assets/ui/globe.png").get_image()
-	assert_true(img.get_width() >= Display.WIDE_SIZE.x, "globo mais estreito que a tela 16:9")
-	# Topo do globo transparente, centro da base preenchido.
-	assert_eq(img.get_pixel(0, 0).a, 0.0, "canto de cima deve ser espaço vazio")
-	assert_eq(img.get_pixel(img.get_width() / 2, img.get_height() - 1).a, 1.0)
+func test_mapa_do_brasil_cobre_a_tela() -> void:
+	var size := UiKit.texture(BrazilMap.MAP_PATH).get_size()
+	var full := Vector2(Display.WIDE_SIZE)
+	for id: String in BrazilMap.meta():
+		var corner := BrazilMap.origin(full, BrazilMap.center(id))
+		assert_true(corner.x <= 0.0 and corner.y <= 0.0, "borda do mapa à vista em %s" % id)
+		assert_true(corner.x + size.x >= full.x and corner.y + size.y >= full.y, id)
+		var at := corner + BrazilMap.center(id)
+		assert_true(Rect2(Vector2.ZERO, full).grow(-12).has_point(at), "%s fora da tela" % id)
 
 
 func test_capotagem_tres_cambalhotas_alternando_inclinacao() -> void:

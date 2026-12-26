@@ -23,7 +23,8 @@ extends RefCounted
 ## com textura e, rente ao gramado, uma faixa contínua de árvores densas. O
 ## estilo "snow_peaks" tem uma colina arredondada verde-escura à esquerda,
 ## picos altos e escarpados cobertos de neve ao centro e à direita, uma faixa
-## de árvores escuras na base e uma pequena construção vermelha.
+## de árvores escuras na base e uma pequena construção vermelha. Os fundos do
+## Nordeste ficam em [BackdropNordeste].
 
 const TILE_W := 512
 const FAR_H := 40
@@ -107,6 +108,11 @@ func _build_city(
 ) -> bool:
 	var look := _HarborLook.new(palette, fog * 0.3, fog_color)
 	var empty := Image.create(TILE_W, 1, false, Image.FORMAT_RGBA8)
+	if style in BackdropNordeste.STYLES:
+		var pair := BackdropNordeste.new().layers(style, self, look, rng)
+		far = ImageTexture.create_from_image(pair[0])
+		near = ImageTexture.create_from_image(pair[1])
+		return true
 	match style:
 		"metro":
 			far = ImageTexture.create_from_image(_metro(look, rng))

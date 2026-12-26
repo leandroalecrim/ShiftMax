@@ -44,7 +44,7 @@ Cada mecânica traz: **o que observamos na referência** (só como inspiração 
 ## 2.5 Campeonato
 - **Referência:** volta ao mundo por países e continentes, 4 corridas em cada, pontuação por posição, precisa terminar bem colocado para seguir. A referência usa senhas; nós usamos checkpoints.
 - **Nosso jogo** (dados em `game/data/championship.json`):
-  - **16 regiões × 4 corridas = 64 corridas**, na nossa ordem: EUA, Canadá, América do Sul, Grã-Bretanha, Irlanda, França, Espanha, Itália, Suíça, Alemanha, Escandinávia, Grécia, Egito, Índia, Japão e Australásia.
+  - **16 estados × 4 cidades = 64 corridas**, do Nordeste ao Sul: Bahia, Pernambuco, Ceará, Maranhão, Tocantins, Pará, Amazonas, Mato Grosso, Mato Grosso do Sul, Goiás, Minas Gerais, Rio de Janeiro, São Paulo, Paraná, Santa Catarina e Rio Grande do Sul.
   - Cada corrida leva o nome de uma cidade real, mas o traçado é **nosso**: gerado por semente (`TrackGenerator`) com sinuosidade, relevo, tamanho e voltas próprios. Uma pista desenhada à mão pode substituir a gerada com o campo `file`.
   - Cada região tem um tema visual (paleta e cenário).
   - Pontos por posição: 1º 25, 2º 20, 3º 16, 4º 13, 5º 11, 6º 10, 7º 9, 8º 8, 9º 7, 10º 6, 11º 5, 12º 4, 13º 3, 14º 2, 15º 1.
@@ -102,7 +102,7 @@ Dados em `game/data/weather.json`; o clima de cada corrida sai dos pesos do tema
 
 ## 2.10 Modos
 - **Campeonato** (1P/2P cooperativo-competitivo: os dois correm o mesmo campeonato).
-- **Corrida rápida** (escolher país/pista/clima).
+- **Corrida rápida** (escolher estado/cidade/clima).
 - **Treino** (sem rivais, mostra tempo de volta).
 
 ## 2.11 Questões em aberto

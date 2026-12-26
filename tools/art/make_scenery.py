@@ -31,6 +31,10 @@ SIZES = {  # mesmos tamanhos de SceneryCatalog.TYPES (largura, altura)
     "post_dark": (90, 420), "tire_stack_gray": (520, 620), "lamp_arm": (420, 1500),
     "post_pair": (260, 520), "cone_marker": (320, 440), "snow_rock": (700, 420),
     "snow_post": (110, 560), "power_pole": (1100, 2600),
+    "coconut": (1200, 2500), "mandacaru": (760, 1300), "carnauba": (900, 2000),
+    "house_blue": (1300, 1250), "house_yellow": (1300, 1250), "house_pink": (1300, 1250),
+    "raft": (1500, 1500), "parasol": (800, 760), "dune": (2200, 620),
+    "party_flags": (1700, 1300), "red_rock": (900, 700),
 }
 INK = (18, 20, 26)
 
@@ -450,8 +454,175 @@ def draw(kind, rng):
         c.rect(0, h * 0.12, w - 1, h * 0.24, white[2])
         c.rect(w - 2, h * 0.12, w - 1, h * 0.24, white[3])
         c.rect(0, h * 0.85, w - 1, h - 1, (40, 44, 52))
+    else:
+        _northeast(c, kind, w, h)
     c.outline()
     return c
+
+
+def _northeast(c, kind, w, h):
+    """Objetos das corridas do Nordeste."""
+    rng = random.Random(kind)
+    m = w / 2
+    if kind == "coconut":
+        # Coqueiro inclinado: tronco fino com anéis, copa aberta e cocos.
+        trunk, leaf = ramp(hexc("94754c")), ramp(hexc("3a9a48"))
+        tx, ty = w * 0.62, h * 0.2
+        for y in range(int(ty), h):
+            t = max(0.0, (y - ty) / (h - ty))
+            x = tx - (w * 0.3) * t ** 1.7
+            half = 2 + 1.5 * t
+            c.rect(x - half, y, x + half, y, trunk[2 if y % 7 else 4])
+            c.set(x - half, y, trunk[1])
+            c.set(x + half, y, trunk[3])
+        for i, a in enumerate((3.3, 2.85, 2.4, 1.9, 1.35, 0.85, 0.4, -0.1)):
+            size = w * (0.42 if i % 2 else 0.36)
+            tone = 1 if a > 1.8 else 3
+            for j in range(1, 34):
+                t = j / 33
+                x = tx + math.cos(a) * size * t
+                y = ty - math.sin(a) * size * 0.8 * t + size * 0.75 * t * t
+                c.rect(x - 1, y - 1, x + 1, y, leaf[tone])
+                if j > 5 and j % 2:
+                    c.line(x, y + 1, x + (1 if a < 1.6 else -1), y + 6 * (1 - t) + 2, leaf[tone + 1 if tone < 4 else 4])
+        for dx, dy in ((-4, 3), (3, 4), (0, 7)):
+            c.ball(tx + dx, ty + dy, 3, ramp(hexc("7a8a3a")))
+    elif kind == "mandacaru":
+        # Cacto candelabro: tronco curto e braços retos que sobem juntos.
+        g = ramp(hexc("4f8a50"))
+        for x0, y0, y1 in ((m - 3, 2, h - 1), (m - 17, h * 0.2, h * 0.62), (m + 11, h * 0.12, h * 0.55),
+                           (m - 28, h * 0.38, h * 0.7), (m + 22, h * 0.32, h * 0.66)):
+            c.rect(x0, y0, x0 + 6, y1, g[2])
+            c.rect(x0, y0, x0 + 1, y1, g[0])
+            c.rect(x0 + 5, y0, x0 + 6, y1, g[4])
+            c.rect(x0 + 3, y0 + 2, x0 + 3, y1, g[3])
+        for x0, x1, y in ((m - 17, m, h * 0.6), (m, m + 17, h * 0.53), (m - 28, m - 12, h * 0.68), (m + 12, m + 28, h * 0.64)):
+            c.rect(x0, y, x1, y + 5, g[2])
+            c.rect(x0, y + 5, x1, y + 5, g[4])
+        for x, y in ((m, 1), (m + 14, h * 0.12)):
+            c.ball(x, y + 1, 2.5, ramp(hexc("d8405a")))
+    elif kind == "carnauba":
+        # Palmeira de leque: copa redonda e tronco com sobras de folha.
+        trunk, leaf = ramp(hexc("86765c")), ramp(hexc("5a9a5c"))
+        for y in range(int(h * 0.3), h):
+            c.rect(m - 3, y, m + 3, y, trunk[2 if y % 4 else 4])
+            c.set(m - 3, y, trunk[1])
+            if y > h * 0.62 and y % 5 == 0:
+                c.rect(m - 5, y, m + 5, y, trunk[3])
+        cy = h * 0.2
+        for k in range(22):
+            a = k * math.tau / 22 + 0.1
+            r = w * 0.42 * (0.86 + 0.14 * (k % 2))
+            tone = 1 if -math.cos(a) + math.sin(a) < -0.2 else 2 if math.sin(a) < 0.5 else 3
+            c.line(m, cy, m + math.cos(a) * r, cy + math.sin(a) * r, leaf[tone], 2)
+            c.line(m + math.cos(a + 0.1) * r * 0.5, cy + math.sin(a + 0.1) * r * 0.5,
+                   m + math.cos(a + 0.12) * r * 0.9, cy + math.sin(a + 0.12) * r * 0.9, leaf[min(4, tone + 1)])
+    elif kind.startswith("house_"):
+        # Casa colonial: porta e janelas em arco, cimalha branca e telha de barro.
+        wall = ramp(hexc({"blue": "4f96c8", "yellow": "e9b440", "pink": "dc7c8c"}[kind[6:]]))
+        trim, roof, wood = ramp(hexc("f4efe2")), ramp(hexc("b0552f")), ramp(hexc("2f6a58"))
+        top = int(h * 0.3)
+        c.rect(3, top, w - 4, h - 1, wall[2])
+        c.rect(3, top, 6, h - 1, wall[1])
+        c.rect(w - 12, top, w - 4, h - 1, wall[3])
+        c.poly([(0, top), (w * 0.12, h * 0.08), (w * 0.88, h * 0.08), (w, top)], roof[2])
+        for x in range(4, w - 3, 5):
+            c.line(w * 0.12 + (x / w) * w * 0.76, h * 0.09, x, top - 1, roof[3])
+        c.rect(int(w * 0.12), int(h * 0.08), int(w * 0.88), int(h * 0.08) + 1, roof[0])
+        c.rect(1, top, w - 2, top + 3, trim[1])
+        c.rect(1, top + 4, w - 2, top + 4, trim[3])
+        c.rect(3, h - 7, w - 4, h - 1, trim[3])
+        for i, x0 in enumerate((w * 0.12, w * 0.41, w * 0.7)):
+            door = i == 1
+            y0, y1 = h * 0.5, h - 2 if door else h * 0.8
+            c.ball(x0 + 9, y0, 11, [trim[1]] * 5)
+            c.rect(x0 - 2, y0, x0 + 20, y1, trim[1])
+            c.ball(x0 + 9, y0, 8, [wood[1]] * 5)
+            c.rect(x0 + 1, y0, x0 + 17, y1 - 2, wood[2])
+            c.rect(x0 + 9, y0 - 7, x0 + 9, y1 - 2, wood[4])
+            for y in range(int(y0) + 4, int(y1) - 3, 4):
+                c.rect(x0 + 2, y, x0 + 7, y, wood[3])
+                c.rect(x0 + 11, y, x0 + 16, y, wood[3])
+    elif kind == "raft":
+        # Jangada encalhada, com a vela aberta.
+        wood, sail = ramp(hexc("9a6a3c")), ramp(hexc("f4ead2"))
+        c.line(m + 6, 2, m + 2, h - 14, wood[3], 3)
+        for y in range(4, h - 22):
+            t = (y - 4) / (h - 26)
+            left = m + 4 - (w * 0.52) * t ** 0.8
+            right = m + 4 - 3 * t
+            for x in range(int(left), int(right)):
+                u = (x - left) / max(1, right - left)
+                c.set(x, y, sail[1 if u < 0.4 else 2 if u < 0.8 else 3])
+            if 0.42 < t < 0.6:
+                c.rect(left, y, right - 1, y, hexc("e2703a") if t < 0.51 else hexc("2f86b4"))
+        for k in range(4):
+            y = h - 13 + k * 3
+            c.rect(3 + k * 2, y, w - 4 - k * 2, y + 2, wood[1 + k % 3])
+        c.rect(3, h - 13, w - 4, h - 13, wood[0])
+        c.rect(w * 0.7, h - 22, w * 0.7 + 14, h - 14, wood[2])
+    elif kind == "parasol":
+        pole = ramp(hexc("d8d2c4"))
+        c.rect(m - 1, h * 0.3, m + 1, h - 1, pole[2])
+        for y in range(2, int(h * 0.46)):
+            t = min(1.0, (y - 2) / (h * 0.46 - 2))
+            half = (w / 2 - 2) * math.sqrt(1 - (1 - t) ** 2)
+            for x in range(int(m - half), int(m + half) + 1):
+                u = (x - m) / max(1, half)
+                stripe = int((u + 1) * 3.99) % 2
+                col = ramp(hexc("f2f0e8" if stripe else "e2483c"))
+                c.set(x, y, col[1 if u < -0.3 else 2 if u < 0.45 else 3])
+        chair = ramp(hexc("3a8ac0"))
+        c.line(w * 0.66, h * 0.62, w * 0.76, h * 0.86, chair[2], 3)
+        c.line(w * 0.76, h * 0.86, w * 0.96, h * 0.84, chair[1], 3)
+        c.rect(w * 0.74, h * 0.86, w * 0.75, h - 1, pole[3])
+        c.rect(w * 0.92, h * 0.86, w * 0.93, h - 1, pole[3])
+    elif kind == "dune":
+        # Duna baixa com crista, lado da sombra e capim de praia.
+        sand = ramp(hexc("ecd8a8"))
+        for x in range(w):
+            u = x / (w - 1)
+            # Sobe devagar com o vento, arredonda na crista e cai do outro lado.
+            top = math.sin(u / 0.62 * math.pi / 2) ** 1.6 if u < 0.62 else math.cos((u - 0.62) / 0.38 * math.pi / 2) ** 1.2
+            crest = h - 1 - top * (h - 5)
+            for y in range(int(crest), h):
+                shade_side = u > 0.66 - (y - crest) / h * 0.3 + 0.03 * math.sin(y * 0.5)
+                i = 3 if shade_side else 1 if y - crest < 9 else 2
+                if (x + y * 3) % 17 == 0:
+                    i = min(4, i + 1) if shade_side else max(0, i - 1)
+                c.set(x, y, sand[i])
+        grass = ramp(hexc("6a9a4a"))
+        for _ in range(26):
+            x = rng.uniform(w * 0.08, w * 0.5)
+            c.line(x, h - 2, x + rng.uniform(-3, 3), h - rng.uniform(7, 14), grass[rng.randrange(1, 4)])
+    elif kind == "party_flags":
+        # Mastros com bandeirinhas de São João e balão.
+        wood = ramp(hexc("8a623a"))
+        colors = [hexc(k) for k in ("e8483c", "f2c838", "3a8ad0", "4aac58", "e87ab0")]
+        for x in (3, w - 7):
+            c.rect(x, 4, x + 3, h - 1, wood[2])
+            c.rect(x + 3, 4, x + 3, h - 1, wood[4])
+        for row, base in enumerate((6, 26)):
+            for x in range(6, w - 6):
+                u = (x - 6) / (w - 12)
+                y = base + 16 * 4 * u * (1 - u)
+                c.rect(x, y, x, y + 1, (236, 232, 220))
+                k = (x - 6) % 11
+                if k < 8:
+                    size = 11 if k in (0, 1, 6, 7) else 9 if k in (2, 5) else 7
+                    c.rect(x, y + 2, x, y + size, colors[((x - 6) // 11 + row * 2) % 5])
+        for y in range(18):
+            half = 9 * math.sin((y + 1) / 19 * math.pi)
+            c.rect(m - half, 58 + y, m + half, 58 + y, colors[(y // 4 + 1) % 5])
+        c.rect(m - 2, 76, m + 2, 79, hexc("ffe08a"))
+    elif kind == "red_rock":
+        r = ramp(hexc("c8683e"))
+        c.poly([(0, h), (w * 0.08, h * 0.4), (w * 0.3, h * 0.06), (w * 0.68, 0), (w * 0.92, h * 0.34), (w, h)], r[2])
+        c.poly([(w * 0.08, h * 0.4), (w * 0.3, h * 0.06), (w * 0.42, h * 0.4), (w * 0.24, h), (0, h)], r[1])
+        c.poly([(w * 0.68, 0), (w * 0.92, h * 0.34), (w, h), (w * 0.72, h)], r[3])
+        for k in range(4):
+            y = h * (0.3 + 0.18 * k)
+            c.line(w * 0.1, y + 3, w * 0.9, y, r[4 if k % 2 else 0])
 
 
 def _tire_stack(c, w, h, rng, painted, colors=("eceef2", "d8392b")):

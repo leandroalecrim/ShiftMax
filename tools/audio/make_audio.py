@@ -215,7 +215,7 @@ def podium():
 
 
 def travel():
-    """Viagem entre países (TravelCutscene): o avião de carga passando e o
+    """Viagem entre estados (TravelCutscene): o avião de carga passando e o
     carimbo no cartão-postal. Fica por último pelo mesmo motivo."""
     # Avião: ronco das hélices que chega, fica e some caindo de tom.
     d = 4.6

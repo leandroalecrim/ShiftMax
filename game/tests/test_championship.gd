@@ -206,7 +206,7 @@ func test_buy_upgrade_needs_money_and_stops_at_max() -> void:
 func test_ai_drives_generated_tracks_on_the_road() -> void:
 	var c := _champ()
 	# Pistas mais sinuosas de algumas regiões.
-	for ref in [[0, 3], [8, 3], [14, 3]]:
+	for ref in [[0, 1], [3, 1], [3, 3], [8, 3], [14, 3]]:
 		var track := c.build_track(ref[0], ref[1])
 		var race := Race.new(track, 1)
 		var rival := race.add_rival("IA", Color.RED, c.rival_power_scale(ref[0]), 0.9, 0.5, 7)
@@ -224,14 +224,14 @@ func test_ai_drives_generated_tracks_on_the_road() -> void:
 		assert_true(offroad < 60, "IA na pista em %s (%d quadros fora)" % [label, offroad])
 
 
-func test_first_race_has_harbor_scenery() -> void:
+func test_porto_alegre_has_harbor_scenery() -> void:
 	var c := _champ()
-	var theme := c.theme_for(0, 0)
+	var theme := c.theme_for(15, 3)
 	assert_eq(theme.get("backdrop", ""), "harbor")
 	assert_true(theme.get("grass_detail", false), "gramado com tufos")
 	# As outras corridas da região continuam com o tema da região.
-	assert_eq(c.theme_for(2, 1), c.theme_for(2))
-	var track := c.build_track(0, 0)
+	assert_eq(c.theme_for(0, 0), c.theme_for(0))
+	var track := c.build_track(15, 3)
 	var types := {}
 	var count := 0
 	for seg in track.segments:
@@ -246,14 +246,14 @@ func test_first_race_has_harbor_scenery() -> void:
 		assert_true(SceneryCatalog.TYPES.has(type), "sprite existe: %s" % type)
 
 
-func test_second_race_has_mesa_scenery() -> void:
+func test_chapada_has_mesa_scenery() -> void:
 	var c := _champ()
-	var theme := c.theme_for(0, 1)
+	var theme := c.theme_for(7, 2)
 	assert_eq(theme.get("backdrop", ""), "mesa")
 	assert_true(theme.get("dirt_detail", false), "laterais de terra")
-	assert_eq(c.theme_for(2, 1), c.theme_for(2))
+	assert_eq(c.theme_for(0, 0), c.theme_for(0))
 	var found := {}
-	for seg in c.build_track(0, 1).segments:
+	for seg in c.build_track(7, 2).segments:
 		for obj in seg.scenery:
 			found[obj.type] = true
 	for type in ["tire_stack", "rock", "post_dark"]:
@@ -261,17 +261,17 @@ func test_second_race_has_mesa_scenery() -> void:
 		assert_true(SceneryCatalog.TYPES.has(type), "sprite existe: %s" % type)
 
 
-func test_third_race_has_midnight_scenery() -> void:
+func test_belo_horizonte_has_midnight_scenery() -> void:
 	var c := _champ()
-	var theme := c.theme_for(0, 2)
+	var theme := c.theme_for(10, 3)
 	assert_eq(theme.get("backdrop", ""), "midnight")
-	assert_eq(c.weather_for(0, 2), "night")
+	assert_eq(c.weather_for(10, 3), "night")
 	var period := DayTime.for_theme(theme, 1074, "night")
 	assert_eq(period.from, "night")
 	assert_eq(period.to, "night", "fica noite a corrida toda")
-	assert_eq(c.theme_for(2, 1), c.theme_for(2))
+	assert_eq(c.theme_for(0, 0), c.theme_for(0))
 	var count := 0
-	for seg in c.build_track(0, 2).segments:
+	for seg in c.build_track(10, 3).segments:
 		for obj in seg.scenery:
 			if obj.type == "tire_stack_gray":
 				count += 1
@@ -282,18 +282,19 @@ func test_third_race_has_midnight_scenery() -> void:
 
 
 func test_races_follow_drawn_layout() -> void:
-	_check_layout(0, -PI / 2.0)  # primeira pista: largada para cima
-	_check_layout(1, PI)  # segunda pista: largada para a esquerda
-	_check_layout(2, 0.0)  # terceira pista: largada para a direita
-	_check_layout(3, 0.2)  # quarta pista: largada para a direita
+	_check_layout(15, 3, -PI / 2.0)  # Porto Alegre: largada para cima
+	_check_layout(7, 2, PI)  # Chapada dos Guimarães: largada para a esquerda
+	_check_layout(10, 3, 0.0)  # Belo Horizonte: largada para a direita
+	_check_layout(5, 2, 0.2)  # Belém: largada para a direita
+	_check_layout(0, 0, PI * 0.76)  # Salvador: largada descendo a orla
 
 
 ## Pista com traçado desenhado: largada reta na direção [param heading] do
 ## desenho, voltas somando 360°, curvas jogáveis e circuito fechado.
-func _check_layout(race_index: int, heading: float) -> void:
+func _check_layout(region: int, race_index: int, heading: float) -> void:
 	var c := _champ()
-	var t := c.build_track(0, race_index)
-	assert_eq(t.segments.size(), int(c.race(0, race_index).length))
+	var t := c.build_track(region, race_index)
+	assert_eq(t.segments.size(), int(c.race(region, race_index).length))
 	for i in TrackGenerator.START_STRAIGHT:
 		assert_near(t.segments[i].curve, 0.0)
 	assert_near(absf(wrapf(t.map_heading - heading, -PI, PI)), 0.0, 0.2)

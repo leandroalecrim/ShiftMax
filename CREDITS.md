@@ -13,7 +13,9 @@ Registre aqui todo asset (arte, áudio, fonte) com autor e licença.
 | Arte da abertura (`game/assets/sprites/intro_*.png`) | Equipe Shift Max | Mesma licença do projeto | Pixel art gerada por `tools/art/make_intro.py` |
 | Marcos das regiões (`game/assets/sprites/landmarks.png`) | Equipe Shift Max | Mesma licença do projeto | Pixel art gerada por `tools/art/make_landmarks.py` |
 | Carros e pilotos do pódio (`game/assets/sprites/podium_*.png`) | Equipe Shift Max | Mesma licença do projeto | Pixel art gerada por `tools/art/make_podium.py` |
-| Viagem entre países (`game/assets/ui/travel_*.png` e `postcards.png`) | Equipe Shift Max | Mesma licença do projeto | Pixel art gerada por `tools/art/make_travel.py` |
+| Mapa do Brasil (`game/assets/ui/brazil_*.png`, `tools/art/brazil_states.json`) | Victor Cazanave ([svg-maps](https://github.com/VictorCazanave/svg-maps), pacote `@svg-maps/brazil` 2.0.0); adaptação da Equipe Shift Max | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.pt-br) | Contornos dos estados simplificados e redesenhados em pixel art por `tools/art/make_brazil_map.py` |
+| Avião da viagem (`game/assets/ui/travel_plane.png`) | Equipe Shift Max | Mesma licença do projeto | Pixel art gerada por `tools/art/make_brazil_map.py` |
+| Viagem entre estados (`game/assets/ui/travel_stamp.png` e `postcards.png`) | Equipe Shift Max | Mesma licença do projeto | Pixel art gerada por `tools/art/make_travel.py` |
 | Carros no palco giratório (`game/assets/sprites/showroom_*.png`) | Equipe Shift Max | Mesma licença do projeto | Pixel art gerada por `tools/art/make_showroom.py` |
 | Garagem e cidade do fim de campanha (`game/assets/sprites/garage*.png`) | Equipe Shift Max | Mesma licença do projeto | Pixel art gerada por `tools/art/make_garage.py` |
 | Carro de dano e velocímetro do HUD (`game/assets/ui/damage_car.png`, `rev_bar.png`, `speed_digits.png`) | Equipe Shift Max | Mesma licença do projeto | Pixel art gerada por `tools/art/make_damage_car.py` e `make_speedometer.py` |
