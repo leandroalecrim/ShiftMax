@@ -35,6 +35,8 @@ func start_career(slot: int, car_id := Cars.DEFAULT_ID) -> void:
 
 func continue_career(slot: int) -> bool:
 	career = CareerState.load_slot(slot)
+	if career != null:
+		championship.adopt_route(career)
 	tires_swapped = false
 	return career != null
 
@@ -76,7 +78,7 @@ func current_theme() -> Dictionary:
 
 
 func rival_power_scale() -> float:
-	return championship.rival_power_scale(career.region_index, career.race_index)
+	return championship.rival_power_scale(championship.stage_of(career), career.race_index)
 
 
 ## Registra a corrida e salva (checkpoint de corrida). [param bonus] é o
