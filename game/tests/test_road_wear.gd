@@ -163,3 +163,22 @@ func test_calcamento_tem_os_dois_desenhos_de_bloco() -> void:
 						if seg.get("surface", "") == "cobble":
 							seen[seg.octagon] = seen.get(seg.octagon, 0) + 1
 	assert_eq(seen.size(), 2, str(seen))
+
+
+func test_calcamento_tem_pecas_faltando() -> void:
+	var champ := Championship.load_file()
+	for region in champ.region_count():
+		for i in champ.races_per_region():
+			var track := champ.build_track(region, i)
+			var blocks := 0
+			var gone := 0
+			for seg in track.segments:
+				var gaps: Array = seg.get("gaps", [])
+				gone += gaps.size()
+				if seg.get("surface", "") == "cobble":
+					blocks += BlockGaps.COLUMNS
+				else:
+					assert_true(gaps.is_empty(), "só falta peça onde há blocos")
+			if blocks > 0:
+				var share := float(gone) / blocks
+				assert_true(share > 0.003 and share < 0.04, "%s: %.3f" % [track.track_name, share])

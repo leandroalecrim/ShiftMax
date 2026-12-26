@@ -5,6 +5,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 ## [Não lançado]
 
 ### Adicionado
+- Peças faltando no calçamento de blocos: falhas de um a nove blocos vizinhos, com a cama de terra à mostra, no formato do bloco da cidade. São só visuais. Código em `BlockGaps`.
 - Montes de areia que se desfazem: quem sai da pista e bate num monte não para, mas perde até metade da velocidade; a areia voa, o monte desaba na frente do carro, com som próprio, e fica baixo até o fim da corrida. Sem dano. Código em `SandDune`.
 - Lama nas pistas de terra com chuva: o piso fica mais escuro e escorregadio, com máxima menor, e aparecem atoleiros onde o carro pode ficar preso por até 1,7 s. Balançar o volante solta mais rápido.
 - Princípio de alagamento nas ruas de cidade com chuva muito forte: a água sobe das sarjetas nos pontos mais baixos, segura o carro e tira aderência, e baixa quando a chuva alivia. O meio da pista é o caminho mais raso, e os rivais vão para ele. Código em `RoadFlood`.
