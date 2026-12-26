@@ -362,6 +362,272 @@
 			"scenery_offset": [1.7, 4.2],
 			"weather": [["clear", 7], ["storm", 2], ["night", 1]]
 		},
+		"pastos_do_araguaia": {
+			"_comment": "Pasto do norte do Tocantins, com boi branco atrás da cerca, buritis e capoeira. Seco e quente (34 graus) de junho a setembro; quase 300 mm por mês de janeiro a março.",
+			"backdrop": "pasto",
+			"grass_detail": true,
+			"period": "day",
+			"solid_near_grass": true,
+			"bottom_bar": true,
+			"post_type": "post_dark",
+			"palette": {
+				"grass_light": "8ab84e",
+				"grass_dark": "7aa642",
+				"rumble_light": "e8e8e8",
+				"rumble_dark": "d0402f",
+				"hills_far": "7f9e98",
+				"hills_near": "6f8f88",
+				"sky_top": "2f86d8",
+				"sky_horizon": "cfe8ee"
+			},
+			"scenery": [["zebu", 4], ["carnauba", 2], ["tree", 3], ["bush", 2]],
+			"scenery_gap": [7, 18],
+			"scenery_offset": [1.7, 4.2],
+			"weather": [["clear", 6], ["storm", 2], ["night", 1]]
+		},
+		"serra_de_natividade": {
+			"_comment": "Casario e a igreja de pedra inacabada no pé da serra; casas coloridas, pedras e árvores do cerrado. De junho a agosto não chove.",
+			"backdrop": "ruinas",
+			"period": "afternoon",
+			"solid_near_grass": true,
+			"bottom_bar": true,
+			"post_type": "post",
+			"palette": {
+				"grass_light": "a8ac58",
+				"grass_dark": "989c4b",
+				"rumble_light": "e8e8e8",
+				"rumble_dark": "c4622f",
+				"hills_far": "7f9e98",
+				"hills_near": "6f8f88",
+				"sky_top": "3a86d4",
+				"sky_horizon": "ecdfbe"
+			},
+			"scenery": [["house_yellow", 2], ["house_blue", 1], ["house_pink", 1], ["tree", 3], ["rock", 2], ["shrub_dry", 2]],
+			"scenery_gap": [7, 18],
+			"scenery_offset": [1.7, 4.2],
+			"weather": [["clear", 7], ["storm", 2], ["night", 1]]
+		},
+		"jalapao": {
+			"_comment": "Mesas de pedra e dunas douradas; capim dourado, dunas e pedras vermelhas. Dias de 34 graus e chuva zero em julho: sol forte.",
+			"backdrop": "jalapao",
+			"period": "day",
+			"solid_near_grass": true,
+			"bottom_bar": true,
+			"post_type": "none",
+			"palette": {
+				"grass_light": "e0aa5c",
+				"grass_dark": "d29a4c",
+				"rumble_light": "e8e8e8",
+				"rumble_dark": "c8662f",
+				"hills_far": "7f9e98",
+				"hills_near": "6f8f88",
+				"sky_top": "2478d4",
+				"sky_horizon": "f0e0bc"
+			},
+			"scenery": [["golden_grass", 5], ["dune", 2], ["red_rock", 3], ["carnauba", 2]],
+			"scenery_gap": [8, 20],
+			"scenery_offset": [1.9, 4.4],
+			"weather": [["clear", 9], ["storm", 1], ["night", 1]]
+		},
+		"lago_de_palmas": {
+			"_comment": "Avenidas largas, a serra e a ponte comprida sobre o lago. Pôr do sol e noite quente; chove de outubro a abril.",
+			"backdrop": "lago",
+			"solid_near_grass": true,
+			"bottom_bar": true,
+			"post_type": "post_blue",
+			"palette": {
+				"grass_light": "86b456",
+				"grass_dark": "76a24a",
+				"rumble_light": "e8e8e8",
+				"rumble_dark": "e0a030",
+				"hills_far": "7f9e98",
+				"hills_near": "6f8f88",
+				"sky_top": "3a78c4",
+				"sky_horizon": "f0d4b0"
+			},
+			"scenery": [["lamp", 4], ["carnauba", 3], ["bush", 2], ["tree", 2]],
+			"scenery_gap": [7, 18],
+			"scenery_offset": [1.7, 4.2],
+			"weather": [["night", 5], ["clear", 4], ["storm", 2]]
+		},
+		"castanhais": {
+			"_comment": "Castanheiras acima da mata e o encontro de dois rios barrentos. Mais de 300 mm em janeiro e março; céu fechado antes da chuva.",
+			"backdrop": "castanhal",
+			"grass_detail": true,
+			"solid_near_grass": true,
+			"bottom_bar": true,
+			"post_type": "post_dark",
+			"palette": {
+				"grass_light": "56a44a",
+				"grass_dark": "49923f",
+				"rumble_light": "e8e8e8",
+				"rumble_dark": "d0402f",
+				"hills_far": "7f9e98",
+				"hills_near": "6f8f88",
+				"sky_top": "4a84b8",
+				"sky_horizon": "cadcda"
+			},
+			"scenery": [["brazil_nut", 4], ["tree", 2], ["shrub", 3], ["acai", 2]],
+			"scenery_gap": [7, 18],
+			"scenery_offset": [1.7, 4.2],
+			"weather": [["cloudy", 4], ["clear", 3], ["rain", 3], ["night", 1]]
+		},
+		"praia_do_atalaia": {
+			"_comment": "Praia larga com barracas em palafitas e o farol; guarda-sóis e coqueiros. Sol de setembro a novembro (20 a 30 mm); 513 mm em março.",
+			"backdrop": "atalaia",
+			"period": "day",
+			"solid_near_grass": true,
+			"bottom_bar": true,
+			"post_type": "post",
+			"palette": {
+				"grass_light": "ead9a8",
+				"grass_dark": "dfcc98",
+				"rumble_light": "e8e8e8",
+				"rumble_dark": "2f86c4",
+				"hills_far": "7f9e98",
+				"hills_near": "6f8f88",
+				"sky_top": "2682da",
+				"sky_horizon": "c8ecf4"
+			},
+			"scenery": [["parasol", 4], ["coconut", 3], ["straw_hut", 2], ["raft", 1]],
+			"scenery_gap": [7, 18],
+			"scenery_offset": [1.7, 4.2],
+			"weather": [["clear", 6], ["rain", 3], ["storm", 1]]
+		},
+		"ver_o_peso": {
+			"_comment": "Mercado de ferro, casario e barcos de vela na baía. A chuva da tarde passa de 390 mm em março e abril.",
+			"backdrop": "ver_o_peso",
+			"grass_detail": true,
+			"period": "afternoon",
+			"solid_near_grass": true,
+			"bottom_bar": true,
+			"post_type": "post_blue",
+			"palette": {
+				"grass_light": "4f9a50",
+				"grass_dark": "438844",
+				"rumble_light": "e8e8e8",
+				"rumble_dark": "2f68c8",
+				"hills_far": "7f9e98",
+				"hills_near": "6f8f88",
+				"sky_top": "5a7890",
+				"sky_horizon": "c0d0d2"
+			},
+			"scenery": [["tree", 4], ["acai", 3], ["lamp", 2], ["house_yellow", 1], ["house_blue", 1]],
+			"scenery_gap": [7, 18],
+			"scenery_offset": [1.7, 4.2],
+			"weather": [["rain", 5], ["storm", 2], ["clear", 2], ["night", 1]]
+		},
+		"alter_do_chao": {
+			"_comment": "Praia branca de rio, morro verde e água azul; cabanas de palha e palmeiras. A praia aparece na vazante, de agosto a dezembro, com até 32 graus.",
+			"backdrop": "ponta_de_areia",
+			"period": "day",
+			"solid_near_grass": true,
+			"bottom_bar": true,
+			"post_type": "none",
+			"palette": {
+				"grass_light": "f0e4c0",
+				"grass_dark": "e4d6ae",
+				"rumble_light": "e8e8e8",
+				"rumble_dark": "2f9ab4",
+				"hills_far": "7f9e98",
+				"hills_near": "6f8f88",
+				"sky_top": "2a86da",
+				"sky_horizon": "c4ecf4"
+			},
+			"scenery": [["straw_hut", 3], ["coconut", 2], ["acai", 2], ["bush", 3]],
+			"scenery_gap": [8, 20],
+			"scenery_offset": [1.9, 4.4],
+			"weather": [["clear", 7], ["rain", 2], ["cloudy", 1]]
+		},
+		"festival_dos_bois": {
+			"_comment": "Noite de festival em junho: arquibancada vermelha de um lado, azul do outro, e as alegorias dos dois bois.",
+			"backdrop": "bumbodromo",
+			"period": "night",
+			"solid_near_grass": true,
+			"bottom_bar": true,
+			"post_type": "post",
+			"palette": {
+				"grass_light": "4f9a4c",
+				"grass_dark": "438a42",
+				"rumble_light": "e84a50",
+				"rumble_dark": "2f62c8",
+				"hills_far": "7f9e98",
+				"hills_near": "6f8f88",
+				"sky_top": "3a78b8",
+				"sky_horizon": "c8dcd8"
+			},
+			"scenery": [["boi_red", 3], ["boi_blue", 3], ["party_flags", 2], ["lamp", 2], ["acai", 2]],
+			"scenery_gap": [8, 20],
+			"scenery_offset": [1.7, 4.2],
+			"weather": [["night", 6], ["rain", 2], ["clear", 2]]
+		},
+		"varzea_do_solimoes": {
+			"_comment": "Mata alagada, casas flutuantes e palafitas; vitórias-régias nas poças. De janeiro a maio chove mais de 350 mm por mês.",
+			"backdrop": "igapo",
+			"grass_detail": true,
+			"solid_near_grass": true,
+			"bottom_bar": true,
+			"post_type": "post",
+			"palette": {
+				"grass_light": "4a9448",
+				"grass_dark": "3f843e",
+				"rumble_light": "e8e8e8",
+				"rumble_dark": "2f8a5a",
+				"hills_far": "7f9e98",
+				"hills_near": "6f8f88",
+				"sky_top": "5a7a88",
+				"sky_horizon": "b4c8c4"
+			},
+			"scenery": [["lily_pads", 4], ["stilt_house", 3], ["acai", 3], ["tree", 2]],
+			"scenery_gap": [8, 20],
+			"scenery_offset": [1.7, 4.2],
+			"weather": [["rain", 5], ["storm", 2], ["cloudy", 2], ["clear", 2]]
+		},
+		"cachoeiras_da_mata": {
+			"_comment": "Quedas d'água no meio da floresta, com neblina da manhã; castanheiras, açaizeiros e pedras. 419 mm em abril.",
+			"backdrop": "cachoeiras",
+			"grass_detail": true,
+			"period": "morning",
+			"solid_near_grass": true,
+			"bottom_bar": true,
+			"post_type": "post_dark",
+			"palette": {
+				"grass_light": "3f8c44",
+				"grass_dark": "357d3b",
+				"rumble_light": "e8e8e8",
+				"rumble_dark": "d8a02f",
+				"hills_far": "7f9e98",
+				"hills_near": "6f8f88",
+				"sky_top": "5a8898",
+				"sky_horizon": "c8dcd8"
+			},
+			"scenery": [["brazil_nut", 3], ["acai", 3], ["rock", 2], ["shrub", 3]],
+			"scenery_gap": [7, 18],
+			"scenery_offset": [1.7, 4.2],
+			"weather": [["fog", 5], ["rain", 4], ["storm", 1], ["clear", 2]]
+		},
+		"encontro_das_aguas": {
+			"_comment": "O teatro de cúpula colorida, as torres e o encontro do rio escuro com o barrento. Temporal de fim de tarde: 383 mm em março.",
+			"backdrop": "manaus",
+			"period": "afternoon",
+			"solid_near_grass": true,
+			"bottom_bar": true,
+			"post_type": "post",
+			"palette": {
+				"grass_light": "4c964c",
+				"grass_dark": "408642",
+				"rumble_light": "e8e8e8",
+				"rumble_dark": "e0a030",
+				"hills_far": "7f9e98",
+				"hills_near": "6f8f88",
+				"sky_top": "4a7290",
+				"sky_horizon": "bccccc"
+			},
+			"scenery": [["tree", 3], ["acai", 3], ["lamp", 3], ["house_pink", 1], ["bush", 2]],
+			"scenery_gap": [7, 18],
+			"scenery_offset": [1.7, 4.2],
+			"weather": [["storm", 5], ["rain", 3], ["clear", 2], ["night", 1]]
+		},
 		"cerrado": {
 			"_comment": "Provisório até a região ganhar cenários próprios.",
 			"palette": {
@@ -541,34 +807,6 @@
 			"scenery_gap": [16, 40],
 			"scenery_offset": [1.45, 2.4],
 			"weather": [["night", 1]]
-		},
-		"rain_city": {
-			"_comment": "Rodovia na chuva, zebras vermelhas e cinza-claro, gramado verde-escuro e oliva em faixas, arbustos escuros à direita; ao fundo, céu cinza fechado, prédios cinza e pretos agrupados à direita e uma ponte metálica em arco.",
-			"backdrop": "rain_city",
-			"period": "day",
-			"keep_sky": true,
-			"grass_detail": true,
-			"bottom_bar": true,
-			"post_type": "none",
-			"rain_color": "6f9aa0b0",
-			"palette": {
-				"grass_light": "5f6a34",
-				"grass_dark": "3d5227",
-				"rumble_light": "d3d6da",
-				"rumble_dark": "c8302a",
-				"lane": "d6d9dd",
-				"road_light": "6d6f76",
-				"road_dark": "676970",
-				"hills_far": "7a8088",
-				"hills_near": "4c5a3a",
-				"sky_top": "6a6e74",
-				"sky_horizon": "8e9297"
-			},
-			"scenery": [["shrub", 2], ["bush", 3]],
-			"scenery_sides": [1],
-			"scenery_gap": [14, 36],
-			"scenery_offset": [1.5, 3.5],
-			"weather": [["rain", 1]]
 		},
 		"gray_flats": {
 			"_comment": "Rodovia reta num dia encoberto, zebras vermelhas e cinza-claro, laterais de areia bege-acinzentada, postes altos com braço curvo e luz amarelada à direita e vegetação baixa à esquerda; horizonte limpo e céu cinza uniforme.",
@@ -887,88 +1125,139 @@
 		{
 			"id": "to",
 			"name": "Tocantins",
-			"theme": "cerrado",
+			"theme": "lago_de_palmas",
 			"races": [
 				{
 					"name": "Araguaína",
-					"theme": "amazonia",
-					"seed": 1592,
-					"length": 1430,
-					"curviness": 0.51,
-					"hilliness": 0.29,
+					"theme": "pastos_do_araguaia",
+					"weather": "clear",
+					"layout": [[430, 640], [370, 640], [330, 640], [326, 584], [324, 556], [320, 500], [272, 472], [248, 458], [200, 430], [158, 388], [112, 342], [70, 300], [73, 240], [77, 150], [80, 90], [120, 86], [140, 84], [180, 80], [195, 138], [205, 182], [220, 240], [268, 264], [292, 276], [340, 300], [396, 279], [444, 261], [500, 240], [555, 264], [585, 276], [640, 300], [692, 276], [718, 264], [770, 240], [781, 181], [789, 139], [800, 80], [840, 84], [860, 86], [900, 90], [906, 150], [914, 240], [920, 300], [878, 342], [842, 378], [800, 420], [748, 448], [722, 462], [670, 490], [674, 550], [676, 580], [680, 640], [620, 640]],
+					"seed": 5592,
+					"length": 1500,
+					"hilliness": 0.3,
 					"laps": 3
 				},
 				{
 					"name": "Natividade",
-					"seed": 1629,
-					"length": 1170,
-					"curviness": 0.56,
-					"hilliness": 0.43,
+					"theme": "serra_de_natividade",
+					"weather": "clear",
+					"layout": [[115, 350], [112, 284], [110, 240], [162, 228], [188, 222], [240, 210], [236, 158], [234, 132], [230, 80], [290, 76], [320, 74], [380, 70], [387, 130], [393, 170], [400, 230], [452, 238], [478, 242], [530, 250], [537, 190], [543, 140], [550, 80], [610, 80], [660, 80], [720, 80], [727, 140], [733, 190], [740, 250], [796, 258], [824, 262], [880, 270], [876, 322], [874, 348], [870, 400], [810, 395], [710, 385], [650, 380], [642, 428], [638, 452], [630, 500], [689, 511], [791, 529], [850, 540], [846, 588], [844, 612], [840, 660], [780, 660], [520, 660], [460, 660], [452, 612], [448, 588], [440, 540], [472, 492], [488, 468], [520, 420], [476, 392], [454, 378], [410, 350], [362, 378], [338, 392], [290, 420], [293, 480], [297, 560], [300, 620], [240, 627], [180, 633], [120, 640], [119, 580]],
+					"seed": 5629,
+					"length": 1700,
+					"hilliness": 0.75,
 					"laps": 3
 				},
-				{"name": "Mateiros", "seed": 1666, "length": 1560, "curviness": 0.61, "hilliness": 0.57, "laps": 4},
-				{"name": "Palmas", "seed": 1703, "length": 1300, "curviness": 0.66, "hilliness": 0.71, "laps": 3}
+				{
+					"name": "Mateiros",
+					"theme": "jalapao",
+					"weather": "clear",
+					"layout": [[470, 80], [730, 88], [790, 90], [839, 124], [871, 146], [920, 180], [892, 224], [878, 246], [850, 290], [791, 282], [689, 268], [630, 260], [602, 300], [588, 320], [560, 360], [612, 390], [648, 410], [700, 440], [759, 431], [841, 419], [900, 410], [915, 468], [925, 512], [940, 570], [889, 601], [841, 629], [790, 660], [731, 650], [619, 630], [560, 620], [528, 572], [512, 548], [480, 500], [432, 516], [408, 524], [360, 540], [348, 584], [342, 606], [330, 650], [270, 647], [210, 643], [150, 640], [123, 586], [107, 554], [80, 500], [131, 469], [159, 451], [210, 420], [269, 409], [311, 401], [370, 390], [378, 342], [382, 318], [390, 270], [330, 273], [270, 277], [210, 280], [161, 246], [129, 224], [80, 190], [112, 146], [128, 124], [160, 80], [220, 80]],
+					"seed": 5666,
+					"length": 1700,
+					"hilliness": 0.6,
+					"laps": 3
+				},
+				{
+					"name": "Palmas",
+					"weather": "night",
+					"layout": [[130, 340], [130, 170], [130, 110], [190, 110], [230, 110], [290, 110], [294, 162], [296, 188], [300, 240], [348, 236], [372, 234], [420, 230], [420, 174], [420, 146], [420, 90], [480, 93], [580, 97], [640, 100], [640, 152], [640, 178], [640, 230], [592, 266], [568, 284], [520, 320], [566, 358], [594, 382], [640, 420], [690, 388], [730, 362], [780, 330], [780, 270], [780, 160], [780, 100], [836, 104], [864, 106], [920, 110], [919, 170], [911, 550], [910, 610], [850, 606], [810, 604], [750, 600], [746, 560], [744, 540], [740, 500], [680, 507], [620, 513], [560, 520], [560, 568], [560, 592], [560, 640], [500, 637], [440, 633], [380, 630], [371, 571], [359, 499], [350, 440], [310, 436], [290, 434], [250, 430], [250, 490], [250, 570], [250, 630], [202, 634], [178, 636], [130, 640], [130, 580]],
+					"seed": 5703,
+					"length": 1800,
+					"hilliness": 0.2,
+					"laps": 3
+				}
 			]
 		},
 		{
 			"id": "pa",
 			"name": "Pará",
-			"theme": "amazonia",
+			"theme": "ver_o_peso",
 			"races": [
-				{"name": "Marabá", "seed": 1740, "length": 1040, "curviness": 0.55, "hilliness": 0.86, "laps": 3},
 				{
-					"name": "Salinópolis",
-					"theme": "litoral",
-					"seed": 1777,
-					"length": 1430,
-					"curviness": 0.6,
-					"hilliness": 0.0,
-					"laps": 4
-				},
-				{
-					"name": "Belém",
-					"theme": "rain_city",
-					"_layout": "Traçado desenhado pelo Leandro (visto de cima, sentido horário, começa na largada, marcada em vermelho).",
-					"layout": [[705, 275], [790, 292], [880, 290], [930, 258], [980, 238], [1080, 240], [1150, 285], [1205, 350], [1228, 410], [1150, 440], [1000, 462], [820, 490], [700, 508], [600, 522], [520, 540], [465, 525], [400, 470], [360, 420], [352, 382], [400, 362], [500, 380], [600, 415], [680, 458], [745, 440], [748, 395], [700, 352], [620, 322], [450, 315], [280, 312], [245, 260], [258, 200], [310, 158], [420, 140], [500, 110], [600, 96], [870, 97], [950, 125], [1000, 165], [985, 195], [900, 198], [700, 198], [625, 210], [650, 248]],
-					"seed": 1111,
-					"length": 2000,
-					"curviness": 0.35,
+					"name": "Marabá",
+					"theme": "castanhais",
+					"weather": "cloudy",
+					"layout": [[500, 650], [380, 643], [320, 640], [308, 592], [302, 568], [290, 520], [341, 489], [369, 471], [420, 440], [388, 396], [372, 374], [340, 330], [280, 330], [240, 330], [180, 330], [141, 284], [109, 246], [70, 200], [108, 154], [132, 126], [170, 80], [225, 104], [275, 126], [330, 150], [374, 191], [426, 239], [470, 280], [506, 244], [524, 226], [560, 190], [536, 142], [524, 118], [500, 70], [560, 67], [640, 63], [700, 60], [728, 108], [742, 132], [770, 180], [742, 224], [728, 246], [700, 290], [748, 314], [772, 326], [820, 350], [864, 310], [886, 290], [930, 250], [944, 308], [956, 362], [970, 420], [921, 454], [889, 476], [840, 510], [782, 495], [708, 475], [650, 460], [634, 496], [626, 514], [610, 550], [669, 560], [731, 570], [790, 580], [786, 608], [784, 622], [780, 650], [720, 650]],
+					"seed": 5740,
+					"length": 1700,
 					"hilliness": 0.35,
 					"laps": 3
 				},
-				{"name": "Santarém", "seed": 1851, "length": 1560, "curviness": 0.7, "hilliness": 0.29, "laps": 3}
+				{
+					"name": "Salinópolis",
+					"theme": "praia_do_atalaia",
+					"weather": "clear",
+					"layout": [[480, 100], [840, 100], [900, 100], [924, 148], [936, 172], [960, 220], [906, 247], [874, 263], [820, 290], [772, 258], [748, 242], [700, 210], [656, 242], [634, 258], [590, 290], [626, 334], [644, 356], [680, 400], [740, 396], [790, 394], [850, 390], [875, 444], [895, 486], [920, 540], [873, 577], [827, 613], [780, 650], [724, 629], [676, 611], [620, 590], [600, 538], [590, 512], [570, 460], [518, 448], [492, 442], [440, 430], [412, 474], [398, 496], [370, 540], [390, 580], [400, 600], [420, 640], [360, 643], [300, 647], [240, 650], [212, 602], [198, 578], [170, 530], [210, 494], [230, 476], [270, 440], [258, 396], [252, 374], [240, 330], [184, 326], [156, 324], [100, 320], [84, 264], [76, 236], [60, 180], [96, 148], [114, 132], [150, 100], [210, 100]],
+					"seed": 5777,
+					"length": 1700,
+					"hilliness": 0.25,
+					"laps": 3
+				},
+				{
+					"name": "Belém",
+					"weather": "rain",
+					"layout": [[130, 330], [130, 252], [130, 200], [168, 154], [192, 126], [230, 80], [289, 90], [341, 100], [400, 110], [408, 166], [412, 194], [420, 250], [476, 258], [504, 262], [560, 270], [573, 211], [587, 149], [600, 90], [660, 83], [720, 77], [780, 70], [824, 111], [856, 139], [900, 180], [880, 236], [870, 264], [850, 320], [791, 331], [749, 339], [690, 350], [702, 394], [708, 416], [720, 460], [780, 463], [840, 467], [900, 470], [908, 526], [912, 554], [920, 610], [861, 622], [779, 638], [720, 650], [676, 609], [644, 581], [600, 540], [596, 484], [594, 456], [590, 400], [530, 400], [490, 400], [430, 400], [418, 448], [412, 472], [400, 520], [432, 568], [448, 592], [480, 640], [420, 646], [330, 654], [270, 660], [215, 636], [185, 624], [130, 600], [130, 540]],
+					"seed": 5814,
+					"length": 1700,
+					"hilliness": 0.2,
+					"laps": 3
+				},
+				{
+					"name": "Santarém",
+					"theme": "alter_do_chao",
+					"weather": "clear",
+					"layout": [[580, 650], [430, 643], [370, 640], [354, 596], [346, 574], [330, 530], [381, 499], [429, 471], [480, 440], [460, 396], [450, 374], [430, 330], [375, 354], [325, 376], [270, 400], [239, 451], [221, 479], [190, 530], [138, 518], [112, 512], [60, 500], [67, 440], [73, 400], [80, 340], [134, 313], [186, 287], [240, 260], [292, 236], [318, 224], [370, 200], [354, 156], [346, 134], [330, 90], [388, 75], [422, 65], [480, 50], [524, 91], [556, 119], [600, 160], [584, 208], [576, 232], [560, 280], [612, 300], [638, 310], [690, 330], [732, 288], [758, 262], [800, 220], [792, 164], [788, 136], [780, 80], [836, 80], [864, 80], [920, 80], [931, 139], [949, 241], [960, 300], [916, 341], [884, 369], [840, 410], [784, 418], [756, 422], [700, 430], [708, 470], [712, 490], [720, 530], [780, 533], [840, 537], [900, 540], [892, 584], [888, 606], [880, 650], [820, 650]],
+					"seed": 5851,
+					"length": 1700,
+					"hilliness": 0.4,
+					"laps": 3
+				}
 			]
 		},
 		{
 			"id": "am",
 			"name": "Amazonas",
-			"theme": "amazonia",
+			"theme": "encontro_das_aguas",
 			"races": [
 				{
 					"name": "Parintins",
-					"seed": 1888,
-					"length": 1300,
-					"curviness": 0.59,
-					"hilliness": 0.43,
-					"laps": 4
+					"theme": "festival_dos_bois",
+					"weather": "night",
+					"layout": [[115, 310], [112, 256], [110, 220], [145, 171], [175, 129], [210, 80], [270, 83], [330, 87], [390, 90], [421, 141], [439, 169], [470, 220], [504, 171], [526, 139], [560, 90], [620, 87], [680, 83], [740, 80], [784, 121], [826, 159], [870, 200], [854, 256], [846, 284], [830, 340], [772, 325], [728, 315], [670, 300], [650, 340], [640, 360], [620, 400], [675, 424], [725, 446], [780, 470], [749, 521], [731, 549], [700, 600], [643, 581], [607, 569], [550, 550], [518, 598], [502, 622], [470, 670], [415, 646], [385, 634], [330, 610], [358, 558], [372, 532], [400, 480], [372, 436], [358, 414], [330, 370], [290, 394], [270, 406], [230, 430], [234, 486], [236, 514], [240, 570], [196, 566], [174, 564], [130, 560], [126, 500]],
+					"seed": 5888,
+					"length": 1600,
+					"hilliness": 0.25,
+					"laps": 3
 				},
 				{
 					"name": "Manacapuru",
-					"seed": 1925,
-					"length": 1040,
-					"curviness": 0.64,
-					"hilliness": 0.57,
+					"theme": "varzea_do_solimoes",
+					"weather": "rain",
+					"layout": [[480, 650], [290, 650], [230, 650], [181, 616], [149, 594], [100, 560], [128, 512], [142, 488], [170, 440], [230, 447], [270, 453], [330, 460], [362, 420], [378, 400], [410, 360], [362, 324], [338, 306], [290, 270], [230, 277], [190, 283], [130, 290], [106, 235], [94, 205], [70, 150], [121, 119], [169, 91], [220, 60], [277, 80], [333, 100], [390, 120], [432, 162], [458, 188], [500, 230], [542, 188], [578, 152], [620, 110], [678, 94], [742, 76], [800, 60], [847, 97], [893, 133], [940, 170], [904, 218], [886, 242], [850, 290], [790, 286], [750, 284], [690, 280], [658, 324], [642, 346], [610, 390], [659, 424], [691, 446], [740, 480], [799, 470], [861, 460], [920, 450], [928, 509], [932, 541], [940, 600], [884, 620], [856, 630], [800, 650], [740, 650]],
+					"seed": 5925,
+					"length": 1700,
+					"hilliness": 0.25,
 					"laps": 3
 				},
 				{
 					"name": "Presidente Figueiredo",
-					"seed": 1962,
-					"length": 1430,
-					"curviness": 0.69,
-					"hilliness": 0.71,
+					"theme": "cachoeiras_da_mata",
+					"weather": "fog",
+					"layout": [[82, 350], [77, 150], [75, 90], [135, 84], [200, 76], [260, 70], [272, 122], [278, 148], [290, 200], [346, 196], [374, 194], [430, 190], [438, 242], [442, 268], [450, 320], [509, 312], [541, 308], [600, 300], [608, 352], [612, 378], [620, 430], [679, 422], [711, 418], [770, 410], [774, 350], [776, 320], [780, 260], [728, 230], [692, 210], [640, 180], [664, 136], [676, 114], [700, 70], [760, 75], [870, 85], [930, 90], [933, 150], [947, 500], [950, 560], [902, 596], [878, 614], [830, 650], [782, 613], [748, 587], [700, 550], [650, 582], [610, 608], [560, 640], [508, 610], [472, 590], [420, 560], [390, 508], [370, 472], [340, 420], [300, 452], [280, 468], [240, 500], [248, 556], [252, 584], [260, 640], [200, 644], [150, 646], [90, 650], [88, 590]],
+					"seed": 5962,
+					"length": 1700,
+					"hilliness": 0.5,
 					"laps": 3
 				},
-				{"name": "Manaus", "seed": 1999, "length": 1170, "curviness": 0.74, "hilliness": 0.86, "laps": 4}
+				{
+					"name": "Manaus",
+					"weather": "storm",
+					"layout": [[520, 80], [820, 80], [880, 80], [908, 128], [922, 152], [950, 200], [906, 240], [884, 260], [840, 300], [783, 281], [717, 259], [660, 240], [632, 284], [618, 306], [590, 350], [643, 378], [687, 402], [740, 430], [799, 418], [871, 402], [930, 390], [940, 449], [950, 501], [960, 560], [910, 592], [870, 618], [820, 650], [764, 629], [716, 611], [660, 590], [644, 546], [636, 524], [620, 480], [568, 464], [542, 456], [490, 440], [466, 480], [454, 500], [430, 540], [458, 584], [472, 606], [500, 650], [440, 653], [350, 657], [290, 660], [283, 600], [277, 550], [270, 490], [297, 436], [313, 404], [340, 350], [300, 318], [280, 302], [240, 270], [215, 324], [195, 366], [170, 420], [122, 412], [98, 408], [50, 400], [53, 340], [57, 240], [60, 180], [106, 142], [134, 118], [180, 80], [240, 80]],
+					"seed": 5999,
+					"length": 1800,
+					"hilliness": 0.4,
+					"laps": 3
+				}
 			]
 		},
 		{

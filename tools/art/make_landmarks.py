@@ -330,6 +330,125 @@ def maranhao(a):
     coconut(a, 304, 58, 6)
 
 
+def tocantins(a):
+    """Mesa de pedra do Jalapão com dunas e o Palácio Araguaia de Palmas."""
+    r = "c07a50"
+    a.p([(0, G), (0, 34), (6, 26), (84, 26), (90, 36), (96, 62), (120, G)], r)
+    a.p([(70, 26), (84, 26), (90, 36), (96, 62), (120, G), (76, G)], sh(r, -0.3))
+    for x in range(4, 84, 9):
+        a.r(x + a.rng.randint(0, 4), 30, 2, 28, sh(r, a.rng.choice([-0.22, 0.2])))
+    a.r(4, 24, 82, 3, "8aa850")
+    a.p([(0, G), (0, 60), (40, 66), (98, 62), (122, G)], "8a9a4e")
+    a.p([(0, G), (0, 84), (22, 76), (46, 86), (74, 78), (126, G)], "e8a850")
+    a.p([(22, 76), (46, 86), (40, G), (30, G)], "c07c38")
+    a.p([(74, 78), (126, G), (84, G)], "c07c38")
+    for x in (12, 60, 102):  # capim dourado
+        for k in range(9):
+            a.l([(x, G), (x - 9 + k * 2, G - 17 + abs(k - 4))], ("f0c858", "c8923a")[k % 2])
+    s = "efe6d2"  # palácio: colunata, cúpula dourada e escadaria
+    a.r(200, 92, 119, 12, "c9bea6")
+    a.r(206, 88, 113, 4, "ddd3bd")
+    a.block(236, 34, 56, s, 10, side=0.12)
+    a.e(246, 14, 282, 52, "e0ac38")
+    a.r(246, 34, 37, 10, s)
+    a.block(212, 48, 107, s, 40, side=0.12)
+    a.r(208, 44, 111, 5, sh(s, 0.4))
+    a.r(208, 49, 111, 1, sh(s, -0.35))
+    for x in range(216, 316, 14):
+        a.arch(x, 54, 10, 34, "4a6078")
+        a.arch(x + 2, 57, 6, 31, "33465c")
+    a.p([(268, 15), (280, 24), (282, 33), (270, 33)], "b88426")
+    a.e(254, 18, 263, 26, "f8dc88")
+    a.r(263, 4, 2, 11, "8a9098")
+    a.p([(265, 4), (276, 7), (265, 10)], "2c5ab4")
+    a.palm(200, 48)
+
+
+def para(a):
+    """Mercado Ver-o-Peso com barco de vela e a palafita no rio."""
+    w, roof = "7fa8c8", "42648a"
+    a.block(12, 58, 92, w, side=0.06)
+    a.p([(8, 58), (16, 46), (100, 46), (108, 58)], roof)
+    a.l([(16, 46), (100, 46)], sh(roof, 0.4))
+    for x in range(26, 90, 11):
+        a.arch(x, 66, 8, 38, "dce8ee")
+        a.arch(x + 1, 68, 6, 36, "3a5068")
+    for x in (2, 92):
+        a.block(x, 40, 20, w)
+        a.r(x - 1, 38, 22, 3, "dce8ee")
+        a.arch(x + 6, 50, 8, 16, "dce8ee")
+        a.arch(x + 7, 52, 6, 14, "3a5068")
+        a.arch(x + 5, 78, 10, 26, "3a5068")
+        for k in range(24):  # agulha de escamas
+            half = max(0, round(10 * (1 - k / 24) ** 0.8))
+            a.r(x + 10 - half, 37 - k, half * 2 + 1, 1, sh(roof, 0.25 if k % 4 == 0 else 0))
+            a.r(x + 10 + half // 3, 37 - k, half - half // 3, 1, sh(roof, -0.25))
+        a.r(x + 10, 8, 1, 6, "e8c040")
+    a.p([(206, 90), (300, 90), (290, 102), (216, 102)], "2f7a9a")  # barco
+    a.r(206, 88, 95, 3, "f4efe2")
+    a.r(214, 95, 78, 2, "e8c040")
+    a.r(249, 6, 3, 83, "6a4a30")
+    a.p([(252, 8), (296, 62), (252, 82)], "e2703a")
+    a.p([(252, 36), (274, 36), (290, 54), (252, 56)], "f2b04a")
+    a.p([(252, 60), (294, 60), (280, 70), (252, 80)], "b8502a")
+    a.p([(247, 14), (247, 80), (214, 80)], "f4ead2")
+    a.p([(247, 60), (247, 80), (232, 80)], sh("f4ead2", -0.2))
+    a.r(268, 78, 22, 10, "d8dde0")
+    a.r(271, 80, 6, 5, "3a5068")
+    a.r(280, 80, 6, 5, "3a5068")
+    a.palm(304, 60)
+    a.palm(312, 44)
+
+
+def amazonas(a):
+    """Teatro Amazonas e a arara no galho sobre a vitória-régia."""
+    p, white = "d8887c", "f6ece0"
+    a.r(0, 94, 118, 10, "c8bca8")
+    a.r(4, 90, 110, 4, "ddd2be")
+    a.block(6, 56, 104, p, 34, side=0.1)
+    a.r(4, 53, 108, 4, white)
+    a.r(4, 73, 108, 2, white)
+    for x in range(10, 106, 12):
+        a.arch(x, 59, 8, 13, white)
+        a.arch(x + 1, 60, 6, 12, "3a5068")
+        a.arch(x, 76, 8, 14, white)
+        a.arch(x + 1, 78, 6, 12, "3a5068")
+    a.p([(36, 53), (58, 42), (80, 53)], white)
+    a.r(42, 40, 32, 6, white)
+    colors = ("2a8a5a", "e8c040", "2f68b0", "c8483c")
+    for y in range(28):  # cúpula de escamas
+        half = round(19 * math.sqrt(1 - ((27 - y) / 28) ** 2))
+        for x in range(-half, half + 1):
+            c = colors[(x // 4 + y // 4 * 3) % 4]
+            a.r(58 + x, 12 + y, 1, 1, sh(c, -0.28 if x > 7 else 0.12 if x < -8 else 0))
+    a.r(54, 6, 8, 7, white)
+    a.r(57, 1, 2, 6, "e8c040")
+    a.palm(112, 50)
+    a.e(200, 92, 262, G + 6, "3f9a4a")  # vitórias-régias
+    a.e(204, 91, 258, 101, "5ab85a")
+    a.e(268, 96, 318, G + 6, "3f9a4a")
+    a.e(272, 95, 314, 103, "5ab85a")
+    for k in range(7):
+        ang = math.pi * k / 6
+        a.p([(231, 95), (231 + 12 * math.cos(ang) - 3, 92 - 9 * math.sin(ang)), (231 + 12 * math.cos(ang) + 3, 92 - 9 * math.sin(ang))], ("f4c8dc", "fff0f6")[k % 2])
+    a.r(228, 90, 7, 4, "f0c040")
+    a.l([(319, 34), (286, 44), (250, 42)], "7a5638", 5)  # galho
+    a.l([(319, 32), (286, 42), (250, 40)], "a07a50", 1)
+    for x, y in ((308, 26), (298, 34), (316, 44)):
+        a.e(x - 9, y - 5, x + 9, y + 5, "2f8a48")
+        a.l([(x - 8, y), (x + 8, y)], "57b068")
+    red = "d8323a"  # arara
+    a.p([(262, 40), (268, 88), (276, 90), (278, 44)], red)
+    a.p([(270, 44), (276, 90), (281, 80), (279, 44)], "2f62c8")
+    a.e(258, 10, 280, 48, red)
+    a.p([(270, 20), (282, 26), (284, 58), (276, 66), (268, 44)], "f0c040")
+    a.p([(272, 34), (283, 34), (284, 58), (277, 68)], "2f62c8")
+    a.e(256, 2, 276, 22, red)
+    a.e(256, 7, 267, 17, "f4efe6")
+    a.r(261, 10, 2, 2, INK)
+    a.p([(258, 7), (250, 12), (252, 21), (258, 16)], "2a2c34")
+
+
 def rio(a):
     """Cristo no alto do morro e o Pão de Açúcar com o bondinho."""
     a.p([(0, G), (0, 80), (18, 66), (34, 46), (48, 42), (60, 50), (80, 78), (112, G)], "3f7f4a")
@@ -373,11 +492,7 @@ def araucaria(a, x, h):
 def landscape(kind):
     """Painel provisório: cidade de um lado e a vegetação da região do outro."""
     def draw(a):
-        if kind == "amazonia":
-            a.e(-40, 56, 118, 150, "2f7a44")
-            for x, h in ((8, 58), (30, 74), (54, 62), (78, 70), (100, 46)):
-                a.tree(x, h, "2f8a48")
-        elif kind == "cerrado":
+        if kind == "cerrado":
             a.p([(0, G), (0, 60), (12, 46), (78, 46), (92, 62), (118, G)], "c07a50")
             a.p([(78, 46), (92, 62), (118, G), (76, G)], "8f5638")
             a.r(12, 44, 66, 3, "7a9a4a")
@@ -397,7 +512,7 @@ def landscape(kind):
     return draw
 
 
-PROVISIONAL = {k: landscape(k) for k in ("amazonia", "cerrado", "sul", "serra")}
+PROVISIONAL = {k: landscape(k) for k in ("cerrado", "sul", "serra")}
 
 # Ordem dos estados em championship.json: (id, desenho, cores da bandeira).
 REGIONS = [
@@ -405,9 +520,9 @@ REGIONS = [
     ("pe", pernambuco, ["2c5ab4", "f4f4f4", "ffc83c"]),
     ("ce", ceara, ["2a9a4a", "ffd83c", "2a9a4a"]),
     ("ma", maranhao, ["d8343c", "f4f4f4", "22222a"]),
-    ("to", PROVISIONAL["cerrado"], ["2c5ab4", "f4f4f4", "ffc83c"]),
-    ("pa", PROVISIONAL["amazonia"], ["d8343c", "f4f4f4", "2c5ab4"]),
-    ("am", PROVISIONAL["amazonia"], ["f4f4f4", "d8343c", "2c5ab4"]),
+    ("to", tocantins, ["2c5ab4", "f4f4f4", "ffc83c"]),
+    ("pa", para, ["d8343c", "f4f4f4", "2c5ab4"]),
+    ("am", amazonas, ["f4f4f4", "d8343c", "2c5ab4"]),
     ("mt", PROVISIONAL["cerrado"], ["2c5ab4", "f4f4f4", "2a9a4a"]),
     ("ms", PROVISIONAL["cerrado"], ["2a9a4a", "f4f4f4", "2c5ab4"]),
     ("go", PROVISIONAL["cerrado"], ["2a9a4a", "ffd83c", "2c5ab4"]),

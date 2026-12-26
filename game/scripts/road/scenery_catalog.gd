@@ -49,6 +49,16 @@ const TYPES := {
 	"dune": {"w": 2200.0, "h": 620.0, "solid": false},
 	"party_flags": {"w": 1700.0, "h": 1300.0, "solid": true},
 	"red_rock": {"w": 900.0, "h": 700.0, "solid": true, "shadow": true},
+	# Norte.
+	"brazil_nut": {"w": 1300.0, "h": 3000.0, "hit": 260.0, "solid": true},
+	"acai": {"w": 1000.0, "h": 1900.0, "hit": 300.0, "solid": true},
+	"zebu": {"w": 1000.0, "h": 760.0, "solid": true, "shadow": true},
+	"golden_grass": {"w": 760.0, "h": 520.0, "solid": false, "shadow": true},
+	"stilt_house": {"w": 1700.0, "h": 1500.0, "solid": true},
+	"straw_hut": {"w": 1300.0, "h": 1150.0, "solid": true},
+	"lily_pads": {"w": 1700.0, "h": 260.0, "solid": false},
+	"boi_red": {"w": 1000.0, "h": 1300.0, "hit": 400.0, "solid": true},
+	"boi_blue": {"w": 1000.0, "h": 1300.0, "hit": 400.0, "solid": true},
 }
 
 const ATLAS_PATH := "res://assets/sprites/scenery.png"

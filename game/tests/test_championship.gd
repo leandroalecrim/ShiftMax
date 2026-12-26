@@ -285,7 +285,7 @@ func test_races_follow_drawn_layout() -> void:
 	_check_layout(15, 3, -PI / 2.0)  # Porto Alegre: largada para cima
 	_check_layout(7, 2, PI)  # Chapada dos Guimarães: largada para a esquerda
 	_check_layout(10, 3, 0.0)  # Belo Horizonte: largada para a direita
-	_check_layout(5, 2, 0.2)  # Belém: largada para a direita
+	_check_layout(5, 2, -PI / 2.0)  # Belém: largada para cima
 	_check_layout(0, 0, PI * 0.76)  # Salvador: largada descendo a orla
 
 
