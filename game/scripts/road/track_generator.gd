@@ -40,7 +40,8 @@ const GRID_FLAT := 130
 ## obstáculos do lugar (veja [RoadSurface] e [RoadHazard]) e `streets`, os
 ## trechos de rua entre prédios (veja [CityStreets]). O campo `passage` da
 ## corrida e `surface_scenery` do tema trazem o que é típico do lugar (veja
-## [LocalScenery]).
+## [LocalScenery]). `works` pede túneis e pontes e `steep`, ladeiras (veja
+## [RoadWorks]); os dois só valem com `layout`.
 static func generate(race: Dictionary, theme: Dictionary) -> Track:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(race.get("seed", 1))
@@ -54,6 +55,7 @@ static func generate(race: Dictionary, theme: Dictionary) -> Track:
 	var height := 0.0
 	var heading := 0.0
 	var turns := PackedFloat32Array()
+	var works: Array[Dictionary] = []
 	if race.has("layout"):
 		var layout := _layout_sections(race, target, hilliness, rng)
 		sections = layout.sections
@@ -61,6 +63,7 @@ static func generate(race: Dictionary, theme: Dictionary) -> Track:
 		total = target
 		heading = layout.heading
 		turns = layout.turns
+		works = layout.works
 	while total < target - 60 and not race.has("layout"):
 		var enter := rng.randi_range(10, 30)
 		var hold := rng.randi_range(10, 50)
@@ -119,6 +122,7 @@ static func generate(race: Dictionary, theme: Dictionary) -> Track:
 		track.segments[k]["turn"] = turns[k]
 	RoadSurface.install(track, race.get("surfaces", []))
 	CityStreets.install(track, race.get("streets", []), theme, int(race.get("seed", 1)))
+	RoadWorks.install(track, works)
 	LocalScenery.install(track, race, theme)
 	RoadPatches.install(track, race.get("hazards", []), int(race.get("seed", 1)))
 	RoadPaint.install(track, int(race.get("seed", 1)))
@@ -127,6 +131,7 @@ static func generate(race: Dictionary, theme: Dictionary) -> Track:
 	RoadCracks.install(
 		track, float(race.get("dryness", RoadCracks.USUAL)), int(race.get("seed", 1))
 	)
+	RoadWorks.tidy(track)
 	return track
 
 
@@ -180,7 +185,9 @@ static func _layout_sections(
 				sum += curves[posmod(k + o, count)]
 			smooth[k] = sum / (2 * spread + 1)
 		curves = smooth
+	var works := RoadWorks.plan(race, curves)
 	var heights := _layout_hills(count, hilliness, rng)
+	heights = RoadWorks.shape_hills(heights, race, works, curves)
 	var sections := []
 	var curve_starts := []
 	var prev_h := 0.0
@@ -205,6 +212,7 @@ static func _layout_sections(
 		"curve_starts": curve_starts,
 		"heading": headings[0],
 		"turns": turns,
+		"works": works,
 	}
 
 

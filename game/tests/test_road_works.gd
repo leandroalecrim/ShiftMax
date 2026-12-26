@@ -1,0 +1,153 @@
+extends TestCase
+## Túneis, pontes e ladeiras ([RoadWorks]): onde ficam, paredes, luz e relevo.
+
+const DT := 1.0 / 60.0
+const PLAYER_Z := 840.0
+
+static var _tracks: Array[Track] = []
+static var _races: Array[Dictionary] = []
+
+
+## As 64 pistas, montadas uma vez só.
+func _all() -> Array[Track]:
+	if _tracks.is_empty():
+		var champ := Championship.load_file()
+		for region in champ.regions.size():
+			for index in champ.races_per_region():
+				_tracks.append(champ.build_track(region, index))
+				_races.append(champ.race(region, index))
+	return _tracks
+
+
+func _zones(track: Track) -> Array[Dictionary]:
+	var zones: Array[Dictionary] = []
+	for seg in track.segments:
+		if seg.has("works") and seg.works.from == seg.index:
+			zones.append(seg.works)
+	return zones
+
+
+func _tube(kind: String) -> Track:
+	var track := Track.new()
+	track.add_section(0, 400, 0, 0.0, 0.0)
+	var zone := {"kind": kind, "style": "hill", "water": "", "from": 100, "to": 200}
+	RoadWorks.install(track, [zone] as Array[Dictionary])
+	return track
+
+
+func test_every_requested_work_is_built() -> void:
+	var tunnels := 0
+	var bridges := 0
+	for i in _all().size():
+		var zones := _zones(_tracks[i])
+		assert_eq(zones.size(), _races[i].get("works", []).size(), _tracks[i].track_name)
+		for zone in zones:
+			tunnels += int(zone.kind == RoadWorks.TUNNEL)
+			bridges += int(zone.kind == RoadWorks.BRIDGE)
+			assert_true(zone.to - zone.from >= 70, "%s: obra curta" % _tracks[i].track_name)
+	assert_true(tunnels >= 10 and bridges >= 15, "%d túneis, %d pontes" % [tunnels, bridges])
+
+
+func test_works_are_flat_and_clear() -> void:
+	for track in _all():
+		for seg in track.segments:
+			if not seg.has("works"):
+				continue
+			var name := "%s, segmento %d" % [track.track_name, seg.index]
+			assert_true(seg.scenery.is_empty(), "cenário em " + name)
+			for key: String in ["hazards", "street", "surface", "curb", "walkers", "flood"]:
+				assert_true(not seg.has(key), "%s em %s" % [key, name])
+			var slope := absf(seg.y2 - seg.y1) / Track.SEGMENT_LENGTH
+			assert_true(slope < 0.02, "inclinação %.2f em %s" % [slope, name])
+
+
+func test_steep_hills_reach_the_asked_slope() -> void:
+	var steep_tracks := 0
+	for i in _all().size():
+		var track := _tracks[i]
+		var steepest := 0.0
+		for seg in track.segments:
+			steepest = maxf(steepest, absf(seg.y2 - seg.y1) / Track.SEGMENT_LENGTH)
+		assert_near(track.segments[-1].y2, 0.0, 0.5, "%s fecha a volta" % track.track_name)
+		var plan: Array = _races[i].get("steep", [])
+		if plan.is_empty():
+			assert_true(steepest < 0.62, "%s: %.2f" % [track.track_name, steepest])
+			continue
+		steep_tracks += 1
+		assert_near(steepest, float(plan[1]), 0.15, track.track_name)
+	assert_true(steep_tracks >= 15, "%d pistas com ladeira" % steep_tracks)
+
+
+func test_walls_hold_the_car() -> void:
+	for kind: String in [RoadWorks.TUNNEL, RoadWorks.BRIDGE]:
+		var track := _tube(kind)
+		var car := CarPhysics.new()
+		car.position = 110.0 * Track.SEGMENT_LENGTH
+		car.speed = CarPhysics.MAX_SPEED * 0.9
+		car.gearbox.gear = car.gearbox.gear_count()
+		var input := CarInput.new()
+		input.accelerate = 1.0
+		input.steer = 1.0
+		var scraped := false
+		for i in 60:
+			car.update(DT, input, track, PLAYER_Z)
+			scraped = scraped or car.curb == CityCurb.SCRAPE
+			assert_true(
+				absf(car.x) <= RoadWorks.LIMIT + 0.001, "%s: saiu para %.2f" % [kind, car.x]
+			)
+		assert_true(scraped, "%s: raspa na parede" % kind)
+		assert_true(not car.is_tumbling(), "%s: raspar não capota" % kind)
+		assert_true(car.speed_percent() < 0.9, "%s: raspar segura o carro" % kind)
+
+
+func test_mouth_is_solid_for_who_is_off_the_road() -> void:
+	var track := _tube(RoadWorks.TUNNEL)
+	var car := CarPhysics.new()
+	car.position = 90.0 * Track.SEGMENT_LENGTH
+	car.x = 1.8
+	car.speed = CarPhysics.MAX_SPEED * 0.55
+	var crashes := 0
+	for i in 240:
+		var input := CarInput.new()
+		input.accelerate = 1.0
+		car.update(DT, input, track, PLAYER_Z)
+		crashes += int(car.crashed)
+	assert_eq(crashes, 1, "uma batida só")
+	assert_true(absf(car.x) <= RoadWorks.LIMIT + 0.001, "entra no túnel depois da batida")
+	assert_true(car.position > 105.0 * Track.SEGMENT_LENGTH, "segue adiante")
+
+
+func test_light_fades_into_the_tunnel() -> void:
+	var track := _tube(RoadWorks.TUNNEL)
+	assert_near(RoadWorks.indoor(track.segments[99]), 0.0)
+	assert_near(RoadWorks.indoor(track.segments[150]), 1.0)
+	assert_near(RoadWorks.indoor(track.segments[200]), 0.0)
+	assert_true(RoadWorks.indoor(track.segments[100]) < 0.2, "a boca ainda tem luz de fora")
+	assert_eq(RoadWorks.shade(track.segments[50]), Color.WHITE)
+	var lamp := RoadWorks.shade(track.segments[100 + 8 * 6 + RoadWorks.LAMP_AT])
+	var gap := RoadWorks.shade(track.segments[100 + 8 * 6 + RoadWorks.LAMP_AT + 3])
+	assert_true(lamp.r > gap.r + 0.2, "mais claro embaixo da lâmpada")
+	assert_near(RoadWorks.indoor(_tube(RoadWorks.BRIDGE).segments[150]), 0.0)
+
+
+func test_night_poles_stay_out_of_works() -> void:
+	var track := _tube(RoadWorks.TUNNEL)
+	PowerLine.install(track, {"from": DayTime.NIGHT, "to": DayTime.NIGHT, "darkness": 1.0})
+	assert_true(not track.pole_sides.is_empty(), "a noite tem postes")
+	for k in range(100, 200):
+		assert_true(track.segments[k].scenery.is_empty(), "poste no segmento %d" % k)
+
+
+func test_rivals_cross_tunnels_and_bridges() -> void:
+	for kind: String in [RoadWorks.TUNNEL, RoadWorks.BRIDGE]:
+		var track := _tube(kind)
+		var race := Race.new(track)
+		for i in 6:
+			var rival := race.add_rival("IA %d" % i, Color.RED, 0.95, 0.9, 0.0, i)
+			rival.place((60.0 + i * 4.0) * Track.SEGMENT_LENGTH, -0.75 + 0.3 * i, track.length())
+			rival.car.speed = CarPhysics.MAX_SPEED * 0.8
+		race.state = Race.State.RUNNING
+		for i in int(3.5 / DT):
+			race.update(DT, {})
+		for racer in race.racers:
+			assert_near(racer.car.damage, 0.0, 0.08, "%s bateu em %s" % [racer.name, kind])

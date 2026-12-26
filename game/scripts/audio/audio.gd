@@ -26,8 +26,11 @@ const MENU_SONGS: Array[String] = ["title", "garage", "travel"]
 ## Climas com versão própria de cada tema de corrida (veja [method mood_for]).
 const WEATHER_MOODS: Array[String] = ["rain", "storm", "snow", "fog"]
 const SFX_VOICES := 8
+const ECHO_WET := 0.32  ## Quanto de eco os efeitos ganham dentro de um túnel.
 
 var current_song := ""
+var shelter := 0.0  ## Quanto se está dentro de um túnel (veja [method set_shelter]).
+var _echo: AudioEffectReverb
 var _music: AudioStreamPlayer
 var _leaving: AudioStreamPlayer  ## Música que some numa troca suave.
 var _fade: Tween
@@ -49,6 +52,27 @@ func _ready() -> void:
 		p.bus = "SFX"
 		add_child(p)
 		_voices.append(p)
+	_echo = AudioEffectReverb.new()
+	_echo.room_size = 0.62
+	_echo.damping = 0.35
+	_echo.hipass = 0.2
+	_echo.wet = ECHO_WET
+	var bus := AudioServer.get_bus_index("SFX")
+	if bus >= 0:
+		AudioServer.add_bus_effect(bus, _echo)
+		AudioServer.set_bus_effect_enabled(bus, AudioServer.get_bus_effect_count(bus) - 1, false)
+
+
+## Eco nos efeitos e chuva abafada, de 0 (ao ar livre) a 1 (dentro do túnel).
+func set_shelter(level: float) -> void:
+	if level == shelter:
+		return
+	shelter = level
+	_echo.wet = ECHO_WET * level
+	var bus := AudioServer.get_bus_index("SFX")
+	for i in AudioServer.get_bus_effect_count(bus):
+		if AudioServer.get_bus_effect(bus, i) == _echo:
+			AudioServer.set_bus_effect_enabled(bus, i, level > 0.0)
 
 
 ## Carrega um som (WAV ou OGG); com [param loop], repete do começo ao fim.

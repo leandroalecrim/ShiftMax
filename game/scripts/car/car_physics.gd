@@ -397,6 +397,7 @@ func update(dt: float, input: CarInput, track: Track, player_z: float) -> void:
 		speed = maxf(0.0, start_speed - tumble_decel * dt)
 
 	CityCurb.touch(self, seg, from_x, start_speed, dt)
+	RoadWorks.touch(self, seg, from_x, start_speed, dt)
 	offroad = absf(x) > 1.0
 	if offroad and speed > OFFROAD_LIMIT:
 		# Na grama o acelerador não vence: perde velocidade até o limite.
@@ -447,6 +448,10 @@ func _aquaplane(dt: float, seg: Dictionary) -> void:
 func _check_collisions(seg: Dictionary, track: Track, player_z: float) -> void:
 	if not offroad:
 		return
+	if RoadWorks.hits_mouth(seg, x):
+		var inside := absf(x) - RoadWorks.LIMIT
+		_hit_solid(seg, track, player_z, -signf(x), inside, inside + 0.03)
+		return
 	SandDune.check(self, seg.index, track)
 	for obj in seg.scenery:
 		if not SceneryCatalog.is_solid(obj.type):
@@ -454,20 +459,28 @@ func _check_collisions(seg: Dictionary, track: Track, player_z: float) -> void:
 		var w := SceneryCatalog.width_in_road_units(obj.type)
 		var reach := (CAR_WIDTH + w) / 2.0
 		if absf(x - obj.offset) < reach:
-			# Recua para o início do segmento, como se tivesse parado no obstáculo.
-			position = fposmod(seg.index * Track.SEGMENT_LENGTH - player_z, track.length())
-			if crash_cooldown > 0.0:
-				return  # Ainda escorregando para fora do mesmo obstáculo.
-			crashed = true
-			crash_cooldown = CRASH_COOLDOWN
-			add_damage(DAMAGE_PER_CRASH)
-			var impact := speed_percent()
-			speed *= CRASH_SPEED_KEEP
 			# Escorrega para o lado da pista até sair da frente do obstáculo.
 			var away: float = -signf(obj.offset) if obj.offset != 0.0 else 1.0
 			# Quanto da largura do carro pegou o obstáculo (raspão ou de frente).
 			var overlap := (reach - absf(x - obj.offset)) / CAR_WIDTH
-			start_tumble(impact, away, overlap >= GRAZE)
 			var clear: float = reach - (x - obj.offset) * away + 0.03
-			push_sideways(away * maxf(clear, 0.05))
+			_hit_solid(seg, track, player_z, away, overlap, clear)
 			return
+
+
+## Batida em algo sólido no segmento [param seg]. O carro escorrega
+## [param clear] meias larguras para o lado [param away].
+func _hit_solid(
+	seg: Dictionary, track: Track, player_z: float, away: float, overlap: float, clear: float
+) -> void:
+	# Recua para o início do segmento, como se tivesse parado no obstáculo.
+	position = fposmod(seg.index * Track.SEGMENT_LENGTH - player_z, track.length())
+	if crash_cooldown > 0.0:
+		return  # Ainda escorregando para fora do mesmo obstáculo.
+	crashed = true
+	crash_cooldown = CRASH_COOLDOWN
+	add_damage(DAMAGE_PER_CRASH)
+	var impact := speed_percent()
+	speed *= CRASH_SPEED_KEEP
+	start_tumble(impact, away, overlap >= GRAZE)
+	push_sideways(away * maxf(clear, 0.05))

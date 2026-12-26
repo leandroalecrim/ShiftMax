@@ -19,6 +19,7 @@ var kind := ""  ## "", "rain", "storm" ou "snow".
 var storm: RainStorm  ## Intensidade e raios; sem ela, chuva média.
 var rain_color := RAIN_COLOR  ## Cor dos pingos (o tema pode trocar).
 var speed_factor := 0.0  ## 0 a 1: velocidade do carro, inclina a chuva.
+var shelter := 0.0  ## 0 a 1: quanto um túnel protege da chuva.
 var _drops: Array[Vector3] = []  ## x, y, fase/velocidade.
 var _splashes := PackedVector2Array()
 var _splash_clock := 0.0
@@ -99,6 +100,8 @@ func _step_splashes(dt: float, size: Vector2) -> void:
 
 
 func _draw() -> void:
+	if shelter >= 1.0:
+		return
 	if kind == "snow":
 		for d in _drops:
 			var r := 1.0 if d.z < 0.8 else 2.0

@@ -112,5 +112,7 @@ func test_drawn_tracks_have_hills_and_a_flat_grid() -> void:
 			sloped += int(slope > 0.02)
 			if seg.index >= count - TrackGenerator.GRID_FLAT:
 				assert_near(slope, 0.0, 0.0001, "grid plano em %s" % track.track_name)
-		assert_true(steepest > 0.15 and steepest < 0.6, "%s: %.2f" % [track.track_name, steepest])
+		var steep: Array = champ.race(n / 4, n % 4).get("steep", [])
+		var limit := 0.6 if steep.is_empty() else float(steep[1]) + 0.05
+		assert_true(steepest > 0.15 and steepest < limit, "%s: %.2f" % [track.track_name, steepest])
 		assert_true(sloped > count * 0.35, "%s: %d de %d" % [track.track_name, sloped, count])

@@ -21,7 +21,6 @@ const RAIN_FOG := Vector2(0.6, 1.6)
 const LAMP_ROAD := 0.55  ## Quanto da cor original o poste devolve à pista.
 const LAMP_CLEARS := 0.6  ## Quanto da escuridão some embaixo do poste.
 const LAMP_WARM := Color(1.0, 0.88, 0.66)
-const LAMP_GLOW := Color(1.0, 0.8, 0.45, 0.09)
 const WIRE_COLOR := Color("565c72")
 
 ## Cores padrão; cada região pode trocar qualquer uma com [method set_look].
@@ -82,6 +81,15 @@ var storm: RainStorm
 ## Sol forte do clima (0 a 1); à noite não vale (veja [method heat_level]).
 var heat := 0.0
 
+## Quanto o segmento em desenho está dentro de um túnel, e a luz de lá.
+var indoor := 0.0
+var shade := Color.WHITE
+## Vezes a escala de um ponto projetado, dá os pixels por unidade de mundo.
+var frame_scale_x := 160.0
+
+## Segmentos à vista no quadro, do mais perto ao mais longe.
+var projected: Array[Dictionary] = []
+
 ## Chão com textura, só na definição alta.
 var ground_texture := GroundTexture.new()
 
@@ -89,7 +97,6 @@ var _track: Track
 var _position := 0.0
 var _camera_x := 0.0
 var _sky_offset := 0.0
-var _projected: Array[Dictionary] = []
 ## Medidas da tela no quadro atual (veja [method _project_point]).
 var _frame_half_w := 160.0
 var _frame_horizon := 112.0
@@ -98,8 +105,8 @@ var _frame_scale_y := 112.0
 ## câmera (veja [method _aim_camera]).
 var _frame_pitch := 0.0
 var _frame_camera_y := CAMERA_HEIGHT
-var _frame_scale_x := 160.0
-## Triângulos do chão do quadro, enviados de uma vez (veja [method _flush_ground]).
+
+## Triângulos do chão do quadro, enviados de uma vez (veja [method flush_ground]).
 var _ground_points := PackedVector2Array()
 var _ground_colors := PackedColorArray()
 var _ground_count := 0
@@ -295,7 +302,15 @@ func fog_amount(n: int) -> float:
 
 
 func _fogged(c: Color, amount: float) -> Color:
+	if indoor > 0.0:
+		c = c * shade
 	return c.lerp(fog_color, amount) if amount > 0.0 else c
+
+
+## Neblina do segmento projetado [param n]; no túnel quase não entra.
+func _item_fog(n: int) -> float:
+	RoadWorks.set_light(self, projected[n].seg)
+	return fog_amount(n) * lerpf(1.0, RoadWorks.FOG_LEFT, indoor)
 
 
 ## Pixels por unidade projetada no eixo vertical: do horizonte à base da tela.
@@ -351,7 +366,7 @@ func update_view(
 
 
 func _project() -> void:
-	_projected.clear()
+	projected.clear()
 	if _track == null or _track.segments.is_empty():
 		return
 	var size := get_viewport_rect().size
@@ -366,7 +381,7 @@ func _project() -> void:
 	_frame_half_w = size.x / 2.0
 	_frame_horizon = size.y * horizon_ratio
 	_frame_scale_y = _scale_y(size)
-	_frame_scale_x = _frame_scale_y * BASE_ASPECT
+	frame_scale_x = _frame_scale_y * BASE_ASPECT
 	_aim_camera()
 	var camera_y := _frame_camera_y
 	# O segmento da frente é o mesmo de trás do seguinte: projeta cada borda uma vez.
@@ -385,7 +400,7 @@ func _project() -> void:
 		dx += seg.curve
 
 		var visible: bool = p1.depth > camera_depth and p2.y < p1.y and p2.y < max_y
-		_projected.append({"seg": seg, "p1": p1, "p2": p2, "clip": max_y, "visible": visible})
+		projected.append({"seg": seg, "p1": p1, "p2": p2, "clip": max_y, "visible": visible})
 		if visible:
 			max_y = p2.y
 		p1 = p2
@@ -417,9 +432,9 @@ func _project_point(
 	var depth := world_z - cam_z
 	var scale := camera_depth / maxf(depth, 0.001)
 	return {
-		"x": roundf(_frame_half_w - scale * cam_x * _frame_scale_x),
+		"x": roundf(_frame_half_w - scale * cam_x * frame_scale_x),
 		"y": roundf(_frame_horizon + _frame_pitch - scale * (world_y - cam_y) * _frame_scale_y),
-		"w": roundf(scale * Track.ROAD_WIDTH * _frame_scale_x),
+		"w": roundf(scale * Track.ROAD_WIDTH * frame_scale_x),
 		"scale": scale,
 		"depth": depth,
 	}
@@ -432,7 +447,7 @@ func ground_point(depth: float, x: float) -> Vector3:
 	var scale := camera_depth / maxf(depth, 0.001)
 	var z := _position + depth
 	return Vector3(
-		_frame_half_w + scale * (x * Track.ROAD_WIDTH - _camera_x) * _frame_scale_x,
+		_frame_half_w + scale * (x * Track.ROAD_WIDTH - _camera_x) * frame_scale_x,
 		(
 			_frame_horizon
 			+ _frame_pitch
@@ -446,25 +461,35 @@ func _draw() -> void:
 	var size := get_viewport_rect().size
 	_draw_sky(size)
 	_draw_hills(size)
-	if _projected.is_empty():
+	if projected.is_empty():
 		return
 	_ground_count = 0
-	for i in _projected.size():
-		if _projected[i].visible:
-			_draw_segment(_projected[i], size, fog_amount(i))
-	for i in range(_projected.size() - 1, -1, -1):
-		if _projected[i].visible and _projected[i].seg.has("curb"):
-			var glow := float(_projected[i].seg.get("lamp_light", 0.0)) * night_level
-			CityCurb.draw(self, _projected[i], fog_amount(i), glow)
+	ground_texture.start_with(_verge())
+	for i in projected.size():
+		if projected[i].visible:
+			_draw_segment(projected[i], size, _item_fog(i))
+	for i in range(projected.size() - 1, -1, -1):
+		if projected[i].visible and projected[i].seg.has("curb"):
+			var glow := float(projected[i].seg.get("lamp_light", 0.0)) * night_level
+			CityCurb.draw(self, projected[i], fog_amount(i), glow)
+	RoadWorks.set_light(self, {})
 	ground_texture.flush(self)
-	_flush_ground()
+	flush_ground()
 	# Cenário de trás para a frente para sobrepor corretamente.
 	Tint.color = fog_color
 	Tint.night = night_level
-	for i in range(_projected.size() - 1, 0, -1):
-		var light := float(_projected[i].seg.get("lamp_light", 0.0)) * night_level
+	for i in range(projected.size() - 1, 0, -1):
+		var seg: Dictionary = projected[i].seg
+		var light := RoadWorks.lamp_light(seg) * night_level
 		Tint.amount = maxf(fog_amount(i), sprite_dim) * shade_left(light)
-		_draw_scenery(_projected[i], size)
+		if seg.has("works"):
+			RoadWorks.draw(self, i, projected[i], _item_fog(i))
+			Tint.amount *= lerpf(1.0, RoadWorks.FOG_LEFT, indoor)
+			RoadWorks.set_light(self, {})
+		if _ground_count > 0 and _has_sprites(seg):
+			flush_ground()
+		_draw_scenery(projected[i], size)
+	flush_ground()
 	Tint.reset()
 	_draw_wires(size)
 	if bottom_bar:
@@ -604,18 +629,19 @@ func _draw_segment(item: Dictionary, size: Vector2, fog := 0.0) -> void:
 	var grass: Color = palette.grass_dark if dark else palette.grass_light
 	if solid_near_grass and p1.y - p2.y > size.y * NEAR_GRASS_BAND:
 		grass = palette.grass_light.lerp(palette.grass_dark, 0.5)
-	if PixelDetail.is_high():
-		var verge := "grass" if grass_detail else "dirt" if dirt_detail else "soft"
-		ground_texture.add(verge, item, camera_depth, _fogged(grass, fog), size.x)
+	var works: bool = seg.has("works")
+	var light := RoadWorks.lamp_light(seg) * night_level
+	if works:
+		RoadWorks.draw_ground(self, item, size.x, fog, light)
+	elif PixelDetail.is_high():
+		ground_texture.add(_verge(), item, camera_depth, _fogged(grass, fog), size.x)
 	else:
 		_rect(0.0, p2.y, size.x, p1.y - p2.y, _fogged(grass, fog))
-	if grass_detail or dirt_detail:
+	if not works and (grass_detail or dirt_detail):
 		_draw_grass_tufts(item, size, fog)
 
-	# Perto de um poste aceso a pista recupera as cores que a noite tirou.
-	var light := float(seg.get("lamp_light", 0.0)) * night_level
-	var street: bool = seg.has("curb")
-	if street:
+	var street: bool = seg.has("curb") or works
+	if seg.has("curb"):
 		CityCurb.draw_ground(self, item, fog, light)
 	var r1: float = p1.w / maxf(6.0, 2.0 * lanes)
 	var r2: float = p2.w / maxf(6.0, 2.0 * lanes)
@@ -657,8 +683,8 @@ func _draw_segment(item: Dictionary, size: Vector2, fog := 0.0) -> void:
 		RoadFlood.draw(self, item, _track, fog, light)
 	if heat > 0.0 and paved:
 		HotSun.draw_mirage(self, item)
-	if light > 0.0:
-		_draw_lamp_pools(item, fog)
+	if light > 0.0 and not works:
+		PowerLine.draw_pools(self, item, fog)
 
 
 ## Faixa do chão num segmento, de [param from] a [param to] na borda de perto e
@@ -680,13 +706,11 @@ func strip(
 	)
 
 
-func segment_count() -> int:
-	return _track.segments.size()
-
-
 ## Cor [param key] da paleta sob a luz de poste [param light] (0 a 1).
 func lit(key: String, fog: float, light: float) -> Color:
 	var c: Color = palette[key]
+	if indoor > 0.0:
+		return _fogged(c.lerp(_lit_palette.get(key, c), indoor * night_level), fog)
 	if light <= 0.0:
 		return _fogged(c, fog)
 	return _fogged(c.lerp(_lit_palette[key], light * LAMP_ROAD), fog * shade_left(light))
@@ -701,32 +725,7 @@ func shade_left(light: float) -> float:
 func lamp_light_at(z: float) -> float:
 	if _track == null or night_level <= 0.0:
 		return 0.0
-	return float(_track.find_segment(z).get("lamp_light", 0.0)) * night_level
-
-
-## Poças de luz no chão embaixo dos postes, em camadas (mais claras no meio).
-func _draw_lamp_pools(item: Dictionary, fog: float) -> void:
-	var p1: Dictionary = item.p1
-	var p2: Dictionary = item.p2
-	var color := Color(LAMP_GLOW, LAMP_GLOW.a * night_level * (1.0 - fog * 0.6))
-	for pool: Vector2 in item.seg.lamp_pools:
-		for ring: float in [1.0, 0.72, 0.42]:
-			# Raio lateral do anel neste segmento (elipse no chão).
-			var inside := ring * ring - pool.y * pool.y
-			if inside <= 0.0:
-				continue
-			var half := sqrt(inside) * PowerLine.POOL_WIDTH
-			var a := pool.x - half
-			var b := pool.x + half
-			_quad(
-				p1.x + p1.w * a,
-				p1.y,
-				p1.x + p1.w * b,
-				p2.x + p2.w * b,
-				p2.y,
-				p2.x + p2.w * a,
-				color
-			)
+	return RoadWorks.lamp_light(_track.find_segment(z)) * night_level
 
 
 ## Tufos de grama e manchas claras ou de terra espalhados pelo gramado do segmento, em
@@ -780,7 +779,7 @@ func _draw_grass_tufts(item: Dictionary, size: Vector2, fog: float) -> void:
 ## contorno: base esquerda, base direita, topo direito, topo esquerdo.
 ##
 ## Não desenha na hora: junta os triângulos do chão do quadro todo para uma
-## única chamada em [method _flush_ground] (centenas de polígonos por quadro
+## única chamada em [method flush_ground] (centenas de polígonos por quadro
 ## custavam caro um a um).
 func _quad(bl: float, y1: float, br: float, tr: float, y2: float, tl: float, color: Color) -> void:
 	quad_points(Vector2(bl, y1), Vector2(br, y1), Vector2(tr, y2), Vector2(tl, y2), color)
@@ -810,7 +809,7 @@ func _rect(x: float, y: float, w: float, h: float, color: Color) -> void:
 
 ## Desenha de uma vez os triângulos juntados por [method _quad], na ordem em
 ## que foram pedidos (os de trás cobrem os da frente como antes).
-func _flush_ground() -> void:
+func flush_ground() -> void:
 	if _ground_count == 0:
 		return
 	RenderingServer.canvas_item_add_triangle_array(
@@ -818,6 +817,25 @@ func _flush_ground() -> void:
 		PackedInt32Array(),
 		_ground_points.slice(0, _ground_count),
 		_ground_colors.slice(0, _ground_count)
+	)
+	_ground_count = 0
+
+
+## Textura dos lados da pista.
+func _verge() -> String:
+	return "grass" if grass_detail else "dirt" if dirt_detail else "soft"
+
+
+## O segmento tem algo desenhado com imagem, que precisa vir depois do que está
+## junto para desenhar?
+func _has_sprites(seg: Dictionary) -> bool:
+	return (
+		not seg.scenery.is_empty()
+		or _cars_by_segment.has(seg.index)
+		or seg.has("bonus")
+		or seg.has("hazards")
+		or seg.has("walkers")
+		or seg.index == 0
 	)
 
 
@@ -869,11 +887,13 @@ func _draw_wires(size: Vector2) -> void:
 			var x := side * PowerLine.POLE_OFFSET + spread
 			var points := PackedVector2Array()
 			var colors := PackedColorArray()
-			for i in range(1, _projected.size()):
-				var item := _projected[i]
+			for i in range(1, projected.size()):
+				var item := projected[i]
 				var p1: Dictionary = item.p1
 				if p1.depth <= camera_depth:
 					continue
+				if RoadWorks.is_tunnel(item.seg):
+					break  # Os fios passam por cima do morro.
 				var alpha := 0.8 * (1.0 - maxf(fog_amount(i), sprite_dim * 0.5))
 				var k: float = p1.scale * _scale_y(size) * BASE_ASPECT
 				var at := Vector2(p1.x + p1.w * x, p1.y - k * float(item.seg.wire))

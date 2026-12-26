@@ -88,7 +88,8 @@ static func _straightest(track: Track, size: int) -> int:
 	var bend := 0.0
 	var fit := 0  # Segmentos seguidos que servem.
 	for i in range(FIRST, track.segments.size() - LAST):
-		if streets and not track.segments[i].has("street"):
+		var seg := track.segments[i]
+		if (streets and not seg.has("street")) or seg.has("works"):
 			fit = 0
 			bend = 0.0
 			continue

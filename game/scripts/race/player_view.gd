@@ -30,6 +30,7 @@ var weather_fx: WeatherOverlay
 var hot_sun: HotSun
 var shimmer: HeatShimmer
 var engine_sound: EngineSound
+var indoor := 0.0  ## Quanto o carro está dentro de um túnel (0 a 1).
 var _sky_offset := 0.0
 var _sky_prev := 0.0
 var _viewport: SubViewport
@@ -161,7 +162,8 @@ func set_storm(storm: RainStorm) -> void:
 func _apply_light() -> void:
 	car_view.dim_color = road.fog_color
 	car_view.dim_amount = road.sprite_dim * 0.5 * road.shade_left(_lamp_light)
-	car_view.light_level = road.headlight_level()
+	car_view.dim_amount = lerpf(car_view.dim_amount, 0.12, indoor)
+	car_view.light_level = maxf(road.headlight_level(), indoor)
 	car_view.headlights = car_view.light_level > 0.02
 	car_view.night_level = road.night_level
 
@@ -251,9 +253,15 @@ func render(delta: float, alpha: float) -> void:
 	_place_wind(position, alpha)
 	_update_heat(delta)
 	var light := road.lamp_light_at(position + racer.offset)
-	if light != _lamp_light:
+	var inside := RoadWorks.indoor(race.track.find_segment(position + racer.offset))
+	if light != _lamp_light or inside != indoor:
 		_lamp_light = light
+		indoor = inside
 		_apply_light()
+	weather_fx.shelter = indoor
+	weather_fx.modulate.a = 1.0 - indoor
+	hot_sun.modulate.a = 1.0 - indoor
+	shimmer.visible = shimmer.visible and indoor <= 0.0
 	weather_fx.step(delta)
 
 

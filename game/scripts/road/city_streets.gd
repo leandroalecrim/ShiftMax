@@ -39,14 +39,9 @@ static func install(track: Track, plan: Array, theme: Dictionary, seed_value: in
 	rng.seed = hash("%d ruas" % seed_value)
 	var curb_rng := RandomNumberGenerator.new()
 	curb_rng.seed = hash("%d meio-fio" % seed_value)
-	var stretches := int(plan[0])
-	var size := int(plan[1])
-	var count := track.segments.size()
-	var room := count - FIRST - LAST
-	for i in stretches:
-		var middle := FIRST + room * (i + 0.5) / stretches
-		var from := maxi(FIRST, int(middle - size / 2.0))
-		var to := mini(from + size, count - LAST)
+	for r in stretches(plan, track.segments.size()):
+		var from := r.x
+		var to := r.y
 		for k in range(from, to):
 			var seg := track.segments[k]
 			seg["street"] = true
@@ -55,6 +50,20 @@ static func install(track: Track, plan: Array, theme: Dictionary, seed_value: in
 		for side: float in [-1.0, 1.0]:
 			_add_buildings(track, rng, theme.get("street_buildings", BUILDINGS), side, from, to)
 			_add_props(track, rng, theme.get("street_props", PROPS), side, from, to)
+
+
+## Começo e fim (sem incluir) de cada trecho de rua do plano.
+static func stretches(plan: Array, count: int) -> Array[Vector2i]:
+	var list: Array[Vector2i] = []
+	if plan.is_empty():
+		return list
+	var size := int(plan[1])
+	var room := count - FIRST - LAST
+	for i in int(plan[0]):
+		var middle := FIRST + room * (i + 0.5) / int(plan[0])
+		var from := maxi(FIRST, int(middle - size / 2.0))
+		list.append(Vector2i(from, mini(from + size, count - LAST)))
+	return list
 
 
 static func _stays(type: String) -> bool:

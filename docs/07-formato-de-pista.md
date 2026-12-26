@@ -57,6 +57,22 @@ Placas de curva: coloque `sign_right` do lado **esquerdo** (offset negativo) ant
 - **Pistas do campeonato:** `hilliness` (em `championship.json`) controla o relevo. Nas pistas com traçado desenhado (`layout`), 0,3 dá ladeiras de até ~25% e 0,8 de até ~50%, com os últimos 130 segmentos planos para o grid.
 - **Traçados desenhados:** os cantos ficam em `tools/tracks/make_layouts.py`, que arredonda, confere (volta de 360°, sem cruzar, reta para o grid, nada de anel) e grava o campo `layout`. Use `--preview arquivo.png` para ver todos.
 
+## Ladeiras, túneis e pontes
+
+Dois campos da corrida em `championship.json`, só para pistas com `layout` (`RoadWorks`):
+
+```json
+"steep": [3, 0.9],
+"works": [["tunnel", "hill", 180], ["bridge", "cable", 200, "river_dark"]]
+```
+
+- **`steep`**: `[quantas, inclinação]`. Cada ladeira tem de 84 a 120 segmentos, sobe e desce (uma em cada três é um vale) e fica onde há menos curva. 0,9 = 90%, contra os ~50% do `hilliness` mais alto. A velocidade segue a regra dos morros.
+- **`works`**: `[tipo, estilo, segmentos]` e, nas pontes, a cor da água. O lugar é o trecho livre mais reto, fora de ruas, pisos especiais, monumentos e grid; a obra encolhe até 60% para fugir de curva fechada. O relevo fica plano nela, e o que se aplainou é devolvido no resto da volta.
+  - `tunnel` (`TunnelArt`): `hill` (morro com boca de concreto), `rock` (aberto na pedra) ou `city` (passagem sob uma avenida).
+  - `bridge` (`BridgeArt`): `beam` (concreto), `cable` (estaiada) ou `steel` (treliça por cima da pista). Água: `river`, `river_muddy`, `river_dark` ou `sea`.
+- Dentro delas não há obstáculo, cenário nem poste de energia, e o carro não sai da pista: encostar na parede ou na mureta raspa, com 25% de queda por segundo até 60% da máxima. Quem chega fora da pista bate de frente na boca do túnel ou na cabeceira da ponte.
+- O túnel não tem chuva nem sol, acende os faróis e dá eco aos sons (`Audio.set_shelter`).
+
 ## Pisos e obstáculos do lugar
 
 Cada corrida de `championship.json` pode ter dois campos com o que é típico da cidade. A mesma semente dá sempre os mesmos lugares.

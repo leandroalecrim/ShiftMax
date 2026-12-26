@@ -67,16 +67,25 @@ static func install(track: Track, plan: Array) -> void:
 			for seg in track.segments:
 				seg["surface"] = id
 			continue
-		var stretches := int(entry[1])
-		var size := int(entry[2])
-		var room := count - FIRST - LAST
-		for i in stretches:
-			# Um trecho no meio de cada fatia da volta.
-			var middle := FIRST + room * (i + 0.5) / stretches
-			var from := maxi(FIRST, int(middle - size / 2.0))
-			for k in range(from, mini(from + size, count - LAST)):
+		for r in stretches(entry, count):
+			for k in range(r.x, r.y):
 				track.segments[k]["surface"] = id
 				track.segments[k]["octagon"] = octagon
+
+
+## Começo e fim (sem incluir) dos trechos de um piso: um no meio de cada fatia da
+## volta. Vazio se ele cobre a volta inteira.
+static func stretches(entry: Array, count: int) -> Array[Vector2i]:
+	var list: Array[Vector2i] = []
+	if entry.size() < 3:
+		return list
+	var size := int(entry[2])
+	var room := count - FIRST - LAST
+	for i in int(entry[1]):
+		var middle := FIRST + room * (i + 0.5) / int(entry[1])
+		var from := maxi(FIRST, int(middle - size / 2.0))
+		list.append(Vector2i(from, mini(from + size, count - LAST)))
+	return list
 
 
 ## Encharca a terra de uma corrida com chuva: vira lama, com atoleiros. Chamar
@@ -114,7 +123,7 @@ static func is_muddy(car: CarPhysics) -> bool:
 ## Cores do chão que não vêm da paleta do tema: pisos, obstáculos e calçadas.
 static func ground_colors() -> Dictionary:
 	return COLORS.merged(RoadHazard.COLORS).merged(Pothole.COLORS).merged(CityCurb.COLORS).merged(
-		RoadFlood.COLORS
+		RoadFlood.COLORS.merged(RoadWorks.COLORS)
 	)
 
 
