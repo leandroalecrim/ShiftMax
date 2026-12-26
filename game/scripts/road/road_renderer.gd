@@ -65,7 +65,7 @@ var sprite_dim := 0.0
 var night_level := 0.0
 ## Transição de período em andamento (0 = largada, 1 = chegada).
 var time_blend := 0.0
-## Fundo do tema ("" = serras; "harbor" = cidade com rio e porto).
+## Fundo do tema ("" = serras; veja os estilos das classes [BackdropRegion]).
 var backdrop_style := ""
 ## Tufos de grama desenhados nas laterais (temas com gramado).
 var grass_detail := false
