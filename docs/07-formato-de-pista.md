@@ -68,7 +68,7 @@ Cada corrida de `championship.json` pode ter dois campos com o que é típico da
 
 - **`surfaces`** (`RoadSurface`): `[piso]` cobre a volta inteira; `[piso, trechos, segmentos de cada um]` cobre só trechos, com asfalto na largada e no grid. O seguinte cobre o anterior (pontes numa estrada de terra). Pisos: `dirt`, `red_dirt`, `sand`, `cobble` e `wood`. Cada um tem aderência e velocidade máxima próprias, que valem também para os rivais.
 - **`hazards`** (`RoadHazard`): `[tipo, quantos]`.
-  - `pothole`: tira 14% da velocidade e dá um pouco de dano.
+  - `pothole` (`Pothole`): formato e tamanho sorteados; tira de 8% a 20% da velocidade e dá um pouco de dano, conforme o tamanho.
   - Manchas: `mud` e `sand_drift` seguram o carro; `puddle` e `grain` tiram a aderência.
   - `speed_bump` (lombada): pega a pista toda; acima de 55% da velocidade máxima o carro pula, perde 14% da velocidade e leva um pouco de dano.
   - `manhole` (bueiro com a tampa fora do lugar): tira 20% da velocidade de quem passa em cima. Tem um galho com pano vermelho de aviso.
@@ -78,6 +78,10 @@ Cada corrida de `championship.json` pode ter dois campos com o que é típico da
   - Bichos (`donkey`, `zebu`, `hereford`, `caiman`, `capybara`, `anteater`, `maned_wolf`, `coati`, `stray_dog`): têm o tamanho proporcional ao carro, atravessam devagar e correm para o acostamento quando um carro chega perto (0,6 s antes), voltando depois. Se ainda assim houver batida, o carro perde velocidade e o bicho sai ileso.
 - Pedra e bicho só aparecem onde dá para ver de longe e desviar, com uma placa amarela antes. Sempre sobra pelo menos uma faixa livre, e os rivais também desviam.
 - **`dryness`** (`RoadCracks`): de 0 (úmido) a 1 (sertão), quanto o clima do lugar racha o asfalto; sem o campo, 0,25. As rachaduras são sorteadas pela semente, os remendos as cobrem e só mudam o visual.
+- **Blocos**: `cobble` sai com hexágonos ou octógonos, sempre o mesmo em cada pista, e faz o carro tremer de leve.
+- **Lama** (`RoadSurface.soak`): com chuva, `dirt` e `red_dirt` viram `wet_dirt` e `wet_red_dirt`, mais lentos e escorregadios, e ganham atoleiros (`bog`), com 40% de chance de prender o carro por até 1,7 s. Não se escrevem na corrida.
+- **Alagamento** (`RoadFlood`): também não tem campo. Com a chuva acima de 62% da intensidade, o ponto mais baixo de cada trecho de rua enche das sarjetas para o meio, e esvazia quando ela alivia.
+- **Montes de areia** (`SandDune`): o `dune` do cenário não para o carro; tira de 15% a 50% da velocidade, conforme quanto pegou, e fica desfeito até o fim da corrida.
 - **Aquaplanagem**: acima de 60% da máxima, a `puddle` faz o carro escorregar de leve para o lado e tira parte do volante por cerca de 0,7 s. Os pneus de chuva cortam um quarto do efeito.
 - **Pintura das faixas** (`RoadPaint`): também não tem campo. Cada linha é sorteada em trechos de 18 a 60 segmentos: boa, desbotada, falhada, torta ou repintada fora do lugar, com os pesos de `STATES`. Em cima dos remendos não há pintura. Só muda o visual.
 - **Remendos** (`RoadPatches`): não têm campo. São sorteados pela semente em todo trecho de asfalto, com mais deles nas ruas de cidade e nas corridas com mais `pothole`. Só mudam o visual.

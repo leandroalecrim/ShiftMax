@@ -35,6 +35,7 @@ var _viewport: SubViewport
 var _hud_layer: CanvasLayer
 var _split := false
 var _was_crashed := false
+var _shiver := 0.0  ## Segundos até a próxima vibração do calçamento ou do atoleiro.
 var _was_floating := false  ## Aquaplanando no quadro anterior.
 var _period_changes := false
 var _lamp_light := 0.0  ## Luz de poste sobre o carro do jogador (0 a 1).
@@ -205,6 +206,10 @@ func refresh(delta: float) -> void:
 		var long := car.jolt_kind == RoadHazard.MANHOLE
 		var strength := minf(0.5 * car.jolt_power, 1.0 if long else 0.75)
 		InputSetup.rumble(player_number, strength, 0.4 if long else 0.12)
+	_shiver -= delta
+	if _shiver <= 0.0 and (car.surface == "cobble" or car.stuck > 0.0) and car.speed > 1.0:
+		_shiver = 0.2
+		InputSetup.rumble(player_number, 0.45 if car.stuck > 0.0 else 0.15, 0.22)
 	if car.aqua > 0.0 and not _was_floating:
 		InputSetup.rumble(player_number, 0.25, 0.3)
 	_was_floating = car.aqua > 0.0

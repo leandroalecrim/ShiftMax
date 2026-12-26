@@ -96,6 +96,9 @@ func start_race() -> void:
 		players[0].car.rain_tires = Session.uses_rain_tires()
 
 	_storm = RainStorm.for_weather(weather, randi())
+	if _storm:
+		RoadSurface.soak(track, track.segments.size())
+		RoadFlood.install(track, _storm.intensity)
 	var screen := Display.size
 	var view_h := _view_height(race_area(screen).size.y, count)
 	for i in count:
@@ -361,6 +364,7 @@ func _process(delta: float) -> void:
 		return
 	if _storm:
 		_storm.step(delta)
+		RoadFlood.step(track, _storm.intensity, delta)
 	if _cutscene:
 		_cutscene.tick(delta)
 		if not _cutscene.finished():

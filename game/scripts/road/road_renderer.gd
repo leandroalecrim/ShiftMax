@@ -653,6 +653,8 @@ func _draw_segment(item: Dictionary, size: Vector2, fog := 0.0) -> void:
 			RoadCracks.draw(self, item, fog, light)
 	if seg.has("hazards"):
 		RoadHazard.draw_ground(self, item, fog, light)
+	if seg.has("flood") and _track.flood > 0.0:
+		RoadFlood.draw(self, item, _track, fog, light)
 	if heat > 0.0 and paved:
 		HotSun.draw_mirage(self, item)
 	for bonus: Dictionary in seg.get("bonus", []):
@@ -877,7 +879,9 @@ func _draw_scenery(item: Dictionary, size: Vector2) -> void:
 		# Objetos com a base escondida atrás de um morro não são desenhados.
 		if bottom > item.clip + 1.0:
 			continue
-		SceneryCatalog.draw(self, obj.type, center_x, bottom, px_per_unit, obj.offset < 0.0)
+		var left: bool = obj.offset < 0.0
+		var pose := SandDune.pose(obj)
+		SceneryCatalog.draw(self, obj.type, center_x, bottom, px_per_unit, left, pose)
 
 
 ## Bônus flutuando na pista; o da faixa de turbo fica no meio dela.

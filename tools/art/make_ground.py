@@ -17,6 +17,7 @@ from PIL import Image
 OUT = Path(__file__).resolve().parents[2] / "game/assets/sprites"
 N = 512
 MEAN = 230 / 255  # igual a GroundTexture.MEAN
+BLOCK_MEAN = 0.6
 SEGMENT = N // 16
 
 
@@ -89,18 +90,73 @@ def sand(rng):
     return a
 
 
+def blocks(rng, centers, edge):
+    """Blocos de concreto: cada um num tom, com quina clara, sombra e junta
+    funda. [centers] é a lista de (x, y, tom); [edge] dá a distância de cada
+    ponto à borda do bloco mais perto e o índice dele."""
+    distance, which = edge
+    tones = np.array([c[2] for c in centers])[which]
+    a = tones.copy()
+    x0 = np.array([c[0] for c in centers])[which]
+    y0 = np.array([c[1] for c in centers])[which]
+    y, x = np.mgrid[0:N, 0:N]
+    side = ((x - x0 + N / 2) % N - N / 2) + ((y - y0 + N / 2) % N - N / 2)
+    bevel = distance < 4.2
+    a[bevel & (side < 0)] += 0.11
+    a[bevel & (side >= 0)] -= 0.13
+    grain = rng.choice([-0.05, 0.0, 0.0, 0.04], size=(N, N))
+    a = np.clip(a + grain, 0, 1)
+    a[distance < 1.4] = 0.2
+    return a
+
+
+TONES = [0.42, 0.54, 0.66, 0.76, 0.84]
+
+
 def cobble(rng):
-    """Só o desgaste das pedras: as juntas são desenhadas pelo RoadSurface."""
-    a = np.empty((N, N))
-    size = N // 32
-    for y in range(0, N, size):
-        for x in range(0, N, size):
-            tone = rng.choice([0.88, 0.92, 0.96])
-            blob(a, x, y, size, size, tone)
-            blob(a, x + 1, y + 1, size - 3, 2, min(1.0, tone + 0.06))
-            blob(a, x, y + size - 1, size, 1, tone - 0.2)
-            blob(a, x + size - 1, y, 1, size, tone - 0.2)
-    scatter(a, rng, 2500, (1, 3), (1, 2), [0.82, 1.0])
+    """Bloquete sextavado: 16 blocos na largura e uma fileira por segmento."""
+    cell = N // 16
+    centers = [((i + 0.5 * (row % 2)) * cell, (row + 0.5) * cell, rng.choice(TONES))
+               for row in range(16) for i in range(16)]
+    y, x = np.mgrid[0:N, 0:N] + 0.5
+    best = np.full((N, N), 1e9)
+    second = np.full((N, N), 1e9)
+    which = np.zeros((N, N), int)
+    for k, (cx, cy, _) in enumerate(centers):
+        dx = (x - cx + N / 2) % N - N / 2
+        dy = ((y - cy + N / 2) % N - N / 2) * 0.866  # hexágono regular
+        d = np.hypot(dx, dy)
+        closer = d < best
+        second = np.where(closer, best, np.minimum(second, d))
+        which[closer] = k
+        best = np.where(closer, d, best)
+    return blocks(rng, centers, ((second - best) / 2, which))
+
+
+def octagon(rng):
+    """Blocos de oito lados com um quadradinho escuro em cada encontro."""
+    cell, cut = N // 16, 10.0
+    centers = [((i + 0.5) * cell, (row + 0.5) * cell, rng.choice(TONES[1:]))
+               for row in range(16) for i in range(16)]
+    corners = [(i * cell, row * cell, rng.choice([0.34, 0.42, 0.5])) for row in range(16) for i in range(16)]
+    y, x = np.mgrid[0:N, 0:N] + 0.5
+    column, row = (x // cell).astype(int), (y // cell).astype(int)
+    fx, fy = x % cell, y % cell
+    side = np.minimum.reduce([fx, cell - fx, fy, cell - fy])
+    corner = np.minimum(fx, cell - fx) + np.minimum(fy, cell - fy)  # distância à quina
+    small = corner < cut
+    distance = np.where(small, (cut - corner) / 1.41, np.minimum(side, (corner - cut) / 1.41))
+    near = (np.round(y / cell).astype(int) % 16) * 16 + np.round(x / cell).astype(int) % 16
+    which = np.where(small, 256 + near, row * 16 + column)
+    return blocks(rng, centers + corners, (distance, which))
+
+
+def mud(rng):
+    """Terra encharcada: sulcos no sentido da pista e poças que brilham."""
+    a = np.full((N, N), 0.88)
+    scatter(a, rng, 420, (6, 26), (24, 90), [0.8, 0.84, 0.92])
+    scatter(a, rng, 260, (3, 9), (14, 60), [0.7, 0.98, 1.0])
+    scatter(a, rng, 4200, (1, 4), (1, 4), [0.72, 0.8, 0.95])
     return a
 
 
@@ -121,15 +177,17 @@ def wood(rng):
 
 
 def save(kind, a):
-    # Leva a média ao tom comum sem estourar o branco.
+    # Leva a média ao tom comum sem estourar o branco. Os blocos ficam mais
+    # escuros (a cor deles na paleta compensa) para sobrar contraste.
+    mean = BLOCK_MEAN if kind in ("cobble", "octagon") else MEAN
     for _ in range(8):
-        a = np.clip(a + (MEAN - a.mean()), 0, 1)
+        a = np.clip(a + (mean - a.mean()), 0, 1)
     Image.fromarray(np.round(a * 255).astype(np.uint8), "L").save(OUT / f"ground_{kind}.png", optimize=True)
     print(f"ground_{kind}.png: média {a.mean() * 255:.1f}")
 
 
 def main():
-    for i, make in enumerate((road, grass, soft, dirt, sand, cobble, wood, patch)):
+    for i, make in enumerate((road, grass, soft, dirt, sand, cobble, wood, patch, octagon, mud)):
         save(make.__name__, make(np.random.default_rng(100 + i)))
 
 

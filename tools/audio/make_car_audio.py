@@ -4,7 +4,7 @@ original, sintetizado). Os outros efeitos ficam em make_audio.py.
 
 Uso: python3 tools/audio/make_car_audio.py   (precisa de numpy)
 Saída: game/assets/audio/sfx/{engine,skid,flip,manhole,curb}_*.wav, sidewalk.wav,
-puddle.wav e tire_yelp.wav, 22050 Hz, mono, 16 bits.
+puddle.wav, tire_yelp.wav e sand_hit.wav, 22050 Hz, mono, 16 bits.
 
 Os laços fecham sem clique porque tudo neles é periódico: os filtros são
 aplicados por FFT na volta inteira do laço (convolução circular). Cada arquivo
@@ -371,6 +371,14 @@ def surprises():
     x += thump(n, 110, 50, 16) * 1.3
     x += debris(rng, n, 26, 0.2, 0.75, 1400, 4200) * 0.25
     write("puddle", np.tanh(x * 0.8) * ending(n, 0.25), -17.0)
+    # Monte de areia: pancada fofa e a areia que cai por cima do carro.
+    rng = rng_for("sand_hit")
+    n = int(1.1 * RATE)
+    x = thump(n, 95, 42, 9) * 1.6
+    fall = filtered(rng.standard_normal(n), lambda f: high(f, 700) * low(f, 5200))
+    x += fall / np.std(fall) * (decaying(n, 0.0, 9) * 0.9 + decaying(n, 0.12, 4.5) * 0.4)
+    x += debris(rng, n, 40, 0.15, 0.95, 1800, 5000) * 0.15
+    write("sand_hit", np.tanh(x) * ending(n, 0.3), -16.0)
     # Freada de susto: o pneu canta curto e agudo, caindo de tom.
     rng = rng_for("tire_yelp")
     n = int(0.55 * RATE)

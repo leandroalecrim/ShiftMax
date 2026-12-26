@@ -24,6 +24,10 @@ var pole_sides: Array[float] = []
 var hazards: Array[Dictionary] = []
 ## Faixas de pedestres, com quem atravessa. Veja [RoadCrossing].
 var crossings: Array[Dictionary] = []
+## Montes de areia já desfeitos. Veja [SandDune].
+var broken_dunes: Array[Dictionary] = []
+## Nível da água nas ruas que alagam (0 a 1). Veja [RoadFlood].
+var flood := 0.0
 
 
 ## Comprimento total da pista em unidades de mundo.

@@ -34,9 +34,11 @@ const WALK_DB := -2.0  ## Rodando na calçada.
 const SILENT_DB := -80.0
 ## Som próprio de cada solavanco e o volume dele: [arquivo, dB]. Os outros
 ## (buraco e lombada) usam a queda da capotagem.
+const COBBLE_GAIN := 0.45  ## O "tum-tum" dos blocos, comparado ao da calçada.
 const JOLTS := {
 	RoadHazard.MANHOLE: ["manhole_open", -2.0],
 	RoadHazard.LID: ["manhole_lid", -1.0],
+	SandDune.TYPE: ["sand_hit", 0.0],
 	RoadCrossing.PERSON: ["tire_yelp", -3.0],
 	"curb": ["curb_hit", 0.0],
 	"curb_touch": ["curb_hit", -5.0],
@@ -115,7 +117,11 @@ func update_from(
 	_offroad.volume_db = ground_db if off else SILENT_DB
 	var moving := clampf(car.speed_percent() * 2.5, 0.0, 1.0)
 	_set_gain(_scrape, volume_db + SCRAPE_DB, moving if car.curb == CityCurb.SCRAPE else 0.0)
-	_set_gain(_sidewalk, volume_db + WALK_DB, moving if walking else 0.0)
+	_set_gain(
+		_sidewalk,
+		volume_db + WALK_DB,
+		moving if walking else moving * COBBLE_GAIN if car.surface == "cobble" else 0.0
+	)
 	# As juntas das placas batem mais rápido conforme a velocidade.
 	_sidewalk.pitch_scale = lerpf(0.6, 1.4, clampf(car.speed_percent(), 0.0, 1.0))
 	_play_events(car, running)

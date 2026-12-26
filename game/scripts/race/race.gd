@@ -112,6 +112,7 @@ func setup_grid() -> void:
 			order.append(r)
 	RoadHazard.reset(track)
 	RoadCrossing.reset(track)
+	SandDune.reset(track)
 	var length := track.length()
 	for i in order.size():
 		var row := i / GRID_COLUMNS.size()
@@ -143,6 +144,7 @@ func update(dt: float, player_inputs: Dictionary) -> void:
 	_apply_rubber_band()
 	RoadHazard.step(track, racers, dt)
 	RoadCrossing.step(track, racers, dt)
+	SandDune.step(track, dt)
 	for r in racers:
 		var input: CarInput
 		if r.ai:
