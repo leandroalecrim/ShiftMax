@@ -212,7 +212,11 @@ func _play_events(car: CarPhysics, running: bool) -> void:
 	elif car.crashed and not _was_crashed:
 		Audio.play("crash", randf_range(0.9, 1.1), level + CRASH_DB)
 	if car.jolted:
-		Audio.play("flip_land2", randf_range(1.0, 1.15), level + CRASH_DB - 4.0)
+		Audio.play(
+			"flip_land2",
+			randf_range(1.0, 1.15),
+			level + CRASH_DB - (4.0 if car.jolt_power >= 1.0 else 12.0)
+		)
 	if flipping:
 		_play_landings(CarTumble.flip_landings(car.tumble_progress()), level)
 	_was_flipping = flipping

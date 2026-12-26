@@ -6,7 +6,8 @@ Saídas:
   game/data/scenery_sprites.json    região de cada tipo no atlas
 
 Cada objeto é desenhado com 1 pixel = UNIT unidades de mundo, na mesma
-proporção dos tamanhos de SceneryCatalog.TYPES. Luz vem do alto à esquerda;
+proporção dos tamanhos de SceneryCatalog.TYPES (as ruas das cidades ficam em
+scenery_city.py, com mais definição). Luz vem do alto à esquerda;
 todo objeto ganha contorno escuro de 1 pixel.
 
 Uso: python3 tools/art/make_scenery.py
@@ -17,6 +18,8 @@ import random
 from pathlib import Path
 
 from PIL import Image
+
+import scenery_city
 
 ROOT = Path(__file__).resolve().parents[2] / "game"
 UNIT = 12.0
@@ -141,6 +144,8 @@ class Canvas:
 
 
 def size_of(kind):
+    if kind in scenery_city.SIZES:
+        return scenery_city.pixel_size(kind)
     w, h = SIZES[kind]
     return max(3, round(w / UNIT)), max(3, round(h / UNIT))
 
@@ -470,7 +475,8 @@ def draw(kind, rng):
         c.rect(w - 2, h * 0.12, w - 1, h * 0.24, white[3])
         c.rect(0, h * 0.85, w - 1, h - 1, (40, 44, 52))
     elif not (_road_hazard(c, kind, w, h) or _northeast(c, kind, w, h) or _north(c, kind, w, h) or _midwest(c, kind, w, h)
-              or _southeast(c, kind, w, h) or _south(c, kind, w, h)):
+              or _southeast(c, kind, w, h) or _south(c, kind, w, h)
+              or scenery_city.draw(c, kind, w, h, hexc, ramp, shade)):
         raise ValueError(f"sem desenho para {kind}")
     c.outline()
     return c
@@ -1596,7 +1602,7 @@ def _shrub(c, w, h, rng, leaf="2f8f3a", shadow="226b30", flowers=True):
 
 def main():
     rng = random.Random(1234)
-    sprites = {k: draw(k, rng) for k in SIZES}
+    sprites = {k: draw(k, rng) for k in [*SIZES, *scenery_city.SIZES]}
     # Empacotamento simples em prateleiras.
     sheet_w = 512
     x = y = shelf = 0

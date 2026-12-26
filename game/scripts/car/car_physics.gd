@@ -101,7 +101,8 @@ var tumble_time := 0.0  ## Segundos desde o início do rodopio ou da capotagem.
 var tumble_dir := 1.0  ## Lado para onde o carro gira (+1 direita, -1 esquerda).
 var tumble_decel := 0.0  ## Unidades/s² perdidas enquanto está sem controle.
 var hazard_cooldown := 0.0  ## Segundos até outro obstáculo da pista poder pegar.
-var jolted := false  ## Caiu num buraco neste quadro.
+var jolted := false  ## Caiu num buraco ou passou numa lombada neste quadro.
+var jolt_power := 1.0  ## Tamanho do pulo desse solavanco (1 = buraco).
 var surface := ""  ## Piso embaixo do carro (veja [RoadSurface]; "" = asfalto).
 var patch := ""  ## Mancha embaixo do carro (veja [RoadHazard]; "" = nenhuma).
 var ground_grip := 1.0  ## Aderência do piso e da mancha.

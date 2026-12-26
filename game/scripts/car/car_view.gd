@@ -34,6 +34,7 @@ var _steer := 0.0
 var _braking := false
 var _bounce := 0.0
 var _jolt := 0.0  ## Pulo do carro depois de um buraco (1 = acabou de cair).
+var _jolt_power := 1.0
 var _wheel := 0  ## Fase do giro das rodas.
 var _time := 0.0
 var _damage := 0.0
@@ -67,13 +68,14 @@ func update_from(car: CarPhysics, braking: bool, delta: float) -> void:
 		shake = RoadSurface.KINDS[car.surface].rough
 	if car.jolted:
 		_jolt = 1.0
+		_jolt_power = car.jolt_power
 	if car.crashed:
 		shake = 3.0
 	_bounce = 0.0
 	if car.speed > 1.0 and _tumble == CarPhysics.Tumble.NONE:
 		_bounce = roundf(sin(_time * 40.0) * shake * car.speed_percent())
-		_bounce -= roundf(sin(_jolt * PI) * JOLT_HOP)
-	_jolt = move_toward(_jolt, 0.0, delta / JOLT_TIME)
+		_bounce -= roundf(sin(_jolt * PI) * JOLT_HOP * _jolt_power)
+	_jolt = move_toward(_jolt, 0.0, delta / (JOLT_TIME * sqrt(_jolt_power)))
 	_emit(car, braking, delta)
 	particles.step(delta, -_steer * car.speed_percent() * 140.0)
 	_last_speed = car.speed
