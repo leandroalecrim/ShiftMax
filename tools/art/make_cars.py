@@ -347,7 +347,7 @@ def pipe(m, x, y, z, r=0.055, ry=None, sides=10):
 
 def model_sport(phase):
     """Brasa RS (carro inicial): cupê esportivo moderno vermelho-alaranjado,
-    de sombreado mais escuro (mais volume). Traseira larga, aileron alto
+    de sombreado mais escuro (mais volume). Traseira larga, aileron
     sobre a tampa e o vidro escuro, lanternas retangulares com contorno
     escuro ladeando a placa branca lisa, um escapamento de cada lado e rodas
     escuras com aros cinza."""
@@ -376,8 +376,8 @@ def model_sport(phase):
         ],
     )
     add_mirrors(m, 0.86, 0.9, 2.0)
-    # Aileron alto na cor do carro, bem acima da tampa e do vidro traseiro.
-    add_wing(m, 0.86, 1.14, zr - 0.02, 0.3, "body", posts=(0.5,), base_y=0.8, post_mat="black", end_plates=True)
+    # Aileron na cor do carro, logo acima da tampa e abaixo do teto.
+    add_wing(m, 0.86, 1.03, zr - 0.02, 0.3, "body", posts=(0.5,), base_y=0.8, post_mat="black", end_plates=True)
     add_wheels(m, 0.93, 0.28, 2.6, 0.25, phase, rim=0.74, spokes=5)
     z = zr - 0.012
     rear = []
@@ -433,7 +433,7 @@ def model_gt(phase):
     # Lâmina de spoiler integrada.
     m.box(-0.82, 0.82, 0.74, 0.79, zr + 0.01, zr + 0.18, "body", {"back": "black"})
     # Aerofólio baixo na cor do carro, sobre colunas pretas.
-    add_wing(m, 0.8, 0.92, zr + 0.03, 0.24, "body", posts=(0.5,), base_y=0.76, post_mat="black")
+    add_wing(m, 0.8, 0.86, zr + 0.03, 0.24, "body", posts=(0.5,), base_y=0.76, post_mat="black")
     add_wheels(m, 0.945, 0.275, 2.7, 0.25, phase, rim=0.74, spokes=6)
     z = zr - 0.012
     # Faixa de LED de ponta a ponta.
@@ -481,8 +481,8 @@ def model_muscle(phase):
     add_mirrors(m, 0.92, 0.96, 1.95)
     # Ducktail.
     m.box(-0.92, 0.92, 0.88, 0.97, zr - 0.02, zr + 0.14, "body", {"back": "body"})
-    # Asa traseira alta na cor do carro, com placas laterais.
-    add_wing(m, 0.9, 1.07, zr + 0.0, 0.24, "body", posts=(0.62,), base_y=0.94, end_plates=True)
+    # Asa traseira rente ao ducktail, na cor do carro, com placas laterais.
+    add_wing(m, 0.9, 1.015, zr + 0.0, 0.24, "body", posts=(0.62,), base_y=0.94, end_plates=True)
     add_wheels(m, 0.98, 0.295, 2.8, 0.26, phase, rim=0.7, spokes=5)
     z = zr - 0.012
     m.rear_poly([(-0.94, 0.52), (0.94, 0.52), (0.94, 0.8), (-0.94, 0.8)], z, "black")
@@ -507,7 +507,7 @@ def model_muscle(phase):
 
 def model_wedge(phase):
     """Faísca R: superesportivo de motor central, muito baixo e largo,
-    tampa do motor com aletas, lanternas finas em C, aerofólio alto e
+    tampa do motor com aletas, lanternas finas em C, aerofólio largo e
     escapamentos centrais sobre um difusor enorme."""
     m = Mesh()
     w, zr, zf = 1.0, -0.68, 3.35
@@ -540,11 +540,11 @@ def model_wedge(phase):
         z0 = zr + 0.2 + i * 0.16
         m.box(-0.46, 0.46, 0.72, 0.785, z0, z0 + 0.07, "black")
     # Aerofólio: lâmina, placas laterais e colunas.
-    m.box(-0.98, 0.98, 1.02, 1.08, zr + 0.0, zr + 0.34, "body", {"back": "body", "bottom": "black"})
-    m.box(-0.96, 0.96, 1.08, 1.095, zr + 0.0, zr + 0.06, "carbon")
+    m.box(-0.98, 0.98, 0.94, 1.0, zr + 0.0, zr + 0.34, "body", {"back": "body", "bottom": "black"})
+    m.box(-0.96, 0.96, 1.0, 1.015, zr + 0.0, zr + 0.06, "carbon")
     for side in (-1, 1):
-        m.box(side * 0.98 - 0.03, side * 0.98 + 0.03, 0.9, 1.13, zr - 0.02, zr + 0.4, "carbon")
-        m.box(side * 0.36 - 0.03, side * 0.36 + 0.03, 0.7, 1.02, zr + 0.1, zr + 0.22, "black")
+        m.box(side * 0.98 - 0.03, side * 0.98 + 0.03, 0.82, 1.05, zr - 0.02, zr + 0.4, "carbon")
+        m.box(side * 0.36 - 0.03, side * 0.36 + 0.03, 0.7, 0.94, zr + 0.1, zr + 0.22, "black")
     add_wheels(m, 0.97, 0.27, 2.5, 0.27, phase, rim=0.76, spokes=10)
     z = zr - 0.012
     # Grade de ventilação preta de ponta a ponta.
