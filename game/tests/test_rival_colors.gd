@@ -1,6 +1,5 @@
 extends TestCase
 
-const RIVALS_PATH := "res://data/rivals.json"
 const FIELD_SIZE := 20
 
 
@@ -11,11 +10,11 @@ func _track() -> Track:
 
 
 ## Monta uma corrida como a cena: jogadores primeiro, rivais do arquivo depois.
-func _race(colors: Array) -> Race:
+func _race(colors: Array, state := "") -> Race:
 	var race := Race.new(_track())
 	for c in colors:
 		race.add_player("J", c, 0.0)
-	race.add_rivals_from_file(RIVALS_PATH, FIELD_SIZE - colors.size(), 1)
+	race.add_rivals(Rivals.grid(state), FIELD_SIZE - colors.size(), 1)
 	return race
 
 
@@ -51,6 +50,16 @@ func test_no_paint_shares_color_with_rivals() -> void:
 		_check(_race(colors), colors, "pintura %s" % id)
 
 
+func test_state_rivals_never_share_color_with_player() -> void:
+	for state: String in Rivals.states().states:
+		for id in Paints.ids():
+			var colors := [Paints.color_of(id, Cars.DEFAULT_ID)]
+			_check(_race(colors, state), colors, "%s, pintura %s" % [state, id])
+		for id in Cars.ids():
+			var colors := [Cars.color_of(id)]
+			_check(_race(colors, state), colors, "%s, %s" % [state, id])
+
+
 func test_two_players_never_share_color_with_rivals() -> void:
 	for a in Cars.ids():
 		for b in Cars.ids():
@@ -59,7 +68,7 @@ func test_two_players_never_share_color_with_rivals() -> void:
 
 
 func test_rivals_far_from_players_keep_their_color() -> void:
-	var data = JSON.parse_string(FileAccess.get_file_as_string(RIVALS_PATH))
+	var data := Rivals.national()
 	var colors := [Cars.color_of(Cars.DEFAULT_ID)]
 	var race := _race(colors)
 	var rivals: Array = data.rivals
@@ -77,7 +86,7 @@ func test_replaced_rivals_do_not_repeat_spare_colors() -> void:
 	var colors := [Cars.color_of("brasa"), Cars.color_of("faisca")]
 	var race := _race(colors)
 	var seen := {}
-	var data = JSON.parse_string(FileAccess.get_file_as_string(RIVALS_PATH))
+	var data := Rivals.national()
 	for hex in data.spare_colors:
 		seen[Color(str(hex))] = 0
 	for r in race.racers:

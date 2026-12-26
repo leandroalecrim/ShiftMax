@@ -35,9 +35,10 @@ func start_career(slot: int, car_id := Cars.DEFAULT_ID) -> void:
 
 func continue_career(slot: int) -> bool:
 	career = CareerState.load_slot(slot)
+	tires_swapped = false
 	if career != null:
 		championship.adopt_route(career)
-	tires_swapped = false
+		Rivals.adopt_standings(career, String(current_region().id))
 	return career != null
 
 

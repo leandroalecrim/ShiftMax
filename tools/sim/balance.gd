@@ -45,7 +45,11 @@ func _race(
 	var me := race.add_rival("VOCE", Color.BLUE, 1.0, skill, 0.4, 99)
 	career.apply_to_car(catalog, me.car)
 	race._base_power[me] = me.car.power
-	race.add_rivals_from_file("res://data/rivals.json", 19, 7, champ.rival_power_scale(stage))
+	var info := champ.race(ri, 0)
+	var weather := champ.weather_for(ri, 0)
+	var period := DayTime.for_theme(champ.theme_for(ri, 0), int(info.get("seed", 0)), weather)
+	var grid := Rivals.grid(String(champ.region(ri).id), Rivals.conditions(info, weather, period))
+	race.add_rivals(grid, 19, 7, champ.rival_power_scale(stage))
 	# O "jogador" larga no fim do grid, como no jogo.
 	race.racers.erase(me)
 	race.racers.append(me)

@@ -102,6 +102,8 @@ Dados em `game/data/weather.json`; o clima de cada corrida sai dos pesos do tema
 
 ## 2.9 IA dos rivais
 - Cada rival tem perfil (velocidade, agressividade, consistência).
+- O grid de cada estado tem seis pilotos da casa (`data/state_rivals.json`) e 13 do campeonato inteiro (`data/rivals.json`). A potência vem do lugar no grid, não do piloto: a dificuldade é a mesma em todo estado.
+- Estilos dos pilotos da casa: ataque (nitro e porta fechada), técnica (curvas), constância (linha limpa), reta (mais velocidade, pior nas curvas) e bloqueio (fecha a porta). Cada um ganha 3% de potência na sua condição forte.
 - *Rubber band* leve e configurável por dificuldade.
 - Rivais desviam do jogador e de outros carros, mas podem bater.
 
