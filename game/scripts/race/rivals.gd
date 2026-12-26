@@ -43,6 +43,14 @@ static func is_local(state: String, pilot: String) -> bool:
 	return locals(state).any(func(e: Dictionary) -> bool: return e.name == pilot)
 
 
+## Sigla do estado de quem disputa o campeonato inteiro; vazio para os outros.
+static func home_of(pilot: String) -> String:
+	for entry: Dictionary in national().rivals:
+		if entry.name == pilot:
+			return String(entry.state)
+	return ""
+
+
 static func style_name(entry: Dictionary) -> String:
 	return String(states().styles[entry.style].name)
 

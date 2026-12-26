@@ -118,6 +118,7 @@ func start_race() -> void:
 		view.set_look(theme, sky)
 		view.set_storm(_storm)
 		view.set_wind(_wind)
+		view.overlay.race_info = _race_info()
 		if champ:
 			view.overlay.finish_hint = "START / ENTER: continuar"
 		views.append(view)
@@ -158,28 +159,30 @@ func _install_weather() -> void:
 		RoadFlood.install(track, _storm.intensity)
 
 
+## Cidade (`place`), estado e etapa (`detail`), estado (`region`) e
+## id do estado (`state`) da corrida, para a pré-largada e o resultado.
+func _race_info() -> Dictionary:
+	var ref: Array = Session.quick_track_ref(Session.quick_track)
+	if Session.in_championship():
+		ref = [Session.career.region_index, Session.career.race_index]
+	if ref[0] < 0:
+		return {"place": "Circuito de Teste", "detail": "Corrida rápida", "region": "", "state": ""}
+	var champ := Session.championship
+	var region := champ.region(ref[0])
+	var stage := [region.name, ref[1] + 1, champ.races_per_region()]
+	return {
+		"place": champ.race(ref[0], ref[1]).name,
+		"detail": "%s - Corrida %d de %d" % stage,
+		"region": region.name,
+		"state": String(region.id),
+	}
+
+
 ## Pré-largada: só na primeira largada (recomeçar vai direto à contagem).
 func _start_cutscene() -> void:
-	var place := "Circuito de Teste"
-	var detail := "Corrida rápida"
-	var region := -1
-	var index := -1
-	if Session.in_championship():
-		region = Session.career.region_index
-		index = Session.career.race_index
-	else:
-		var ref := Session.quick_track_ref(Session.quick_track)
-		region = ref[0]
-		index = ref[1]
-	if region >= 0:
-		var champ := Session.championship
-		place = champ.race(region, index).name
-		detail = (
-			"%s - Corrida %d de %d"
-			% [champ.region(region).name, index + 1, champ.races_per_region()]
-		)
+	var info := _race_info()
 	_cutscene = GridCutscene.new(
-		place, detail, weather_id, String(period.from), true, DayTime.darkness_of(period)
+		info.place, info.detail, weather_id, String(period.from), true, DayTime.darkness_of(period)
 	)
 	var layer := CanvasLayer.new()
 	layer.layer = 5

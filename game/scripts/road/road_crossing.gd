@@ -76,6 +76,9 @@ static func _fits(track: Track, at: int) -> bool:
 		var seg := track.segments[k]
 		if seg.has("hazards") or seg.has("surface") or not seg.has("street"):
 			return false
+		# Quem espera na calçada não pode ficar dentro da parede de uma passagem.
+		if seg.scenery.any(func(obj): return SceneryCatalog.TYPES[obj.type].has("gap")):
+			return false
 	return RoadHazard.is_visible_from_afar(track, at)
 
 

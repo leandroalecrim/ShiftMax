@@ -1,7 +1,8 @@
 class_name StandingsView
 extends RefCounted
 ## Classificação do estado depois de cada corrida: os dez primeiros e o
-## jogador, numa placa de estrada. Os pilotos da casa levam a sigla do estado.
+## jogador, numa placa de estrada. Cada piloto leva a sigla do seu
+## estado, em amarelo nos da casa.
 
 const ROWS := 10
 const BOARD := Vector2(280, 192)
@@ -53,6 +54,8 @@ static func _row(
 			ci.draw_rect(Rect2(left + 20 + i * 12, y + 2, 7, 1), UiKit.YELLOW)
 	UiKit.label(ci, Vector2(left + 42, y), "%dº" % place, 8, color, 1)
 	UiKit.label(ci, Vector2(left + 54, y), String(row[0]), 8, color)
-	if Rivals.is_local(state, row[0]):
-		UiKit.label(ci, Vector2(left + 190, y), state.to_upper(), 8, UiKit.YELLOW, 0)
+	var local := Rivals.is_local(state, row[0])
+	var tag := state if local else Rivals.home_of(row[0])
+	var tag_color := UiKit.YELLOW if local else UiKit.MIST
+	UiKit.label(ci, Vector2(left + 190, y), tag.to_upper(), 8, tag_color, 0)
 	UiKit.label(ci, Vector2(box.end.x - 26, y), "%d pts" % int(row[1]), 8, color, 1)
