@@ -6,11 +6,29 @@ extends RefCounted
 ## calçamento de pedra).
 
 ## Passagens: desenhos que atravessam a pista, em rodízio, e a distância entre
-## eles em segmentos. Não têm colisão: os mastros ficam fora da pista.
+## eles em segmentos (40 = uma só, no meio da reta). O carro só bate no que fica
+## fora do vão (`gap` em [SceneryCatalog]).
 const PASSAGES := {
 	"ribbons": {"types": ["ribbon_span_a", "ribbon_span_b"], "every": 6},
+	"umbrellas": {"types": ["umbrella_span_a", "umbrella_span_b"], "every": 6},
+	"cliff_cut": {"types": ["cliff_cut"], "every": 3},
+	"rock_arch": {"types": ["rock_arch"], "every": 40},
+	"ranch_gate": {"types": ["ranch_gate"], "every": 40},
+	"mango_tunnel": {"types": ["mango_tunnel"], "every": 5},
+	"boi_gate": {"types": ["boi_gate"], "every": 40},
+	"pantanal_gate": {"types": ["pantanal_gate"], "every": 40},
+	"ipe_tunnel": {"types": ["ipe_tunnel"], "every": 5},
+	"ufo_gate": {"types": ["ufo_gate"], "every": 40},
+	"blue_walkway": {"types": ["blue_walkway"], "every": 40},
+	"white_arches": {"types": ["white_arches"], "every": 40},
+	"red_gate": {"types": ["red_gate"], "every": 24},
+	"chairlift": {"types": ["chairlift"], "every": 24},
+	"iron_bridge": {"types": ["iron_bridge"], "every": 40},
+	"timber_gate": {"types": ["timber_gate"], "every": 40},
+	"stone_gate": {"types": ["stone_gate"], "every": 40},
+	"green_tunnel": {"types": ["green_tunnel"], "every": 5},
 }
-const FIRST := 60  ## Segmentos livres depois da largada.
+const FIRST := 120  ## Segmentos livres depois da largada.
 const LAST := 60  ## Segmentos livres antes da chegada.
 const FRONT := 1.5  ## Beira de dentro do casario, em meias larguras.
 const CLEARING := 8  ## Segmentos livres antes e depois de um monumento.
@@ -76,7 +94,7 @@ static func _add_passage(track: Track, kind: String, size: int) -> void:
 		return
 	var types: Array = PASSAGES[kind].types
 	var every: int = PASSAGES[kind].every
-	for k in range(0, size, every):
+	for k in range(every / 2, size, every):
 		track.add_scenery(from + k, types[k / every % types.size()], 0.0)
 
 

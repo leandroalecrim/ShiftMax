@@ -102,8 +102,8 @@ Nesses trechos a zebra dá lugar a sarjeta, meio-fio e calçada com altura (`Cit
 
 O que é próprio de uma cidade entra nas listas `scenery`, `street_props` ou `street_buildings` do tema. Três campos cobrem o que não cabe num sorteio (`LocalScenery`):
 
-- `"passage": ["ribbons", 48]` na corrida: desenhos que atravessam a pista por 48 segmentos, no trecho mais reto (de rua, se houver ruas). Não têm colisão. Os tipos ficam em `LocalScenery.PASSAGES`.
+- `"passage": ["ribbons", 48]` na corrida: desenhos que atravessam a pista por 48 segmentos, no trecho mais reto (de rua, se houver ruas). Com `every` 40 em `LocalScenery.PASSAGES` e 40 segmentos aqui, é um só. O carro bate no que ladeia o vão (`gap` em `SceneryCatalog.TYPES`, em meias larguras).
 - `"landmarks": [["discovery_mark", 0.9]]` na corrida: um monumento por volta, à direita, na fração da volta indicada, sem nada na frente dele.
 - `"surface_scenery": {"cobble": [["townhouse_ochre", 3], ...]}` no tema: nos trechos com aquele piso, o cenário solto dá lugar a esta lista, dos dois lados.
 
-Os desenhos estão em `tools/art/scenery_typical.py`, sem marcas nem letreiros.
+Os desenhos ficam em `tools/art/typical_<região>.py`, sem marcas nem letreiros, e saem num atlas por estado (`game/assets/sprites/typical/<uf>.png`). `SceneryCatalog.prepare` carrega só os atlas que a pista usa e solta os outros. Para um elemento novo: a função e o tamanho no arquivo da região, `python3 tools/art/make_scenery.py` e uma linha em `SceneryCatalog.TYPES`.
