@@ -119,6 +119,7 @@ const TYPES := {
 	"roadwork": {"w": 580.0, "h": 360.0, "solid": true, "shadow": true},
 	"warning_branch": {"w": 190.0, "h": 360.0, "solid": false},
 	"manhole": {"w": 720.0, "h": 340.0, "solid": false},
+	"manhole_closed": {"w": 600.0, "h": 230.0, "solid": false},
 	"sign_bump": {"w": 460.0, "h": 860.0, "solid": true},
 	"sign_works": {"w": 460.0, "h": 860.0, "solid": true},
 }

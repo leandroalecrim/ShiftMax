@@ -201,7 +201,7 @@ func refresh(delta: float) -> void:
 	if car.crashed and not _was_crashed:
 		InputSetup.rumble(player_number, 0.4 + 0.6 * car.speed_percent(), 0.2)
 	if car.jolted:
-		InputSetup.rumble(player_number, 0.5, 0.12)
+		InputSetup.rumble(player_number, 0.5 * minf(car.jolt_power, 1.5), 0.12)
 	_was_crashed = car.crashed
 
 

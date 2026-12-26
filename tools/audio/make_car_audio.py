@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Gera os sons dos carros na corrida: motor, derrapadas e capotagem (tudo
+"""Gera os sons dos carros na corrida: motor, derrapadas, capotagem e bueiros (tudo
 original, sintetizado). Os outros efeitos ficam em make_audio.py.
 
 Uso: python3 tools/audio/make_car_audio.py   (precisa de numpy)
-Saída: game/assets/audio/sfx/{engine,skid,flip}_*.wav, 22050 Hz, mono, 16 bits.
+Saída: game/assets/audio/sfx/{engine,skid,flip,manhole}_*.wav, 22050 Hz, mono, 16 bits.
 
 Os laços fecham sem clique porque tudo neles é periódico: os filtros são
 aplicados por FFT na volta inteira do laço (convolução circular). Cada arquivo
@@ -286,8 +286,44 @@ def flips():
     write("flip_scrape", scrape, -17.0)
 
 
+def iron(rng, n, delay, tone, rate, damp=1.0):
+    """Tampa de ferro fundido: disco grosso, com parciais fora da série
+    harmônica que somem mais rápido quanto mais agudas."""
+    x = np.zeros(n)
+    for k, ratio in enumerate((1.0, 1.73, 2.33, 3.91, 4.6, 6.3)):
+        f = tone * ratio * rng.uniform(0.985, 1.015)
+        if f < RATE * 0.42:
+            t = np.maximum(np.arange(n) / RATE - delay, 0.0)
+            ring = np.sin(2 * math.pi * f * t) * decaying(n, delay, rate * (1 + 0.55 * k * damp))
+            x += ring / (1 + 0.45 * k)
+    tick = filtered(rng.standard_normal(n), lambda f: high(f, 900) * low(f, 5200))
+    return x + tick / np.std(tick) * decaying(n, delay, 190) * 0.5
+
+
+def manholes():
+    # Tampa fechada: "tlec-tlec", a roda da frente e a de trás.
+    rng = rng_for("manhole_lid")
+    n = int(0.5 * RATE)
+    x = iron(rng, n, 0.0, 410, 20) + iron(rng, n, 0.085, 372, 17) * 0.85
+    x += thump(n, 130, 70, 26) * 0.7 + np.roll(thump(n, 120, 66, 26), int(0.085 * RATE)) * 0.55
+    write("manhole_lid", np.tanh(x * 0.9) * ending(n, 0.12), -17.0)
+    # Aberto: a roda cai na boca, o poço ecoa e a tampa solta quica até parar.
+    rng = rng_for("manhole_open")
+    n = int(1.25 * RATE)
+    x = thump(n, 150, 48, 9) * 1.2 + sheet_metal(rng, n, 0.0, 180, 14) * 0.6
+    hole = filtered(rng.standard_normal(n), lambda f: resonances(f, [(92, 14, 1.0), (178, 22, 0.6), (300, 40, 0.3)]))
+    x += hole / np.std(hole) * decaying(n, 0.02, 6.5) * 0.4
+    x += iron(rng, n, 0.03, 300, 9) * 0.9
+    at, gap, loud = 0.2, 0.15, 0.6
+    while gap > 0.022:  # cada quique mais perto e mais fraco que o anterior
+        x += iron(rng, n, at, 330 * rng.uniform(0.95, 1.06), 18) * loud
+        at, gap, loud = at + gap, gap * 0.78, loud * 0.8
+    write("manhole_open", np.tanh(x * 1.1) * ending(n, 0.3), -15.0)
+
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     engines()
     skids()
     flips()
+    manholes()

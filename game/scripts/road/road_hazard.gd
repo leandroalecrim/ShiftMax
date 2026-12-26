@@ -2,7 +2,7 @@ class_name RoadHazard
 extends RefCounted
 ## Obstáculos sobre a pista, típicos de cada lugar: buracos, manchas no chão
 ## (lama, água, areia, grãos), pedras caídas, bichos atravessando e, nas
-## cidades, lombadas, bueiros abertos e obras.
+## cidades, lombadas, bueiros (abertos e fechados) e obras.
 ##
 ## Ficam em `track.hazards` e, para achar rápido, em `hazards` de cada segmento
 ## em que tocam. Cada um é um Dictionary com `kind`, `index` (segmento em que
@@ -43,6 +43,7 @@ const ANIMALS := {
 }
 const POTHOLE := "pothole"
 const MANHOLE := "manhole"  ## Bueiro com a tampa fora do lugar.
+const LID := "manhole_closed"  ## Bueiro fechado: só a tampa batendo.
 const BUMP := "speed_bump"  ## Lombada, de um lado ao outro da pista.
 const ROCK := "fallen_rock"
 const ROADWORK := "roadwork"  ## Cavalete de obra fechando uma faixa.
@@ -56,6 +57,8 @@ const SIGNS := {
 const MANHOLE_HALF := 0.11
 const MANHOLE_KEEP := 0.8
 const MANHOLE_DAMAGE := 0.035
+const LID_JOLT := 0.35
+const LID_COOLDOWN := 0.3  ## Curto, para não livrar o carro do obstáculo seguinte.
 const BUMP_SIZE := 4
 const BUMP_LIMIT := 0.55  ## Fração da máxima até onde a lombada não pune.
 const BUMP_KEEP := 0.86
@@ -75,10 +78,11 @@ const ROCK_DAMAGE := 0.09
 ## O bicho foge sem se machucar; o carro perde velocidade.
 const ANIMAL_KEEP := 0.55
 const ANIMAL_DAMAGE := 0.05
-const URBAN := [MANHOLE, BUMP, ROADWORK, "stray_dog"]  ## Procuram as ruas de prédios.
+const URBAN := [MANHOLE, LID, BUMP, ROADWORK, "stray_dog"]  ## Procuram as ruas de prédios.
 const HALVES := {
 	POTHOLE: POTHOLE_HALF,
 	MANHOLE: MANHOLE_HALF,
+	LID: MANHOLE_HALF,
 	BUMP: EDGE,
 	ROCK: ROCK_HALF,
 	ROADWORK: ROADWORK_HALF,
@@ -136,7 +140,7 @@ static func install(track: Track, plan: Array, seed_value: int) -> void:
 
 
 static func is_known(kind: String) -> bool:
-	return PATCHES.has(kind) or _needs_view(kind) or kind in [POTHOLE, MANHOLE]
+	return PATCHES.has(kind) or _needs_view(kind) or kind in [POTHOLE, MANHOLE, LID]
 
 
 ## Pedra, obra ou bicho: bate, em vez de só passar por cima.
@@ -274,19 +278,10 @@ static func _hit(item: Dictionary, racer: Racer) -> void:
 		return
 	car.hazard_cooldown = HIT_COOLDOWN
 	var away := 1.0 if car.x >= item.x else -1.0
-	match item.kind:
-		POTHOLE:
-			_jolt(car, POTHOLE_KEEP, POTHOLE_DAMAGE, 1.0)
-			return
-		MANHOLE:
-			_jolt(car, MANHOLE_KEEP, MANHOLE_DAMAGE, 1.4)
-			return
-		BUMP:
-			if impact > BUMP_LIMIT:
-				_jolt(car, BUMP_KEEP, BUMP_DAMAGE, BUMP_JOLT)
-			else:
-				_jolt(car, 1.0, 0.0, 0.6)
-			return
+	car.jolt_kind = item.kind
+	if item.kind in [POTHOLE, MANHOLE, LID, BUMP]:
+		_run_over(item.kind, car, impact)
+		return
 	car.crashed = true
 	car.push_sideways(away * 0.12)
 	if item.kind == ROCK:
@@ -307,6 +302,22 @@ static func _hit(item: Dictionary, racer: Racer) -> void:
 	item.dir = -away
 	item.scared = SCARE_TIME
 	item.safe = SAFE_TIME
+
+
+## O que o carro atravessa sem bater.
+static func _run_over(kind: String, car: CarPhysics, impact: float) -> void:
+	match kind:
+		POTHOLE:
+			_jolt(car, POTHOLE_KEEP, POTHOLE_DAMAGE, 1.0)
+		MANHOLE:
+			_jolt(car, MANHOLE_KEEP, MANHOLE_DAMAGE, 1.4)
+		LID:  # Não atrapalha: um tranco leve e o barulho.
+			car.hazard_cooldown = LID_COOLDOWN
+			_jolt(car, 1.0, 0.0, LID_JOLT)
+		BUMP when impact > BUMP_LIMIT:
+			_jolt(car, BUMP_KEEP, BUMP_DAMAGE, BUMP_JOLT)
+		BUMP:
+			_jolt(car, 1.0, 0.0, 0.6)
 
 
 ## Solavanco: o carro pula ([param power]; 1 = buraco) e segue em frente.
@@ -341,8 +352,8 @@ static func ahead(track: Track, from: int, reach: int, x: float) -> Dictionary:
 static func blocks(item: Dictionary, x: float) -> bool:
 	if item.get("scared", 0.0) > 0.0:
 		return false  # Já está saindo da frente.
-	if item.kind == BUMP:
-		return false  # Pega a pista toda: não há como desviar.
+	if item.kind in [BUMP, LID]:
+		return false  # A lombada pega a pista toda, e a tampa não atrapalha.
 	return absf(item.x - x) < item.half + CarPhysics.CAR_WIDTH * 0.6
 
 
@@ -400,7 +411,7 @@ static func _is_visible(track: Track, at: int) -> bool:
 static func draw_ground(road: RoadRenderer, item: Dictionary, fog: float, light: float) -> void:
 	var count := road.segment_count()
 	for hazard: Dictionary in item.seg.hazards:
-		if is_solid(hazard.kind) or hazard.kind == MANHOLE:
+		if is_solid(hazard.kind) or hazard.kind in [MANHOLE, LID]:
 			continue
 		var row := posmod(item.seg.index - hazard.index, count)
 		if hazard.kind == BUMP:
@@ -475,6 +486,8 @@ static func draw_solids(road: RoadRenderer, item: Dictionary, px_per_unit: float
 			var branch := Vector2(x - 250.0 * px_per_unit, item.p1.y - 150.0 * px_per_unit)
 			SceneryCatalog.draw(road, "warning_branch", branch.x, branch.y, px_per_unit)
 			SceneryCatalog.draw(road, MANHOLE, x, item.p1.y, px_per_unit)
+		if hazard.kind == LID:
+			SceneryCatalog.draw(road, LID, x, item.p1.y, px_per_unit)
 		if not is_solid(hazard.kind):
 			continue
 		var left: bool = hazard.get("dir", 1.0) < 0.0
