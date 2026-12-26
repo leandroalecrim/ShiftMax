@@ -50,7 +50,7 @@ var camera_lift := 0.0
 ## Tamanho de tudo na estrada: menor que 1 abre o ângulo da câmera (impulso).
 var lens := 1.0
 var anim_time := 0.0  ## Relógio dos bônus e do fogo dos rivais, em segundos.
-var palette := DEFAULT_PALETTE.merged(RoadSurface.COLORS).merged(RoadHazard.COLORS)
+var palette := DEFAULT_PALETTE.merged(RoadSurface.ground_colors())
 ## Neblina pela distância: 1 - exp(-densidade × d²), com d de 0 a 1 até o fim
 ## do desenho. Também faz a escuridão da noite (neblina preta).
 var fog_color := Color("a8dcf2")
@@ -135,7 +135,7 @@ func _ready() -> void:
 
 
 func set_palette(overrides: Dictionary) -> void:
-	palette = DEFAULT_PALETTE.merged(RoadSurface.COLORS).merged(RoadHazard.COLORS)
+	palette = DEFAULT_PALETTE.merged(RoadSurface.ground_colors())
 	for key in overrides:
 		if palette.has(key):
 			palette[key] = Color(str(overrides[key]))
@@ -610,6 +610,8 @@ func _draw_segment(item: Dictionary, size: Vector2, fog := 0.0) -> void:
 
 	# Perto de um poste aceso a pista recupera as cores que a noite tirou.
 	var light := float(seg.get("lamp_light", 0.0)) * night_level
+	if seg.has("street"):
+		CityStreets.draw_ground(self, item, fog, light)
 	var r1: float = p1.w / maxf(6.0, 2.0 * lanes)
 	var r2: float = p2.w / maxf(6.0, 2.0 * lanes)
 	var paved: bool = not seg.has("surface")

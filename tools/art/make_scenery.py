@@ -7,7 +7,8 @@ Saídas:
   game/data/scenery_sprites.json    região de cada tipo no atlas
 
 Cada objeto é desenhado com 1 pixel = UNIT unidades de mundo, na mesma
-proporção dos tamanhos de SceneryCatalog.TYPES. Luz vem do alto à esquerda;
+proporção dos tamanhos de SceneryCatalog.TYPES (as ruas das cidades ficam em
+scenery_city.py, com mais definição). Luz vem do alto à esquerda;
 todo objeto ganha contorno escuro de 1 pixel.
 
 Uso: python3 tools/art/make_scenery.py
@@ -18,6 +19,8 @@ import random
 from pathlib import Path
 
 from PIL import Image
+
+import scenery_city
 
 ROOT = Path(__file__).resolve().parents[2] / "game"
 UNIT = 12.0
@@ -143,6 +146,8 @@ class Canvas:
 
 
 def size_of(kind):
+    if kind in scenery_city.SIZES:
+        return scenery_city.pixel_size(kind)
     w, h = SIZES[kind]
     return max(3, round(w / UNIT)), max(3, round(h / UNIT))
 
@@ -472,7 +477,8 @@ def draw(kind, rng):
         c.rect(w - 2, h * 0.12, w - 1, h * 0.24, white[3])
         c.rect(0, h * 0.85, w - 1, h - 1, (40, 44, 52))
     elif not (_road_hazard(c, kind, w, h) or _northeast(c, kind, w, h) or _north(c, kind, w, h) or _midwest(c, kind, w, h)
-              or _southeast(c, kind, w, h) or _south(c, kind, w, h)):
+              or _southeast(c, kind, w, h) or _south(c, kind, w, h)
+              or _city(c, kind, w, h)):
         raise ValueError(f"sem desenho para {kind}")
     c.outline()
     return c
@@ -488,6 +494,7 @@ GAIT = {  # quadris (x), altura do quadril, largura da perna, passo, altura do c
     "maned_wolf": ((0.2, 0.3, 0.58, 0.67), 0.54, 3, 0.15, 0),
     "coati": ((0.22, 0.32, 0.56, 0.66), 0.66, 3, 0.1, 0),
     "caiman": ((0.3, 0.38, 0.56, 0.64), 0.62, 6, 0.04, 0),
+    "stray_dog": ((0.2, 0.29, 0.58, 0.67), 0.58, 4, 0.16, 0),
 }
 
 
@@ -534,12 +541,16 @@ def _walk(c, kind, w, h, near, far, hoof=None):
     return Bob(c, 1 if math.cos(4 * math.pi * c.phase) > 0.0 else 0)
 
 
+def _city(c, kind, w, h):
+    return scenery_city.draw(c, kind, w, h, hexc, ramp, shade, _walk)
+
+
 def walk_frame(kind, k):
     """Quadro [param k] do passo de um bicho."""
     w, h = size_of(kind)
     c = Canvas(w, h)
     c.phase = k / GAIT_FRAMES
-    if not any(f(c, kind, w, h) for f in (_road_hazard, _north, _midwest, _south)):
+    if not any(f(c, kind, w, h) for f in (_road_hazard, _north, _midwest, _south, _city)):
         raise ValueError(f"sem passo para {kind}")
     c.outline()
     return c
@@ -1692,12 +1703,12 @@ def _shrub(c, w, h, rng, leaf="2f8f3a", shadow="226b30", flowers=True):
 
 def main():
     rng = random.Random(1234)
-    sprites = {k: draw(k, rng) for k in SIZES}
+    sprites = {k: draw(k, rng) for k in [*SIZES, *scenery_city.SIZES]}
     for k in GAIT:
         for i in range(GAIT_FRAMES):
             sprites[f"{k}_walk{i}"] = walk_frame(k, i)
     # Empacotamento simples em prateleiras.
-    sheet_w = 512
+    sheet_w = 1024  # Mais alto que 4096 não cabe na textura de celulares antigos.
     x = y = shelf = 0
     regions = {}
     for k in sorted(sprites, key=lambda k: -sprites[k].h):

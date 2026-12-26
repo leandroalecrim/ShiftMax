@@ -103,6 +103,24 @@ const TYPES := {
 	"christmas_tree": {"w": 1100.0, "h": 1900.0, "hit": 300.0, "solid": true, "shadow": true},
 	"flower_bed": {"w": 1300.0, "h": 420.0, "solid": false, "shadow": true},
 	"snow_mound": {"w": 1100.0, "h": 460.0, "solid": true, "shadow": true},
+	# Ruas das cidades (veja CityStreets).
+	"apartment": {"w": 1700.0, "h": 3600.0, "solid": true},
+	"office_tower": {"w": 1800.0, "h": 4400.0, "solid": true},
+	"shop_house": {"w": 1600.0, "h": 1750.0, "solid": true},
+	"mural_building": {"w": 1700.0, "h": 3100.0, "solid": true},
+	"bus_stop": {"w": 1100.0, "h": 820.0, "solid": true, "shadow": true},
+	"phone_booth": {"w": 330.0, "h": 640.0, "solid": true, "shadow": true},
+	"newsstand": {"w": 900.0, "h": 760.0, "solid": true, "shadow": true},
+	"dumpster": {"w": 820.0, "h": 420.0, "solid": true, "shadow": true},
+	"food_cart": {"w": 640.0, "h": 760.0, "solid": true, "shadow": true},
+	"graffiti_wall": {"w": 1500.0, "h": 620.0, "solid": true},
+	"traffic_light": {"w": 900.0, "h": 1560.0, "solid": false},
+	"stray_dog": {"w": 280.0, "h": 230.0, "solid": true, "shadow": true},
+	"roadwork": {"w": 580.0, "h": 360.0, "solid": true, "shadow": true},
+	"warning_branch": {"w": 190.0, "h": 360.0, "solid": false},
+	"manhole": {"w": 720.0, "h": 340.0, "solid": false},
+	"sign_bump": {"w": 460.0, "h": 860.0, "solid": true},
+	"sign_works": {"w": 460.0, "h": 860.0, "solid": true},
 }
 
 const ATLAS_PATH := "res://assets/sprites/scenery.png"
