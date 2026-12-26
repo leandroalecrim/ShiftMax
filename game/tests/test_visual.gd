@@ -182,7 +182,8 @@ func test_rodopios_de_uma_e_duas_voltas() -> void:
 	assert_eq(CarTumble.pose(spin, 0.25, -1.0).frame, frames * 3 / 4, "para o outro lado")
 	assert_eq(CarTumble.pose(spin2, 0.25, 1.0).frame, frames / 2, "duas voltas: meia volta")
 	var m: Dictionary = CarTumble.spin_meta()
-	assert_eq(int(m.frames), 24)
+	assert_true(int(m.frames) >= 48, "rodopio fluido: 7,5 graus por quadro")
+	assert_true(int(CarTumble.flip_meta().frames) >= 32, "capotagem fluida")
 	assert_eq(m.models, CarSprite.meta().models, "mesmos modelos da folha normal")
 
 
