@@ -74,6 +74,16 @@ static func is_loose(car: CarPhysics) -> bool:
 	return not car.offroad and bool(KINDS.get(car.surface, {}).get("loose", false))
 
 
+## Cobre a largura da pista num segmento com a cor do piso dele e, na definição
+## alta, a textura.
+static func pave(road: RoadRenderer, item: Dictionary, color: Color) -> void:
+	if PixelDetail.is_high():
+		var kind: String = GroundTexture.SURFACES[item.seg.get("surface", "")]
+		road.ground_texture.add(kind, item, road.camera_depth, color)
+	else:
+		road.strip(item, -1.0, 1.0, -1.0, 1.0, color)
+
+
 ## Desenha um segmento da pista neste piso, no lugar do asfalto e das faixas.
 static func draw(road: RoadRenderer, item: Dictionary, fog: float, light: float) -> void:
 	var seg: Dictionary = item.seg
@@ -81,15 +91,15 @@ static func draw(road: RoadRenderer, item: Dictionary, fog: float, light: float)
 	var tone := "_dark" if seg.dark else "_light"
 	var base := road.lit(id + tone, fog, light)
 	var mark := road.lit(id + "_mark", fog, light)
-	road.strip(item, -1.0, 1.0, -1.0, 1.0, base)
-	var near: bool = item.p1.y - item.p2.y >= NEAR_BAND
+	var near: bool = item.p1.y - item.p2.y >= NEAR_BAND * PixelDetail.factor
+	# Tábuas atravessadas: uma clara, uma escura.
+	var plank: bool = id == "wood" and seg.index % 2 == 0
+	pave(road, item, base.lerp(mark, 0.45) if plank else base)
 	match id:
 		"cobble":
 			_draw_cobble(road, item, mark, near)
 		"wood":
-			# Tábuas atravessadas, duas trilhas de tábua corrida e guarda-rodas.
-			if seg.index % 2 == 0:
-				road.strip(item, -1.0, 1.0, -1.0, 1.0, base.lerp(mark, 0.45))
+			# Duas trilhas de tábua corrida e guarda-rodas.
 			for x: float in [-0.5, 0.5]:
 				road.strip(item, x - 0.2, x + 0.2, x - 0.2, x + 0.2, mark)
 				road.strip(item, x - 0.18, x + 0.18, x - 0.18, x + 0.18, base.lightened(0.12))

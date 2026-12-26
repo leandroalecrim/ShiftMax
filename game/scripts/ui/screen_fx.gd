@@ -16,6 +16,11 @@ const SHADER_PATH := "res://shaders/screen_fx.gdshader"
 const NAMES: Array[String] = ["DESLIGADO", "SUAVE", "CRT", "16 BITS", "16 BITS + CRT"]
 
 var mode := Mode.OFF
+## A corrida em definição alta também precisa da janela na resolução da tela.
+var sharp := false:
+	set(value):
+		sharp = value
+		_apply_scale_mode()
 var _rect: ColorRect
 var _material: ShaderMaterial
 
@@ -38,17 +43,24 @@ func set_mode(value: int) -> void:
 		return
 	_rect.visible = mode != Mode.OFF
 	var crt := is_crt()
-	var window := get_window()
-	if window != null:
-		window.content_scale_mode = (
-			Window.CONTENT_SCALE_MODE_CANVAS_ITEMS if crt else Window.CONTENT_SCALE_MODE_VIEWPORT
-		)
+	_apply_scale_mode()
 	var glow := mode == Mode.SOFT or crt
 	_material.set_shader_parameter("levels_9bit", is_retro())
 	_material.set_shader_parameter("bloom", 0.55 if glow else 0.0)
 	_material.set_shader_parameter("vignette", (0.35 if crt else 0.25) if glow else 0.0)
 	_material.set_shader_parameter("scanlines", 0.45 if crt else 0.0)
 	_material.set_shader_parameter("mask", 0.12 if crt else 0.0)
+
+
+func _apply_scale_mode() -> void:
+	var window := get_window() if is_inside_tree() else null
+	if window == null:
+		return
+	window.content_scale_mode = (
+		Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
+		if sharp or is_crt()
+		else Window.CONTENT_SCALE_MODE_VIEWPORT
+	)
 
 
 func is_crt() -> bool:

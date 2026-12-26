@@ -14,6 +14,7 @@ var fullscreen := false
 var screen_fx := 0
 ## Formato da tela: 0 automático, 1 4:3 clássico, 2 16:9 (veja [code]Display[/code]).
 var screen_format := 0
+var high_detail := true  ## Corrida em definição alta (veja [code]Display[/code]).
 ## Teclas e botões trocados: {"1": {ação: código}, "2": {...}}.
 var key_bindings := {"1": {}, "2": {}}
 var pad_bindings := {"1": {}, "2": {}}
@@ -44,6 +45,7 @@ func from_dict(d: Dictionary) -> void:
 	fullscreen = bool(d.get("fullscreen", fullscreen))
 	screen_fx = clampi(int(d.get("screen_fx", screen_fx)), 0, ScreenFx.NAMES.size() - 1)
 	screen_format = clampi(int(d.get("screen_format", screen_format)), 0, 2)
+	high_detail = bool(d.get("high_detail", high_detail))
 	key_bindings = _bindings(d.get("key_bindings", {}))
 	pad_bindings = _bindings(d.get("pad_bindings", {}))
 
@@ -70,6 +72,7 @@ func to_dict() -> Dictionary:
 		"fullscreen": fullscreen,
 		"screen_fx": screen_fx,
 		"screen_format": screen_format,
+		"high_detail": high_detail,
 		"key_bindings": key_bindings.duplicate(true),
 		"pad_bindings": pad_bindings.duplicate(true),
 	}
@@ -104,6 +107,7 @@ func apply() -> void:
 		InputSetup.pad_overrides[player] = pad_bindings[str(player)].duplicate()
 	InputSetup.configure(InputSetup.player_count)
 	ScreenFx.set_mode(screen_fx)
+	Display.high_detail = high_detail
 	Display.set_mode(screen_format)
 	if DisplayServer.get_name() == "headless":
 		return
