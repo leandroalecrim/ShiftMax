@@ -20,7 +20,6 @@ const LANDMARKS_META := "res://data/landmarks.json"
 const CARS_PATH := "res://assets/sprites/podium_cars.png"
 const DRIVER_PATH := "res://assets/sprites/podium_driver.png"
 const PODIUM_META := "res://data/podium.json"
-const RIVALS_PATH := "res://data/rivals.json"
 
 ## Linha do tempo (segundos). Cada degrau: quando começa a subir.
 const RISE_AT: Array[float] = [3.0, 1.75, 0.5]  ## 1º, 2º e 3º.
@@ -87,7 +86,7 @@ func _init(career: CareerState, championship: Championship, sounds := true) -> v
 	_id = String(landmarks().order[career.region_index])
 	for hex: String in landmarks().flags[_id]:
 		_flag.append(Color(hex))
-	var look := _racer_looks(career)
+	var look := _racer_looks(career, String(championship.region(career.region_index).id))
 	for row: Array in career.region_standings().slice(0, 3):
 		var step: Dictionary = look.get(row[0], {"color": Color.WHITE, "model": 0})
 		step.name = row[0]
@@ -117,11 +116,11 @@ static func podium_meta() -> Dictionary:
 
 
 ## Cor e modelo de cada piloto, iguais aos da corrida.
-static func _racer_looks(career: CareerState) -> Dictionary:
+static func _racer_looks(career: CareerState, state: String) -> Dictionary:
 	var race := Race.new(Track.new(), 1)
 	var player := race.add_player(career.player_name, Dealer.car_color(career), 0.0)
 	player.model = Cars.model_of(career.car_id)
-	race.add_rivals_from_file(RIVALS_PATH, career.points.size())
+	race.add_rivals(Rivals.grid(state), career.points.size())
 	var out := {}
 	for r in race.racers:
 		out[r.name] = {"color": r.color, "model": r.model}
