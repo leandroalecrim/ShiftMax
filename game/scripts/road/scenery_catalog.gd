@@ -73,6 +73,18 @@ const TYPES := {
 	"water_slide": {"w": 1900.0, "h": 1700.0, "solid": true},
 	"house_white": {"w": 1300.0, "h": 1250.0, "solid": true},
 	"maned_wolf": {"w": 900.0, "h": 950.0, "solid": true, "shadow": true},
+	# Sudeste.
+	"araucaria": {"w": 1500.0, "h": 2400.0, "hit": 260.0, "solid": true},
+	"chalet": {"w": 1600.0, "h": 1600.0, "solid": true},
+	"hydrangea": {"w": 1000.0, "h": 560.0, "solid": false, "shadow": true},
+	"coffee_bush": {"w": 760.0, "h": 680.0, "solid": false, "shadow": true},
+	"container_red": {"w": 1700.0, "h": 760.0, "solid": true},
+	"container_blue": {"w": 1700.0, "h": 760.0, "solid": true},
+	"harbor_crane": {"w": 2000.0, "h": 2900.0, "solid": true},
+	"fishing_boat": {"w": 1600.0, "h": 1200.0, "solid": true},
+	"kiosk": {"w": 1400.0, "h": 1100.0, "solid": true},
+	"lantern": {"w": 300.0, "h": 1200.0, "hit": 120.0, "solid": true},
+	"granite_rock": {"w": 1100.0, "h": 760.0, "solid": true, "shadow": true},
 }
 
 const ATLAS_PATH := "res://assets/sprites/scenery.png"

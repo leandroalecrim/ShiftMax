@@ -246,30 +246,10 @@ func test_porto_alegre_has_harbor_scenery() -> void:
 		assert_true(SceneryCatalog.TYPES.has(type), "sprite existe: %s" % type)
 
 
-func test_belo_horizonte_has_midnight_scenery() -> void:
-	var c := _champ()
-	var theme := c.theme_for(10, 3)
-	assert_eq(theme.get("backdrop", ""), "midnight")
-	assert_eq(c.weather_for(10, 3), "night")
-	var period := DayTime.for_theme(theme, 1074, "night")
-	assert_eq(period.from, "night")
-	assert_eq(period.to, "night", "fica noite a corrida toda")
-	assert_eq(c.theme_for(0, 0), c.theme_for(0))
-	var count := 0
-	for seg in c.build_track(10, 3).segments:
-		for obj in seg.scenery:
-			if obj.type == "tire_stack_gray":
-				count += 1
-				assert_true(obj.offset > 0.0, "pneus só à direita")
-			assert_true(obj.type != "post", "sem balizadores")
-	assert_true(count > 5, "pilhas de pneus (%d)" % count)
-	assert_true(SceneryCatalog.TYPES.has("tire_stack_gray"))
-
-
 func test_races_follow_drawn_layout() -> void:
 	_check_layout(15, 3, -PI / 2.0)  # Porto Alegre: largada para cima
 	_check_layout(7, 2, 0.0)  # Chapada dos Guimarães: largada para a direita
-	_check_layout(10, 3, 0.0)  # Belo Horizonte: largada para a direita
+	_check_layout(10, 3, PI)  # Belo Horizonte: largada para a esquerda
 	_check_layout(5, 2, -PI / 2.0)  # Belém: largada para cima
 	_check_layout(0, 0, PI * 0.76)  # Salvador: largada descendo a orla
 

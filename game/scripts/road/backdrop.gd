@@ -108,7 +108,7 @@ func _build_city(
 ) -> bool:
 	var look := _HarborLook.new(palette, fog * 0.3, fog_color)
 	var empty := Image.create(TILE_W, 1, false, Image.FORMAT_RGBA8)
-	for region: GDScript in [BackdropNordeste, BackdropNorte, BackdropCentroOeste]:
+	for region: GDScript in [BackdropNordeste, BackdropNorte, BackdropCentroOeste, BackdropSudeste]:
 		if style in region.STYLES:
 			var pair: Array[Image] = region.new().layers(style, self, look, rng)
 			far = ImageTexture.create_from_image(pair[0])

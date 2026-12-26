@@ -341,3 +341,39 @@ func _canopy_edge(img: Image, tall: int) -> void:
 	var h := img.get_height()
 	for x in range(0, W, 5):
 		_crown(img, x, h - _rng.randi_range(1, tall - 3), 3, LEAF, 0.1)
+
+
+# --- Serra do Sul e da Mantiqueira ---------------------------------------------
+
+
+## Araucária: tronco reto e copa em taça, com galhos voltados para cima.
+func _araucaria(img: Image, x: int, bottom: int, tall: int) -> void:
+	_fill(img, x, bottom - tall, 1, tall, _look.tone(Color("6a4e3a")))
+	_fill(img, x + 1, bottom - tall + 4, 1, tall - 4, _look.tone(Color("4a3628")))
+	var leaf := Color("2f6a48")
+	for tier in 3:
+		var half := 8 - tier * 2
+		var y := bottom - tall + (2 - tier) * 4 + 2
+		for i in range(-half, half + 1):
+			var lift := i * i / 14
+			var c := leaf.lightened(0.14) if i < 0 else leaf
+			_fill(img, x + i, y - lift, 1, 2, _look.tone(c))
+		_fill(img, x - half - 1, y - half * half / 14 - 1, 2, 2, _look.tone(leaf.darkened(0.15)))
+		_fill(img, x + half, y - half * half / 14 - 1, 2, 2, _look.tone(leaf.darkened(0.25)))
+
+
+## Chalé de enxaimel, de telhado muito inclinado.
+func _chalet(img: Image, x: int, bottom: int) -> void:
+	var beam := _look.tone(Color("5a3a28"))
+	var wall := _look.tone(Color("f2e8d2"))
+	_fill(img, x + 3, bottom - 11, 18, 11, wall)
+	for i in 13:
+		_fill(img, x + i, bottom - 10 - i, 24 - i * 2, 1, wall if i > 1 else beam)
+		_fill(img, x + i - 1, bottom - 10 - i, 2, 1, _look.tone(Color("a8482f")))
+		_fill(img, x + 23 - i, bottom - 10 - i, 2, 1, _look.tone(Color("7a3424")))
+	for px: int in [3, 11, 20]:
+		_fill(img, x + px, bottom - 11, 1, 11, beam)
+	_fill(img, x + 7, bottom - 15, 10, 1, beam)
+	_fill(img, x + 6, bottom - 8, 3, 4, _window())
+	_fill(img, x + 14, bottom - 8, 3, 4, _window())
+	_fill(img, x + 10, bottom - 19, 3, 3, _window())

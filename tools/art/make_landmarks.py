@@ -627,6 +627,75 @@ def rio(a):
     a.r(281, 46, 7, 2, "3a4660")
 
 
+def minas(a):
+    """Igreja barroca numa ladeira de Ouro Preto e a igrejinha da Pampulha."""
+    a.p([(0, G), (0, 84), (26, 76), (86, 80), (124, G)], "4a8a4e")
+    a.p([(86, 80), (124, G), (80, G)], "357040")
+    baroque(a, 28, 10, 50, "c8a24c")
+    colonial(a, 0, 70, 24, "f4f0e4", 1)
+    colonial(a, 82, 76, 26, "f4f0e4", 1)
+    a.p([(196, G), (204, 98), (319, 98), (319, G)], "6ab04e")
+    b = "4f7fc4"
+    for x, w, h in ((206, 22, 30), (226, 44, 58), (268, 26, 38), (292, 24, 28)):
+        for px in range(w):
+            u = (px + 0.5) / w * 2 - 1
+            tall = round(h * math.sqrt(1 - abs(u) ** 2.3))
+            a.r(x + px, 98 - tall, 1, tall + 1, sh(b, 0.12 if u < -0.3 else -0.18 if u > 0.5 else 0))
+            a.r(x + px, 95 - tall, 1, 4, "f8f8f4")
+        for k in range(5, w - 4, 6):  # azulejos em curvas brancas
+            u = (k + 0.5) / w * 2 - 1
+            top = 98 - round(h * math.sqrt(1 - abs(u) ** 2.3)) + 9
+            for y in range(top, 96):
+                if (y + k) % 7 < 5:
+                    a.r(x + k + round(1.4 * math.sin(y * 0.5 + k)), y, 2, 1, "dcecf6")
+    a.p([(199, 28), (211, 28), (207, 98), (203, 98)], "f0eee6")
+    a.p([(207, 28), (211, 28), (207, 98), (205, 98)], "c4c0b4")
+    for y in range(34, 90, 6):
+        a.r(202, y, 6, 2, "8a9098")
+    a.r(248, 26, 2, 13, "5a6068")
+    a.r(245, 29, 8, 2, "5a6068")
+
+
+def sao_paulo(a):
+    """O museu suspenso da Paulista com a torre de TV e a ponte estaiada."""
+    for x, y, w, c in ((0, 34, 18, "8d97a8"), (16, 22, 20, "c9b89c"), (88, 28, 22, "a4b0bc")):
+        a.tower(x, y, w, c)
+    for y in range(2, 40):  # antena
+        half = 1 + y // 9
+        c = "e2483c" if y // 5 % 2 == 0 else "f0f0ec"
+        a.r(62 - half, y, 2, 1, c)
+        a.r(62 + half, y, 2, 1, c)
+        if y % 5 == 0:
+            a.r(62 - half, y, half * 2 + 2, 1, c)
+    a.block(48, 40, 30, "b8a890")
+    a.windows(51, 44, 24, 24, "3a5068", lit="ffe29a")
+    red = "d8342e"
+    a.r(4, 62, 108, 7, red)
+    a.r(4, 62, 108, 2, sh(red, 0.25))
+    a.r(12, 69, 92, 20, "aab0ac")
+    a.r(12, 72, 92, 12, "33506a")
+    for x in range(14, 103, 7):
+        a.r(x, 73, 5, 10, "6a9ab8" if x // 7 % 3 else "ffe29a")
+    a.r(12, 87, 92, 2, "80868a")
+    for x in (4, 102):
+        a.r(x, 62, 10, 42, red)
+        a.r(x + 7, 62, 3, 42, sh(red, -0.3))
+    deck = 86
+    for side in (-1, 1):  # cabos amarelos
+        for i in range(11):
+            a.l([(262 + side * (14 - i // 3), 10 + i * 3), (262 + side * (18 + i * 6), deck)], "f0c838")
+    s = "e4e6e4"
+    a.p([(243, 4), (249, 4), (283, G), (274, G)], sh(s, -0.22))
+    a.p([(275, 4), (281, 4), (250, G), (241, G)], s)
+    a.p([(279, 4), (281, 4), (250, G), (247, G)], sh(s, -0.25))
+    a.r(251, 44, 22, 5, s)
+    a.r(192, deck, 127, 5, "d0d4d4")
+    a.r(192, deck + 4, 127, 2, "80868a")
+    a.r(192, deck, 127, 1, "ffffff")
+    for x in (206, 306):
+        a.r(x, deck + 6, 6, 14, "a8aeb0")
+
+
 # --- Painéis provisórios --------------------------------------------------------
 
 
@@ -669,9 +738,9 @@ REGIONS = [
     ("mt", mato_grosso, ["2c5ab4", "f4f4f4", "2a9a4a"]),
     ("ms", mato_grosso_do_sul, ["2a9a4a", "f4f4f4", "2c5ab4"]),
     ("go", goias, ["2a9a4a", "ffd83c", "2c5ab4"]),
-    ("mg", PROVISIONAL["serra"], ["f4f4f4", "d8343c", "f4f4f4"]),
+    ("mg", minas, ["f4f4f4", "d8343c", "f4f4f4"]),
     ("rj", rio, ["2c6ab8", "f4f4f4", "2c6ab8"]),
-    ("sp", PROVISIONAL["serra"], ["22222a", "f4f4f4", "d8343c"]),
+    ("sp", sao_paulo, ["22222a", "f4f4f4", "d8343c"]),
     ("pr", PROVISIONAL["sul"], ["2a9a4a", "f4f4f4", "2c5ab4"]),
     ("sc", PROVISIONAL["sul"], ["d8343c", "f4f4f4", "2a9a4a"]),
     ("rs", PROVISIONAL["sul"], ["2a9a4a", "d8343c", "ffd83c"]),

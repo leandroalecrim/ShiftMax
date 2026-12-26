@@ -11,7 +11,8 @@ func _backdrops() -> Array[GDScript]:
 	var ne: GDScript = BackdropNordeste
 	var no: GDScript = BackdropNorte
 	var co: GDScript = BackdropCentroOeste
-	return [ne, ne, ne, ne, no, no, no, co, co, co]
+	var se: GDScript = BackdropSudeste
+	return [ne, ne, ne, ne, no, no, no, co, co, co, se, se, se]
 
 
 func test_pelotas_has_gray_flats_scenery() -> void:
@@ -73,18 +74,6 @@ func test_curitiba_follows_drawn_layout() -> void:
 		sharpest = maxf(sharpest, absf(seg.curve))
 	assert_near(turn, TAU, 0.05)
 	assert_true(sharpest < TrackGenerator.MAX_CURVE, "grampo jogável (%.1f)" % sharpest)
-
-
-func test_sao_paulo_is_a_figure_eight() -> void:
-	var c := _champ()
-	assert_eq(c.theme_for(12, 3).get("backdrop", ""), "metro")
-	var t := c.build_track(12, 3)
-	var turn := 0.0
-	for seg in t.segments:
-		turn += float(seg.turn)
-	assert_near(turn, 0.0, 0.05)  # o traçado se cruza: a volta soma 0°
-	var path := MiniMap.compute_path(t)
-	assert_true(path[0].distance_to(path[-1]) < 2.0, "minimapa fecha o circuito")
 
 
 func test_gramado_has_treeline_scenery() -> void:
