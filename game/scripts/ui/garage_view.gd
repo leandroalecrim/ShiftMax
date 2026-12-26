@@ -1,15 +1,11 @@
 class_name GarageView
 extends RefCounted
-## Oficina do campeonato: uma página por peça (motor, câmbio, pneus...), uma
-## de pintura e uma de reparo. No alto à esquerda, a faixa com o nome da peça; à esquerda,
-## o quadro de destaque com a peça escolhida em tamanho grande; à direita, a
-## grade 2x2 com os níveis (o de fábrica sem preço) e, ao fundo, o carro do
-## jogador visto de lado. O saldo fica no canto inferior esquerdo.
-##
-## Na faixa do título, esquerda/direita troca a página e baixo/confirmar
-## entra na grade; na grade, as setas andam entre os níveis, confirmar compra
-## e cancelar (ou cima na linha de cima) volta para a faixa. Na pintura, a
-## grade é a cartela de cores e o carro já aparece com a cor sob o cursor.
+## Desenho da oficina do campeonato; a navegação fica no [GarageMenu]. À
+## esquerda, a lista com tudo o que dá para fazer, com o nível e o preço de
+## cada peça; à direita, o quadro de destaque com a peça da linha escolhida
+## (já no próximo nível), o que ela melhora e o carro do jogador visto de
+## lado; embaixo dele, o botão com o que confirmar faz. O mouse escolhe a
+## linha ou a cor com um clique e compra só no botão.
 
 const PARTS_PATH := "res://assets/ui/parts.png"  ## tools/art/make_parts.py
 const PARTS_META := "res://data/part_sprites.json"
@@ -22,405 +18,313 @@ const NAVY := Color("152b80")
 const EDGE := Color("e6f0f7")
 const TITLE_EDGE := Color("9cc8ff")
 const RED := Color("d8322a")
-const RED_DARK := Color("7a1414")
 const RIVET := Color("1a1c24")
 const FLOOR := Color("2b2f37")
 const PRICE := UiKit.ICE
 const GOOD := UiKit.GOOD
 const BAD := UiKit.BAD
 const DIM := UiKit.DIM
-const PAINT_COLS := 4  ## Colunas da cartela de cores.
-const TITLE := -1  ## Cursor na faixa do título.
+
+const LIST := Rect2(9, 36, 144, 17)  ## Primeira linha da lista.
+const ROW_STEP := 19.0
+const PIPS_X := 76.0  ## Onde começam os quadradinhos de nível na linha.
+const DENIED_TIME := 0.6  ## Segundos do botão em vermelho.
 
 const HINTS := {
-	"engine": "Mais velocidade e aceleração",
-	"gearbox": "Aceleração mais forte",
+	"engine": "Mais velocidade e arrancada",
+	"gearbox": "Arrancada mais forte",
 	"dry_tires": "Mais aderência no seco",
 	"wet_tires": "Mais aderência na chuva",
-	"nitro": "Mais cargas de nitro",
+	"nitro": "Mais cargas por corrida",
 	"body": "Menos dano nas batidas",
-	"paint": "Só muda a aparência do carro",
+	"paint": "Só muda a aparência",
 	"repair": "Dano reduz a velocidade",
 }
 
-var catalog: Upgrades
-var career: CareerState
-var championship: Championship
-var page := 0  ## Índice da categoria; depois delas, a pintura e o reparo.
-var cursor := TITLE  ## TITLE, nível (0..3) na grade ou cor na cartela.
-var message := ""  ## Aviso temporário (sem dinheiro, nível bloqueado...).
-var _message_time := 0.0
+var menu: GarageMenu
+var _denied := 0.0
 var _time := 0.0
 var _parts_meta := {}
+var _row_rects: Array[Rect2] = []
+var _color_rects: Array[Rect2] = []  ## Só enquanto a cartela está na tela.
+var _action_rect := Rect2()
 
 
-func _init(p_catalog: Upgrades, p_career: CareerState, p_championship: Championship) -> void:
-	catalog = p_catalog
-	career = p_career
-	championship = p_championship
-
-
-func pages() -> int:
-	return catalog.categories.size() + 2
-
-
-func is_paint() -> bool:
-	return page == catalog.categories.size()
-
-
-func is_repair() -> bool:
-	return page > catalog.categories.size()
-
-
-func category() -> Dictionary:
-	return {} if is_paint() or is_repair() else catalog.categories[page]
-
-
-## Id da página, usado nas dicas ("engine", "paint", "repair"...).
-func page_id() -> String:
-	if is_repair():
-		return "repair"
-	return "paint" if is_paint() else String(category().id)
-
-
-## Pintura mostrada: a cor sob o cursor ou, fora da cartela, a atual.
-func paint_id() -> String:
-	return Paints.ids()[cursor] if is_paint() and cursor != TITLE else Dealer.paint_of(career)
-
-
-## Quantos quadros da grade são escolhíveis nesta página.
-func cell_count() -> int:
-	if is_paint():
-		return Paints.ids().size()
-	return 1 if is_repair() else catalog.max_level(String(category().id)) + 1
-
-
-## Pinta o carro com a cor sob o cursor; se não der, avisa por quê.
-func apply_paint() -> bool:
-	if paint_id() == Dealer.paint_of(career):
-		say("JÁ PINTADO")
-		return false
-	if not Dealer.paint_car(career, paint_id()):
-		say("SEM DINHEIRO")
-		return false
-	return true
+func _init(p_menu: GarageMenu) -> void:
+	menu = p_menu
 
 
 func tick(delta: float) -> void:
 	_time += delta
-	_message_time = maxf(0.0, _message_time - delta)
+	_denied = maxf(0.0, _denied - delta)
 
 
-func say(text: String) -> void:
-	message = text
-	_message_time = 1.6
+## Compra recusada: o botão fica vermelho por um instante.
+func deny() -> void:
+	_denied = DENIED_TIME
 
 
-## Devolve "back" (sair da oficina), "buy" (comprar o nível [member cursor]),
-## "paint" (pintar com [method paint_id]), "repair" ou "".
-func handle(event: InputEvent) -> String:
-	var accept := event.is_action_pressed("ui_accept") or event.is_action_pressed("ui_start")
-	if cursor == TITLE:
-		if event.is_action_pressed("ui_cancel"):
-			return "back"
-		if event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right"):
-			var dir := -1 if event.is_action_pressed("ui_left") else 1
-			page = wrapi(page + dir, 0, pages())
-			_message_time = 0.0
-		elif accept or event.is_action_pressed("ui_down"):
-			cursor = _default_cell()
-		return ""
-	if event.is_action_pressed("ui_cancel"):
-		cursor = TITLE
-	elif accept:
-		return page_id() if is_paint() or is_repair() else "buy"
-	elif is_repair():
-		if event.is_action_pressed("ui_up"):
-			cursor = TITLE
-	elif is_paint():
-		_move_in_paints(event)
-	else:
-		_move_in_grid(event)
-	return ""
+## Clique em [param at] (coordenadas do conteúdo): na lista e na cartela só
+## escolhe (VOLTAR sai); no botão, confirma.
+func click(at: Vector2) -> GarageMenu.Result:
+	if _action_rect.grow(2).has_point(at):
+		return menu.confirm()
+	for i in _color_rects.size():
+		if _color_rects[i].grow(1).has_point(at):
+			menu.open_colors()
+			menu.color = i
+			return GarageMenu.Result.NONE
+	for i in _row_rects.size():
+		if _row_rects[i].grow(1).has_point(at):
+			menu.select(i)
+			if menu.row_id() == GarageMenu.BACK:
+				return GarageMenu.Result.BACK
+			break
+	return GarageMenu.Result.NONE
 
 
-## Cartela de cores: linhas de [constant PAINT_COLS].
-func _move_in_paints(event: InputEvent) -> void:
-	var before := cursor
-	var col := cursor % PAINT_COLS
-	if event.is_action_pressed("ui_up"):
-		cursor = cursor - PAINT_COLS if cursor >= PAINT_COLS else TITLE
-	elif event.is_action_pressed("ui_down"):
-		if cursor + PAINT_COLS < cell_count():
-			cursor += PAINT_COLS
-	elif event.is_action_pressed("ui_left") and col > 0:
-		cursor -= 1
-	elif event.is_action_pressed("ui_right") and col < PAINT_COLS - 1:
-		cursor = mini(cursor + 1, cell_count() - 1)
-	if cursor != before:
-		_message_time = 0.0
-
-
-## Grade 2x2: 0 1 / 2 3.
-func _move_in_grid(event: InputEvent) -> void:
-	var col := cursor % 2
-	var row := cursor / 2
-	if event.is_action_pressed("ui_up"):
-		if row == 0:
-			cursor = TITLE
-			return
-		row = 0
-	elif event.is_action_pressed("ui_down"):
-		row = 1
-	elif event.is_action_pressed("ui_left"):
-		col = 0
-	elif event.is_action_pressed("ui_right"):
-		col = 1
-	var next := row * 2 + col
-	if next < cell_count():
-		cursor = next
-
-
-## Ao entrar na grade: o próximo nível a comprar (ou o último, se completo);
-## na cartela, a pintura atual.
-func _default_cell() -> int:
-	if is_repair():
-		return 0
-	if is_paint():
-		return maxi(0, Paints.ids().find(Dealer.paint_of(career)))
-	var level := career.upgrade_level(String(category().id))
-	return mini(level + 1, cell_count() - 1)
+## Efeito do nível [param level] da peça [param id], como o jogador lê.
+static func effect(catalog: Upgrades, id: String, level: int) -> String:
+	var value := catalog.value(id, level)
+	match id:
+		"nitro":
+			return "%d cargas" % int(value)
+		"body":
+			return "-%d%%" % roundi(value * 100.0) if value > 0.0 else "0%"
+	var gain := roundi((value - 1.0) * 100.0)
+	return "+%d%%" % gain if gain > 0 else "0%"
 
 
 # --- Desenho ---------------------------------------------------------------
 
 
 func draw(ci: CanvasItem, size: Vector2) -> void:
-	var stage := Rect2(8, 36, size.x - 16, 154)
+	var left := LIST.end.x + 9
+	var stage := Rect2(left, LIST.position.y - 1, size.x - 9 - left, 146)
 	_draw_stage(ci, stage)
-	var big := Rect2(stage.position.x + 18, stage.position.y + 24, 96, 84)
-	if is_repair():
-		_draw_repair(ci, stage, big)
-	elif is_paint():
-		_draw_paint(ci, stage, big)
-	else:
-		_draw_part_page(ci, stage, big)
-	_draw_title(ci, 8, 7)
-	var c := career
-	PixelFont.draw_outlined(ci, Vector2(10, size.y - 12), "DINHEIRO", 8, PRICE)
-	UiKit.bold_outlined(ci, Vector2(64, size.y - 9), CarPicker.money(c.money), 16, PRICE)
-	var hint := String(HINTS.get(page_id(), ""))
-	if cursor == TITLE:
-		hint = "←→ troca a página  ↓ escolhe"
-	PixelFont.draw_outlined(ci, Vector2(size.x - 10, 22), hint, 8, DIM, 1)
+	_draw_list(ci)
+	var big := Rect2(stage.position.x + 10, stage.position.y + 8, 84, 66)
+	var side := Rect2(big.end.x + 9, big.position.y, stage.end.x - big.end.x - 16, big.size.y)
+	_color_rects.clear()
+	match menu.row_id():
+		GarageMenu.REPAIR:
+			_draw_repair(ci, big, side)
+		GarageMenu.PAINT:
+			_draw_paint(ci, big, side)
+		GarageMenu.BACK:
+			pass
+		_:
+			_draw_part(ci, big, side)
+	_draw_action(ci, stage)
+	_draw_title(ci)
+	var money := CarPicker.money(menu.career.money)
+	UiKit.bold_outlined(ci, Vector2(size.x - 10, 23), money, 16, PRICE, 1)
+	var label_x := size.x - 18 - UiKit.text_width(money, 16)
+	PixelFont.draw_outlined(ci, Vector2(label_x, 22), "DINHEIRO", 8, DIM, 1)
+	var hint := "↑↓ escolhe   ENTER confirma   ESC volta aos boxes"
+	if TouchControls.shown:
+		hint = "Toque na opção e depois no botão"
+	elif menu.picking:
+		hint = "←→↑↓ escolhe a cor   ENTER pinta   ESC volta à lista"
+	PixelFont.draw_outlined(ci, Vector2(size.x / 2, size.y - 5), hint, 8, DIM, 0)
 
 
 ## Faixa do título: azul em duas metades, borda clara, rebites nos cantos.
-func _draw_title(ci: CanvasItem, x: float, y: float) -> void:
-	var name := String(category().get("name", "Reparo" if is_repair() else "Pintura")).to_upper()
-	var rect := Rect2(x, y, maxf(120.0, UiKit._width(name, 16) + 40.0), 22)
+func _draw_title(ci: CanvasItem) -> void:
+	var rect := Rect2(LIST.position.x, 7, 110, 22)
 	_frame(ci, rect, TITLE_EDGE, 1)
 	_rivets(ci, rect, 3)
-	UiKit.bold_outlined(ci, Vector2(rect.get_center().x, rect.position.y + 16), name, 16, PRICE, 0)
-	if cursor == TITLE:
-		var pulse := 1.0 if fmod(_time, 0.6) < 0.3 else 0.0
-		var mid := rect.get_center().y
-		UiKit._arrow(ci, Vector2(rect.position.x + 9 - pulse, mid), -1)
-		UiKit._arrow(ci, Vector2(rect.end.x - 9 + pulse, mid), 1)
+	var at := Vector2(rect.get_center().x, rect.position.y + 16)
+	UiKit.bold_outlined(ci, at, "OFICINA", 16, PRICE, 0)
 
 
-## Fundo: área com borda vermelha fina, piso com linhas e o carro de lado.
+func _draw_list(ci: CanvasItem) -> void:
+	_row_rects.clear()
+	for i in menu.rows.size():
+		var rect := Rect2(LIST.position + Vector2(0, i * ROW_STEP), LIST.size)
+		_row_rects.append(rect)
+		if i != menu.row:
+			_draw_row(ci, rect, menu.rows[i], false)
+	# Por último, para a borda não ficar embaixo da linha vizinha.
+	_draw_row(ci, _row_rects[menu.row], menu.row_id(), true)
+
+
+## Linha da lista: nome, níveis (ou dano, ou cor) e preço da próxima compra.
+func _draw_row(ci: CanvasItem, rect: Rect2, id: String, selected: bool) -> void:
+	var edge := UiKit.BAR_EDGE
+	if selected:
+		# Na cartela de cores a linha continua marcada, mas sem piscar.
+		var lit := menu.picking or fmod(_time, 0.6) < 0.4
+		edge = UiKit.ACCENT if lit else EDGE
+		_frame(ci, rect, edge, 1)
+	else:
+		ci.draw_rect(rect.grow(2), UiKit.INK)
+		ci.draw_rect(rect.grow(1), edge)
+		ci.draw_rect(rect, UiKit.BAR_BOTTOM)
+	var base := rect.position.y + 12
+	var name_at := Vector2(rect.position.x + 6, base)
+	PixelFont.draw_outlined(ci, name_at, menu.row_name(id), 8, PRICE)
+	var mark := Vector2(rect.position.x + PIPS_X, rect.position.y + 6)
+	var right := Vector2(rect.end.x - 5, base)
+	var career := menu.career
+	if id == GarageMenu.PAINT:
+		var body := Paints.color_of(menu.paint_id(), career.car_id)
+		ci.draw_rect(Rect2(right.x - 17, rect.position.y + 4, 17, 9), UiKit.INK)
+		ci.draw_rect(Rect2(right.x - 16, rect.position.y + 5, 15, 7), body)
+		return
+	if id == GarageMenu.BACK:
+		return
+	if menu.is_part(id):
+		_draw_pips(ci, mark, id)
+	else:
+		var damage := "%d%%" % roundi(career.damage * 100)
+		PixelFont.draw_outlined(ci, Vector2(mark.x, base), damage, 8, _damage_color())
+	var price := menu.price(id)
+	var label := "✓" if price < 0 else CarPicker.money(price)
+	var color := GOOD if price < 0 else (PRICE if price <= career.money else BAD)
+	PixelFont.draw_outlined(ci, right, label, 8, color, 1)
+
+
+## Um quadradinho por nível à venda; os comprados ficam verdes.
+func _draw_pips(ci: CanvasItem, at: Vector2, id: String) -> void:
+	for k in menu.catalog.max_level(id):
+		var pip := Rect2(at + Vector2(k * 7, 0), Vector2(5, 5))
+		ci.draw_rect(pip.grow(1), UiKit.INK)
+		ci.draw_rect(pip, GOOD if k < menu.career.upgrade_level(id) else UiKit.BAR_EDGE)
+
+
+## Fundo: área com borda vermelha fina, piso com linhas e o carro de lado,
+## com a frente atrás da lista quando a tela é estreita.
 func _draw_stage(ci: CanvasItem, stage: Rect2) -> void:
 	ci.draw_rect(stage, RED, false, 1.0)
-	var floor_y := stage.end.y - 30
-	for i in 8:
+	var floor_y := stage.end.y - 18
+	for i in 5:
 		var y := floor_y + i * 4
 		if y < stage.end.y - 1:
 			ci.draw_rect(Rect2(stage.position.x + 1, y, stage.size.x - 2, 1), FLOOR)
-	var car_id := career.car_id
-	var model := Cars.model_of(car_id)
-	var src := Rect2(Vector2(0, model * SIDE_FRAME.y), SIDE_FRAME)
-	var at := Vector2(stage.get_center().x - SIDE_FRAME.x / 2.0 + 6, floor_y + 12 - SIDE_ANCHOR.y)
-	var body := Paints.color_of(paint_id(), car_id)
+	var car_id := menu.career.car_id
+	var at := Vector2(stage.end.x - SIDE_FRAME.x + 26, floor_y + 12 - SIDE_ANCHOR.y).round()
+	var cut := maxf(0.0, stage.position.x + 1 - at.x)
+	var over := maxf(0.0, at.x + SIDE_FRAME.x - stage.end.x + 1)
+	var part := Vector2(SIDE_FRAME.x - cut - over, SIDE_FRAME.y)
+	var body := Paints.color_of(menu.paint_id(), car_id)
 	CarSprite.use_material(ci)
 	ci.draw_texture_rect_region(
 		UiKit.texture(SIDE_PATH),
-		Rect2(at.round(), SIDE_FRAME),
-		src,
+		Rect2(at + Vector2(cut, 0), part),
+		Rect2(Vector2(cut, Cars.model_of(car_id) * SIDE_FRAME.y), part),
 		Color(body.r, body.g, body.b, CarSprite.CAR_ALPHA)
 	)
 
 
-func _draw_part_page(ci: CanvasItem, stage: Rect2, big: Rect2) -> void:
-	var c := career
-	var cat := catalog
-	var id := String(category().id)
-	var level := c.upgrade_level(id)
-	var shown := level if cursor == TITLE else cursor
-	# Quadro de destaque.
-	_frame(ci, big, RED, 3)
-	_rivets(ci, big, 6)
-	_part(ci, id, shown, big.get_center(), 2)
-	var status := _status(id, shown, level)
-	UiKit.bold_outlined(
-		ci, Vector2(big.get_center().x, big.end.y + 18), status[0], 16, status[1], 0
+## Botão com o que confirmar faz agora, ou por que não dá.
+func _draw_action(ci: CanvasItem, stage: Rect2) -> void:
+	var action := menu.action()
+	var width := minf(stage.size.x - 20, 180.0)
+	_action_rect = Rect2(
+		Vector2(stage.get_center().x - width / 2.0, stage.end.y + 6).round(), Vector2(width, 18)
 	)
-	# Grade 2x2 com os níveis.
-	var cell := Vector2(56, 44)
-	var gap := Vector2(10, 22)
-	var origin := Vector2(stage.end.x - 14 - cell.x * 2 - gap.x, stage.position.y + 10)
-	for k in 4:
-		var rect := Rect2(
-			origin + Vector2((k % 2) * (cell.x + gap.x), (k / 2) * (cell.y + gap.y)), cell
-		)
-		var exists := k <= cat.max_level(id)
-		var selected := k == cursor
-		var edge := EDGE
-		if selected and fmod(_time, 0.5) < 0.35:
-			edge = UiKit.ACCENT
-		_frame(ci, rect, edge, 2 if selected else 1)
-		if not exists:
-			ci.draw_rect(rect, Color(0, 0, 0, 0.55))
-			continue
-		_part(ci, id, k, rect.get_center(), 1)
-		if k > level + 1:
-			ci.draw_rect(rect, Color(0, 0, 0, 0.45))
-		var price := cat.next_price(id, k - 1) if k > 0 else 0
-		var label := CarPicker.money(price)
-		var color := PRICE
-		if k == level:
-			label = "EM USO"
-			color = GOOD
-		elif k == 0:
-			continue
-		elif k < level:
-			label = "✓"
-			color = GOOD
-		if k == level + 1 and price > c.money:
-			color = BAD
-		PixelFont.draw_outlined(
-			ci, Vector2(rect.get_center().x, rect.end.y + 11), label, 8, color, 0
-		)
+	UiKit.bar(ci, _action_rect, "", action[1], _time, action[1])
+	var color := PRICE if action[1] else DIM
+	if _denied > 0.0:
+		color = BAD
+	var at := Vector2(_action_rect.get_center().x, _action_rect.position.y + 14)
+	UiKit.bold_outlined(ci, at, action[0], 16, color, 0)
 
 
-## Texto e cor do estado do nível [param k] mostrado no destaque.
-func _status(id: String, k: int, level: int) -> Array:
-	if _message_time > 0.0:
-		return [message, BAD]
-	if k == 0:
-		return ["DE FÁBRICA", PRICE] if level > 0 else ["EM USO", GOOD]
-	if k <= level:
-		return ["EM USO" if k == level else "INSTALADO", GOOD]
-	var price := catalog.next_price(id, k - 1)
-	if k > level + 1:
-		return ["NÍVEL %d" % k, DIM]
-	return [CarPicker.money(price), PRICE if price <= career.money else BAD]
+func _draw_part(ci: CanvasItem, big: Rect2, side: Rect2) -> void:
+	var id := menu.row_id()
+	var level := menu.career.upgrade_level(id)
+	var next := mini(level + 1, menu.catalog.max_level(id))
+	_highlight(ci, big)
+	_part(ci, id, next, big.get_center(), 2)
+	var levels := str(level) if next == level else "%d→%d" % [level, next]
+	_draw_stat(ci, side, "NÍVEL", levels, GOOD if next == level else PRICE)
+	var gain := effect(menu.catalog, id, level)
+	if next != level:
+		gain += " → " + effect(menu.catalog, id, next)
+	_draw_hint(ci, big, gain)
 
 
 ## Pintura: o carro visto de trás no destaque, girando com a cor escolhida, e
-## a cartela de cores à direita. O carro de lado, ao fundo, também muda.
-func _draw_paint(ci: CanvasItem, stage: Rect2, big: Rect2) -> void:
-	var paint := paint_id()
-	var current := Dealer.paint_of(career)
-	_frame(ci, big, RED, 3)
-	_rivets(ci, big, 6)
+## a cartela de cores ao lado. O carro de lado, ao fundo, também muda.
+func _draw_paint(ci: CanvasItem, big: Rect2, side: Rect2) -> void:
+	_highlight(ci, big)
+	var car_id := menu.career.car_id
 	CarSprite.draw(
 		ci,
 		big.get_center().x,
-		big.end.y - 24,
-		1.0,
-		Paints.color_of(paint, career.car_id),
+		big.end.y - 16,
+		0.9,
+		Paints.color_of(menu.paint_id(), car_id),
 		sin(_time * 0.8) * 0.9,
 		false,
 		-1.0,
-		Cars.model_of(career.car_id)
+		Cars.model_of(car_id)
 	)
-	var warning := _message_time > 0.0
-	UiKit.bold_outlined(
-		ci,
-		Vector2(big.get_center().x, big.end.y + 18),
-		message if warning else Paints.name_of(paint).to_upper(),
-		16,
-		BAD if warning else PRICE,
-		0
-	)
-	var cell := Vector2(26, 22)
-	var gap := Vector2(7, 7)
-	var width := cell.x * PAINT_COLS + gap.x * (PAINT_COLS - 1)
-	var origin := Vector2(stage.end.x - 14 - width, stage.position.y + 10)
 	var ids := Paints.ids()
+	var cols := GarageMenu.PAINT_COLS
+	var lines := ceilf(ids.size() / float(cols))
+	var gap := 4.0
+	var cell := Vector2(
+		minf(floorf((side.size.x - gap * (cols - 1)) / cols), 24.0),
+		floorf((side.size.y - gap * (lines - 1)) / lines)
+	)
 	for i in ids.size():
-		var at := Vector2(i % PAINT_COLS, i / PAINT_COLS) * (cell + gap)
-		_swatch(ci, Rect2(origin + at, cell), ids[i], i == cursor, ids[i] == current)
-	var price := Paints.price_of(paint)
-	var label := "GRÁTIS" if price == 0 else CarPicker.money(price)
-	var color := PRICE if price <= career.money else BAD
-	if paint == current:
-		label = "EM USO"
-		color = GOOD
-	var label_y := origin.y + ceilf(ids.size() / float(PAINT_COLS)) * (cell.y + gap.y) + 10
-	UiKit.bold_outlined(ci, Vector2(origin.x + width / 2.0, label_y), label, 16, color, 0)
+		var at := Vector2(i % cols, i / cols) * (cell + Vector2(gap, gap))
+		var rect := Rect2(side.position + at, cell)
+		_color_rects.append(rect)
+		var used := ids[i] == Dealer.paint_of(menu.career)
+		_swatch(ci, rect, ids[i], menu.picking and i == menu.color, used)
+	_draw_hint(ci, big, Paints.name_of(menu.paint_id()), PRICE)
 
 
 ## Uma cor da cartela, com brilho em cima, sombra embaixo e ✓ na atual.
 func _swatch(ci: CanvasItem, rect: Rect2, paint: String, selected: bool, used: bool) -> void:
-	var body := Paints.color_of(paint, career.car_id)
+	var body := Paints.color_of(paint, menu.career.car_id)
 	var edge := UiKit.ACCENT if selected and fmod(_time, 0.5) < 0.35 else EDGE
-	var border := 2 if selected else 1
-	ci.draw_rect(rect.grow(border + 1), UiKit.INK)
-	ci.draw_rect(rect.grow(border), edge)
+	if selected:
+		ci.draw_rect(rect.grow(2), edge)
 	ci.draw_rect(rect, body)
-	ci.draw_rect(Rect2(rect.position, Vector2(rect.size.x, 5)), body.lerp(Color.WHITE, 0.3))
+	ci.draw_rect(Rect2(rect.position, Vector2(rect.size.x, 3)), body.lerp(Color.WHITE, 0.3))
 	ci.draw_rect(
-		Rect2(rect.position.x, rect.end.y - 5, rect.size.x, 5), body * Color(0.7, 0.7, 0.7)
+		Rect2(rect.position.x, rect.end.y - 3, rect.size.x, 3), body * Color(0.7, 0.7, 0.7)
 	)
 	if used:
-		var mark := Vector2(rect.get_center().x, rect.position.y + 14)
+		var mark := Vector2(rect.get_center().x, rect.position.y + 11)
 		PixelFont.draw_outlined(ci, mark, "✓", 8, GOOD, 0)
 
 
-func _draw_repair(ci: CanvasItem, stage: Rect2, big: Rect2) -> void:
-	var c := career
-	_frame(ci, big, RED, 3)
-	_rivets(ci, big, 6)
-	UiKit.icon(ci, "repair", big.get_center() - Vector2(36, 36), 3)
-	var box := Rect2(stage.end.x - 14 - 122, stage.position.y + 10, 122, 110)
-	var edge := EDGE
-	if cursor == 0 and fmod(_time, 0.5) < 0.35:
-		edge = UiKit.ACCENT
-	_frame(ci, box, edge, 2 if cursor == 0 else 1)
-	var damage_color := GOOD if c.damage < 0.05 else (UiKit.ACCENT if c.damage < 0.5 else BAD)
-	PixelFont.draw_outlined(ci, box.position + Vector2(10, 18), "DANO", 8, PRICE)
-	UiKit.bold_outlined(
-		ci,
-		Vector2(box.end.x - 10, box.position.y + 22),
-		"%d%%" % roundi(c.damage * 100),
-		16,
-		damage_color,
-		1
-	)
-	var bar := Rect2(box.position.x + 10, box.position.y + 34, box.size.x - 20, 10)
-	ci.draw_rect(bar.grow(1), UiKit.INK)
-	ci.draw_rect(bar, NAVY.darkened(0.5))
-	ci.draw_rect(
-		Rect2(bar.position, Vector2(ceilf(bar.size.x * c.damage), bar.size.y)), damage_color
-	)
-	var cost := c.repair_cost(championship)
-	var label := "NADA A CONSERTAR" if cost == 0 else "CONSERTAR"
-	PixelFont.draw_outlined(
-		ci, Vector2(box.get_center().x, box.position.y + 70), label, 8, PRICE, 0
-	)
-	if cost > 0:
-		UiKit.bold_outlined(
-			ci,
-			Vector2(box.get_center().x, box.position.y + 92),
-			CarPicker.money(cost),
-			16,
-			PRICE if cost <= c.money else BAD,
-			0
-		)
-	if _message_time > 0.0:
-		UiKit.bold_outlined(ci, Vector2(big.get_center().x, big.end.y + 18), message, 16, BAD, 0)
+func _draw_repair(ci: CanvasItem, big: Rect2, side: Rect2) -> void:
+	_highlight(ci, big)
+	UiKit.icon(ci, "repair", big.get_center() - Vector2(24, 24), 2)
+	var damage := menu.career.damage
+	_draw_stat(ci, side, "DANO", "%d%%" % roundi(damage * 100), _damage_color())
+	_draw_hint(ci, big, "")
+
+
+## Dado grande ao lado do destaque.
+func _draw_stat(ci: CanvasItem, side: Rect2, title: String, value: String, color: Color) -> void:
+	PixelFont.draw_outlined(ci, side.position + Vector2(0, 24), title, 8, PRICE)
+	UiKit.bold_outlined(ci, side.position + Vector2(0, 42), value, 16, color)
+
+
+## Para que serve a linha escolhida e, embaixo, quanto ela muda.
+func _draw_hint(ci: CanvasItem, big: Rect2, value: String, color := GOOD) -> void:
+	var at := Vector2(big.position.x - 3, big.end.y + 14)
+	PixelFont.draw_outlined(ci, at, String(HINTS.get(menu.row_id(), "")), 8, PRICE)
+	PixelFont.draw_outlined(ci, at + Vector2(0, 11), value, 8, color)
+
+
+func _damage_color() -> Color:
+	var damage := menu.career.damage
+	return GOOD if damage < 0.05 else (UiKit.ACCENT if damage < 0.5 else BAD)
+
+
+## Quadro de destaque, com borda vermelha e rebites.
+func _highlight(ci: CanvasItem, rect: Rect2) -> void:
+	_frame(ci, rect, RED, 3)
+	_rivets(ci, rect, 4)
 
 
 ## Quadro azul (metade de cima royal, de baixo marinho) com borda e contorno.

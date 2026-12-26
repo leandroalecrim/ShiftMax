@@ -61,7 +61,7 @@ Cada mecânica traz: **o que observamos na referência** (só como inspiração 
 - Moedas na pista: $500 cada (veja 2.3.1).
 
 ## 2.7 Upgrades (oficina)
-Entre corridas, na oficina:
+Entre corridas, na oficina. Tudo fica numa lista só (reparo, peças, pintura e voltar): cima/baixo escolhe e confirmar conserta ou compra o próximo nível, sempre um de cada vez.
 
 Valores em `game/data/upgrades.json` (nível 0 = de fábrica):
 
@@ -75,7 +75,7 @@ Valores em `game/data/upgrades.json` (nível 0 = de fábrica):
 | Carroceria | Reduz o dano em 30% / 55% | $15k, $35k |
 
 ### 2.7.1 Pintura
-A página PINTURA da oficina troca a cor do carro em uso: 15 cores a $2.000 cada, e voltar à cor de fábrica é de graça. É só aparência, não muda o desempenho. Cada carro guarda a sua pintura; voltar ao checkpoint desfaz a pintura e devolve o dinheiro, como nos upgrades. Valores em `game/data/paints.json`.
+A linha PINTURA da oficina abre a cartela de cores e troca a cor do carro em uso: 15 cores a $2.000 cada, e voltar à cor de fábrica é de graça. É só aparência, não muda o desempenho. Cada carro guarda a sua pintura; voltar ao checkpoint desfaz a pintura e devolve o dinheiro, como nos upgrades. Valores em `game/data/paints.json`.
 
 - Antes de cada corrida o jogo mostra a **previsão do tempo** e já monta o pneu certo; o jogador pode trocar.
 

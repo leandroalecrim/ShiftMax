@@ -115,83 +115,97 @@ func test_settings_keep_bindings() -> void:
 	other.free()
 
 
-func _press(view: GarageView, action: String) -> String:
+func _press(menu: GarageMenu, action: String) -> GarageMenu.Result:
 	if not InputMap.has_action("ui_start"):
 		InputMap.add_action("ui_start")
 	var ev := InputEventAction.new()
 	ev.action = action
 	ev.pressed = true
-	return view.handle(ev)
+	return menu.handle(ev)
 
 
-func test_oficina_navega_entre_pecas_e_niveis() -> void:
+func _garage(money := 0) -> GarageMenu:
 	var champ := Championship.load_file()
-	var catalog := Upgrades.load_file()
 	var career := CareerState.new_career(champ, 0)
-	career.upgrades["engine"] = 1
-	var view := GarageView.new(catalog, career, champ)
-	assert_eq(view.cursor, GarageView.TITLE)
-	assert_eq(String(view.category().id), "engine")
-	# Entrar na grade começa no próximo nível a comprar.
-	assert_eq(_press(view, "ui_down"), "")
-	assert_eq(view.cursor, 2)
-	_press(view, "ui_right")
-	assert_eq(view.cursor, 3)
-	_press(view, "ui_up")
-	assert_eq(view.cursor, 1)
-	assert_eq(_press(view, "ui_accept"), "buy")
-	_press(view, "ui_up")
-	assert_eq(view.cursor, GarageView.TITLE)
-	# Esquerda no título dá a volta até o reparo.
-	_press(view, "ui_left")
-	assert_true(view.is_repair(), "última página é o reparo")
-	_press(view, "ui_down")
-	assert_eq(_press(view, "ui_accept"), "repair")
-	_press(view, "ui_cancel")
-	assert_eq(_press(view, "ui_cancel"), "back")
+	career.money = money
+	return GarageMenu.new(Upgrades.load_file(), career, champ)
 
 
-func test_oficina_nao_anda_para_nivel_inexistente() -> void:
-	var champ := Championship.load_file()
-	var catalog := Upgrades.load_file()
-	var view := GarageView.new(catalog, CareerState.new_career(champ, 0), champ)
-	view.page = catalog.ids().find("dry_tires")
-	assert_eq(view.cell_count(), 3)
-	_press(view, "ui_down")
-	assert_eq(view.cursor, 1)
-	_press(view, "ui_down")
-	_press(view, "ui_right")
-	assert_eq(view.cursor, 1, "o 4º quadro de pneus está vazio")
+func test_oficina_compra_direto_da_lista() -> void:
+	var menu := _garage(20000)
+	assert_eq(menu.row_id(), GarageMenu.REPAIR, "começa no reparo")
+	assert_eq(_press(menu, "ui_accept"), GarageMenu.Result.DENIED, "carro inteiro")
+	_press(menu, "ui_down")
+	assert_eq(menu.row_id(), "engine")
+	assert_eq(menu.action(), ["COMPRAR $20.000", true])
+	assert_eq(_press(menu, "ui_accept"), GarageMenu.Result.DONE)
+	assert_eq(menu.career.upgrade_level("engine"), 1)
+	assert_eq(menu.career.money, 0)
+	assert_eq(menu.action(), ["FALTAM $40.000", false])
+	assert_eq(_press(menu, "ui_accept"), GarageMenu.Result.DENIED)
+	assert_eq(menu.career.upgrade_level("engine"), 1)
+	menu.career.upgrades["engine"] = 3
+	menu.career.money = 999999
+	assert_eq(menu.action(), ["NO MÁXIMO", false])
+	assert_eq(_press(menu, "ui_accept"), GarageMenu.Result.DENIED)
+	assert_eq(menu.career.money, 999999)
 
 
-func _paint_view(career: CareerState) -> GarageView:
-	var catalog := Upgrades.load_file()
-	var view := GarageView.new(catalog, career, Championship.load_file())
-	view.page = catalog.categories.size()
-	return view
+func test_oficina_lista_da_a_volta_e_sai() -> void:
+	var menu := _garage()
+	_press(menu, "ui_up")
+	assert_eq(menu.row_id(), GarageMenu.BACK, "de cima vai para o fim")
+	assert_eq(_press(menu, "ui_accept"), GarageMenu.Result.BACK)
+	_press(menu, "ui_down")
+	assert_eq(menu.row_id(), GarageMenu.REPAIR)
+	assert_eq(_press(menu, "ui_cancel"), GarageMenu.Result.BACK)
+	menu.handle(InputEventKey.new(), Vector2i.DOWN)
+	assert_eq(menu.row_id(), "engine", "WASD também anda")
+
+
+func test_oficina_conserta_o_que_o_dinheiro_paga() -> void:
+	var menu := _garage(1000)
+	menu.career.damage = 0.5
+	assert_eq(menu.action(), ["REPARAR $1.000", true])
+	assert_eq(_press(menu, "ui_accept"), GarageMenu.Result.DONE)
+	assert_eq(menu.career.money, 0)
+	assert_true(menu.career.damage > 0.0 and menu.career.damage < 0.5)
+	assert_eq(menu.action()[1], false)
 
 
 func test_pintura_navega_na_cartela() -> void:
-	var career := CareerState.new_career(Championship.load_file(), 0)
-	var view := _paint_view(career)
-	assert_true(view.is_paint() and not view.is_repair())
-	assert_eq(view.paint_id(), Paints.FACTORY)
-	_press(view, "ui_down")
-	assert_eq(view.cursor, 0, "começa na pintura atual")
-	_press(view, "ui_left")
-	assert_eq(view.cursor, 0, "não sai pela esquerda")
-	_press(view, "ui_right")
-	_press(view, "ui_down")
-	assert_eq(view.cursor, GarageView.PAINT_COLS + 1)
-	assert_eq(view.paint_id(), Paints.ids()[view.cursor])
-	assert_eq(_press(view, "ui_accept"), "paint")
+	var menu := _garage(5000)
+	menu.select(menu.rows.find(GarageMenu.PAINT))
+	assert_eq(_press(menu, "ui_accept"), GarageMenu.Result.NONE)
+	assert_true(menu.picking and menu.color == 0, "entra na pintura atual")
+	_press(menu, "ui_right")
+	_press(menu, "ui_down")
+	assert_eq(menu.color, GarageMenu.PAINT_COLS + 1)
+	assert_eq(_press(menu, "ui_accept"), GarageMenu.Result.DONE)
+	assert_eq(Dealer.paint_of(menu.career), Paints.ids()[menu.color])
+	assert_eq(_press(menu, "ui_accept"), GarageMenu.Result.DENIED, "já está com ela")
+	assert_eq(menu.career.money, 5000 - Paints.price_of("azul"))
 	for i in 10:
-		_press(view, "ui_down")
-		_press(view, "ui_right")
-	assert_true(view.cursor < view.cell_count(), "saiu da cartela")
-	_press(view, "ui_cancel")
-	assert_eq(view.cursor, GarageView.TITLE)
-	assert_eq(view.paint_id(), Dealer.paint_of(career), "fora da cartela mostra a atual")
+		_press(menu, "ui_down")
+		_press(menu, "ui_right")
+	assert_eq(menu.color, Paints.ids().size() - 1, "para no canto da cartela")
+	_press(menu, "ui_cancel")
+	assert_true(not menu.picking)
+	assert_eq(menu.paint_id(), Dealer.paint_of(menu.career), "fora dela mostra a atual")
+	_press(menu, "ui_right")
+	assert_true(menu.picking, "direita também entra")
+	_press(menu, "ui_left")
+	_press(menu, "ui_left")
+	assert_true(not menu.picking, "esquerda na primeira coluna sai")
+
+
+func test_oficina_mostra_o_efeito_de_cada_nivel() -> void:
+	var catalog := Upgrades.load_file()
+	assert_eq(GarageView.effect(catalog, "engine", 0), "0%")
+	assert_eq(GarageView.effect(catalog, "engine", 2), "+16%")
+	assert_eq(GarageView.effect(catalog, "nitro", 1), "4 cargas")
+	assert_eq(GarageView.effect(catalog, "body", 0), "0%")
+	assert_eq(GarageView.effect(catalog, "body", 1), "-30%")
 
 
 func test_pintura_cobra_e_fica_no_carro() -> void:

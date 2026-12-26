@@ -7,7 +7,7 @@ extends Control
 ## a cena de campeão ([ChampionCutscene]).
 ##
 ## Cima/baixo (setas ou WASD) escolhe, esquerda/direita alterna, Enter/Start/A
-## confirma e Esc/B volta. Nos boxes o mouse também escolhe e confirma. Todo
+## confirma e Esc/B volta. Nos boxes e na oficina o mouse também serve. Todo
 ## o estado fica em `Session.career`; esta tela só mostra e chama as regras.
 
 enum Screen {
@@ -68,7 +68,8 @@ var region_qualified := false
 var region_place := 0
 var region_name := ""
 var picker: CarPicker
-var garage: GarageView
+var garage: GarageMenu
+var garage_view: GarageView
 var cutscene: ChampionCutscene
 var podium: PodiumCutscene  ## Só existe enquanto o pódio está na tela.
 var travel: TravelCutscene
@@ -97,6 +98,7 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	TouchControls.tap_anywhere = false
+	TouchControls.direct_touch = false
 
 
 func _go(next: Screen) -> void:
@@ -104,6 +106,7 @@ func _go(next: Screen) -> void:
 	TouchControls.tap_anywhere = (
 		next in [Screen.NEW_CAR, Screen.PODIUM, Screen.TRAVEL, Screen.CAMPAIGN_END]
 	)
+	TouchControls.direct_touch = next == Screen.GARAGE
 	selected = 0
 	_screen_time = 0.0
 	slot_new_game = false
@@ -169,7 +172,7 @@ func _process(delta: float) -> void:
 	if screen in [Screen.PITS, Screen.HUB, Screen.GARAGE, Screen.SLOTS, Screen.RESULT]:
 		queue_redraw()
 	if screen == Screen.GARAGE:
-		garage.tick(delta)
+		garage_view.tick(delta)
 	if screen == Screen.REGION_END:
 		queue_redraw()
 	if screen in [Screen.CAR, Screen.DEALER]:
@@ -195,10 +198,7 @@ func _process(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_pressed() and not event.is_echo():
 		Audio.menu_sound(event)
-		if (
-			_wasd(event) != Vector2i.ZERO
-			and screen not in [Screen.CAR, Screen.DEALER, Screen.GARAGE]
-		):
+		if _wasd(event) != Vector2i.ZERO and screen not in [Screen.CAR, Screen.DEALER]:
 			Audio.play("menu_move")
 	if screen == Screen.CAR:
 		_car_input(event)
@@ -208,13 +208,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		_dealer_input(event)
 		_mark_handled()
 		return
-	if screen == Screen.GARAGE:
-		_garage_input(event)
-		_mark_handled()
-		return
-	if screen == Screen.PITS and event is InputEventMouse:
-		if _pit_mouse(event):
+	if event is InputEventMouse and screen in [Screen.PITS, Screen.GARAGE]:
+		if _mouse(event):
 			_mark_handled()
+		return
+	if screen == Screen.GARAGE:
+		_garage_done(garage.handle(event, _wasd(event)))
+		_mark_handled()
 		return
 	var dir := _wasd(event)
 	if event.is_action_pressed("ui_accept") or event.is_action_pressed("ui_start"):
@@ -238,8 +238,25 @@ func _unhandled_input(event: InputEvent) -> void:
 
 ## O Control recebe o mouse antes de _unhandled_input (mouse_filter STOP).
 func _gui_input(event: InputEvent) -> void:
-	if screen == Screen.PITS and event is InputEventMouse and _pit_mouse(event):
+	if event is InputEventMouse and _mouse(event):
 		accept_event()
+
+
+## Mouse nas telas que o aceitam. Devolve true se o evento foi usado.
+func _mouse(event: InputEventMouse) -> bool:
+	if screen == Screen.PITS:
+		return _pit_mouse(event)
+	var button := event as InputEventMouseButton
+	if screen != Screen.GARAGE or button == null or not button.pressed:
+		return false
+	var at := button.position
+	# O toque num botão da tela também chega como clique do mouse.
+	var on_touch_button := TouchControls.shown and TouchControls.button_at(at) != ""
+	if button.button_index != MOUSE_BUTTON_LEFT or on_touch_button:
+		return false
+	Audio.play("menu_move")
+	_garage_done(garage_view.click(at - _content_offset))
+	return true
 
 
 ## Direção de W/A/S/D num aperto de tecla (ZERO para o resto).
@@ -304,7 +321,8 @@ func _confirm() -> void:
 				PIT_TIRES:
 					_toggle_tires()
 				2:
-					garage = GarageView.new(Session.catalog, Session.career, Session.championship)
+					garage = GarageMenu.new(Session.catalog, Session.career, Session.championship)
+					garage_view = GarageView.new(garage)
 					_go(Screen.GARAGE)
 				3:
 					_open_dealer()
@@ -429,41 +447,18 @@ func _exit_to_menu() -> void:
 	get_tree().change_scene_to_file(MAIN_MENU)
 
 
-## Oficina: compra o nível sob o cursor (só o próximo da fila), pinta o
-## carro ou conserta.
-func _garage_input(event: InputEvent) -> void:
-	var c := Session.career
-	match garage.handle(event):
-		"back":
+## Oficina: som, save ou saída conforme o que o comando fez.
+func _garage_done(result: GarageMenu.Result) -> void:
+	match result:
+		GarageMenu.Result.BACK:
 			_go(Screen.PITS)
 			selected = 2
-			return
-		"buy":
-			var id := String(garage.category().id)
-			var level := c.upgrade_level(id)
-			if garage.cursor <= level:
-				garage.say("JÁ INSTALADO")
-				Audio.play("beep", 0.6)
-			elif garage.cursor > level + 1:
-				garage.say("COMPRE O NÍVEL %d" % (level + 1))
-				Audio.play("beep", 0.6)
-			elif c.buy_upgrade(Session.catalog, id):
-				Audio.play("coin")
-				c.save()
-			else:
-				garage.say("SEM DINHEIRO")
-				Audio.play("beep", 0.6)
-		"paint":
-			var painted := garage.apply_paint()
-			Audio.play("coin" if painted else "beep", 1.0 if painted else 0.6)
-			c.save()
-		"repair":
-			if c.repair(Session.championship) > 0:
-				Audio.play("coin")
-				c.save()
-			elif c.damage > 0.0:
-				garage.say("SEM DINHEIRO")
-				Audio.play("beep", 0.6)
+		GarageMenu.Result.DONE:
+			Audio.play("coin")
+			Session.career.save()
+		GarageMenu.Result.DENIED:
+			garage_view.deny()
+			Audio.play("beep", 0.6)
 	queue_redraw()
 
 
@@ -502,7 +497,7 @@ func _draw() -> void:
 		Screen.HUB:
 			_draw_hub(size)
 		Screen.GARAGE:
-			garage.draw(self, size)
+			garage_view.draw(self, size)
 		Screen.DEALER:
 			picker.draw(self, size, "CONCESSIONÁRIA")
 		Screen.NEW_CAR:
