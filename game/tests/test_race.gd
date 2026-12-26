@@ -123,7 +123,7 @@ func test_rubber_band_is_bounded() -> void:
 
 func test_rivals_load_from_file() -> void:
 	var race := Race.new(_track())
-	race.add_rivals_from_file("res://data/rivals.json", 19)
+	race.add_rivals(Rivals.grid(""), 19)
 	assert_eq(race.racers.size(), 19)
 	assert_true(race.racers[0].ai != null)
 

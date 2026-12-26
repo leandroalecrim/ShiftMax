@@ -6,7 +6,7 @@ extends RefCounted
 ## os rivais não "pulam" de faixa; eles deslizam devagar de um lado para o
 ## outro com velocidade lateral quase constante, viram ao chegar perto da
 ## borda e às vezes mudam de lado no meio da pista (de preferência na direção
-## do jogador que vem logo atrás, conforme [member aggression]). Aqui a
+## do jogador que vem logo atrás, conforme [member block]). Aqui a
 ## velocidade lateral ainda acelera e desacelera suavemente nas viradas.
 ##
 ## Quando um carro mais lento fecha o caminho, a IA escolhe a faixa mais livre
@@ -37,7 +37,8 @@ const HAZARD_HOLD := 0.2  ## Segundos na faixa livre depois de passar.
 const FOLLOW_GAP := 4  ## Segmentos: tão perto que precisa tirar o pé se não puder desviar.
 
 var skill := 0.9
-var aggression := 0.5
+var aggression := 0.5  ## Vontade de usar nitro.
+var block := 0.5  ## Vontade de fechar a porta (o padrão é [member aggression]).
 var target_x := 0.0  ## Faixa a seguir enquanto não está ziguezagueando.
 var weave := true  ## Falso: só segue [member target_x] (piloto automático do jogador).
 var weave_speed := WEAVE_SLOW
@@ -56,6 +57,7 @@ var _obstacle := {}  ## Obstáculo da pista de que está desviando (veja [RoadHa
 func _init(skill_value := 0.9, aggression_value := 0.5, seed_value := 0) -> void:
 	skill = skill_value
 	aggression = aggression_value
+	block = aggression_value
 	_rng.seed = seed_value
 	target_x = LANES[_rng.randi_range(0, LANES.size() - 1)]
 	_dir = -1.0 if _rng.randf() < 0.5 else 1.0
@@ -152,7 +154,7 @@ func _update_weave(me: Racer, others: Array, length: float, dt: float) -> void:
 	if player:
 		# Na referência, ~70% das viradas no meio da pista são para o lado do
 		# jogador que vem atrás: dificulta a ultrapassagem sem fechar de vez.
-		if _rng.randf() < 0.1 + 0.3 * aggression:
+		if _rng.randf() < 0.1 + 0.3 * block:
 			_dir = signf(player.car.x - x) if absf(player.car.x - x) > 0.05 else _dir
 	elif _rng.randf() < 0.35:
 		_dir = -_dir

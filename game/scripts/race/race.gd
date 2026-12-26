@@ -34,7 +34,7 @@ func _init(race_track: Track, race_laps := -1) -> void:
 	laps = race_laps if race_laps > 0 else track.laps
 
 
-## Adiciona o jogador. Deve ser chamado antes de [method add_rivals_from_file].
+## Adiciona o jogador. Deve ser chamado antes de [method add_rivals].
 func add_player(name: String, color: Color, offset: float) -> Racer:
 	var r := Racer.new()
 	r.name = name
@@ -45,46 +45,31 @@ func add_player(name: String, color: Color, offset: float) -> Racer:
 	return r
 
 
-## Adiciona rivais a partir de `data/rivals.json` (até [param count]).
-## [param power_scale] deixa todos mais fortes (dificuldade da região).
-## Rival com cor parecida com a de um jogador troca para uma cor reserva
-## (`spare_colors`), para nunca se confundir com ele na pista.
-func add_rivals_from_file(path: String, count: int, seed_value := 0, power_scale := 1.0) -> void:
-	var data = JSON.parse_string(FileAccess.get_file_as_string(path))
-	if typeof(data) != TYPE_DICTIONARY:
-		push_error("Lista de rivais inválida: %s" % path)
-		return
+## Adiciona os primeiros [param count] rivais de [param grid] (veja
+## [method Rivals.grid]). [param power_scale] deixa todos mais fortes
+## (dificuldade da região). Rival com cor parecida com a de um jogador troca
+## para uma cor reserva, para nunca se confundir com ele na pista.
+func add_rivals(grid: Array, count: int, seed_value := 0, power_scale := 1.0) -> void:
 	var player_colors: Array = []
 	for r in racers:
 		if r.is_player:
 			player_colors.append(r.color)
-	var spares: Array = []
-	for hex in data.get("spare_colors", []):
-		spares.append(Color(str(hex)))
-	var entries: Array = data.get("rivals", []).slice(0, count)
-	var used: Array = []
-	for entry in entries:
-		var own := Color(str(entry.color))
-		if not RivalColors.is_too_close(own, player_colors):
-			used.append(own)
+	var entries := grid.slice(0, count)
+	var colors := Rivals.colors(entries, player_colors)
 	var i := 0
 	for entry in entries:
-		var color := RivalColors.resolve(Color(str(entry.color)), player_colors, used, spares)
-		if not color in used:
-			used.append(color)
-		add_rival(
+		var rival := add_rival(
 			str(entry.name),
-			color,
+			colors[i],
 			float(entry.power) * power_scale,
 			float(entry.skill),
 			float(entry.aggression),
 			seed_value + i
 		)
-		# Rivais alternam os modelos de carro (variedade na pista).
-		var model_id := str(entry.get("model", ""))
-		racers[-1].model = (
-			CarSprite.model_index(model_id) if model_id != "" else i % CarSprite.model_count()
-		)
+		rival.model = CarSprite.model_index(str(entry.model))
+		rival.ai.block = float(entry.get("block", entry.aggression))
+		if entry.has("weave"):
+			rival.ai.weave_speed = float(entry.weave)
 		i += 1
 
 
