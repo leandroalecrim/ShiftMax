@@ -56,6 +56,51 @@ func test_monumento_aparece_uma_vez_por_volta() -> void:
 	assert_eq(count, 1)
 
 
+func test_cada_cidade_tem_algo_que_so_ela_tem() -> void:
+	var champ := Championship.load_file()
+	var seen := {}  # tipo -> cidades
+	for region in champ.region_count():
+		for i in champ.races_per_region():
+			var track := champ.build_track(region, i)
+			for seg in track.segments:
+				for obj in seg.scenery:
+					if SceneryCatalog.atlas_of(obj.type) != "":
+						seen.get_or_add(obj.type, {})[track.track_name] = true
+					if SceneryCatalog.is_solid(obj.type):
+						var half := SceneryCatalog.width_in_road_units(obj.type) / 2.0
+						var free := absf(obj.offset) - half
+						assert_true(free > 1.0, "%s na pista de %s" % [obj.type, track.track_name])
+	var cities := {}
+	for type: String in seen:
+		assert_eq(seen[type].size(), 1, "%s em mais de uma cidade" % type)
+		cities[seen[type].keys()[0]] = true
+	assert_eq(cities.size(), 64)
+	for type: String in SceneryCatalog.TYPES:
+		assert_true(SceneryCatalog.atlas_of(type) == "" or seen.has(type), "%s sem uso" % type)
+
+
+func test_cada_estado_tem_uma_passagem() -> void:
+	var champ := Championship.load_file()
+	for region in champ.region_count():
+		var found := false
+		for i in champ.races_per_region():
+			found = found or champ.race(region, i).has("passage")
+		assert_true(found, champ.region(region).name)
+
+
+func test_passagem_so_bate_fora_do_vao() -> void:
+	var gate := {"type": "white_arches", "offset": 0.0}
+	var gap: float = SceneryCatalog.TYPES.white_arches.gap
+	for x: float in [-1.0, -0.5, 0.0, 0.7, 1.0]:
+		var hit := SceneryCatalog.hit_span(gate, x)
+		assert_true(
+			absf(x - hit.x) >= (CarPhysics.CAR_WIDTH + hit.y) / 2.0 - 0.1, "livre em %.1f" % x
+		)
+	for side: float in [-1.0, 1.0]:
+		var hit := SceneryCatalog.hit_span(gate, side * (gap + 0.1))
+		assert_true(absf(side * (gap + 0.1) - hit.x) < (CarPhysics.CAR_WIDTH + hit.y) / 2.0)
+
+
 func test_casario_so_no_calcamento() -> void:
 	var houses := 0
 	for seg in Championship.load_file().build_track(0, 1).segments:
@@ -64,3 +109,15 @@ func test_casario_so_no_calcamento() -> void:
 				houses += 1
 				assert_eq(seg.get("surface", ""), "cobble")
 	assert_true(houses > 30, "%d sobrados" % houses)
+
+
+func test_ninguem_espera_dentro_da_passagem() -> void:
+	var champ := Championship.load_file()
+	for region in champ.region_count():
+		for i in champ.races_per_region():
+			var track := champ.build_track(region, i)
+			for crossing: Dictionary in track.crossings:
+				for k in range(crossing.index - 5, crossing.index + 10):
+					for obj in track.segments[k].scenery:
+						var wall: bool = SceneryCatalog.TYPES[obj.type].has("gap")
+						assert_true(not wall, "%d/%d" % [region, i])
