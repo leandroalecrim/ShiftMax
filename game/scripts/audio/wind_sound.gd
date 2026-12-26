@@ -4,6 +4,7 @@ extends Node
 ## [WindGusts]. Fica abaixo da música, como a chuva ([RainSound]).
 
 const LOUDEST := 0.3
+const SHELTERED := 0.2  ## Quanto do vento se ouve dentro de um túnel.
 
 var _gusts: WindGusts
 var _loop: AudioStreamPlayer
@@ -24,7 +25,7 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	var strength := _gusts.strength()
-	_loop.volume_linear = LOUDEST * pow(strength, 1.5)
+	_loop.volume_linear = LOUDEST * pow(strength, 1.5) * lerpf(1.0, SHELTERED, Audio.shelter)
 	_loop.pitch_scale = lerpf(0.85, 1.12, strength)
 
 

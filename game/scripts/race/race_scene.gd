@@ -295,6 +295,7 @@ func _update_detail() -> void:
 func _exit_tree() -> void:
 	PixelDetail.factor = 1
 	ScreenFx.sharp = false
+	Audio.set_shelter(0.0)
 	TouchControls.tap_anywhere = false
 	TouchControls.race_mode = false
 	TouchControls.race_rect = Rect2()
@@ -420,8 +421,11 @@ func _physics_process(delta: float) -> void:
 	race.update(delta, inputs)
 	TouchControls.race_mode = race.state != Race.State.FINISHED
 	_update_race_audio()
+	var shelter := 1.0
 	for view in views:
 		view.refresh(delta)
+		shelter = minf(shelter, view.indoor)
+	Audio.set_shelter(shelter)
 	last_update_ms = (Time.get_ticks_usec() - started) / 1000.0
 
 

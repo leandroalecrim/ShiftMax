@@ -22,6 +22,7 @@ const POOL_WIDTH := 1.25  ## Raio lateral da poça, em meias larguras.
 const POOL_LENGTH := 11.0  ## Raio da poça ao longo da pista, em segmentos.
 const WIRE_HEIGHT := 2480.0
 const WIRE_SAG := 260.0  ## Quanto o fio desce no meio do vão.
+const LAMP_GLOW := Color(1.0, 0.8, 0.45, 0.09)
 const DAY_GAP := {"street": 38, "road": 55}  ## Segmentos entre postes de dia.
 const DAY_SIDE := 1.0
 const NO_LINE_ON := ["cobble", "sand", "wood"]  ## Pisos sem rede aérea.
@@ -56,6 +57,8 @@ static func install(track: Track, period: Dictionary) -> void:
 		# Começa no meio de um vão, longe do pórtico de chegada.
 		var at := int((i + 0.5) * gap)
 		for side in track.pole_sides:
+			if track.segments[at].has("works"):
+				continue  # Túnel e ponte têm a própria luz.
 			track.add_scenery(at, TYPE, side * POLE_OFFSET)
 	for i in count:
 		var along := fposmod(i / gap - 0.5, 1.0)  # 0 num poste, 1 no seguinte.
@@ -87,7 +90,7 @@ static func _install_day(track: Track) -> void:
 
 static func _takes_line(track: Track, index: int) -> bool:
 	var seg := track.segments[index]
-	if track.power_line == "street" and not seg.has("street"):
+	if seg.has("works") or (track.power_line == "street" and not seg.has("street")):
 		return false
 	if seg.get("surface", "") in NO_LINE_ON and not seg.get("octagon", false):
 		return false
@@ -133,3 +136,16 @@ static func _clear(track: Track) -> void:
 		seg.scenery = seg.scenery.filter(func(obj): return obj.type not in [TYPE, ROAD_TYPE])
 		for key: String in ["wire", "lamp_light", "lamp_pools"]:
 			seg.erase(key)
+
+
+## Poças de luz no chão embaixo dos postes, em camadas (mais claras no meio).
+static func draw_pools(road: RoadRenderer, item: Dictionary, fog: float) -> void:
+	var color := Color(LAMP_GLOW, LAMP_GLOW.a * road.night_level * (1.0 - fog * 0.6))
+	for pool: Vector2 in item.seg.lamp_pools:
+		for ring: float in [1.0, 0.72, 0.42]:
+			# Raio lateral do anel neste segmento (elipse no chão).
+			var inside := ring * ring - pool.y * pool.y
+			if inside <= 0.0:
+				continue
+			var half := sqrt(inside) * POOL_WIDTH
+			road.strip(item, -half, half, -half, half, color, pool.x)
