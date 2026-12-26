@@ -1,6 +1,7 @@
 extends Control
 ## Abertura, tela de título e menus: campeonato, corrida rápida (pista, clima,
-## jogadores, carros) e opções. Uma estrada animada roda ao fundo.
+## jogadores, carros) e opções. Ao fundo passa a rodovia de
+## [MenuBackdrop].
 ##
 ## Cima/baixo escolhe, esquerda/direita muda valores, Enter/Start/A confirma e
 ## Esc/B volta.
@@ -10,15 +11,19 @@ enum Screen { INTRO, TITLE, MAIN, QUICK, CARS, OPTIONS, CONTROLS }
 const RACE := "res://scenes/race.tscn"
 const CHAMPIONSHIP := "res://scenes/championship.tscn"
 const TEXT := UiKit.ICE
-const DIM := Color(1, 1, 1, 0.6)
-const ACCENT := Color("ff8052")  # vermelho-alaranjado claro, legível no escuro
-const SHADE := Color(0.03, 0.05, 0.12, 0.72)
 const MAIN_OPTIONS: Array[String] = ["CAMPEONATO", "CORRIDA RÁPIDA", "OPÇÕES", "SAIR"]
 const QUICK_ROWS := 5  ## Jogadores, pista, clima, continuar, voltar.
 ## Música, efeitos, câmbio J1/J2, vibração, tela cheia, efeitos de tela,
 ## controles J1/J2, voltar.
 const OPTION_ROWS := 12
-const LOGO_Y := 62.0  ## Topo do logotipo na tela de título.
+const MAIN_ARROWS: Array[String] = ["up", "right", "tune", "exit"]
+const LOGO_Y := 4.0  ## Topo da placa do logotipo no título e no menu.
+const LOGO_HALF := 38.0  ## Do topo da placa ao meio dela.
+const CAR_BASE := 208.0  ## Chão do carro no título e no menu.
+const MAIN_LIST := Rect2(12, 92, 164, 22)  ## Primeira placa do menu.
+const MAIN_STEP := 28.0
+const CREDITS := "JOGO ORIGINAL DE CÓDIGO ABERTO, FEITO COM GODOT"
+const HEADS: Array[String] = ["TECLADO", "CONTROLE"]  ## Colunas dos controles.
 const ACTION_NAMES := {
 	"accelerate": "Acelerar",
 	"brake": "Frear",
@@ -42,6 +47,7 @@ var capturing := false  ## Esperando a nova tecla ou botão.
 var _time := 0.0
 var _title_time := 0.0  ## Tempo desde que a tela de título apareceu.
 var _intro: IntroCutscene  ## Só existe enquanto a abertura toca.
+var _road_x := 0.5  ## Meio da estrada, em fração da largura da tela.
 var _arriving := false  ## O título veio do clarão da abertura: logo já no lugar.
 
 
@@ -84,6 +90,13 @@ func _process(delta: float) -> void:
 		queue_redraw()
 		return
 	_title_time += delta
+	# No menu a estrada e o carro vão para a direita e abrem espaço às placas.
+	var road_x := 0.5
+	if screen == Screen.MAIN:
+		var full := get_viewport_rect().size
+		var free := Display.center_offset(full, Vector2(minf(full.x, UiKit.CONTENT_MAX_W), 0)).x
+		road_x = maxf(0.7, (free + MAIN_LIST.end.x + 68.0) / full.x)
+	_road_x = lerpf(road_x, _road_x, exp(-delta * 9.0))
 	if screen == Screen.CARS:
 		pickers[picking].tick(delta)
 	queue_redraw()
@@ -333,17 +346,21 @@ func _draw() -> void:
 	if screen == Screen.INTRO:
 		_intro.draw(self, full)
 		return
-	if screen == Screen.TITLE:
-		_draw_title_back(full)
+	if screen == Screen.CARS:
+		MenuBackdrop.lot(
+			self, full, Display.center_offset(full, Display.BASE).y + CarPicker.FLOOR_Y
+		)
 	else:
-		UiKit.background(self, full, _time)
+		var x := full.x * _road_x
+		MenuBackdrop.road(self, full, _time, x - 8.0, x)
+	if screen in [Screen.TITLE, Screen.MAIN]:
+		_draw_road_sign(full)
 	var size := UiKit.begin_content(self, full)
 	match screen:
 		Screen.TITLE:
 			_draw_title(size)
 		Screen.MAIN:
-			UiKit.logo(self, size.x / 2, 24)
-			_draw_list(size, _main_options(), 84)
+			_draw_main(size)
 		Screen.QUICK:
 			_draw_quick(size)
 		Screen.CARS:
@@ -356,48 +373,63 @@ func _draw() -> void:
 	UiKit.end_content(self)
 	if screen == Screen.TITLE:
 		var version := "v%s" % ProjectSettings.get_setting("application/config/version", "")
-		PixelFont.draw_outlined(self, Vector2(full.x - 5, full.y - 4), version, 8, UiKit.DIM, 1)
+		PixelFont.draw_outlined(self, Vector2(full.x - 5, full.y - 4), version, 8, TEXT, 1)
+		PixelFont.draw_outlined(self, Vector2(5, full.y - 4), CREDITS, 8, TEXT)
 		if _arriving:
-			var logo_y := Display.center_offset(full, Vector2(size.x, size.y)).y + LOGO_Y + 19
+			var logo_y := (
+				Display.center_offset(full, Vector2(size.x, size.y)).y + LOGO_Y + LOGO_HALF
+			)
 			IntroCutscene.draw_arrival(self, full, Vector2(full.x / 2, logo_y), _title_time)
 
 
-## Fundo da tela "pressione start": escuro, com linhas de velocidade.
-func _draw_title_back(size: Vector2) -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), UiKit.INK)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 77
-	for i in 28:
-		var y := floorf(rng.randf_range(4, size.y - 4))
-		var speed := rng.randf_range(120, 420)
-		var length := rng.randf_range(10, 50)
-		var x := fposmod(rng.randf() * size.x * 2 - _time * speed, size.x + length) - length
-		var c := Color("23272f") if i % 3 else Color("7a2410")
-		draw_rect(Rect2(floorf(x), y, floorf(length), 1), c)
+## Pórtico com a placa do logotipo, que entra pela esquerda no título, e o
+## carro na estrada.
+func _draw_road_sign(full: Vector2) -> void:
+	var top := Display.center_offset(full, Display.BASE).y
+	MenuBackdrop.gantry(self, full, top + LOGO_Y - 1, top + 186)
+	var t := 1.0
+	if screen == Screen.TITLE and not _arriving:
+		t = clampf(_title_time / 0.7, 0.0, 1.0)
+	var logo_x := lerpf(-full.x, full.x / 2, 1.0 - pow(1.0 - t, 3.0))
+	UiKit.logo(self, logo_x, top + LOGO_Y)
+	var champ := Session.championship
+	var races := champ.region_count() * champ.races_per_region()
+	var line := "%d ESTADOS   %d CORRIDAS" % [champ.region_count(), races]
+	UiKit.label(self, Vector2(logo_x + 24, top + LOGO_Y + 74), line, 8, UiKit.ICE, 0)
+	var bob := roundf(sin(_time * 9.0) * 0.6)
+	CarSprite.draw(
+		self,
+		full.x * _road_x,
+		top + CAR_BASE + bob,
+		1.4,
+		Cars.color_of(Cars.DEFAULT_ID),
+		0.0,
+		false,
+		-1.0,
+		Cars.model_of(Cars.DEFAULT_ID),
+		floori(_time * 14.0)
+	)
 
 
-## Tela "pressione start": logotipo entrando da esquerda e créditos.
+## Tela "pressione start": a placa amarela pisca quando o logotipo chega.
 func _draw_title(size: Vector2) -> void:
-	var t := 1.0 if _arriving else clampf(_title_time / 0.7, 0.0, 1.0)
-	var ease_out := 1.0 - pow(1.0 - t, 3.0)
-	var logo_x := lerpf(-size.x, size.x / 2, ease_out)
-	UiKit.logo(self, logo_x, LOGO_Y)
-	if t >= 1.0 and (not _arriving or _title_time >= IntroCutscene.ARRIVAL):
-		if fmod(_title_time, 1.0) < 0.65:
-			UiKit.bold(self, Vector2(size.x / 2, 154), "PRESSIONE START", 16, TEXT, 0)
-	var credits := [
-		"JOGO ORIGINAL DE CÓDIGO ABERTO",
-		"FEITO COM GODOT ENGINE",
-	]
-	for i in credits.size():
-		_center(Vector2(size.x / 2, 194 + i * 11), credits[i], 8, UiKit.DIM)
+	var landed := _title_time >= (IntroCutscene.ARRIVAL if _arriving else 0.7)
+	if landed and fmod(_title_time, 1.0) < 0.65:
+		UiKit.plate(self, Vector2(size.x / 2, 108), "PRESSIONE START", 16, UiKit.Sign.YELLOW)
 
 
-## Lista de botões em barra, centrada.
-func _draw_list(size: Vector2, items: Array, top: float) -> void:
+## Menu principal: uma placa de destino para cada opção.
+func _draw_main(size: Vector2) -> void:
+	var items := _main_options()
+	var last := MAIN_LIST.position.y + items.size() * MAIN_STEP
+	for x: float in [MAIN_LIST.position.x + 20, MAIN_LIST.end.x - 24]:
+		MenuBackdrop.post(self, x, MAIN_LIST.position.y + 6, last + 4)
 	for i in items.size():
-		var rect := Rect2(size.x / 2 - 100, top + i * 26, 200, 18)
-		UiKit.bar(self, rect, items[i], i == selected, _time)
+		var rect := Rect2(MAIN_LIST.position + Vector2(0, i * MAIN_STEP), MAIN_LIST.size)
+		UiKit.bar(self, rect, items[i], i == selected, true, MAIN_ARROWS[i])
+	PixelFont.draw_outlined(
+		self, Vector2(MAIN_LIST.position.x, size.y - 6), "↑↓ escolhe   ENTER confirma", 8, TEXT
+	)
 
 
 ## Linhas "rótulo: valor" dentro de uma moldura; linhas de um item só viram
@@ -405,9 +437,9 @@ func _draw_list(size: Vector2, items: Array, top: float) -> void:
 func _draw_rows(size: Vector2, rows: Array, top: float, title := "") -> void:
 	var fields := rows.filter(func(r: Array) -> bool: return r.size() > 1)
 	var row_h := 13.0 if fields.size() > 10 else 14.0 if fields.size() > 9 else 15.0
-	var box := Rect2(28, top, size.x - 56, fields.size() * row_h + 10)
+	var box := Rect2(28, top, size.x - 56, fields.size() * row_h + 11)
 	UiKit.panel(self, box, title)
-	var y := box.position.y + 6
+	var y := box.position.y + 7
 	var buttons_top := box.end.y + 12
 	var b := 0
 	for i in rows.size():
@@ -415,21 +447,15 @@ func _draw_rows(size: Vector2, rows: Array, top: float, title := "") -> void:
 		var sel := i == selected
 		if row.size() == 1:
 			var rect := Rect2(size.x / 2 - 60, buttons_top + b * 20, 120, 14)
-			UiKit.bar(self, rect, row[0], sel, _time)
+			UiKit.bar(self, rect, row[0], sel)
 			b += 1
 			continue
 		if sel:
-			draw_rect(
-				Rect2(box.position.x + 2, y, box.size.x - 4, row_h - 2), Color(UiKit.BAR_TOP, 0.55)
-			)
-			draw_rect(Rect2(box.position.x + 2, y, 2, row_h - 2), UiKit.SELECT)
-		var label_color := TEXT if sel else UiKit.DIM
-		PixelFont.draw_outlined(self, Vector2(box.position.x + 10, y + 10), row[0], 8, label_color)
-		var value: String = ("◂ %s ▸" if sel else "%s") % row[1]
-		value = value.replace("◂", "<").replace("▸", ">")
-		PixelFont.draw_outlined(
-			self, Vector2(box.end.x - 10, y + 10), value, 8, ACCENT if sel else TEXT, 1
-		)
+			UiKit.row_band(self, Rect2(box.position.x + 5, y - 1, box.size.x - 10, row_h - 1))
+		var value: String = ("< %s >" if sel else "%s") % row[1]
+		var base := y + row_h - 5
+		_text(Vector2(box.position.x + 12, base), row[0], UiKit.INK if sel else UiKit.MIST)
+		_text(Vector2(box.end.x - 12, base), value, UiKit.INK if sel else TEXT, 1)
 		y += row_h
 
 
@@ -451,9 +477,7 @@ func _draw_quick(size: Vector2) -> void:
 	var y := 168.0
 	for player in range(1, Session.quick_players + 1):
 		var device: String = InputSetup.device_label(player)
-		PixelFont.draw_outlined(
-			self, Vector2(size.x / 2, y), "J%d: %s" % [player, device], 8, DIM, 0
-		)
+		UiKit.hint(self, Vector2(size.x / 2, y), "J%d: %s" % [player, device])
 		y += 12
 
 
@@ -479,22 +503,22 @@ func _draw_options(size: Vector2) -> void:
 func _draw_controls(size: Vector2) -> void:
 	UiKit.logo(self, size.x / 2, 4, true)
 	var actions := InputSetup.ACTIONS
-	var box := Rect2(14, 34, size.x - 28, actions.size() * 14 + 22)
+	var box := Rect2(14, 34, size.x - 28, actions.size() * 14 + 24)
 	UiKit.panel(self, box, "CONTROLES - JOGADOR %d" % controls_player)
 	var cols := [96.0, 206.0]
-	var head_y := box.position.y + 14
-	_text(Vector2(cols[0], head_y), "TECLADO", 8, ACCENT if controls_col == 0 else UiKit.DIM)
-	_text(Vector2(cols[1], head_y), "CONTROLE", 8, ACCENT if controls_col == 1 else UiKit.DIM)
+	var head_y := box.position.y + 16
+	for c in 2:
+		var on := c == controls_col
+		_text(Vector2(cols[c], head_y), HEADS[c], UiKit.YELLOW if on else UiKit.MIST)
 	for i in actions.size():
 		var y := head_y + 14 + i * 14
 		var sel := i == selected
 		var action: String = actions[i]
 		if sel:
-			draw_rect(
-				Rect2(box.position.x + 2, y - 10, box.size.x - 4, 13), Color(UiKit.BAR_TOP, 0.55)
-			)
-			draw_rect(Rect2(box.position.x + 2, y - 10, 2, 13), UiKit.SELECT)
-		_text(Vector2(box.position.x + 10, y), ACTION_NAMES[action], 8, TEXT if sel else UiKit.DIM)
+			UiKit.row_band(self, Rect2(box.position.x + 5, y - 10, box.size.x - 10, 13))
+		_text(
+			Vector2(box.position.x + 12, y), ACTION_NAMES[action], UiKit.INK if sel else UiKit.MIST
+		)
 		var values := [
 			InputSetup.key_label(controls_player, action),
 			InputSetup.pad_label(controls_player, action),
@@ -503,39 +527,24 @@ func _draw_controls(size: Vector2) -> void:
 			var active := sel and c == controls_col
 			var label: String = values[c]
 			if active and capturing:
-				label = "aperte..."
-				if fmod(_time, 0.6) > 0.3:
-					label = ""
-			_text(Vector2(cols[c], y), label, 8, ACCENT if active else TEXT)
+				label = "aperte..." if fmod(_time, 0.6) <= 0.3 else ""
+			elif active:
+				label = "> " + label
+			_text(Vector2(cols[c], y), label, UiKit.INK if sel else TEXT)
 	var y2 := box.end.y + 10
-	UiKit.bar(
-		self,
-		Rect2(size.x / 2 - 70, y2, 140, 13),
-		"RESTAURAR PADRÃO",
-		selected == actions.size(),
-		_time
-	)
-	UiKit.bar(
-		self,
-		Rect2(size.x / 2 - 70, y2 + 19, 140, 13),
-		"VOLTAR",
-		selected == actions.size() + 1,
-		_time
-	)
+	var last := actions.size()
+	UiKit.bar(self, Rect2(size.x / 2 - 70, y2, 140, 13), "RESTAURAR PADRÃO", selected == last)
+	UiKit.bar(self, Rect2(size.x / 2 - 70, y2 + 19, 140, 13), "VOLTAR", selected == last + 1)
 	var hint := (
 		"Aperte a nova tecla ou botão (Esc cancela)"
 		if capturing
 		else "←→ teclado/controle   START troca"
 	)
-	_center(Vector2(size.x / 2, size.y - 6), hint, 8, UiKit.DIM)
+	UiKit.hint(self, Vector2(size.x / 2, size.y - 6), hint)
 
 
-func _text(pos: Vector2, text: String, font_size: int, color: Color) -> void:
-	PixelFont.draw_outlined(self, pos, text, font_size, color)
-
-
-func _center(pos: Vector2, text: String, font_size: int, color: Color) -> void:
-	PixelFont.draw_outlined(self, pos, text, font_size, color, 0)
+func _text(pos: Vector2, text: String, color: Color, align := -1) -> void:
+	UiKit.label(self, pos, text, 8, color, align)
 
 
 ## A cena pode ter saído da árvore (troca de cena) durante o tratamento.

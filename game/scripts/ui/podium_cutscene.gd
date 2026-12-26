@@ -22,7 +22,6 @@ const LANDMARKS_META := "res://data/landmarks.json"
 const CARS_PATH := "res://assets/sprites/podium_cars.png"
 const DRIVER_PATH := "res://assets/sprites/podium_driver.png"
 const PODIUM_META := "res://data/podium.json"
-const RIVALS_PATH := "res://data/rivals.json"
 
 ## Linha do tempo (segundos). Cada degrau: quando começa a subir.
 const RISE_AT: Array[float] = [3.0, 1.75, 0.5]  ## 1º, 2º e 3º.
@@ -89,7 +88,7 @@ func _init(career: CareerState, championship: Championship, sounds := true) -> v
 	for hex: String in landmarks().flags[_id]:
 		_flag.append(Color(hex))
 	_look = PodiumLook.for_state(_id)
-	var look := _racer_looks(career)
+	var look := _racer_looks(career, String(championship.region(career.region_index).id))
 	for row: Array in career.region_standings().slice(0, 3):
 		var step: Dictionary = look.get(row[0], {"color": Color.WHITE, "model": 0})
 		step.name = row[0]
@@ -119,11 +118,11 @@ static func podium_meta() -> Dictionary:
 
 
 ## Cor e modelo de cada piloto, iguais aos da corrida.
-static func _racer_looks(career: CareerState) -> Dictionary:
+static func _racer_looks(career: CareerState, state: String) -> Dictionary:
 	var race := Race.new(Track.new(), 1)
 	var player := race.add_player(career.player_name, Dealer.car_color(career), 0.0)
 	player.model = Cars.model_of(career.car_id)
-	race.add_rivals_from_file(RIVALS_PATH, career.points.size())
+	race.add_rivals(Rivals.grid(state), career.points.size())
 	var out := {}
 	for r in race.racers:
 		out[r.name] = {"color": r.color, "model": r.model}
@@ -455,7 +454,7 @@ func _draw_party(ci: CanvasItem, size: Vector2) -> void:
 		PodiumLook.draw_figure(ci, PodiumLook.LARGE, _look.party[k], Vector2(x, PARTY_Y), time, k)
 	var w := UiKit.text_width(_look.greeting, 16) + 20.0
 	var plate := Rect2(floorf(center - w / 2.0), 26, w, 24)
-	PodiumLook.sign_plate(ci, plate)
+	UiKit.board(ci, plate)
 	UiKit.bold(ci, plate.position + Vector2(10, 18), _look.greeting, 16, UiKit.ICE)
 
 
@@ -571,15 +570,11 @@ func _draw_captions(ci: CanvasItem) -> void:
 		var x := _center_x(i)
 		var yellow: bool = steps[i].player
 		var ink := UiKit.INK if yellow else UiKit.ICE
-		PodiumLook.sign_plate(ci, Rect2(x - 46, FLOOR_Y + 2, 92, 22), yellow)
-		_centered(ci, Vector2(x, FLOOR_Y + 12), steps[i].name, ink)
+		var kind := UiKit.Sign.YELLOW if yellow else UiKit.Sign.GREEN
+		UiKit.board(ci, Rect2(x - 46, FLOOR_Y + 2, 92, 22), kind, true)
+		UiKit.label(ci, Vector2(x, FLOOR_Y + 12), steps[i].name, 8, ink, 0)
 		var medal := UiKit.INK if yellow else MEDALS[i].lightened(0.2)
-		_centered(ci, Vector2(x, FLOOR_Y + 21), "%d pts" % steps[i].points, medal)
-
-
-static func _centered(ci: CanvasItem, at: Vector2, text: String, color: Color) -> void:
-	var from := Vector2(floorf(at.x - UiKit.text_width(text, 8) / 2.0), at.y)
-	ci.draw_string(PixelFont.get_font(), from, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, color)
+		UiKit.label(ci, Vector2(x, FLOOR_Y + 21), "%d pts" % steps[i].points, 8, medal, 0)
 
 
 ## Placa de rodovia com o escudo e o nome do estado, que desce na festa.
@@ -588,10 +583,10 @@ func _draw_title(ci: CanvasItem, size: Vector2) -> void:
 		return
 	var title := region_name.to_upper()
 	# Nome comprido fica menor, para a placa não cobrir os marcos.
-	var font_size := 32 if UiKit.text_width(title, 32) <= size.x - 190 else 16
+	var font_size := 32 if UiKit.text_width(title, 32) <= size.x - 206 else 16
 	var text_w := maxf(UiKit.text_width(title, font_size), UiKit.text_width(subtitle(), 8))
-	var tall := 46.0 if font_size == 32 else 36.0
-	var w := text_w + 50.0
+	var tall := 50.0 if font_size == 32 else 46.0
+	var w := text_w + 66.0
 	var k := clampf((time - PARTY_AT) / SIGN_FALL, 0.0, 1.0)
 	# Cai, passa um pouco do lugar e volta.
 	var drop := pow(1.0 - k, 2.0) * 80.0 - sin(k * PI) * 5.0
@@ -600,14 +595,14 @@ func _draw_title(ci: CanvasItem, size: Vector2) -> void:
 		ci.draw_rect(Rect2(x - 1, -60, 5, plate.position.y + 60), UiKit.INK)
 		ci.draw_rect(Rect2(x, -60, 3, plate.position.y + 60), Color("9aa2ae"))
 		ci.draw_rect(Rect2(x, -60, 1, plate.position.y + 60), Color("d8dee6"))
-	PodiumLook.sign_plate(ci, plate)
-	PodiumLook.shield(ci, plate.position + Vector2(21, floorf(tall / 2.0)), _id.to_upper())
-	var center := plate.position.x + 38.0 + text_w / 2.0
-	var base := plate.position.y + tall - 17.0
+	UiKit.board(ci, plate)
+	HighwayShield.draw(ci, plate.position + Vector2(28, floorf(tall / 2.0)), _id)
+	var center := plate.position.x + 54.0 + text_w / 2.0
+	var base := plate.position.y + tall - 21.0
 	var x0 := floorf(center - UiKit.text_width(title, font_size) / 2.0)
 	UiKit.bold(ci, Vector2(x0, base), title, font_size, UiKit.ICE)
-	ci.draw_rect(Rect2(plate.position.x + 38, base + 3, text_w, 1), Color(UiKit.ICE, 0.45))
-	_centered(ci, Vector2(center, plate.end.y - 5), subtitle(), UiKit.ICE)
+	ci.draw_rect(Rect2(plate.position.x + 54, base + 3, text_w, 1), Color(UiKit.ICE, 0.45))
+	UiKit.label(ci, Vector2(center, plate.end.y - 8), subtitle(), 8, UiKit.ICE, 0)
 
 
 func subtitle() -> String:

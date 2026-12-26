@@ -8,11 +8,8 @@ func _career(c: Championship, region: int, place: int) -> CareerState:
 	var s := CareerState.new_career(c, 0, "faisca")
 	s.region_index = region
 	s.start_region()
-	var data: Dictionary = JSON.parse_string(
-		FileAccess.get_file_as_string(PodiumCutscene.RIVALS_PATH)
-	)
 	var order := []
-	for r: Dictionary in data.rivals:
+	for r: Dictionary in Rivals.grid(String(c.region(region).id)):
 		order.append(r.name)
 	order.insert(place - 1, s.player_name)
 	for i in c.races_per_region():
@@ -32,6 +29,9 @@ func test_podio_mostra_os_tres_primeiros() -> void:
 	assert_true(scene.steps[1].player, "o jogador está no 2º degrau")
 	assert_eq(scene.steps[1].color, Cars.color_of("faisca"))
 	assert_eq(scene.steps[1].model, Cars.model_of("faisca"))
+	var star: Dictionary = Rivals.locals("ba")[0]
+	assert_eq(scene.steps[0].name, String(star.name), "o mais forte da casa venceu")
+	assert_eq(scene.steps[0].model, CarSprite.model_index(star.model))
 
 
 func test_podio_continua_igual_depois_de_fechar_a_regiao() -> void:

@@ -51,6 +51,7 @@ func test_losing_and_gaining_position() -> void:
 	_run(0.5)
 	assert_eq(_notice.kind, RaceNotice.Kind.UP)
 	assert_eq(_notice.title, "1º")
+	assert_eq(_notice.detail, "R", "mostra quem foi ultrapassado")
 	_notice.free()
 
 

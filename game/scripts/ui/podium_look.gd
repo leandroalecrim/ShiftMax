@@ -21,17 +21,6 @@ const SAND := Color("e6cf9c")
 const WOOD := Color("7a5030")
 const IRON := Color("20242e")
 
-## Contorno do escudo de rodovia, em volta do centro.
-const SHIELD: Array[Vector2] = [
-	Vector2(-10, -9),
-	Vector2(10, -9),
-	Vector2(10, 1),
-	Vector2(6, 7),
-	Vector2(0, 11),
-	Vector2(-6, 7),
-	Vector2(-10, 1)
-]
-
 ## Chapéus: largura da aba, largura e altura da copa, duas cores e a fita.
 const HATS := {
 	"wide": [10, 4, 2, "5a4030", "8a7050", "040507"],
@@ -671,44 +660,3 @@ func _pattern_at(kind: String, x: int, y: int, wall: Color, ink: Color) -> Color
 		"waves":
 			return ink if posmod(y + roundi(sin(x * 0.4) * 2.5), 8) < 4 else wall
 	return confetti[posmod((x + y / 3) / 5, confetti.size())]
-
-
-# --- Placas de estrada --------------------------------------------------------
-
-
-## Placa de rodovia: verde com filete branco, ou amarela com filete preto.
-static func sign_plate(ci: CanvasItem, rect: Rect2, yellow := false) -> void:
-	var face := Color("ffc526") if yellow else Color("0d6b3f")
-	var edge := UiKit.INK if yellow else Color("f2f6ee")
-	_rounded(ci, Rect2(rect.position + Vector2(1, 2), rect.size), UiKit.INK)
-	_rounded(ci, rect.grow(1), UiKit.INK)
-	_rounded(ci, rect, face)
-	_rounded(ci, rect.grow(-1), edge)
-	_rounded(ci, rect.grow(-2), face)
-
-
-static func _rounded(ci: CanvasItem, r: Rect2, c: Color) -> void:
-	ci.draw_rect(Rect2(r.position + Vector2(1, 0), r.size - Vector2(2, 0)), c)
-	ci.draw_rect(Rect2(r.position + Vector2(0, 1), r.size - Vector2(0, 2)), c)
-
-
-## Escudo de rodovia com a sigla do estado, centrado em [param c].
-static func shield(ci: CanvasItem, c: Vector2, text: String) -> void:
-	for ring: Array in [
-		[2.0, UiKit.INK], [1.0, Color("f2f6ee")], [0.0, UiKit.INK], [-1.0, Color("f2f6ee")]
-	]:
-		var g: float = ring[0]
-		var points := PackedVector2Array()
-		for p: Vector2 in SHIELD:
-			points.append(c + p + p.sign() * g)
-		ci.draw_colored_polygon(points, ring[1])
-	var w := UiKit.text_width(text, 8)
-	ci.draw_string(
-		PixelFont.get_font(),
-		(c + Vector2(-w / 2.0 + 0.5, 4)).floor(),
-		text,
-		HORIZONTAL_ALIGNMENT_LEFT,
-		-1,
-		8,
-		UiKit.INK
-	)
