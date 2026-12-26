@@ -9,9 +9,9 @@ const TOP := 36.0
 const CARD_H := 52.0
 const GAP := Vector2(8, 8)
 const SIDE := 6.0
-const CAR_SCALE := 0.58
-const CAR_X := 30.0  ## Centro do carro no cartão.
-const TEXT_X := 60.0
+const CAR_SCALE := 0.5  ## Metade exata: outra escala mistura as cores-marcador
+const CAR_X := 28.0  ## Centro do carro no cartão.
+const TEXT_X := 58.0
 const DIM := Color(1, 1, 1, 0.6)
 
 
