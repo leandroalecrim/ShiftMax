@@ -69,7 +69,18 @@ func test_arte_em_dobro_acompanha_a_folha_normal() -> void:
 	for kind: String in ["spin", "flip"]:
 		var m := CarTumble.spin_meta() if kind == "spin" else CarTumble.flip_meta()
 		var frame := Vector2(m.frame[0], m.frame[1]) * CarSprite.HD_SCALE
-		var rows := ceili(float(m.frames) / CarTumble.HD_COLUMNS)
+		var columns := int(m.hd_columns)
+		var rows := ceili(float(m.frames) / columns)
 		for model: String in m.models:
 			var size := CarTumble.hd_sheet(kind, model).get_size()
-			assert_eq(size, frame * Vector2(CarTumble.HD_COLUMNS, rows), "%s %s" % [kind, model])
+			assert_eq(size, frame * Vector2(columns, rows), "%s %s" % [kind, model])
+
+
+func test_folhas_de_batida_cabem_em_celulares() -> void:
+	for kind: String in ["spin", "flip"]:
+		var m := CarTumble.spin_meta() if kind == "spin" else CarTumble.flip_meta()
+		var sheet := CarTumble.spin_sheet() if kind == "spin" else CarTumble.flip_sheet()
+		var rows := ceili(float(m.frames) / int(m.columns)) * (m.models as Array).size()
+		assert_eq(sheet.get_size(), Vector2(m.frame[0] * m.columns, m.frame[1] * rows), kind)
+		for size in [sheet.get_size(), CarTumble.hd_sheet(kind, m.models[0]).get_size()]:
+			assert_true(size.x <= 4096 and size.y <= 4096, "%s: %s" % [kind, size])
