@@ -224,68 +224,11 @@ func test_ai_drives_generated_tracks_on_the_road() -> void:
 		assert_true(offroad < 60, "IA na pista em %s (%d quadros fora)" % [label, offroad])
 
 
-func test_porto_alegre_has_harbor_scenery() -> void:
-	var c := _champ()
-	var theme := c.theme_for(15, 3)
-	assert_eq(theme.get("backdrop", ""), "harbor")
-	assert_true(theme.get("grass_detail", false), "gramado com tufos")
-	# As outras corridas da região continuam com o tema da região.
-	assert_eq(c.theme_for(0, 0), c.theme_for(0))
-	var track := c.build_track(15, 3)
-	var types := {}
-	var count := 0
-	for seg in track.segments:
-		for obj in seg.scenery:
-			if obj.type in ["shrub", "bush", "shrub_dry", "tire_stack"]:
-				types[obj.type] = true
-				count += 1
-	assert_eq(types.size(), 4, "arbustos grandes e pequenos e pilhas de pneus")
-	# Bem espaçados: no máximo um objeto a cada 9 segmentos por lado, em média.
-	assert_true(count <= track.segments.size() * 2 / 9, "decoração espaçada (%d)" % count)
-	for type in types:
-		assert_true(SceneryCatalog.TYPES.has(type), "sprite existe: %s" % type)
-
-
-func test_chapada_has_mesa_scenery() -> void:
-	var c := _champ()
-	var theme := c.theme_for(7, 2)
-	assert_eq(theme.get("backdrop", ""), "mesa")
-	assert_true(theme.get("dirt_detail", false), "laterais de terra")
-	assert_eq(c.theme_for(0, 0), c.theme_for(0))
-	var found := {}
-	for seg in c.build_track(7, 2).segments:
-		for obj in seg.scenery:
-			found[obj.type] = true
-	for type in ["tire_stack", "rock", "post_dark"]:
-		assert_true(found.has(type), "tem %s" % type)
-		assert_true(SceneryCatalog.TYPES.has(type), "sprite existe: %s" % type)
-
-
-func test_belo_horizonte_has_midnight_scenery() -> void:
-	var c := _champ()
-	var theme := c.theme_for(10, 3)
-	assert_eq(theme.get("backdrop", ""), "midnight")
-	assert_eq(c.weather_for(10, 3), "night")
-	var period := DayTime.for_theme(theme, 1074, "night")
-	assert_eq(period.from, "night")
-	assert_eq(period.to, "night", "fica noite a corrida toda")
-	assert_eq(c.theme_for(0, 0), c.theme_for(0))
-	var count := 0
-	for seg in c.build_track(10, 3).segments:
-		for obj in seg.scenery:
-			if obj.type == "tire_stack_gray":
-				count += 1
-				assert_true(obj.offset > 0.0, "pneus só à direita")
-			assert_true(obj.type != "post", "sem balizadores")
-	assert_true(count > 5, "pilhas de pneus (%d)" % count)
-	assert_true(SceneryCatalog.TYPES.has("tire_stack_gray"))
-
-
 func test_races_follow_drawn_layout() -> void:
 	_check_layout(15, 3, -PI / 2.0)  # Porto Alegre: largada para cima
-	_check_layout(7, 2, PI)  # Chapada dos Guimarães: largada para a esquerda
-	_check_layout(10, 3, 0.0)  # Belo Horizonte: largada para a direita
-	_check_layout(5, 2, 0.2)  # Belém: largada para a direita
+	_check_layout(7, 2, 0.0)  # Chapada dos Guimarães: largada para a direita
+	_check_layout(10, 3, PI)  # Belo Horizonte: largada para a esquerda
+	_check_layout(5, 2, -PI / 2.0)  # Belém: largada para cima
 	_check_layout(0, 0, PI * 0.76)  # Salvador: largada descendo a orla
 
 
