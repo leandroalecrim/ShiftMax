@@ -19,6 +19,7 @@ lanternas, que o jogo troca em tempo de execução (CarSprite).
 Saídas:
   game/assets/sprites/car_rear.png       linha = modelo x fase da roda,
                                          coluna = ângulo
+  game/assets/sprites/car_rear_hd.png    a mesma folha em dobro (definição alta)
   game/assets/sprites/car_rear_mips.png  mipmaps prontos (voto da cor mais
                                          comum), empilhados de cima para baixo
   game/data/car_sprites.json             quadro, âncora, modelos, fases,
@@ -37,12 +38,14 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[2] / "game"
 OUT = ROOT / "assets/sprites/car_rear.png"
 OUT_MIPS = ROOT / "assets/sprites/car_rear_mips.png"
+OUT_HD = ROOT / "assets/sprites/car_rear_hd.png"
 META = ROOT / "data/car_sprites.json"
 
 FW, FH = 176, 72  # quadro em 1x (folga para os ângulos de curva)
 ANCHOR = (88, 62)  # centro da base (pneus traseiros) dentro do quadro
 BASE_WIDTH = 80.0  # largura da traseira, em pixels, na escala 1
 SS = 4  # superamostragem
+HD = 2  # ampliação da arte da definição alta (car_*_hd.png)
 YAWS = [round(-20 + 2.5 * i, 2) for i in range(17)]  # + = frente p/ a direita
 WHEEL_PHASES = 4
 TREAD_GROOVES = 12  # sulcos da banda de rodagem por volta
@@ -977,7 +980,18 @@ def pack_mips(levels):
     return out
 
 
+def set_scale(k):
+    """Tamanho dos quadros: 1 = o de sempre; 2 = arte em dobro."""
+    global FW, FH, ANCHOR, BASE_WIDTH
+    FW, FH, ANCHOR, BASE_WIDTH = 176 * k, 72 * k, (88 * k, 62 * k), 80.0 * k
+
+
 def main():
+    # Arte em dobro da definição alta: nível extra acima da folha normal. As
+    # medidas do JSON continuam as da escala 1.
+    set_scale(HD)
+    Image.fromarray(build_sheet()[0], "RGBA").save(OUT_HD, optimize=True)
+    set_scale(1)
     sheet, meta = build_sheet()
     OUT.parent.mkdir(parents=True, exist_ok=True)
     Image.fromarray(sheet, "RGBA").save(OUT, optimize=True)

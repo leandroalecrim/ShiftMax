@@ -9,6 +9,7 @@ extends Node
 ## desses limites sobram faixas pretas, mas o jogo nunca estica nem corta. Modos fixos: 4:3 clássico
 ## (320x224) e 16:9 (400x224).
 
+## A resolução interna ou a ampliação dela mudou.
 signal size_changed(size: Vector2i)
 
 enum Mode { AUTO, CLASSIC, WIDE }
@@ -21,6 +22,8 @@ const WIDE_SIZE := Vector2i(400, 224)
 
 var mode := Mode.AUTO
 var size := BASE  ## Resolução interna atual.
+var zoom := 1  ## Quantas vezes a resolução interna é ampliada na janela.
+var high_detail := true  ## Opção "Definição": corrida em definição alta.
 
 
 func _ready() -> void:
@@ -49,6 +52,16 @@ static func size_for(window: Vector2i, p_mode: int = Mode.AUTO) -> Vector2i:
 	return Vector2i(w, clampi(window.y / s, BASE.y, max_h))
 
 
+## Maior ampliação inteira de [param content] que cabe em [param window].
+static func zoom_for(window: Vector2i, content: Vector2i) -> int:
+	return maxi(1, mini(window.x / content.x, window.y / content.y))
+
+
+## Fator do [PixelDetail] para a corrida nesta janela.
+func race_detail() -> int:
+	return PixelDetail.for_zoom(zoom) if high_detail else 1
+
+
 ## Verdadeiro com a tela em pé (mais alta que larga).
 func is_portrait() -> bool:
 	return size.y > size.x
@@ -67,6 +80,8 @@ func _refresh() -> void:
 	window.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_KEEP
 	if window.content_scale_size != new_size:
 		window.content_scale_size = new_size
-	if new_size != size:
+	var new_zoom := zoom_for(window.size, new_size)
+	if new_size != size or new_zoom != zoom:
 		size = new_size
+		zoom = new_zoom
 		size_changed.emit(size)

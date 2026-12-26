@@ -33,6 +33,11 @@ const SHADOW_LAYERS := [Vector2(1.12, 0.18), Vector2(1.0, 0.2), Vector2(0.78, 0.
 ## Altura (pixels na escala 1) em que a sombra fica mais clara e espalhada.
 const SHADOW_FADE_HEIGHT := 90.0
 
+## Quadros em dobro (definição alta), um arquivo por modelo, em grade.
+const HD_PATH := "res://assets/sprites/car_%s_%s_hd.png"
+const HD_COLUMNS := 4
+
+static var _hd_sheets := {}
 static var _spin_sheet: Texture2D
 static var _spin_meta := {}
 static var _flip_sheet: Texture2D
@@ -67,6 +72,14 @@ static func flip_meta() -> Dictionary:
 	return _flip_meta
 
 
+## Folha em dobro do rodopio ou da capotagem ([param kind]) do modelo.
+static func hd_sheet(kind: String, model_name: String) -> Texture2D:
+	var path := HD_PATH % [kind, model_name]
+	if not _hd_sheets.has(path):
+		_hd_sheets[path] = ImageTexture.create_from_image(PixelDetail.load_rgba(path))
+	return _hd_sheets[path]
+
+
 static func _load_meta(path: String) -> Dictionary:
 	var data = JSON.parse_string(FileAccess.get_file_as_string(path))
 	return data if typeof(data) == TYPE_DICTIONARY else {"frames": 1}
@@ -74,7 +87,8 @@ static func _load_meta(path: String) -> Dictionary:
 
 ## Desenha o carro rodopiando ou capotando ([param kind] é um
 ## [enum CarPhysics.Tumble]) com a base em ([param cx], [param by]).
-## [param progress] vai de 0 a 1; [param dir] é o lado do giro.
+## [param progress] vai de 0 a 1; [param dir] é o lado do giro. Com
+## [param close] (o carro do jogador), a definição alta usa a arte em dobro.
 static func draw(
 	ci: CanvasItem,
 	cx: float,
@@ -84,7 +98,8 @@ static func draw(
 	kind: int,
 	progress: float,
 	dir: float,
-	model: int = 0
+	model: int = 0,
+	close := false
 ) -> void:
 	if scale * CarSprite.BASE_WIDTH < 2.0:
 		return
@@ -116,6 +131,10 @@ static func draw(
 	draw_shadow(ci, ground, s, points, height, p.mirror)
 	var origin := ground - Vector2(0.0, height) * s
 	var src := Rect2(Vector2(col * size.x, row * size.y), size)
+	if close and PixelDetail.is_high():
+		sheet = hd_sheet("flip" if flip else "spin", name)
+		var cell := Vector2(col % HD_COLUMNS, col / HD_COLUMNS)
+		src = Rect2(cell * size * CarSprite.HD_SCALE, size * CarSprite.HD_SCALE)
 	var dest := Rect2(-center * s, size * s)
 	var mirrored: bool = p.mirror
 	if mirrored:
@@ -126,10 +145,7 @@ static func draw(
 			dest.position = dest.position.round()
 	CarSprite.use_material(ci)
 	ci.draw_texture_rect_region(sheet, dest, src, Color(body, CarSprite.CAR_ALPHA))
-	if Tint.amount > 0.0:
-		var fog := Tint.color
-		fog.a = CarSprite.safe_alpha(Tint.amount)
-		ci.draw_texture_rect_region(CarSprite.silhouette_texture(sheet), dest, src, fog)
+	Tint.cover(ci, sheet, dest, src)
 	if mirrored:
 		ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
