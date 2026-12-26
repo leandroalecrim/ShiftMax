@@ -53,6 +53,7 @@ func _ready() -> void:
 		track = Session.quick_build_track()
 		weather_id = Session.quick_resolve_weather()
 		period = DayTime.for_theme(Session.quick_theme(), randi(), weather_id)
+	_update_detail()
 	Display.size_changed.connect(_layout)
 	start_race()
 	_start_cutscene()
@@ -192,6 +193,7 @@ static func _view_height(area_h: int, count: int) -> int:
 
 ## Reposiciona as visões quando o tamanho da tela muda.
 func _layout(screen: Vector2i) -> void:
+	_update_detail()
 	var area := race_area(screen)
 	var view_h := _view_height(area.size.y, views.size())
 	for i in views.size():
@@ -249,7 +251,15 @@ func _unhandled_input(event: InputEvent) -> void:
 		gearbox.mode = Gearbox.Mode.AUTO if manual else Gearbox.Mode.MANUAL
 
 
+## Definição da corrida pela opção e pela janela; menus e cenas ficam na normal.
+func _update_detail() -> void:
+	PixelDetail.factor = Display.race_detail()
+	ScreenFx.sharp = PixelDetail.is_high()
+
+
 func _exit_tree() -> void:
+	PixelDetail.factor = 1
+	ScreenFx.sharp = false
 	TouchControls.tap_anywhere = false
 	TouchControls.race_mode = false
 	TouchControls.race_rect = Rect2()

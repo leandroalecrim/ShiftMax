@@ -5,7 +5,8 @@ shader_type canvas_item;
 // faixa estreita que marca "isto é um carro" (0,997 normal, 0,993 freando).
 // Pixels magenta (cores-marcador) viram a rampa da carroceria, os verdes
 // viram as lanternas e o resto do carro (vidro, pneus, contorno) passa sem
-// tingir. Qualquer outro desenho do mesmo nó segue o caminho normal.
+// tingir. Com 2 somado ao vermelho do modulate, sai só a silhueta na cor
+// pedida (neblina e noite). Qualquer outro desenho do mesmo nó segue o caminho normal.
 
 const vec3 OFF_1 = vec3(0.784, 0.290, 0.235); // c84a3c
 const vec3 OFF_2 = vec3(0.604, 0.125, 0.094); // 9a2018
@@ -44,7 +45,10 @@ void vertex() {
 void fragment() {
 	vec4 t = texture(TEXTURE, UV);
 	float a = tag.a;
-	if (a > 0.985 && a < 0.9995 && t.a > 0.0) {
+	if (tag.r > 1.5) {
+		// Neblina por cima do carro: a silhueta da folha numa cor só.
+		COLOR = vec4(tag.r - 2.0, tag.gb, a * t.a);
+	} else if (a > 0.985 && a < 0.9995 && t.a > 0.0) {
 		vec3 c = t.rgb / max(t.a, 0.001);
 		bool braking = a < 0.9945;
 		if (c.g < 0.03 && abs(c.r - c.b) < 0.03 && c.r > 0.1) {

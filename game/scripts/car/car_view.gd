@@ -72,9 +72,10 @@ func update_from(car: CarPhysics, braking: bool, delta: float) -> void:
 	if car.crashed:
 		shake = 3.0
 	_bounce = 0.0
+	var px := float(PixelDetail.factor)
 	if car.speed > 1.0 and _tumble == CarPhysics.Tumble.NONE:
-		_bounce = roundf(sin(_time * 40.0) * shake * car.speed_percent())
-		_bounce -= roundf(sin(_jolt * PI) * JOLT_HOP * _jolt_power)
+		_bounce = roundf(sin(_time * 40.0) * shake * car.speed_percent() * px)
+		_bounce -= roundf(sin(_jolt * PI) * JOLT_HOP * _jolt_power * px)
 	_jolt = move_toward(_jolt, 0.0, delta / (JOLT_TIME * sqrt(_jolt_power)))
 	_emit(car, braking, delta)
 	particles.step(delta, -_steer * car.speed_percent() * 140.0)
@@ -88,6 +89,22 @@ func base_point() -> Vector2:
 	return Vector2(roundf(size.x / 2.0), size.y - 6.0 * car_scale + _bounce)
 
 
+## As partículas vivem em pixels do jogo, qualquer que seja a definição: a base
+## e a escala do carro nessa medida.
+func _particle_base() -> Vector2:
+	return base_point() / PixelDetail.factor
+
+
+func _particle_scale() -> float:
+	return car_scale / PixelDetail.factor
+
+
+func _draw_particles(front: bool) -> void:
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE * PixelDetail.factor)
+	particles.draw(self, front)
+	draw_set_transform(Vector2.ZERO)
+
+
 ## Quanto o desenho está virado (veja [method CarSprite.frame_for]).
 func lean() -> float:
 	return _steer
@@ -99,8 +116,11 @@ func burst(ramp: Array) -> void:
 	for i in 16:
 		var out := -1.0 if i % 2 == 0 else 1.0
 		p.emit(
-			base_point() + Vector2(out * p.randf_range(6, 40), p.randf_range(-34, -4)) * car_scale,
-			Vector2(out * p.randf_range(30, 110), p.randf_range(-130, -20)) * car_scale,
+			(
+				_particle_base()
+				+ Vector2(out * p.randf_range(6, 40), p.randf_range(-34, -4)) * _particle_scale()
+			),
+			Vector2(out * p.randf_range(30, 110), p.randf_range(-130, -20)) * _particle_scale(),
 			p.randf_range(0.3, 0.55),
 			3.0,
 			1.0,
@@ -113,8 +133,8 @@ func burst(ramp: Array) -> void:
 ## Solta partículas conforme o estado do carro (a 60 emissões por segundo).
 func _emit(car: CarPhysics, braking: bool, delta: float) -> void:
 	_emit_clock += delta
-	var k := car_scale
-	var base := base_point()
+	var k := _particle_scale()
+	var base := _particle_base()
 	var tires := [base + Vector2(-36, -2) * k, base + Vector2(36, -2) * k]
 	var pct := car.speed_percent()
 	var accelerating := car.speed > _last_speed + 0.5
@@ -214,10 +234,13 @@ func _splash(base: Vector2, color: Color, pct: float) -> void:
 	for i in 4:
 		var out := -1.0 if i % 2 == 0 else 1.0
 		p.emit(
-			base + Vector2(out * p.randf_range(26, 42), p.randf_range(-6, 0)) * car_scale,
-			Vector2(out * p.randf_range(30, 120), p.randf_range(-150, -50) * pct) * car_scale,
+			base + Vector2(out * p.randf_range(26, 42), p.randf_range(-6, 0)) * _particle_scale(),
+			(
+				Vector2(out * p.randf_range(30, 120), p.randf_range(-150, -50) * pct)
+				* _particle_scale()
+			),
 			p.randf_range(0.25, 0.5),
-			3.0 * car_scale,
+			3.0 * _particle_scale(),
 			1.0,
 			[color.lightened(0.35), color, color.darkened(0.2)],
 			true,
@@ -229,7 +252,7 @@ func _splash(base: Vector2, color: Color, pct: float) -> void:
 ## capotagem bate no chão.
 func _emit_tumble(base: Vector2, delta: float) -> void:
 	var p := particles
-	var k := car_scale
+	var k := _particle_scale()
 	var spinning := _tumble == CarPhysics.Tumble.SPIN or _tumble == CarPhysics.Tumble.SPIN_LONG
 	if _tumble == CarPhysics.Tumble.FLIP:
 		var landings := CarTumble.flip_landings(_tumble_progress)
@@ -251,7 +274,7 @@ func _emit_tumble(base: Vector2, delta: float) -> void:
 
 func _land_burst(base: Vector2) -> void:
 	var p := particles
-	var k := car_scale
+	var k := _particle_scale()
 	for i in 12:
 		var out := -1.0 if i % 2 == 0 else 1.0
 		p.emit(
@@ -281,7 +304,7 @@ func _land_burst(base: Vector2) -> void:
 
 func _draw() -> void:
 	var size := get_viewport_rect().size
-	particles.draw(self, false)
+	_draw_particles(false)
 	var tumbling := _tumble != CarPhysics.Tumble.NONE
 	if headlights and not tumbling:
 		_draw_headlights(size)
@@ -297,12 +320,13 @@ func _draw() -> void:
 			_tumble,
 			_tumble_progress,
 			_tumble_dir,
-			model
+			model,
+			true
 		)
 		Tint.reset()
 		if _damage >= SMOKE_FROM:
 			_draw_smoke(size)
-		particles.draw(self, true)
+		_draw_particles(true)
 		return
 	CarSprite.draw(
 		self,
@@ -330,14 +354,15 @@ func _draw() -> void:
 		)
 	if _damage >= SMOKE_FROM:
 		_draw_smoke(size)
-	particles.draw(self, true)
+	_draw_particles(true)
 
 
 func _draw_headlights(size: Vector2) -> void:
 	var k := car_scale
 	var base_y := size.y - 20.0 * k
 	var top_y := size.y * 0.58
-	var cx := size.x / 2.0 + _steer * 12.0
+	var px := float(PixelDetail.factor)
+	var cx := size.x / 2.0 + _steer * 12.0 * px
 	var light := Color(1.0, 0.95, 0.7, 0.10 * light_level)
 	for spread in [1.0, 0.6]:
 		draw_colored_polygon(
@@ -345,8 +370,8 @@ func _draw_headlights(size: Vector2) -> void:
 				[
 					Vector2(size.x / 2.0 - 30.0 * k, base_y),
 					Vector2(size.x / 2.0 + 30.0 * k, base_y),
-					Vector2(cx + 70.0 * spread, top_y),
-					Vector2(cx - 70.0 * spread, top_y),
+					Vector2(cx + 70.0 * px * spread, top_y),
+					Vector2(cx - 70.0 * px * spread, top_y),
 				]
 			),
 			light

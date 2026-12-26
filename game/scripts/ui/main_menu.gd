@@ -17,7 +17,7 @@ const MAIN_OPTIONS: Array[String] = ["CAMPEONATO", "CORRIDA RÁPIDA", "OPÇÕES"
 const QUICK_ROWS := 5  ## Jogadores, pista, clima, continuar, voltar.
 ## Música, efeitos, câmbio J1/J2, vibração, tela cheia, efeitos de tela,
 ## controles J1/J2, voltar.
-const OPTION_ROWS := 11
+const OPTION_ROWS := 12
 const LOGO_Y := 62.0  ## Topo do logotipo na tela de título.
 const ACTION_NAMES := {
 	"accelerate": "Acelerar",
@@ -250,8 +250,8 @@ func _cars_input(event: InputEvent) -> void:
 func _options_confirm() -> void:
 	if selected == OPTION_ROWS - 1:
 		_options_back()
-	elif selected == 8 or selected == 9:
-		controls_player = selected - 7
+	elif selected == 9 or selected == 10:
+		controls_player = selected - 8
 		controls_col = 0
 		_go(Screen.CONTROLS)
 	else:
@@ -271,7 +271,7 @@ func _controls_confirm() -> void:
 
 func _controls_back() -> void:
 	Settings.save()
-	_go(Screen.OPTIONS, 7 + controls_player)
+	_go(Screen.OPTIONS, 8 + controls_player)
 
 
 ## Grava a tecla (coluna teclado) ou o botão (coluna controle) apertado.
@@ -320,6 +320,8 @@ func _options_change_by(d: int) -> void:
 			Settings.screen_fx = wrapi(Settings.screen_fx + d, 0, ScreenFx.NAMES.size())
 		7:
 			Settings.screen_format = wrapi(Settings.screen_format + d, 0, 3)
+		8:
+			Settings.high_detail = not Settings.high_detail
 	Settings.apply()
 
 
@@ -402,7 +404,7 @@ func _draw_list(size: Vector2, items: Array, top: float) -> void:
 ## botões em barra abaixo dela.
 func _draw_rows(size: Vector2, rows: Array, top: float, title := "") -> void:
 	var fields := rows.filter(func(r: Array) -> bool: return r.size() > 1)
-	var row_h := 14.0 if fields.size() > 9 else 15.0
+	var row_h := 13.0 if fields.size() > 10 else 14.0 if fields.size() > 9 else 15.0
 	var box := Rect2(28, top, size.x - 56, fields.size() * row_h + 10)
 	UiKit.panel(self, box, title)
 	var y := box.position.y + 6
@@ -466,6 +468,7 @@ func _draw_options(size: Vector2) -> void:
 		["Tela cheia", "SIM" if Settings.fullscreen else "NÃO"],
 		["Efeitos de tela", ScreenFx.NAMES[Settings.screen_fx]],
 		["Formato de tela", Display.NAMES[Settings.screen_format]],
+		["Definição", "ALTA" if Settings.high_detail else "CLÁSSICA"],
 		["Controles J1", "configurar"],
 		["Controles J2", "configurar"],
 		["VOLTAR"],

@@ -119,7 +119,7 @@ static func draw_ground(road: RoadRenderer, item: Dictionary, fog: float, light:
 	var walk := road.lit("sidewalk_dark" if seg.dark else "sidewalk_light", fog, light)
 	var lot := road.lit("lot", fog, light)
 	var curb := road.lit("curb", fog, light)
-	var near: bool = item.p1.y - item.p2.y >= NEAR_BAND
+	var near: bool = item.p1.y - item.p2.y >= NEAR_BAND * PixelDetail.factor
 	for side: float in [-1.0, 1.0]:
 		_band(road, item, side, FRONT, LOT, lot)
 		_band(road, item, side, CURB, FRONT, walk)

@@ -32,6 +32,7 @@ var engine_sound: EngineSound
 var _sky_offset := 0.0
 var _sky_prev := 0.0
 var _viewport: SubViewport
+var _hud_layer: CanvasLayer
 var _split := false
 var _was_crashed := false
 var _period_changes := false
@@ -44,12 +45,12 @@ func setup(p_race: Race, p_racer: Racer, number: int, view_size: Vector2i) -> vo
 	racer = p_racer
 	player_number = number
 	stretch = true
-	size = view_size
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_resize_viewport(view_size)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	var viewport := SubViewport.new()
 	_viewport = viewport
-	viewport.size = view_size
 	viewport.canvas_item_default_texture_filter = (
 		Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
 	)
@@ -85,6 +86,7 @@ func setup(p_race: Race, p_racer: Racer, number: int, view_size: Vector2i) -> vo
 
 	var layer := CanvasLayer.new()
 	viewport.add_child(layer)
+	_hud_layer = layer
 	hud = RaceHud.new()
 	overlay = RaceOverlay.new()
 	notice = RaceNotice.new()
@@ -104,8 +106,8 @@ func setup(p_race: Race, p_racer: Racer, number: int, view_size: Vector2i) -> vo
 
 ## Ajusta a visão a um novo tamanho (janela redimensionada, celular girado).
 func resize(view_size: Vector2i) -> void:
-	size = view_size
-	_viewport.size = view_size
+	_resize_viewport(view_size)
+	_hud_layer.scale = Vector2.ONE * PixelDetail.factor
 	for control in [popup, hud, notice, overlay]:
 		control.size = view_size
 	# Canto superior direito, com volta e posição centralizadas embaixo; o
@@ -116,6 +118,13 @@ func resize(view_size: Vector2i) -> void:
 	overlay.info_anchor = Vector2(roundf(right - map.x / 2.0), mini_map.position.y + map.y + 1)
 	car_view.car_scale = road.player_car_scale()
 	racer.offset = road.player_distance()
+
+
+## Na definição alta a SubViewport tem mais pixels e o contêiner encolhe para
+## ocupar o mesmo lugar. O contêiner ajusta a SubViewport sozinho (`stretch`).
+func _resize_viewport(view_size: Vector2i) -> void:
+	scale = Vector2.ONE / PixelDetail.factor
+	size = view_size * PixelDetail.factor
 
 
 ## Troca as cores do tema ([param theme_palette]), aplica o clima e o

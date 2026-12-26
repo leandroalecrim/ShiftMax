@@ -18,14 +18,11 @@ const BOTTOM_BAR_H := 4.0
 const PITCH_LIMIT := 0.7
 ## Quanto a garoa e o aguaceiro multiplicam a neblina do clima.
 const RAIN_FOG := Vector2(0.6, 1.6)
-const SKY_FLASH := Color(0.8, 0.86, 1.0, 0.6)
 const LAMP_ROAD := 0.55  ## Quanto da cor original o poste devolve à pista.
 const LAMP_CLEARS := 0.6  ## Quanto da escuridão some embaixo do poste.
 const LAMP_WARM := Color(1.0, 0.88, 0.66)
 const LAMP_GLOW := Color(1.0, 0.8, 0.45, 0.09)
 const WIRE_COLOR := Color("565c72")
-const BOLT_COLOR := Color(1.0, 1.0, 1.0)
-const BOLT_GLOW := Color(0.62, 0.72, 1.0, 0.45)
 
 ## Cores padrão; cada região pode trocar qualquer uma com [method set_palette].
 const DEFAULT_PALETTE := {
@@ -85,6 +82,9 @@ var storm: RainStorm
 ## Sol forte do clima (0 a 1); à noite não vale (veja [method heat_level]).
 var heat := 0.0
 
+## Chão com textura, só na definição alta.
+var ground_texture := GroundTexture.new()
+
 var _track: Track
 var _position := 0.0
 var _camera_x := 0.0
@@ -131,6 +131,7 @@ func set_theme_style(theme: Dictionary) -> void:
 ## para cores em hexadecimal (ex.: `{"grass_light": "e3c27a"}`).
 func _ready() -> void:
 	CarSprite.use_material(self)
+	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 
 
 func set_palette(overrides: Dictionary) -> void:
@@ -451,6 +452,7 @@ func _draw() -> void:
 	for i in _projected.size():
 		if _projected[i].visible:
 			_draw_segment(_projected[i], size, fog_amount(i))
+	ground_texture.flush(self)
 	_flush_ground()
 	# Cenário de trás para a frente para sobrepor corretamente.
 	Tint.color = fog_color
@@ -462,7 +464,8 @@ func _draw() -> void:
 	Tint.reset()
 	_draw_wires(size)
 	if bottom_bar:
-		draw_rect(Rect2(0, size.y - BOTTOM_BAR_H, size.x, BOTTOM_BAR_H), Color("0b0c10"))
+		var bar := BOTTOM_BAR_H * PixelDetail.factor
+		draw_rect(Rect2(0, size.y - bar, size.x, bar), Color("0b0c10"))
 
 
 func _draw_sky(size: Vector2) -> void:
@@ -482,7 +485,7 @@ func _draw_sky(size: Vector2) -> void:
 	if heat_level() > 0.0:
 		HotSun.draw_sun(self, sun_point(), horizon * HotSun.SUN_RADIUS, heat_level())
 	if storm:
-		_draw_lightning(size, horizon + pitch)
+		storm.draw_lightning(self, Rect2(0, -position.y, size.x, horizon + pitch + position.y))
 	# Abaixo do horizonte fica o chão distante (visível ao descer de um morro).
 	horizon += pitch
 	draw_rect(Rect2(0, horizon, size.x, size.y - horizon), _fogged(palette.grass_dark, _far_fog()))
@@ -521,7 +524,8 @@ func _ensure_backdrop(size: Vector2, horizon: float) -> void:
 			_far_fog(),
 			fog_color,
 			seed_value,
-			backdrop_style
+			backdrop_style,
+			PixelDetail.factor
 		)
 		return
 	for pair in [[_backdrop, _look_from], [_backdrop_to, _look_to]]:
@@ -534,7 +538,8 @@ func _ensure_backdrop(size: Vector2, horizon: float) -> void:
 			far,
 			look.fog_color,
 			seed_value,
-			backdrop_style
+			backdrop_style,
+			PixelDetail.factor
 		)
 
 
@@ -554,37 +559,18 @@ func _far_fog() -> float:
 	return fog_amount(draw_distance)
 
 
-## Clarão no céu e o risco do raio, atrás do fundo da pista.
-func _draw_lightning(size: Vector2, horizon: float) -> void:
-	var flash := storm.flash()
-	if flash <= 0.0:
-		return
-	var top := -position.y
-	var sky := Rect2(0, top, size.x, horizon - top)
-	draw_rect(sky, Color(SKY_FLASH, SKY_FLASH.a * flash))
-	var alpha := minf(1.0, flash * 2.0)
-	var lines := storm.bolt()
-	for i in lines.size():
-		var points := PackedVector2Array()
-		for p in lines[i]:
-			points.append((sky.position + p * sky.size).round())
-		var trunk := i == 0
-		var glow := Color(BOLT_GLOW, BOLT_GLOW.a * alpha)
-		draw_polyline(points, glow, 5.0 if trunk else 3.0)
-		draw_polyline(points, Color(BOLT_COLOR, alpha), 2.0 if trunk else 1.0)
-
-
 func _draw_stars(size: Vector2, horizon: float) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 4242
 	var shift := _sky_offset * 0.2 * size.x
+	var px := float(PixelDetail.factor)
 	for i in 60:
 		var sx := fposmod(rng.randf() * size.x * 2.0 - shift, size.x)
 		var sy := rng.randf() * horizon * 0.85 + _frame_pitch
 		var c := Color(1, 1, 1, rng.randf_range(0.3, 0.9) * _star_alpha())
-		draw_rect(Rect2(floorf(sx), floorf(sy), 1, 1), c)
+		draw_rect(Rect2(floorf(sx), floorf(sy), px, px), c)
 		if position.y + _frame_pitch > 0.0:
-			draw_rect(Rect2(floorf(sx), floorf(sy - horizon * 0.85), 1, 1), c)
+			draw_rect(Rect2(floorf(sx), floorf(sy - horizon * 0.85), px, px), c)
 
 
 func _star_alpha() -> float:
@@ -614,7 +600,11 @@ func _draw_segment(item: Dictionary, size: Vector2, fog := 0.0) -> void:
 	var grass: Color = palette.grass_dark if dark else palette.grass_light
 	if solid_near_grass and p1.y - p2.y > size.y * NEAR_GRASS_BAND:
 		grass = palette.grass_light.lerp(palette.grass_dark, 0.5)
-	_rect(0.0, p2.y, size.x, p1.y - p2.y, _fogged(grass, fog))
+	if PixelDetail.is_high():
+		var verge := "grass" if grass_detail else "dirt" if dirt_detail else "soft"
+		ground_texture.add(verge, item, camera_depth, _fogged(grass, fog), size.x)
+	else:
+		_rect(0.0, p2.y, size.x, p1.y - p2.y, _fogged(grass, fog))
 	if grass_detail or dirt_detail:
 		_draw_grass_tufts(item, size, fog)
 
@@ -633,7 +623,7 @@ func _draw_segment(item: Dictionary, size: Vector2, fog := 0.0) -> void:
 	_quad(p1.x - p1.w - r1, p1.y, p1.x - p1.w, p2.x - p2.w, p2.y, p2.x - p2.w - r2, rumble)
 	_quad(p1.x + p1.w, p1.y, p1.x + p1.w + r1, p2.x + p2.w + r2, p2.y, p2.x + p2.w, rumble)
 	if paved:
-		strip(item, -1.0, 1.0, -1.0, 1.0, lit("road_dark" if dark else "road_light", fog, light))
+		RoadSurface.pave(self, item, lit("road_dark" if dark else "road_light", fog, light))
 	else:
 		RoadSurface.draw(self, item, fog, light)
 
@@ -806,8 +796,9 @@ func _draw_grass_tufts(item: Dictionary, size: Vector2, fog: float) -> void:
 	var p1: Dictionary = item.p1
 	var p2: Dictionary = item.p2
 	var band: float = p1.y - p2.y
-	var tuft: float = minf(p1.w * 0.06, 4.0)
-	if band < 1.0 or tuft < 0.8:
+	var px := float(PixelDetail.factor)
+	var tuft: float = minf(p1.w * 0.06, 4.0 * px)
+	if band < px or tuft < 0.8 * px:
 		return
 	var base: Color = palette.grass_dark if item.seg.dark else palette.grass_light
 	var blade := _fogged(base.darkened(0.28), fog)
@@ -841,7 +832,7 @@ func _draw_grass_tufts(item: Dictionary, size: Vector2, fog: float) -> void:
 		_rect(x - tuft * 0.6, y - th * 0.7, bw, th * 0.7, blade)
 		_rect(x - bw * 0.5, y - th, bw, th, blade)
 		_rect(x + tuft * 0.4, y - th * 0.8, bw, th * 0.8, blade)
-		if tuft > 1.6:
+		if tuft > 1.6 * px:
 			_rect(x - bw * 0.5, y - th, bw, maxf(1.0, th * 0.25), tip)
 
 
@@ -948,7 +939,7 @@ func _draw_wires(size: Vector2) -> void:
 				points.append(at)
 				colors.append(Color(WIRE_COLOR, alpha))
 			if points.size() > 1:
-				draw_polyline_colors(points, colors, 1.0)
+				draw_polyline_colors(points, colors, PixelDetail.factor)
 
 
 ## Desenha carros de um segmento, interpolando entre as bordas projetadas.
