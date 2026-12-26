@@ -106,7 +106,6 @@ static func draw(
 	var p := pose(kind, progress, dir)
 	var flip := kind == CarPhysics.Tumble.FLIP
 	var m := flip_meta() if flip else spin_meta()
-	var sheet := flip_sheet() if flip else spin_sheet()
 	var s: float = scale * p.scale
 	var f: Array = m.get("frame", [240, 120])
 	var size := Vector2(f[0], f[1])
@@ -131,10 +130,13 @@ static func draw(
 	draw_shadow(ci, ground, s, points, height, p.mirror)
 	var origin := ground - Vector2(0.0, height) * s
 	var src := Rect2(Vector2(col * size.x, row * size.y), size)
+	var sheet: Texture2D
 	if close and PixelDetail.is_high():
 		sheet = hd_sheet("flip" if flip else "spin", name)
 		var cell := Vector2(col % HD_COLUMNS, col / HD_COLUMNS)
 		src = Rect2(cell * size * CarSprite.HD_SCALE, size * CarSprite.HD_SCALE)
+	else:
+		sheet = flip_sheet() if flip else spin_sheet()
 	var dest := Rect2(-center * s, size * s)
 	var mirrored: bool = p.mirror
 	if mirrored:
