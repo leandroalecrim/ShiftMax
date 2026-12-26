@@ -16,3 +16,10 @@ A referência de design (*Top Gear 2*, Mega Drive) é usada **apenas para estuda
 - ROMs e material extraído ficam **fora** do repositório. O `.gitignore` ignora `*.bin`, `*.gen`, `*.smd`, `*.zip` e a pasta `referencia/` como proteção extra.
 - Toda arte/áudio novo entra com autor e licença registrados em `CREDITS.md`.
 - Paletas e pistas são desenhadas pela equipe a partir dos temas de cada cidade do nosso jogo.
+
+## Identidade visual dos menus
+Os menus não seguem a referência: usam a linguagem das placas de rodovia brasileiras.
+- **Verde** informa, **amarelo** marca o que está escolhido, **azul** mostra o dinheiro, **vermelho** avisa e **cinza** é o que não dá para usar.
+- Texto liso nas placas, sem contorno; o contorno preto fica para o que é escrito direto sobre o cenário.
+- Dois fundos: a rodovia ao entardecer (título, opções, resultado) e a garagem de concreto (boxes, oficina, concessionária).
+- Telas novas usam `UiKit.board`, `bar`, `panel` e `plate`, com o fundo de `MenuBackdrop` e, quando há um estado, o `HighwayShield` dele.

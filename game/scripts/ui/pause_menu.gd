@@ -8,9 +8,8 @@ signal restart_requested
 signal quit_requested
 
 const SHADE := Color(0.02, 0.03, 0.08, 0.25)
-const TITLE := Color("ffd23f")
-const PLATE := Color(0.02, 0.03, 0.08, 0.6)
-const DIM := Color(1, 1, 1, 0.75)
+const BAR := Vector2(108, 14)  ## Placa de cada opção.
+const STEP := 17.0
 
 var options: Array[String] = ["CONTINUAR", "RECOMEÇAR", "SAIR"]
 var selected := 0
@@ -69,19 +68,14 @@ func _draw() -> void:
 	# Leve escurecida: a corrida continua visível atrás do aviso.
 	draw_rect(Rect2(Vector2.ZERO, size), SHADE)
 	var cx := size.x / 2.0
-	# "PAUSA" grande sobre o horizonte (o da visão de cima, na tela dividida).
+	# Placa "PAUSA" sobre o horizonte (o da visão de cima, na tela dividida).
 	var horizon := horizon_y if horizon_y > 0.0 else size.y / 2.0
-	UiKit.bold_outlined(self, Vector2(cx, horizon - 6), "PAUSA", 32, TITLE, 0, 2)
-	var top := horizon + (14 if horizon < size.y * 0.35 else 22)
-	var row := 12.0
-	var plate := Rect2(cx - 52, top - 10, 104, options.size() * row + 6)
-	draw_rect(plate.grow(1), Color(UiKit.INK, 0.8))
-	draw_rect(plate, PLATE)
+	var low := horizon < size.y * 0.35
+	UiKit.plate(self, Vector2(cx, horizon - 14), "PAUSA", 16, UiKit.Sign.BLUE)
+	var top := horizon + (4 if low else 12)
 	for i in options.size():
-		var sel := i == selected
-		var label := ("> %s <" if sel else "%s") % options[i]
-		var color := TITLE if sel else DIM
-		PixelFont.draw_outlined(self, Vector2(cx, top + i * row), label, 8, color, 0)
+		var rect := Rect2(Vector2(cx - BAR.x / 2.0, top + i * STEP), BAR)
+		UiKit.bar(self, rect, options[i], i == selected)
 
 
 ## A cena pode ter saído da árvore (troca de cena) durante o tratamento.

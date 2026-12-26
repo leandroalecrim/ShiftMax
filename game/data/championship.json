@@ -1,5 +1,5 @@
 {
-	"_comment": "Campeonato do Shift Max: 16 estados do Brasil, do Nordeste ao Sul, com 4 cidades cada. Traçados, prêmios e pontos próprios. O clima de cada corrida vem do campo weather da corrida ou sai dos pesos do tema (weather) pela semente; os pesos seguem o clima real da cidade. Os traçados com cantos em tools/tracks/make_layouts.py são gravados por ele.",
+	"_comment": "Campeonato do Shift Max: 16 estados do Brasil com 4 cidades cada. A lista regions vai do Nordeste ao Sul (é a ordem da corrida rápida); route é a ordem da campanha, que alterna as regiões do país. Traçados, prêmios e pontos próprios. O clima de cada corrida vem do campo weather da corrida ou sai dos pesos do tema (weather) pela semente; os pesos seguem o clima real da cidade. Os traçados com cantos em tools/tracks/make_layouts.py são gravados por ele.",
 	"rules": {
 		"races_per_region": 4,
 		"points": [25, 20, 16, 13, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1],
@@ -10,6 +10,7 @@
 		"repair_cost_full": 5000,
 		"starting_money": 5000
 	},
+	"route": ["ba", "pr", "pa", "mg", "ms", "ce", "sc", "to", "sp", "mt", "pe", "am", "go", "rs", "ma", "rj"],
 	"themes": {
 		"salvador": {
 			"_comment": "Encosta com o casario da Cidade Alta, o elevador e o farol sobre a baía; casas coloniais e coqueiros na beira. Chove mais de abril a julho.",
