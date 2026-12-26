@@ -1276,27 +1276,27 @@
 			"scenery_offset": [1.7, 4.2],
 			"weather": [["clear", 6], ["rain", 2], ["storm", 1], ["night", 2]]
 		},
-		"neve_em_sao_joaquim": {
-			"_comment": "Campo branco de neve e geada, araucárias carregadas e macieiras. Uma das cidades mais frias do Brasil: mínima média de 6 graus em julho, com neve em alguns invernos.",
-			"backdrop": "serra_com_neve",
+		"geada_em_sao_joaquim": {
+			"_comment": "Manhã de geada: céu limpo, campo verde com um véu branco, araucárias e macieiras. A geada é comum na serra catarinense; neve e gelo na estrada são raros e ficam de fora.",
+			"backdrop": "serra_catarinense",
 			"period": "morning",
 			"solid_near_grass": true,
 			"bottom_bar": true,
 			"post_type": "post_dark",
 			"palette": {
-				"grass_light": "eef4f8",
-				"grass_dark": "dde7ef",
+				"grass_light": "b4cca8",
+				"grass_dark": "a0bd96",
 				"rumble_light": "f8f8f8",
 				"rumble_dark": "c8323a",
-				"hills_far": "9fb0bc",
-				"hills_near": "8c9eaa",
-				"sky_top": "8fa8c8",
-				"sky_horizon": "e8ecf2"
+				"hills_far": "7f9a98",
+				"hills_near": "5f8468",
+				"sky_top": "5f98d8",
+				"sky_horizon": "e6eef2"
 			},
-			"scenery": [["araucaria_snow", 5], ["snow_mound", 3], ["snow_rock", 2], ["snow_post", 1]],
+			"scenery": [["araucaria", 5], ["apple_tree", 4], ["basalt_rock", 1], ["bush", 2]],
 			"scenery_gap": [6, 15],
 			"scenery_offset": [1.7, 4.2],
-			"weather": [["snow", 6], ["clear", 3], ["fog", 2]]
+			"weather": [["clear", 5], ["fog", 4], ["cloudy", 2], ["rain", 1]]
 		},
 		"festa_em_joinville": {
 			"_comment": "Ruas de enxaimel, moinhos e flores, com a mata da serra atrás. Uma das cidades mais chuvosas do Sul: 294 mm em janeiro.",
@@ -2178,14 +2178,14 @@
 				},
 				{
 					"name": "São Joaquim",
-					"theme": "neve_em_sao_joaquim",
-					"weather": "snow",
+					"theme": "geada_em_sao_joaquim",
+					"weather": "clear",
 					"layout": [[460, 650], [370, 650], [310, 650], [260, 618], [220, 592], [170, 560], [143, 506], [117, 454], [90, 400], [103, 341], [117, 279], [130, 220], [182, 190], [218, 170], [270, 140], [322, 164], [348, 176], [400, 200], [424, 152], [436, 128], [460, 80], [508, 68], [532, 62], [580, 50], [604, 86], [616, 104], [640, 140], [672, 160], [688, 170], [720, 190], [780, 186], [810, 184], [870, 180], [878, 228], [882, 252], [890, 300], [842, 332], [818, 348], [770, 380], [782, 420], [788, 440], [800, 480], [848, 496], [872, 504], [920, 520], [896, 564], [884, 586], [860, 630], [812, 638], [788, 642], [740, 650], [680, 650]],
 					"seed": 7109,
 					"length": 1900,
 					"hilliness": 0.75,
 					"laps": 3,
-					"hazards": [["ice", 8]]
+					"hazards": [["fallen_rock", 3], ["pothole", 3]]
 				},
 				{
 					"name": "Joinville",
@@ -2248,7 +2248,7 @@
 					"hilliness": 0.75,
 					"laps": 3,
 					"surfaces": [["cobble", 2, 220]],
-					"hazards": [["puddle", 2], ["ice", 2]]
+					"hazards": [["puddle", 3]]
 				},
 				{
 					"name": "Porto Alegre",

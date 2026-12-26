@@ -69,7 +69,7 @@ Cada corrida de `championship.json` pode ter dois campos com o que é típico da
 - **`surfaces`** (`RoadSurface`): `[piso]` cobre a volta inteira; `[piso, trechos, segmentos de cada um]` cobre só trechos, com asfalto na largada e no grid. O seguinte cobre o anterior (pontes numa estrada de terra). Pisos: `dirt`, `red_dirt`, `sand`, `cobble` e `wood`. Cada um tem aderência e velocidade máxima próprias, que valem também para os rivais.
 - **`hazards`** (`RoadHazard`): `[tipo, quantos]`.
   - `pothole`: tira 14% da velocidade e dá um pouco de dano.
-  - Manchas: `mud` e `sand_drift` seguram o carro; `puddle`, `ice` e `grain` tiram a aderência.
+  - Manchas: `mud` e `sand_drift` seguram o carro; `puddle` e `grain` tiram a aderência.
   - `fallen_rock`: batida de verdade (a toda e de frente, capota).
   - Bichos (`donkey`, `zebu`, `hereford`, `caiman`, `capybara`, `anteater`, `maned_wolf`, `coati`): atravessam devagar. Na batida o carro perde velocidade e o bicho foge ileso, voltando depois.
 - Pedra e bicho só aparecem onde dá para ver de longe e desviar, com uma placa amarela antes. Sempre sobra pelo menos uma faixa livre, e os rivais também desviam.

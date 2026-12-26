@@ -99,7 +99,7 @@ func test_pedra_de_frente_a_toda_capota() -> void:
 	assert_eq(race.racers[0].car.tumble, CarPhysics.Tumble.FLIP)
 
 
-func test_lama_segura_e_gelo_tira_aderencia() -> void:
+func test_lama_segura_e_agua_tira_aderencia() -> void:
 	var track := _track()
 	RoadHazard.add(track, "mud", 30, 0.25)
 	var race := _race(track)
@@ -107,12 +107,12 @@ func test_lama_segura_e_gelo_tira_aderencia() -> void:
 	assert_true(race.racers[0].car.speed < CarPhysics.MAX_SPEED * 0.92)
 	var car := CarPhysics.new()
 	car.x = 0.25
-	var ice := _track()
-	RoadHazard.add(ice, "ice", 0, 0.25)
+	var wet := _track()
+	RoadHazard.add(wet, "puddle", 0, 0.25)
 	car.position = 3 * Track.SEGMENT_LENGTH
-	car.update(DT, CarInput.new(), ice, 0.0)
-	assert_eq(car.patch, "ice")
-	assert_near(car.current_grip(), RoadHazard.PATCHES.ice.grip)
+	car.update(DT, CarInput.new(), wet, 0.0)
+	assert_eq(car.patch, "puddle")
+	assert_near(car.current_grip(), RoadHazard.PATCHES.puddle.grip)
 
 
 func test_terra_e_mais_lenta_e_escorrega_mais() -> void:

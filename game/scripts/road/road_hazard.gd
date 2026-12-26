@@ -1,7 +1,7 @@
 class_name RoadHazard
 extends RefCounted
 ## Obstáculos sobre a pista, típicos de cada lugar: buracos, manchas no chão
-## (lama, água, areia, gelo, grãos), pedras caídas e bichos atravessando.
+## (lama, água, areia, grãos), pedras caídas e bichos atravessando.
 ##
 ## Ficam em `track.hazards` e, para achar rápido, em `hazards` de cada segmento
 ## em que tocam. Cada um é um Dictionary com `kind`, `index` (segmento em que
@@ -14,14 +14,12 @@ const PATCHES := {
 	"mud": {"size": 9, "half": 0.3, "grip": 0.6, "limit": 0.55, "shore": false},
 	"puddle": {"size": 9, "half": 0.38, "grip": 0.5, "limit": 0.8, "shore": false},
 	"sand_drift": {"size": 14, "half": 0.5, "grip": 0.75, "limit": 0.55, "shore": true},
-	"ice": {"size": 12, "half": 0.42, "grip": 0.4, "limit": 1.0, "shore": false},
 	"grain": {"size": 11, "half": 0.3, "grip": 0.5, "limit": 0.9, "shore": false},
 }
 const COLORS := {
 	"mud": Color("5e4026"),
 	"puddle": Color("6f8ea6"),
 	"sand_drift": Color("e6d09c"),
-	"ice": Color("cfe6f2"),
 	"grain": Color("d9b45a"),
 	"pothole": Color("26242a"),
 	"pothole_rim": Color("918c86"),
@@ -302,7 +300,7 @@ static func draw_ground(road: RoadRenderer, item: Dictionary, fog: float, light:
 		if hazard.kind == "sand_drift" and item.seg.get("surface", "") == "sand":
 			color = road.lit("sand_mark", fog, light)  # Areia fofa numa pista de areia.
 		_blob(road, item, hazard.x, near, far, Color(color, PATCH_ALPHA))
-		if hazard.kind == "puddle" or hazard.kind == "ice":
+		if hazard.kind == "puddle":
 			_blob(road, item, hazard.x - 0.04, near * 0.6, far * 0.6, color.lightened(0.18))
 		elif hazard.kind == "mud":
 			_blob(road, item, hazard.x + 0.03, near * 0.55, far * 0.55, color.darkened(0.2))
