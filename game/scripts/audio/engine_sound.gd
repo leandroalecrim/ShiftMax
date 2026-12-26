@@ -21,6 +21,7 @@ const COAST_DB := -5.0
 const NITRO_DB := 2.0
 const EVENT_DB := 6.0  ## Efeitos de evento, sobre os sons contínuos.
 const SKID_DB := 4.0
+const SURFACE_DB := -8.0  ## Terra, pedra e manchas da pista, em relação à grama.
 const CRASH_DB := -3.0  ## Batidas: folga para não estourar junto com a música.
 const SKID_ATTACK := 12.0  ## Por segundo: quão rápido o pneu começa a cantar.
 const SKID_RELEASE := 6.0
@@ -89,8 +90,11 @@ func update_from(
 ) -> void:
 	_update_engine(car, running, throttle, delta)
 	_update_skid(car, braking, delta)
-	var off := car.offroad and car.speed > 100.0 and car.tumble != CarPhysics.Tumble.FLIP
-	_offroad.volume_db = volume_db if off else SILENT_DB
+	var rough := car.offroad or car.surface != "" or car.patch != ""
+	var off := rough and car.speed > 100.0 and car.tumble != CarPhysics.Tumble.FLIP
+	# No piso solto da pista o ronco é mais baixo que na grama.
+	var ground_db := volume_db if car.offroad else volume_db + SURFACE_DB
+	_offroad.volume_db = ground_db if off else SILENT_DB
 	_play_events(car, running)
 	_last_speed = car.speed
 
@@ -168,7 +172,7 @@ func _update_skid(car: CarPhysics, braking: bool, delta: float) -> void:
 	var tired := clampf((_skid_time - SKID_TIRES_AFTER) / SKID_TIRES_TIME, 0.0, 1.0)
 	target *= lerpf(1.0, SKID_TIRED, tired)
 	skid = move_toward(skid, target, (SKID_ATTACK if target > skid else SKID_RELEASE) * delta)
-	var gains := skid_gains(car.offroad, wet, snow, spinning)
+	var gains := skid_gains(car.offroad or RoadSurface.is_loose(car), wet, snow, spinning)
 	for surface: String in _skid_loops:
 		var p: AudioStreamPlayer = _skid_loops[surface]
 		# O pneu canta mais grave conforme o carro perde velocidade.
@@ -207,6 +211,8 @@ func _play_events(car: CarPhysics, running: bool) -> void:
 		Audio.play("flip_air", 1.0, level)
 	elif car.crashed and not _was_crashed:
 		Audio.play("crash", randf_range(0.9, 1.1), level + CRASH_DB)
+	if car.jolted:
+		Audio.play("flip_land2", randf_range(1.0, 1.15), level + CRASH_DB - 4.0)
 	if flipping:
 		_play_landings(CarTumble.flip_landings(car.tumble_progress()), level)
 	_was_flipping = flipping

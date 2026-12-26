@@ -32,6 +32,8 @@ const START_HOLD := 2.5  ## Segundos na coluna do grid depois da largada.
 const TURN_MIN := 2.5  ## Intervalo (s) entre chances de mudar de lado no meio da pista.
 const TURN_MAX := 6.0
 const PLAYER_RANGE := 30  ## Segmentos: jogador "logo atrás".
+const HAZARD_LOOK_AHEAD := 50  ## Segmentos: vê o obstáculo da pista a tempo de desviar.
+const HAZARD_HOLD := 0.2  ## Segundos na faixa livre depois de passar.
 const FOLLOW_GAP := 4  ## Segmentos: tão perto que precisa tirar o pé se não puder desviar.
 
 var skill := 0.9
@@ -47,6 +49,7 @@ var _vx := 0.0  ## Velocidade lateral desejada, suavizada.
 var _path_x := NAN  ## Posição lateral planejada (desliza com [member _vx]); o carro a segue.
 var _turn_timer := 0.0
 var _lift := false
+var _obstacle := {}  ## Obstáculo da pista de que está desviando (veja [RoadHazard]).
 
 
 func _init(skill_value := 0.9, aggression_value := 0.5, seed_value := 0) -> void:
@@ -73,6 +76,7 @@ func think(me: Racer, others: Array, track: Track, dt: float) -> CarInput:
 	_hold -= dt
 	_lift = false
 	_avoid_traffic(me, others, length)
+	_avoid_hazards(track, my_z)
 	if weave and _hold <= 0.0:
 		_update_weave(me, others, length, dt)
 
@@ -204,6 +208,32 @@ func _avoid_traffic(me: Racer, others: Array, length: float) -> void:
 		_dir = signf(target_x - _path_x) if absf(target_x - _path_x) > 0.05 else _dir
 	if blocker_gap < FOLLOW_GAP * Track.SEGMENT_LENGTH:
 		_lift = absf(blocker.car.x - me.car.x) < CarPhysics.CAR_WIDTH * 1.1
+
+
+## Desvia de buraco, mancha, pedra ou bicho para a faixa livre mais perto.
+func _avoid_hazards(track: Track, my_z: float) -> void:
+	if track.hazards.is_empty():
+		return
+	var from := int(my_z / Track.SEGMENT_LENGTH)
+	if not _obstacle.is_empty():
+		# Fica na faixa livre até passar pelo obstáculo.
+		var left := posmod(_obstacle.index + _obstacle.size - from, track.segments.size())
+		if left == 0 or left > HAZARD_LOOK_AHEAD + _obstacle.size:
+			_obstacle = {}
+	if _obstacle.is_empty():
+		_obstacle = RoadHazard.ahead(track, from, HAZARD_LOOK_AHEAD, _path_x + _vx * 0.3)
+		if _obstacle.is_empty():
+			return
+	elif not RoadHazard.blocks(_obstacle, target_x):
+		_hold = maxf(_hold, HAZARD_HOLD)
+		return
+	var best := INF
+	for lane in LANES:
+		var cost := absf(lane - _path_x)
+		if cost < best and not RoadHazard.blocks(_obstacle, lane):
+			best = cost
+			target_x = lane
+	_hold = maxf(_hold, HAZARD_HOLD)
 
 
 ## Distância até o próximo carro à frente na faixa [param lane].

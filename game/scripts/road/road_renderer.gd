@@ -53,7 +53,7 @@ var camera_lift := 0.0
 ## Tamanho de tudo na estrada: menor que 1 abre o ângulo da câmera (impulso).
 var lens := 1.0
 var anim_time := 0.0  ## Relógio dos bônus e do fogo dos rivais, em segundos.
-var palette := DEFAULT_PALETTE.duplicate()
+var palette := DEFAULT_PALETTE.merged(RoadSurface.COLORS).merged(RoadHazard.COLORS)
 ## Neblina pela distância: 1 - exp(-densidade × d²), com d de 0 a 1 até o fim
 ## do desenho. Também faz a escuridão da noite (neblina preta).
 var fog_color := Color("a8dcf2")
@@ -134,7 +134,7 @@ func _ready() -> void:
 
 
 func set_palette(overrides: Dictionary) -> void:
-	palette = DEFAULT_PALETTE.duplicate()
+	palette = DEFAULT_PALETTE.merged(RoadSurface.COLORS).merged(RoadHazard.COLORS)
 	for key in overrides:
 		if palette.has(key):
 			palette[key] = Color(str(overrides[key]))
@@ -622,34 +622,36 @@ func _draw_segment(item: Dictionary, size: Vector2, fog := 0.0) -> void:
 	var light := float(seg.get("lamp_light", 0.0)) * night_level
 	var r1: float = p1.w / maxf(6.0, 2.0 * lanes)
 	var r2: float = p2.w / maxf(6.0, 2.0 * lanes)
-	var rumble: Color = _lit("rumble_dark" if dark else "rumble_light", fog, light)
+	var paved: bool = not seg.has("surface")
+	var rumble: Color
+	if paved:
+		rumble = lit("rumble_dark" if dark else "rumble_light", fog, light)
+	else:
+		rumble = lit(seg.surface + "_mark", fog, light)
 	_quad(p1.x - p1.w - r1, p1.y, p1.x - p1.w, p2.x - p2.w, p2.y, p2.x - p2.w - r2, rumble)
 	_quad(p1.x + p1.w, p1.y, p1.x + p1.w + r1, p2.x + p2.w + r2, p2.y, p2.x + p2.w, rumble)
-	_quad(
-		p1.x - p1.w,
-		p1.y,
-		p1.x + p1.w,
-		p2.x + p2.w,
-		p2.y,
-		p2.x - p2.w,
-		_lit("road_dark" if dark else "road_light", fog, light)
-	)
+	if paved:
+		strip(item, -1.0, 1.0, -1.0, 1.0, lit("road_dark" if dark else "road_light", fog, light))
+	else:
+		RoadSurface.draw(self, item, fog, light)
 
 	# Linha de bordo contínua e faixa escura de acostamento junto à zebra.
 	var e1: float = p1.w / 36.0
 	var e2: float = p2.w / 36.0
-	var edge := _lit("lane", fog, light)
+	var edge := lit("lane", fog, light)
 	var x1l: float = p1.x - p1.w
 	var x2l: float = p2.x - p2.w
-	_quad(x1l + e1, p1.y, x1l + e1 * 2.0, x2l + e2 * 2.0, p2.y, x2l + e2, edge)
+	if paved:
+		_quad(x1l + e1, p1.y, x1l + e1 * 2.0, x2l + e2 * 2.0, p2.y, x2l + e2, edge)
 	var x1r: float = p1.x + p1.w
 	var x2r: float = p2.x + p2.w
-	_quad(x1r - e1 * 2.0, p1.y, x1r - e1, x2r - e2, p2.y, x2r - e2 * 2.0, edge)
+	if paved:
+		_quad(x1r - e1 * 2.0, p1.y, x1r - e1, x2r - e2, p2.y, x2r - e2 * 2.0, edge)
 	var gravel := _fogged(palette.grass_dark.darkened(0.25), fog)
 	_quad(x1l - r1 * 1.6, p1.y, x1l - r1, x2l - r2, p2.y, x2l - r2 * 1.6, gravel)
 	_quad(x1r + r1, p1.y, x1r + r1 * 1.6, x2r + r2 * 1.6, p2.y, x2r + r2, gravel)
 
-	if not dark and lanes > 1:
+	if paved and not dark and lanes > 1:
 		var l1: float = p1.w / maxf(32.0, 8.0 * lanes)
 		var l2: float = p2.w / maxf(32.0, 8.0 * lanes)
 		var lane_w1: float = p1.w * 2.0 / lanes
@@ -664,11 +666,13 @@ func _draw_segment(item: Dictionary, size: Vector2, fog := 0.0) -> void:
 				lx2 + l2 / 2.0,
 				p2.y,
 				lx2 - l2 / 2.0,
-				_lit("lane", fog, light)
+				lit("lane", fog, light)
 			)
 			lx1 += lane_w1
 			lx2 += lane_w2
-	if heat > 0.0:
+	if seg.has("hazards"):
+		RoadHazard.draw_ground(self, item, fog, light)
+	if heat > 0.0 and paved:
 		_draw_mirage(item)
 	for bonus: Dictionary in seg.get("bonus", []):
 		if bonus.kind == RoadBonus.Kind.TURBO:
@@ -699,36 +703,58 @@ func _draw_mirage(item: Dictionary) -> void:
 ## Um segmento da faixa de turbo: placa escura com setas que acendem em
 ## sequência, para a frente. Cada seta ocupa três segmentos.
 func _draw_turbo_pad(item: Dictionary, bonus: Dictionary, fog: float) -> void:
-	var p1: Dictionary = item.p1
-	var p2: Dictionary = item.p2
+	var x: float = bonus.x
 	var row: int = posmod(item.seg.index - bonus.index, _track.segments.size())
-	var strip := func(from: float, to: float, far_from: float, far_to: float, c: Color) -> void:
-		_quad(
-			p1.x + p1.w * (bonus.x + from),
-			p1.y,
-			p1.x + p1.w * (bonus.x + to),
-			p2.x + p2.w * (bonus.x + far_to),
-			p2.y,
-			p2.x + p2.w * (bonus.x + far_from),
-			_fogged(c, fog)
-		)
 	var half := RoadBonus.PAD_HALF_WIDTH
-	strip.call(-half, half, -half, half, RoadBonus.PAD_BASE)
+	strip(item, -half, half, -half, half, _fogged(RoadBonus.PAD_BASE, fog), x)
 	for side: float in [-1.0, 1.0]:
 		var edge := side * half
-		strip.call(edge - 0.012, edge + 0.012, edge - 0.012, edge + 0.012, RoadBonus.PAD_EDGE)
-	var lit := posmod(floori(anim_time * 12.0) - row / 3, 3) == 0
-	var color := RoadBonus.PAD_LIGHT if lit else RoadBonus.PAD_DARK
+		strip(
+			item,
+			edge - 0.012,
+			edge + 0.012,
+			edge - 0.012,
+			edge + 0.012,
+			_fogged(RoadBonus.PAD_EDGE, fog),
+			x
+		)
+	var on := posmod(floori(anim_time * 12.0) - row / 3, 3) == 0
+	var color := RoadBonus.PAD_LIGHT if on else RoadBonus.PAD_DARK
 	var arm := half - 0.03
 	var near := arm * (1.0 - (row % 3) / 3.0)
 	var far := arm * (1.0 - (row % 3 + 1) / 3.0)
 	const THICK := 0.075
-	strip.call(-near, minf(-near + THICK, 0.0), -far, minf(-far + THICK, 0.0), color)
-	strip.call(maxf(near - THICK, 0.0), near, maxf(far - THICK, 0.0), far, color)
+	strip(
+		item, -near, minf(-near + THICK, 0.0), -far, minf(-far + THICK, 0.0), _fogged(color, fog), x
+	)
+	strip(item, maxf(near - THICK, 0.0), near, maxf(far - THICK, 0.0), far, _fogged(color, fog), x)
+
+
+## Faixa do chão num segmento, de [param from] a [param to] na borda de perto e
+## de [param far_from] a [param far_to] na de longe (±1 = bordas da pista), com o
+## meio em [param x].
+func strip(
+	item: Dictionary, from: float, to: float, far_from: float, far_to: float, color: Color, x := 0.0
+) -> void:
+	var p1: Dictionary = item.p1
+	var p2: Dictionary = item.p2
+	_quad(
+		p1.x + p1.w * (x + from),
+		p1.y,
+		p1.x + p1.w * (x + to),
+		p2.x + p2.w * (x + far_to),
+		p2.y,
+		p2.x + p2.w * (x + far_from),
+		color
+	)
+
+
+func segment_count() -> int:
+	return _track.segments.size()
 
 
 ## Cor [param key] da paleta sob a luz de poste [param light] (0 a 1).
-func _lit(key: String, fog: float, light: float) -> Color:
+func lit(key: String, fog: float, light: float) -> Color:
 	var c: Color = palette[key]
 	if light <= 0.0:
 		return _fogged(c, fog)
@@ -870,6 +896,8 @@ func _draw_scenery(item: Dictionary, size: Vector2) -> void:
 	var px_per_unit: float = p1.scale * _scale_y(size) * BASE_ASPECT
 	for bonus: Dictionary in seg.get("bonus", []):
 		_draw_bonus(item, bonus, px_per_unit)
+	if seg.has("hazards"):
+		RoadHazard.draw_solids(self, item, px_per_unit)
 	if seg.index == 0 and p1.y <= item.clip + 1.0:
 		# Pórtico da linha de chegada, na frente dos carros deste segmento.
 		FinishGate.draw(self, p1.x, p1.w, p1.y, px_per_unit)

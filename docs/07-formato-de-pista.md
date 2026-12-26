@@ -56,3 +56,20 @@ Placas de curva: coloque `sign_right` do lado **esquerdo** (offset negativo) ant
 - **Velocidade:** `CarPhysics.hill_factor()` tira até 25% da máxima na subida e dá até 6% na descida. O efeito é total em inclinação de 0,6 e vale também para os rivais.
 - **Pistas do campeonato:** `hilliness` (em `championship.json`) controla o relevo. Nas pistas com traçado desenhado (`layout`), 0,3 dá ladeiras de até ~25% e 0,8 de até ~50%, com os últimos 130 segmentos planos para o grid.
 - **Traçados desenhados:** os cantos ficam em `tools/tracks/make_layouts.py`, que arredonda, confere (volta de 360°, sem cruzar, reta para o grid, nada de anel) e grava o campo `layout`. Use `--preview arquivo.png` para ver todos.
+
+## Pisos e obstáculos do lugar
+
+Cada corrida de `championship.json` pode ter dois campos com o que é típico da cidade. A mesma semente dá sempre os mesmos lugares.
+
+```json
+"surfaces": [["dirt"], ["wood", 7, 16]],
+"hazards": [["caiman", 3], ["mud", 4]]
+```
+
+- **`surfaces`** (`RoadSurface`): `[piso]` cobre a volta inteira; `[piso, trechos, segmentos de cada um]` cobre só trechos, com asfalto na largada e no grid. O seguinte cobre o anterior (pontes numa estrada de terra). Pisos: `dirt`, `red_dirt`, `sand`, `cobble` e `wood`. Cada um tem aderência e velocidade máxima próprias, que valem também para os rivais.
+- **`hazards`** (`RoadHazard`): `[tipo, quantos]`.
+  - `pothole`: tira 14% da velocidade e dá um pouco de dano.
+  - Manchas: `mud` e `sand_drift` seguram o carro; `puddle` e `grain` tiram a aderência.
+  - `fallen_rock`: batida de verdade (a toda e de frente, capota).
+  - Bichos (`donkey`, `zebu`, `hereford`, `caiman`, `capybara`, `anteater`, `maned_wolf`, `coati`): têm o tamanho proporcional ao carro, atravessam devagar e correm para o acostamento quando um carro chega perto (0,6 s antes), voltando depois. Se ainda assim houver batida, o carro perde velocidade e o bicho sai ileso.
+- Pedra e bicho só aparecem onde dá para ver de longe e desviar, com uma placa amarela antes. Sempre sobra pelo menos uma faixa livre, e os rivais também desviam.

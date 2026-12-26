@@ -110,6 +110,7 @@ func setup_grid() -> void:
 	for r in racers:
 		if r.is_player:
 			order.append(r)
+	RoadHazard.reset(track)
 	var length := track.length()
 	for i in order.size():
 		var row := i / GRID_COLUMNS.size()
@@ -139,6 +140,7 @@ func update(dt: float, player_inputs: Dictionary) -> void:
 		_bump_timer[r] = maxf(0.0, _bump_timer[r] - dt)
 	var length := track.length()
 	_apply_rubber_band()
+	RoadHazard.step(track, racers, dt)
 	for r in racers:
 		var input: CarInput
 		if r.ai:
@@ -148,6 +150,7 @@ func update(dt: float, player_inputs: Dictionary) -> void:
 		r.braking = input.brake > 0.0
 		r.throttle = 0.0 if r.braking else input.accelerate
 		r.car.update(dt, input, track, r.offset)
+		RoadHazard.touch(track, r)
 		if r.is_player and not r.finished:
 			RoadBonus.collect(track, r)
 		if r.ai and not r.is_player:
