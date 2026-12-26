@@ -70,13 +70,17 @@ Cada corrida de `championship.json` pode ter dois campos com o que é típico da
 - **`hazards`** (`RoadHazard`): `[tipo, quantos]`.
   - `pothole` (`Pothole`): formato e tamanho sorteados; tira de 8% a 20% da velocidade e dá um pouco de dano, conforme o tamanho.
   - Manchas: `mud` e `sand_drift` seguram o carro; `puddle` e `grain` tiram a aderência.
-  - `speed_bump` (lombada): pega a pista toda; acima de 55% da velocidade máxima o carro pula, perde 14% da velocidade e leva um pouco de dano.
+  - `speed_bump` (lombada, `SpeedBump`): pega a pista toda. São cinco tipos, em rodízio na pista: tachões, lombada baixa, lombada padrão, travessia elevada (só nas ruas) e quebra-molas alto sem pintura. Quanto mais alta e mais rápido o carro, maior o pulo; acima de 55% da máxima tira de 4% a 20% da velocidade e dá um pouco de dano.
   - `manhole` (bueiro com a tampa fora do lugar): tira 20% da velocidade de quem passa em cima. Tem um galho com pano vermelho de aviso.
   - `manhole_closed` (bueiro fechado): não tira velocidade nem dá dano; o carro só treme e a tampa bate. Os rivais não desviam.
   - `roadwork` (cavalete de obra): fecha uma faixa; a batida tira 40% da velocidade, sem capotar.
-  - `fallen_rock`: batida de verdade (a toda e de frente, capota).
+  - Largados na pista (`RoadDebris`): `tire_scrap` (recapagem de pneu), `fallen_branch` (galho), `traffic_cone`, `market_crate` (caixote de feira) e `old_sofa`. Cone, caixote e pneu voam na batida e somem até o fim da corrida; o sofá é o único que para o carro (tira 40% da velocidade). Cone, caixote e sofá procuram as ruas de cidade.
+  - `landslide` (barreira caída): terra do barranco numa das beiras, escorregadia e lenta, com placa antes.
+  - `washboard` (costela de vaca): ondas atravessadas que só saem em estrada de terra e fazem o carro tremer e perder aderência.
   - Bichos (`donkey`, `zebu`, `hereford`, `caiman`, `capybara`, `anteater`, `maned_wolf`, `coati`, `stray_dog`): têm o tamanho proporcional ao carro, atravessam devagar e correm para o acostamento quando um carro chega perto (0,6 s antes), voltando depois. Se ainda assim houver batida, o carro perde velocidade e o bicho sai ileso.
-- Pedra e bicho só aparecem onde dá para ver de longe e desviar, com uma placa amarela antes. Sempre sobra pelo menos uma faixa livre, e os rivais também desviam.
+- O que é sólido e os bichos só aparecem onde dá para ver de longe e desviar, com uma placa amarela antes. Sempre sobra pelo menos uma faixa livre, e os rivais também desviam.
+- Há pelo menos 44 segmentos entre um obstáculo e outro quando a pista tem espaço. Bueiro, lombada, obra e o que é largado na rua não saem em terra nem areia. Na terra, `pothole` vira panela ou vala de barro, e com chuva se enche de água barrenta.
+- **Pombas** (`Pigeons`): não têm campo. Bandos de 5 a 10 nas ruas de cidade, que levantam voo quando um carro chega perto. Só mudam o visual e o som.
 - **`dryness`** (`RoadCracks`): de 0 (úmido) a 1 (sertão), quanto o clima do lugar racha o asfalto; sem o campo, 0,25. As rachaduras são sorteadas pela semente, os remendos as cobrem e só mudam o visual.
 - **Blocos**: `cobble` sai com hexágonos ou octógonos, sempre o mesmo em cada pista, e faz o carro tremer de leve. As peças que faltam (`BlockGaps`) são sorteadas pelo nome da pista e só mudam o visual.
 - **Lama** (`RoadSurface.soak`): com chuva, `dirt` e `red_dirt` viram `wet_dirt` e `wet_red_dirt`, mais lentos e escorregadios, e ganham atoleiros (`bog`), com 40% de chance de prender o carro por até 1,7 s. Não se escrevem na corrida.

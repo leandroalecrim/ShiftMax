@@ -14,8 +14,8 @@ const COUNT := [5, 10]
 ## Meio do bando: nas calçadas e nas beiras da pista.
 const SPOTS := [-1.22, 1.22, -0.8, 0.8, 0.25, -0.25]
 const SPREAD := 0.24
-const ALARM := 0.75  ## Levantam voo com o primeiro carro a tantos segundos...
-const STAGGER := 0.22  ## ...as últimas um pouco depois.
+const ALARM := 0.5  ## Levantam voo com o primeiro carro a tantos segundos...
+const STAGGER := 0.18  ## ...as últimas um pouco depois.
 const RISE := 1500.0  ## Unidades de mundo por segundo.
 const DRIFT := 0.7  ## Meias larguras por segundo para o lado.
 const AWAY := 1.6  ## Segundos até sumirem no céu.
