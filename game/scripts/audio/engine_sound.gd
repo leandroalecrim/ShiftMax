@@ -30,6 +30,12 @@ const SKID_TIRES_AFTER := 0.7
 const SKID_TIRES_TIME := 1.5
 const SKID_TIRED := 0.45
 const SILENT_DB := -80.0
+## Som próprio de cada solavanco e o volume dele: [arquivo, dB]. Os outros
+## (buraco e lombada) usam a queda da capotagem.
+const JOLTS := {
+	RoadHazard.MANHOLE: ["manhole_open", -2.0],
+	RoadHazard.LID: ["manhole_lid", -1.0],
+}
 
 var volume_db := -12.0  ## Abaixo da música. Em 2 jogadores, cada carro toca mais baixo.
 var wet := false  ## Chão molhado: o pneu chia em vez de cantar.
@@ -212,11 +218,9 @@ func _play_events(car: CarPhysics, running: bool) -> void:
 	elif car.crashed and not _was_crashed:
 		Audio.play("crash", randf_range(0.9, 1.1), level + CRASH_DB)
 	if car.jolted:
-		Audio.play(
-			"flip_land2",
-			randf_range(1.0, 1.15),
-			level + CRASH_DB - (4.0 if car.jolt_power >= 1.0 else 12.0)
-		)
+		var usual := ["flip_land2", -4.0 if car.jolt_power >= 1.0 else -12.0]
+		var jolt: Array = JOLTS.get(car.jolt_kind, usual)
+		Audio.play(jolt[0], randf_range(1.0, 1.15), level + CRASH_DB + jolt[1])
 	if flipping:
 		_play_landings(CarTumble.flip_landings(car.tumble_progress()), level)
 	_was_flipping = flipping

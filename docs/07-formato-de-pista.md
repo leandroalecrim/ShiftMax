@@ -72,6 +72,7 @@ Cada corrida de `championship.json` pode ter dois campos com o que é típico da
   - Manchas: `mud` e `sand_drift` seguram o carro; `puddle` e `grain` tiram a aderência.
   - `speed_bump` (lombada): pega a pista toda; acima de 55% da velocidade máxima o carro pula, perde 14% da velocidade e leva um pouco de dano.
   - `manhole` (bueiro com a tampa fora do lugar): tira 20% da velocidade de quem passa em cima. Tem um galho com pano vermelho de aviso.
+  - `manhole_closed` (bueiro fechado): não tira velocidade nem dá dano; o carro só treme e a tampa bate. Os rivais não desviam.
   - `roadwork` (cavalete de obra): fecha uma faixa; a batida tira 40% da velocidade, sem capotar.
   - `fallen_rock`: batida de verdade (a toda e de frente, capota).
   - Bichos (`donkey`, `zebu`, `hereford`, `caiman`, `capybara`, `anteater`, `maned_wolf`, `coati`, `stray_dog`): têm o tamanho proporcional ao carro, atravessam devagar e correm para o acostamento quando um carro chega perto (0,6 s antes), voltando depois. Se ainda assim houver batida, o carro perde velocidade e o bicho sai ileso.

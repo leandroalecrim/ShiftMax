@@ -20,9 +20,12 @@ PROPS = {
     "bus_stop": (1100, 820), "phone_booth": (330, 640), "newsstand": (900, 760), "dumpster": (820, 420),
     "food_cart": (640, 760), "graffiti_wall": (1500, 620), "traffic_light": (900, 1560),
     "stray_dog": (280, 230), "roadwork": (580, 360), "warning_branch": (190, 360), "manhole": (720, 340),
+    "manhole_closed": (600, 230),
     "sign_bump": (460, 860), "sign_works": (460, 860),
 }
 SIZES = {**BUILDINGS, **PROPS}
+
+FINE = ("manhole", "manhole_closed", "warning_branch")  # vistos de perto: pixels menores
 
 EYE = 1000.0  # altura da câmera: as linhas da fachada fogem para ela
 DEPTH = 2000.0  # comprimento da fachada na rua
@@ -36,7 +39,7 @@ LIT = (255, 222, 138)
 
 
 def pixel_size(kind):
-    unit = BUILDING_UNIT if kind in BUILDINGS else FINE_UNIT if kind == "manhole" else PROP_UNIT
+    unit = BUILDING_UNIT if kind in BUILDINGS else FINE_UNIT if kind in FINE else PROP_UNIT
     w, h = SIZES[kind]
     return max(3, round(w / unit)), max(3, round(h / unit))
 
@@ -287,8 +290,32 @@ def _manhole(c, w, h, hexc, shade):
                     c.set(x, y, shade(brick, -0.25 - 0.75 * depth - (0.2 if seam else 0.0)))
                 else:
                     c.set(x, y, (10, 10, 14))
-    # Tampa: disco inclinado, com espessura, apoiado na borda direita.
-    tx, ty, a, b, tilt = w * 0.73, h * 0.46, w * 0.245, h * 0.3, -0.42
+    # Tampa: disco pouco inclinado, com espessura. Cobre quase toda a boca e
+    # deixa só uma fresta em meia-lua à esquerda.
+    _iron_lid(c, w * 0.625, h * 0.54, w * 0.285, h * 0.25, -0.16, max(3, round(h * 0.085)), hexc, shade)
+
+
+def _manhole_closed(c, w, h, hexc, shade):
+    """Bueiro fechado: a tampa de ferro encaixada no aro, um dedo mais alta."""
+    cx, cy = w * 0.5, h * 0.53
+    asphalt, concrete = hexc("3c3b41"), hexc("a39d92")
+    for y in range(h):
+        for x in range(w):
+            dx, dy = (x + 0.5 - cx) / (w * 0.4), (y + 0.5 - cy) / (h * 0.37)
+            d, angle = math.hypot(dx, dy), math.atan2(dy, dx)
+            if d < 1.2 + 0.03 * math.sin(angle * 5) + 0.02 * math.sin(angle * 11 + 1):
+                c.set(x, y, shade(asphalt, 0.12 if _noise("asf", x // 2, y // 2) < 0.2 else 0.0))
+            if d < 1.13:
+                joint = abs(math.sin(angle * 4 + 0.6)) < 0.05
+                c.set(x, y, shade(concrete, -0.4 if joint else 0.22 if dy > 0.3 else -0.08))
+            if d < 0.98:  # vão entre o aro e a tampa
+                c.set(x, y, (20, 20, 24))
+    _iron_lid(c, cx, cy - 1, w * 0.36, h * 0.325, 0.0, 2, hexc, shade)
+
+
+def _iron_lid(c, tx, ty, a, b, tilt, thick, hexc, shade):
+    """Tampa de ferro com centro (tx, ty) e raios a e b, [thick] pixels de
+    espessura e a sombra dela no que já está desenhado."""
     iron = hexc("8b9098")
     cos, sin = math.cos(tilt), math.sin(tilt)
 
@@ -296,15 +323,14 @@ def _manhole(c, w, h, hexc, shade):
         px, py = x + 0.5 - tx, y + 0.5 - ty
         return (px * cos + py * sin) / a, (-px * sin + py * cos) / b
 
-    for y in range(h):  # sombra da tampa sobre o aro e o poço
-        for x in range(w):
-            u, v = local(x + w * 0.01, y - h * 0.17)
+    for y in range(c.h):  # sombra da tampa sobre o aro e o poço
+        for x in range(c.w):
+            u, v = local(x + 1, y - thick * 2)
             if u * u + v * v < 1.0 and c.get(x, y) is not None:
                 c.set(x, y, shade(c.get(x, y), -0.5))
-    thick = max(3, round(h * 0.085))
     for k in range(thick, -1, -1):
-        for y in range(h):
-            for x in range(w):
+        for y in range(c.h):
+            for x in range(c.w):
                 u, v = local(x, y - k)
                 r = math.hypot(u, v)
                 if r > 1.0:
@@ -328,6 +354,80 @@ def _manhole(c, w, h, hexc, shade):
                 # Ferrugem em manchas.
                 rust = math.sin(u * 5.3 + 1.7) + math.sin(v * 6.1 + u * 2.0) + 0.5 * _noise("fer", x, y) > 1.75
                 c.set(x, y, shade(hexc("94694a") if rust else iron, max(-0.9, min(0.7, tone))))
+
+
+def _leaf(c, x, y, angle, size, color, shade):
+    """Folha pontuda que sai de (x, y): metade clara, metade escura e a nervura."""
+    cos, sin = math.cos(angle), math.sin(angle)
+    reach = int(size) + 1
+    for py in range(int(y) - reach, int(y) + reach + 1):
+        for px in range(int(x) - reach, int(x) + reach + 1):
+            u = ((px - x) * cos + (py - y) * sin) / size
+            v = (-(px - x) * sin + (py - y) * cos) / size
+            if not 0.0 <= u <= 1.0 or abs(v) > 0.34 * math.sin(math.pi * u**0.8):
+                continue
+            up = v * cos < 0.0  # o lado virado para o céu
+            c.set(px, py, shade(color, -0.3 if abs(v) < 0.05 else 0.2 if up else -0.12))
+
+
+def _warning_branch(c, w, h, hexc, shade):
+    """Galho com um pano vermelho: o aviso de buraco posto pelos vizinhos."""
+    bark = hexc("7a5634")
+
+    def trunk_x(y):
+        return w * (0.5 + 0.035 * math.sin(y / h * 7.0) - 0.05 * (1 - y / h))
+
+    twigs = [  # altura em que sai do tronco, ponta (x, y)
+        (0.66, 0.2, 0.52), (0.6, 0.84, 0.47), (0.46, 0.16, 0.3),
+        (0.4, 0.86, 0.23), (0.28, 0.26, 0.12), (0.24, 0.7, 0.08),
+    ]
+    greens = [hexc("2c6b34"), hexc("3f8f3c"), hexc("5aad45")]
+
+    def leaves(tone, spread, size):
+        for n, (y0, x1, y1) in enumerate([*twigs, (0.2, 0.46, 0.06)]):
+            x0 = trunk_x(h * y0)
+            out = math.atan2(h * (y1 - y0), w * x1 - x0)
+            for k in range(5):
+                t = 0.5 + 0.125 * k
+                lx, ly = x0 + (w * x1 - x0) * t, h * (y0 + (y1 - y0) * t)
+                turn = (spread if k % 2 else -spread) * (1.25 - 0.8 * t) + 0.5 * _noise("folha", n, k + tone * 9) - 0.25
+                _leaf(c, lx, ly, out + turn, size, greens[tone], shade)
+
+    leaves(0, 1.9, h * 0.12)
+    for y0, x1, y1 in twigs:
+        c.line(trunk_x(h * y0), h * y0, w * x1, h * y1, shade(bark, -0.2), 2)
+    for y in range(int(h * 0.1), h):  # tronco: luz à esquerda, sulcos e nós
+        half = 1.2 + 2.0 * y / h
+        mid = trunk_x(y)
+        for x in range(round(mid - half), round(mid + half) + 1):
+            side = (x - mid) / half
+            groove = _noise("casca", x, y // 5) < 0.3
+            knot = y % 23 < 2
+            c.set(x, y, shade(bark, 0.3 - 0.4 * (side + 1) / 2 * 1.6 - (0.25 if groove else 0.0) - (0.2 if knot else 0.0)))
+    leaves(1, 1.3, h * 0.105)
+    leaves(2, 0.7, h * 0.085)
+
+    # Pano amarrado no tronco: dobras que ondulam, bainha e ponta rasgada.
+    red = hexc("e0322a")
+    left, top, tall = trunk_x(h * 0.42) - 2, h * 0.38, h * 0.25
+    for x in range(int(left), w):
+        t = (x - left) / (w - left)
+        wave = math.sin(t * 9.0)
+        y0 = top + h * 0.03 * wave * t + h * 0.05 * t
+        y1 = y0 + tall * (0.62 + 0.38 * min(1.0, t * 3))
+        for y in range(round(y0), round(y1) + 1):
+            v = (y - y0) / (y1 - y0)
+            if t > 0.96 - 0.14 * abs(math.sin(v * 8.0)):
+                continue
+            fold = math.cos(t * 9.0 + v * 1.4)
+            tone = 0.32 * fold - 0.12 * v
+            if (x + y) % 2 and abs(fold) < 0.35:
+                tone -= 0.1  # trama do tecido na passagem da luz
+            if v < 0.06 or v > 0.93:
+                tone -= 0.28
+            c.set(x, y, shade(red, tone))
+    c.rect(left - 1, h * 0.44, left + 6, h * 0.48, shade(red, -0.4))  # nó
+    c.rect(left, h * 0.44, left + 3, h * 0.455, shade(red, 0.25))
 
 
 def _prop(c, kind, w, h, hexc, ramp, shade, walk):
@@ -479,14 +579,10 @@ def _prop(c, kind, w, h, hexc, ramp, shade, walk):
             c.ball(w * x, h * 0.09, h * 0.09, ramp(hexc("ffb52e")))
     elif kind == "manhole":
         _manhole(c, w, h, hexc, shade)
+    elif kind == "manhole_closed":
+        _manhole_closed(c, w, h, hexc, shade)
     elif kind == "warning_branch":
-        # Galho com um pano vermelho: o aviso de buraco posto pelos vizinhos.
-        c.line(w * 0.52, h - 1, w * 0.46, h * 0.1, hexc("6b4a2b"), 3)
-        for y, x in ((0.62, 0.08), (0.5, 0.92), (0.36, 0.14), (0.26, 0.86), (0.14, 0.3)):
-            c.line(w * 0.48, h * (y + 0.12), w * x, h * y, hexc("7d5833"), 2)
-            c.ball(w * x, h * y, w * 0.13, ramp(hexc("3f8f3c")))
-        c.ball(w * 0.46, h * 0.08, w * 0.16, ramp(hexc("4fa548")))
-        c.poly([(w * 0.42, h * 0.34), (w * 0.95, h * 0.4), (w * 0.7, h * 0.48), (w * 0.9, h * 0.58), (w * 0.42, h * 0.54)], hexc("e23127"))
+        _warning_branch(c, w, h, hexc, shade)
     else:  # sign_bump, sign_works
         board = hexc("f5c21c") if kind == "sign_bump" else hexc("f07a1e")
         r = w / 2 - 1

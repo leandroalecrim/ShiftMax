@@ -42,6 +42,21 @@ func test_bueiro_aberto_pega_so_a_faixa_dele() -> void:
 	assert_eq(_cross(RoadHazard.MANHOLE, 1.0, -0.25).damage, 0.0)
 
 
+func test_bueiro_fechado_so_faz_barulho() -> void:
+	var car := _cross(RoadHazard.LID, 1.0)
+	assert_eq(car.jolt_kind, RoadHazard.LID)
+	assert_eq(car.damage, 0.0)
+	assert_near(car.speed, _cross(RoadHazard.LID, 1.0, -0.75).speed, 1.0, "não freia")
+	var track := _track()
+	RoadHazard.add(track, RoadHazard.LID, 6, 0.25)
+	assert_true(RoadHazard.ahead(track, 0, 20, 0.25).is_empty(), "rival não desvia")
+
+
+func test_cada_bueiro_tem_seu_som() -> void:
+	for jolt: Array in EngineSound.JOLTS.values():
+		assert_true(ResourceLoader.exists(Audio.SFX_DIR + jolt[0] + ".wav"), jolt[0])
+
+
 func test_obra_freia_sem_capotar() -> void:
 	var car := _cross(RoadHazard.ROADWORK, 1.0)
 	assert_true(car.damage > 0.0)

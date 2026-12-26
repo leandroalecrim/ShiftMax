@@ -103,6 +103,7 @@ var tumble_decel := 0.0  ## Unidades/s² perdidas enquanto está sem controle.
 var hazard_cooldown := 0.0  ## Segundos até outro obstáculo da pista poder pegar.
 var jolted := false  ## Caiu num buraco ou passou numa lombada neste quadro.
 var jolt_power := 1.0  ## Tamanho do pulo desse solavanco (1 = buraco).
+var jolt_kind := ""  ## O que o carro pegou por último (veja [RoadHazard]).
 var surface := ""  ## Piso embaixo do carro (veja [RoadSurface]; "" = asfalto).
 var patch := ""  ## Mancha embaixo do carro (veja [RoadHazard]; "" = nenhuma).
 var ground_grip := 1.0  ## Aderência do piso e da mancha.
