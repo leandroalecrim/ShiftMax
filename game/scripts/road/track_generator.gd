@@ -36,6 +36,8 @@ const GRID_FLAT := 130
 ## `scenery_sides` (lados com decoração: -1 esquerda, 1 direita; uma entrada
 ## de `scenery` com terceiro valor só aparece naquele lado) e
 ## `post_type` (balizador da beira da pista; "none" = sem balizadores).
+## Os campos `surfaces` e `hazards` de [param race] trazem o piso e os
+## obstáculos do lugar (veja [RoadSurface] e [RoadHazard]).
 static func generate(race: Dictionary, theme: Dictionary) -> Track:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(race.get("seed", 1))
@@ -112,6 +114,8 @@ static func generate(race: Dictionary, theme: Dictionary) -> Track:
 	track.map_heading = heading
 	for k in turns.size():
 		track.segments[k]["turn"] = turns[k]
+	RoadSurface.install(track, race.get("surfaces", []))
+	RoadHazard.install(track, race.get("hazards", []), int(race.get("seed", 1)))
 	return track
 
 

@@ -2,7 +2,7 @@ class_name BackdropSul
 extends BackdropRegion
 ## Fundos das corridas do Sul: as Cataratas, o lago e a catedral de Londrina, o
 ## Marumbi e a ponte de Morretes, a estufa do Jardim Botânico, os espigões de
-## Balneário Camboriú, as araucárias com neve de São Joaquim, o enxaimel e o
+## Balneário Camboriú, as araucárias de São Joaquim, o enxaimel e o
 ## moinho de Joinville, a ponte Hercílio Luz, os penhascos e balões de Torres,
 ## os casarões do pampa, a igreja de pedra da serra e o Gasômetro no Guaíba.
 
@@ -12,7 +12,7 @@ const STYLES := [
 	"marumbi",
 	"jardim_botanico",
 	"camboriu",
-	"serra_com_neve",
+	"serra_catarinense",
 	"enxaimel",
 	"hercilio_luz",
 	"guarita",
@@ -38,8 +38,8 @@ func _pair(style: String) -> Array[Image]:
 			out = [_waterfront(50), _greenhouse()]
 		"camboriu":
 			out = [_needle_towers(), _ferris_beach()]
-		"serra_com_neve":
-			out = [_snowy_range(), _snowy_pines()]
+		"serra_catarinense":
+			out = [_highland_range(), _highland_pines()]
 		"enxaimel":
 			out = [_range(48, SERRA), _windmill_town()]
 		"hercilio_luz":
@@ -306,8 +306,8 @@ func _ferris_beach() -> Image:
 	return img
 
 
-## Serra com neve no alto e a borda reta dos paredões.
-func _snowy_range() -> Image:
+## Serra com campo no alto e a borda reta dos paredões.
+func _highland_range() -> Image:
 	var h := 54
 	var img := _image(h)
 	_ridge(img, _wave([1, 2, 5]), 24, 28, Color("8fa4b0"), 0.35)
@@ -317,40 +317,34 @@ func _snowy_range() -> Image:
 		var tall := 14 + int(clampf(edge[x] * 2.0 - 0.5, 0.0, 1.0) * 22.0)
 		for y in range(h - tall, h):
 			var d := y - h + tall
-			var c := Color("7a8a7c") if (x + y) % 3 > 0 else Color("6a7a70")
+			var c := Color("4e7356") if (x + y) % 3 > 0 else Color("44684e")
 			if d < 4 + int(chunk[x] * 5.0):
-				c = Color("f4f8fc")
+				c = Color("7fa574")
 			elif d < 14 and tall > 24:
 				c = Color("8a8078") if chunk[(x + d) % W] > 0.4 else Color("6e665f")
 			elif _rng.randf() < 0.3:
-				c = Color("dce8f0")
+				c = Color("567a5c")
 			_put(img, x, y, _look.tone(c, 0.18))
 	return img
 
 
-## Araucárias com neve nos galhos e fileiras de macieiras sem folha.
-func _snowy_pines() -> Image:
+## Araucárias e fileiras de macieiras carregadas, com geada no campo.
+func _highland_pines() -> Image:
 	var h := 38
 	var img := _image(h)
-	_fill(img, 0, h - 6, W, 6, _look.tone(Color("eef4f8")))
+	_fill(img, 0, h - 6, W, 6, _look.tone(Color("9cbb90")))
 	for i in 90:
 		var at := Vector2i(_rng.randi() % W, _rng.randi_range(h - 5, h - 1))
-		_fill(img, at.x, at.y, _rng.randi_range(2, 6), 1, _look.tone(Color("c4d4e0")))
+		_fill(img, at.x, at.y, _rng.randi_range(2, 6), 1, _look.tone(Color("dce8dc")))
 	for x in range(0, W, 9):
 		_fill(img, x, h - 11, 1, 6, _look.tone(Color("5a4a40")))
-		_fill(img, x - 2, h - 11, 5, 1, _look.tone(Color("7a6a5e")))
-		_put(img, x - 2, h - 12, _look.tone(FOAM))
-		_put(img, x + 2, h - 12, _look.tone(FOAM))
+		_fill(img, x - 2, h - 13, 5, 4, _look.tone(Color("4f8a4a")))
+		_put(img, x - 1, h - 12, _look.tone(Color("d8382e")))
+		_put(img, x + 1, h - 10, _look.tone(Color("d8382e")))
 	var x := 5
 	while x < W:
 		var tall := _rng.randi_range(20, 33)
 		_araucaria(img, x, h - 4, tall)
-		for tier in 3:
-			var half := 8 - tier * 2
-			for i in range(-half, half + 1):
-				if absi(i) > 1 and _rng.randf() < 0.75:
-					var y := h - 4 - tall + (2 - tier) * 4 + 1 - i * i / 14
-					_put(img, x + i, y, _look.tone(FOAM))
 		x += _rng.randi_range(17, 38)
 	return img
 

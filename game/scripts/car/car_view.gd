@@ -4,6 +4,8 @@ extends Node2D
 
 const PLAYER_COLOR := Color("1e9bd7")
 const SMOKE := Color(0.35, 0.35, 0.35, 0.6)
+const JOLT_HOP := 5.0  ## Pixels.
+const JOLT_TIME := 0.22  ## Segundos.
 const SMOKE_FROM := 0.5  ## Dano a partir do qual sai fumaça.
 
 var color := PLAYER_COLOR
@@ -31,6 +33,7 @@ var particles := CarParticles.new()
 var _steer := 0.0
 var _braking := false
 var _bounce := 0.0
+var _jolt := 0.0  ## Pulo do carro depois de um buraco (1 = acabou de cair).
 var _wheel := 0  ## Fase do giro das rodas.
 var _time := 0.0
 var _damage := 0.0
@@ -60,11 +63,17 @@ func update_from(car: CarPhysics, braking: bool, delta: float) -> void:
 	_tumble_progress = car.tumble_progress()
 	_tumble_dir = car.tumble_dir
 	var shake := 1.5 if car.offroad else 0.6
+	if not car.offroad and car.surface != "":
+		shake = RoadSurface.KINDS[car.surface].rough
+	if car.jolted:
+		_jolt = 1.0
 	if car.crashed:
 		shake = 3.0
 	_bounce = 0.0
 	if car.speed > 1.0 and _tumble == CarPhysics.Tumble.NONE:
 		_bounce = roundf(sin(_time * 40.0) * shake * car.speed_percent())
+		_bounce -= roundf(sin(_jolt * PI) * JOLT_HOP)
+	_jolt = move_toward(_jolt, 0.0, delta / JOLT_TIME)
 	_emit(car, braking, delta)
 	particles.step(delta, -_steer * car.speed_percent() * 140.0)
 	_last_speed = car.speed
@@ -108,11 +117,15 @@ func _emit(car: CarPhysics, braking: bool, delta: float) -> void:
 	var pct := car.speed_percent()
 	var accelerating := car.speed > _last_speed + 0.5
 	var p := particles
+	# Na chuva a terra vira barro e não levanta poeira.
+	var loose := RoadSurface.is_loose(car) and not wet
+	if car.patch != "" and pct > 0.1:
+		_splash(base, RoadHazard.COLORS[car.patch], pct)
 	while _emit_clock >= 1.0 / 60.0:
 		_emit_clock -= 1.0 / 60.0
 		# Fumaça de pneu: arrancada forte, freada em alta e curva fechada.
 		var skid := car.skid_level(braking, accelerating) > 0.0
-		if skid and not car.offroad and not wet:
+		if skid and not car.offroad and not wet and not loose:
 			# Os pneus traseiros ficam entre o carro e a câmera: a fumaça sai
 			# pelos lados e passa na frente da carroceria.
 			for tire: Vector2 in tires:
@@ -128,11 +141,14 @@ func _emit(car: CarPhysics, braking: bool, delta: float) -> void:
 					true
 				)
 		# Poeira fora da pista.
-		if car.offroad and pct > 0.08 and p.chance(0.4 + pct):
+		if (car.offroad or loose) and pct > 0.08 and p.chance(0.4 + pct):
 			var puff := 1.5 if dry_heat else 1.0
 			var tire2: Vector2 = tires[p._rng.randi() % 2]
 			var out2 := signf(tire2.x - base.x)
-			var dust := [dust_color.lightened(0.25), dust_color, dust_color.darkened(0.25)]
+			var earth: Color = (
+				dust_color if car.offroad else RoadSurface.COLORS[car.surface + "_light"]
+			)
+			var dust := [earth.lightened(0.25), earth, earth.darkened(0.25)]
 			p.emit(
 				tire2 + Vector2(out2 * p.randf_range(2, 10), 0) * k,
 				Vector2(out2 * p.randf_range(10, 60), p.randf_range(-45, -10)) * k,
@@ -188,6 +204,23 @@ func _emit(car: CarPhysics, braking: bool, delta: float) -> void:
 				380.0
 			)
 	_spark_cooldown -= delta
+
+
+## Lama, água, areia ou grão que os pneus levantam ao passar numa mancha.
+func _splash(base: Vector2, color: Color, pct: float) -> void:
+	var p := particles
+	for i in 4:
+		var out := -1.0 if i % 2 == 0 else 1.0
+		p.emit(
+			base + Vector2(out * p.randf_range(26, 42), p.randf_range(-6, 0)) * car_scale,
+			Vector2(out * p.randf_range(30, 120), p.randf_range(-150, -50) * pct) * car_scale,
+			p.randf_range(0.25, 0.5),
+			3.0 * car_scale,
+			1.0,
+			[color.lightened(0.35), color, color.darkened(0.2)],
+			true,
+			320.0
+		)
 
 
 ## Fumaça dos pneus no rodopio; faíscas e poeira a cada vez que a

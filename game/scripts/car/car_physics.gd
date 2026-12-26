@@ -100,6 +100,11 @@ var tumble := Tumble.NONE  ## Animação de batida em andamento.
 var tumble_time := 0.0  ## Segundos desde o início do rodopio ou da capotagem.
 var tumble_dir := 1.0  ## Lado para onde o carro gira (+1 direita, -1 esquerda).
 var tumble_decel := 0.0  ## Unidades/s² perdidas enquanto está sem controle.
+var hazard_cooldown := 0.0  ## Segundos até outro obstáculo da pista poder pegar.
+var jolted := false  ## Caiu num buraco neste quadro.
+var surface := ""  ## Piso embaixo do carro (veja [RoadSurface]; "" = asfalto).
+var patch := ""  ## Mancha embaixo do carro (veja [RoadHazard]; "" = nenhuma).
+var ground_grip := 1.0  ## Aderência do piso e da mancha.
 var nudge := 0.0  ## Velocidade lateral de um empurrão (batida), que se esvai.
 var gearbox := Gearbox.new()
 var power := 1.0  ## Multiplica velocidade máxima e aceleração (carro, IA, upgrades).
@@ -116,7 +121,15 @@ var nitro_capacity := DEFAULT_NITRO_CHARGES  ## Cargas por corrida (upgrade de n
 
 ## Aderência atual: pneu montado × piso do clima.
 func current_grip() -> float:
-	return wet_grip * surface_rain if rain_tires else grip * surface_dry
+	return ground_grip * (wet_grip * surface_rain if rain_tires else grip * surface_dry)
+
+
+func _read_ground(seg: Dictionary) -> void:
+	surface = seg.get("surface", "")
+	patch = RoadHazard.patch_at(seg, x)
+	ground_grip = float(RoadSurface.info(seg).get("grip", 1.0))
+	if patch != "":
+		ground_grip *= RoadHazard.PATCHES[patch].grip
 
 
 ## Ajusta o piso ao clima ([param weather] de `data/weather.json`).
@@ -279,6 +292,9 @@ func speed_kmh() -> int:
 ## entre a câmera ([member position]) e o carro.
 func update(dt: float, input: CarInput, track: Track, player_z: float) -> void:
 	var seg := track.find_segment(position + player_z)
+	_read_ground(seg)
+	jolted = false
+	hazard_cooldown = maxf(hazard_cooldown - dt, 0.0)
 	var percent := speed_percent()
 	var dx := dt * STEER_RATE * percent
 	if tumble != Tumble.NONE:
@@ -314,6 +330,7 @@ func update(dt: float, input: CarInput, track: Track, player_z: float) -> void:
 		boost_count += 1
 	var top_speed := MAX_SPEED * power * (1.0 - DAMAGE_SPEED_LOSS * damage)
 	top_speed *= corner_factor(seg.curve)
+	top_speed *= float(RoadSurface.info(seg).get("speed", 1.0))
 	var boosting := is_boosting()
 	if boosting:
 		# O nitro não gasta enquanto o turbo da pista empurra.
@@ -361,6 +378,11 @@ func update(dt: float, input: CarInput, track: Track, player_z: float) -> void:
 	if offroad and speed > OFFROAD_LIMIT:
 		# Na grama o acelerador não vence: perde velocidade até o limite.
 		speed = maxf(OFFROAD_LIMIT, minf(speed, start_speed + OFFROAD_DECEL * dt))
+
+	if patch != "":
+		var limit: float = RoadHazard.PATCHES[patch].limit * MAX_SPEED
+		if speed > limit:
+			speed = maxf(limit, minf(speed, start_speed - RoadHazard.DRAG * MAX_SPEED * dt))
 
 	_check_collisions(seg, track, player_z)
 	x = clampf(x, -X_LIMIT, X_LIMIT)
