@@ -118,6 +118,7 @@ static func generate(race: Dictionary, theme: Dictionary) -> Track:
 	RoadSurface.install(track, race.get("surfaces", []))
 	CityStreets.install(track, race.get("streets", []), theme, int(race.get("seed", 1)))
 	RoadPatches.install(track, race.get("hazards", []), int(race.get("seed", 1)))
+	RoadPaint.install(track, int(race.get("seed", 1)))
 	RoadHazard.install(track, race.get("hazards", []), int(race.get("seed", 1)))
 	return track
 
