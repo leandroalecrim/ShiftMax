@@ -1,7 +1,7 @@
 class_name EngineSound
 extends Node
 ## Sons de um carro de jogador: motor, derrapadas, fora da pista e efeitos de
-## eventos (marcha, nitro, turbo, batida e capotagem).
+## eventos (marcha, nitro, batida e capotagem).
 ##
 ## Cada modelo de carro tem o próprio motor, em laços gravados em várias
 ## rotações (`tools/audio/make_car_audio.py`): os vizinhos da rotação atual se
@@ -128,7 +128,7 @@ func _update_engine(car: CarPhysics, running: bool, throttle: float, delta: floa
 	revs = move_toward(revs, target, (REV_UP if target > revs else REV_DOWN) * delta)
 	_load = move_toward(_load, pressed, LOAD_RESPONSE * delta)
 	var level := volume_db + lerpf(-3.0, 2.0, revs)
-	if car.is_boosting():
+	if car.is_nitro_active():
 		level += NITRO_DB
 	# Soma de potências: o volume total não afunda no meio da troca.
 	_mix(_load_loops, LOAD_RPM, level, sqrt(_load))
@@ -228,7 +228,7 @@ func _play_events(car: CarPhysics, running: bool) -> void:
 		Audio.play("shift", 1.0, level - 6.0)
 	_last_gear = gear
 	if car.boost_count != _boosts:
-		Audio.play("turbo" if car.turbo_time > 0.0 else "nitro", 1.0, level)
+		Audio.play("nitro", 1.0, level)
 	_boosts = car.boost_count
 	var flipping := car.tumble == CarPhysics.Tumble.FLIP
 	if flipping and not _was_flipping:

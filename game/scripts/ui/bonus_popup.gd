@@ -7,7 +7,7 @@ const FADE := 0.3
 const RISE := 22.0  ## Pixels que o letreiro sobe.
 ## Ao lado do carro, para não tapar a pista e o próximo bônus.
 const BESIDE := 50.0
-const COLORS := [Color("8fd0ff"), Color("ffe14d"), Color("ff9a1f")]
+const COLORS := [Color("8fd0ff"), Color("ffe14d")]
 
 var text := ""
 var _color := Color.WHITE
@@ -38,8 +38,6 @@ func _show(kind: RoadBonus.Kind) -> void:
 			text = "+1 NITRO"
 		RoadBonus.Kind.MONEY:
 			text = "+" + CarPicker.money(_coins * RoadBonus.COIN_VALUE)
-		RoadBonus.Kind.TURBO:
-			text = "TURBO!"
 	_color = COLORS[kind]
 	_left = DURATION
 

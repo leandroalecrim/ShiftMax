@@ -1,29 +1,26 @@
 class_name RoadBonus
 extends RefCounted
-## Bônus sobre a pista: carga de nitro, moedas e faixa de turbo.
+## Bônus raros sobre a pista: carga de nitro e fila de moedas.
 ##
-## Como na referência, só os jogadores pegam. Nitro e moeda somem até o fim da
-## corrida quando alguém pega; a faixa de turbo fica e vale em toda volta.
+## Como na referência, a maioria das pistas não tem nenhum, só os jogadores
+## pegam e cada um some até o fim da corrida quando alguém pega.
 ##
-## [method install] guarda em `bonus` de cada segmento os bônus que tocam nele:
-## Dictionaries com `kind`, `index` (segmento em que começa), `x` (posição
-## lateral, em meias larguras) e `taken`. A faixa de turbo ocupa
-## [constant PAD_LENGTH] segmentos e aparece em todos eles.
+## [method install] guarda em `bonus` de cada segmento os bônus que ficam nele:
+## Dictionaries com `kind`, `index` (segmento), `x` (posição lateral, em meias
+## larguras) e `taken`.
 
-enum Kind { NITRO, MONEY, TURBO }
+enum Kind { NITRO, MONEY }
 
 const COIN_VALUE := 500  ## Dinheiro de cada moeda (só no campeonato).
 const LANES: Array[float] = [-0.75, -0.25, 0.25, 0.75]
 const REACH := 0.24  ## Distância lateral do meio do carro em que o bônus é pego.
-const PAD_LENGTH := 9
-const PAD_HALF_WIDTH := 0.2
 const FIRST := 70  ## Segmentos livres depois da largada.
 const LAST := 140  ## Segmentos livres no fim da volta, onde fica o grid.
 const GAP := 60  ## Distância mínima entre dois grupos de bônus.
 const COIN_GAP := 9  ## Segmentos entre as moedas de uma fila.
-const COINS := [4, 6]  ## Moedas por fila.
-const SECOND_NITRO := 0.4  ## Chance de a pista ter duas cargas.
-const TURBO_AHEAD := 200  ## Segmentos que o turbo percorre: melhor sem curva.
+const COINS := [3, 4]  ## Moedas por fila.
+const NITRO_CHANCE := 0.3  ## Chance de a pista ter uma garrafa.
+const MONEY_CHANCE := 0.3  ## Chance de a pista ter uma fila de moedas.
 const HAZARD_ROOM := 6  ## Segmentos livres de obstáculo antes e depois do bônus.
 const TRIES := 14  ## Lugares sorteados; fica o de pista mais reta.
 
@@ -32,18 +29,13 @@ const CELL := 48
 const FRAMES := 8
 const SPIN_FPS := 10.0
 ## Tamanho do desenho (o quadro inteiro) e altura do chão, em unidades de mundo.
-const SIZE := [430.0, 300.0, 330.0]
+const SIZE := [430.0, 300.0]
 const FLOAT := 70.0
 const BOB := 24.0
-const PAD_BASE := Color("2a1a1e")
-const PAD_EDGE := Color("ff8a1c")
-const PAD_LIGHT := Color("ffe14d")
-const PAD_DARK := Color("c23a18")
 ## Cor de cada bônus nas faíscas de quando é pego, do claro ao escuro.
 const SPARKLE := [
 	[Color("ffffff"), Color("bfe6ff"), Color("3fa9ff")],
 	[Color("ffffff"), Color("ffe14d"), Color("f4b224")],
-	[Color("ffffff"), Color("ffe14d"), Color("ff8a1c")],
 ]
 
 static var _texture: Texture2D
@@ -57,18 +49,15 @@ static func install(track: Track, with_money: bool) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(track.track_name) + track.segments.size()
 	var used: Array[Vector2i] = []  # [começo, comprimento] de cada grupo.
-	var at := _pick_place(track, rng, used, PAD_LENGTH, TURBO_AHEAD)
-	if at >= 0:
-		add(track, Kind.TURBO, at, _lane(rng, track, at, PAD_LENGTH))
-	for i in 2 if rng.randf() < SECOND_NITRO else 1:
-		at = _pick_place(track, rng, used, 1, 1)
+	if rng.randf() < NITRO_CHANCE:
+		var at := _pick_place(track, rng, used, 1)
 		if at >= 0:
 			add(track, Kind.NITRO, at, _lane(rng, track, at, 1))
-	if not with_money:
+	if not with_money or rng.randf() >= MONEY_CHANCE:
 		return
 	var coins := rng.randi_range(COINS[0], COINS[1])
 	var length := (coins - 1) * COIN_GAP + 1
-	at = _pick_place(track, rng, used, length, length)
+	var at := _pick_place(track, rng, used, length)
 	if at >= 0:
 		var x := _lane(rng, track, at, length)
 		for i in coins:
@@ -81,21 +70,17 @@ static func clear(track: Track) -> void:
 
 
 static func add(track: Track, kind: Kind, index: int, x: float) -> void:
-	var item := {"kind": kind, "index": index, "x": x, "taken": false}
-	for i in PAD_LENGTH if kind == Kind.TURBO else 1:
-		var seg := track.segments[(index + i) % track.segments.size()]
-		if not seg.has("bonus"):
-			seg["bonus"] = []
-		seg.bonus.append(item)
+	var seg := track.segments[index]
+	if not seg.has("bonus"):
+		seg["bonus"] = []
+	seg.bonus.append({"kind": kind, "index": index, "x": x, "taken": false})
 
 
-## Todos os bônus da pista, cada um uma vez.
+## Todos os bônus da pista.
 static func all(track: Track) -> Array[Dictionary]:
 	var items: Array[Dictionary] = []
 	for seg in track.segments:
-		for item: Dictionary in seg.get("bonus", []):
-			if item.index == seg.index:
-				items.append(item)
+		items.append_array(seg.get("bonus", []))
 	return items
 
 
@@ -124,10 +109,7 @@ static func _give(item: Dictionary, racer: Racer) -> void:
 				return  # Já está cheio: a garrafa fica para outra volta.
 		Kind.MONEY:
 			racer.money += COIN_VALUE
-		Kind.TURBO:
-			if not racer.car.start_turbo():
-				return
-	item.taken = item.kind != Kind.TURBO
+	item.taken = true
 	racer.last_bonus = item.kind
 	racer.bonus_count += 1
 
@@ -143,10 +125,9 @@ static func _lane(rng: RandomNumberGenerator, track: Track, at: int, size: int) 
 
 
 ## Sorteia lugares para um grupo de [param size] segmentos, longe dos que já
-## existem, e devolve o que tem a pista mais reta pelos próximos
-## [param ahead] segmentos (-1 se não couber).
+## existem, e devolve o que tem a pista mais reta (-1 se não couber).
 static func _pick_place(
-	track: Track, rng: RandomNumberGenerator, used: Array[Vector2i], size: int, ahead: int
+	track: Track, rng: RandomNumberGenerator, used: Array[Vector2i], size: int
 ) -> int:
 	var last := track.segments.size() - LAST - size
 	if last < FIRST:
@@ -158,7 +139,7 @@ static func _pick_place(
 		if used.any(func(g: Vector2i): return at < g.x + g.y + GAP and g.x < at + size + GAP):
 			continue
 		var curve := 0.0
-		for k in range(0, ahead, 5):
+		for k in range(0, size, 5):
 			curve += absf(track.segments[(at + k) % track.segments.size()].curve)
 		if curve < best_curve:
 			best_curve = curve

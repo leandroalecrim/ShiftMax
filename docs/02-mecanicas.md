@@ -28,11 +28,11 @@ Cada mecânica traz: **o que observamos na referência** (só como inspiração 
 
 ### 2.3.1 Bônus na pista
 - **Referência:** três bônus que só o jogador pega: carga de nitro (até 8 no total), dinheiro (1/10 do prêmio do 1º lugar) e velocidade (o mesmo efeito do nitro por ~3,3 s, sem gastar carga). Nitro e dinheiro somem depois de pegos; o de velocidade vale em toda volta. Menos da metade das pistas tem algum.
-- **Nosso jogo** (`RoadBonus`), em todas as corridas, em lugares sorteados pela pista e sempre iguais:
-  - **Garrafa de nitro** (1 ou 2 por pista): +1 carga, uma vez por corrida.
-  - **Moedas** (fila de 4 a 6, só no campeonato): $500 cada, somadas ao saldo no fim da corrida.
-  - **Faixa de turbo** (1 por pista, no trecho mais reto dos sorteados): impulso de 3,3 s em toda volta. O nitro ligado não gasta enquanto o turbo empurra.
+- **Nosso jogo** (`RoadBonus`), raros: cada pista tem 30% de chance de ter cada um, sempre igual na mesma pista:
+  - **Garrafa de nitro** (no máximo 1 por pista): +1 carga, uma vez por corrida.
+  - **Moedas** (uma fila de 3 ou 4, só no campeonato): $500 cada, somadas ao saldo no fim da corrida.
   - Os rivais não pegam bônus. Em dois jogadores, garrafa pega por um some para o outro.
+  - Sem bônus de velocidade: a faixa de turbo foi retirada.
 
 ## 2.4 Corrida
 - **20 carros** na pista (jogadores + IA).

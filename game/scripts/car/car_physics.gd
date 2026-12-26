@@ -53,9 +53,6 @@ const NITRO_SPEED := 1.24  ## Multiplicador da velocidade máxima (referência: 
 const NITRO_ACCEL := MAX_SPEED * 0.15
 const DEFAULT_NITRO_CHARGES := 3
 const MAX_NITRO_CHARGES := 8  ## Limite com as cargas pegas na pista (referência).
-## Faixa de turbo na pista: o mesmo empurrão do nitro, sem gastar carga
-## (referência: 200 quadros).
-const TURBO_DURATION := 200.0 / 60.0
 const KMH_AT_MAX_SPEED := 212.0  ## Referência: carro de fábrica a 132 mph.
 ## Perda de velocidade máxima com dano total. Na referência o dano quase não
 ## tira desempenho (é aviso); aqui tira um pouco para o conserto valer a pena.
@@ -90,8 +87,7 @@ var x := 0.0
 var speed := 0.0
 var nitro_charges := DEFAULT_NITRO_CHARGES
 var nitro_time := 0.0
-var turbo_time := 0.0  ## Segundos que restam do turbo da pista (0 = sem turbo).
-var boost_count := 0  ## Impulsos (nitro ou turbo) já começados nesta corrida.
+var boost_count := 0  ## Impulsos de nitro já começados nesta corrida.
 var offroad := false
 var crashed := false  ## Bateu em algo neste quadro.
 var steer := 0.0  ## Direção suavizada (move o carro e anima o desenho).
@@ -146,25 +142,10 @@ func set_weather(weather: Dictionary) -> void:
 func refill_nitro() -> void:
 	nitro_charges = nitro_capacity
 	nitro_time = 0.0
-	turbo_time = 0.0
 
 
 func is_nitro_active() -> bool:
 	return nitro_time > 0.0
-
-
-## Com o empurrão do nitro ou do turbo da pista.
-func is_boosting() -> bool:
-	return nitro_time > 0.0 or turbo_time > 0.0
-
-
-## Passou na faixa de turbo. Falso se o turbo anterior ainda está ativo.
-func start_turbo() -> bool:
-	if turbo_time > 0.0:
-		return false
-	turbo_time = TURBO_DURATION
-	boost_count += 1
-	return true
 
 
 ## Pegou uma carga de nitro. Falso se já tem o máximo.
@@ -328,20 +309,16 @@ func update(dt: float, input: CarInput, track: Track, player_z: float) -> void:
 			else 0.0
 		)
 
-	if input.nitro and nitro_charges > 0 and not is_boosting():
+	if input.nitro and nitro_charges > 0 and not is_nitro_active():
 		nitro_charges -= 1
 		nitro_time = NITRO_DURATION
 		boost_count += 1
 	var top_speed := MAX_SPEED * power * (1.0 - DAMAGE_SPEED_LOSS * damage)
 	top_speed *= corner_factor(seg.curve)
 	top_speed *= float(RoadSurface.info(seg).get("speed", 1.0))
-	var boosting := is_boosting()
+	var boosting := is_nitro_active()
 	if boosting:
-		# O nitro não gasta enquanto o turbo da pista empurra.
-		if turbo_time > 0.0:
-			turbo_time = maxf(turbo_time - dt, 0.0)
-		else:
-			nitro_time = maxf(nitro_time - dt, 0.0)
+		nitro_time = maxf(nitro_time - dt, 0.0)
 		top_speed *= NITRO_SPEED
 
 	# O carro perde o embalo aos poucos na subida; a queda rápida é só da curva.
