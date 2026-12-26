@@ -1,12 +1,10 @@
 class_name DayTime
 extends RefCounted
-## Períodos do dia de `data/time_of_day.json` (manhã, dia, tarde, noite) e a
-## transição suave na última volta.
+## Períodos do dia de `data/time_of_day.json` (manhã, dia, tarde, noite).
 ##
 ## Cada corrida tem um período de largada ([code]from[/code]) e um de chegada
-## ([code]to[/code]); quando são diferentes, a luz muda devagar ao longo da
-## última volta, sempre para o período seguinte da ordem
-## (manhã → dia → tarde → noite → manhã).
+## ([code]to[/code]). Aqui os dois são sorteados iguais; quem pode mudar o de
+## chegada, durante a corrida, é [SkyChange].
 
 const PATH := "res://data/time_of_day.json"
 const DAY := "day"
@@ -55,20 +53,17 @@ static func next(id: String) -> String:
 	return order[(i + 1) % order.size()] if i >= 0 else DAY
 
 
-## Sorteia largada e chegada de uma corrida. A mesma semente dá sempre o
+## Sorteia o período de uma corrida. A mesma semente dá sempre o
 ## mesmo resultado. [param weather_id] "night" força a largada à noite.
 static func pick(seed_value: int, weather_id := "") -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(seed_value * 4099 + 31)
 	var from := NIGHT if weather_id == NIGHT else _weighted(rng)
-	var to := from
-	if rng.randf() < float(data().get("transition_chance", 0.0)):
-		to = next(from)
-	return {"from": from, "to": to, "darkness": _pick_darkness(seed_value)}
+	return {"from": from, "to": from, "darkness": _pick_darkness(seed_value)}
 
 
-## Período da corrida num tema: o campo `period` do tema fixa largada e
-## chegada (sem transição); sem ele, sorteia como [method pick].
+## Período da corrida num tema: o campo `period` do tema o fixa; sem ele,
+## sorteia como [method pick].
 ## A escuridão da noite (`darkness`) é sorteada nos dois casos.
 static func for_theme(theme: Dictionary, seed_value: int, weather_id := "") -> Dictionary:
 	if theme.has("period"):
@@ -123,22 +118,3 @@ static func _weighted(rng: RandomNumberGenerator) -> String:
 		if roll <= 0.0:
 			return String(id)
 	return DAY
-
-
-## Quanto da transição já aconteceu (0 a 1) para quem percorreu
-## [param distance] numa corrida de [param laps] voltas de [param track_length].
-## Fica em 0 até a última volta e sobe suavemente ao longo dela.
-static func blend(distance: float, laps: int, track_length: float) -> float:
-	if track_length <= 0.0:
-		return 0.0
-	var into_last := (distance - (laps - 1) * track_length) / track_length
-	return smoothstep(0.0, 1.0, clampf(into_last, 0.0, 1.0))
-
-
-## Texto curto para menus: "Tarde" ou "Tarde → Noite escura".
-static func label(period: Dictionary) -> String:
-	var dark := darkness_of(period)
-	var from := full_name(String(period.get("from", DAY)), dark)
-	if period.get("to", period.get("from")) == period.get("from"):
-		return from
-	return "%s → %s" % [from, full_name(String(period.to), dark)]

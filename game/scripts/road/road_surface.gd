@@ -81,14 +81,18 @@ static func install(track: Track, plan: Array) -> void:
 
 
 ## Encharca a terra de uma corrida com chuva: vira lama, com atoleiros. Chamar
-## de novo na mesma pista (corrida recomeçada) não muda nada.
-static func soak(track: Track, seed_value: int) -> void:
+## de novo na mesma pista não muda nada. Com [param hidden] (recebe o índice do
+## segmento), só mexe onde ela devolve verdadeiro: quando a chuva começa no meio da
+## corrida, a lama aparece longe dos olhos do jogador.
+static func soak(track: Track, seed_value: int, hidden := Callable()) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash("%d atoleiros" % seed_value)
 	var next := rng.randi_range(20, BOG_EVERY)
 	for seg in track.segments:
 		var id: String = seg.get("surface", "")
 		if not id in ["dirt", "red_dirt"]:
+			continue
+		if hidden.is_valid() and not hidden.call(seg.index):
 			continue
 		seg.surface = "wet_" + id
 		next -= 1
@@ -98,6 +102,19 @@ static func soak(track: Track, seed_value: int) -> void:
 		if _has_room(track, seg.index, size):
 			RoadHazard.add(track, BOG, seg.index, RoadHazard.LANES[rng.randi_range(0, 3)])
 			next = rng.randi_range(BOG_EVERY / 2, BOG_EVERY * 3 / 2)
+
+
+## Desfaz [method soak]: a corrida recomeçou com o tempo seco.
+static func dry(track: Track) -> void:
+	for seg in track.segments:
+		seg.surface = String(seg.get("surface", "")).trim_prefix("wet_")
+		if seg.surface == "":
+			seg.erase("surface")
+		if seg.has("hazards"):
+			seg.hazards = seg.hazards.filter(func(h: Dictionary) -> bool: return h.kind != BOG)
+			if seg.hazards.is_empty():
+				seg.erase("hazards")
+	track.hazards = track.hazards.filter(func(h: Dictionary) -> bool: return h.kind != BOG)
 
 
 static func _has_room(track: Track, at: int, size: int) -> bool:

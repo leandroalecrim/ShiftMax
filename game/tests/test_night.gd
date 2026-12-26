@@ -128,6 +128,4 @@ func test_poste_bate_so_na_coluna() -> void:
 
 func test_letreiro_diz_se_a_noite_e_escura() -> void:
 	assert_eq(GridCutscene.condition_text("clear", "night", 1.0), "Noite escura - Céu limpo")
-	assert_eq(
-		DayTime.label({"from": "afternoon", "to": "night", "darkness": 0.1}), "Tarde → Noite clara"
-	)
+	assert_eq(DayTime.full_name("night", 0.1), "Noite clara")

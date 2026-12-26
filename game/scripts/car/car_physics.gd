@@ -95,6 +95,8 @@ const AQUA_STEER := 0.65  ## Quanto do volante se perde.
 const AQUA_DRIFT := 0.3  ## Meias larguras por segundo.
 const AQUA_RAIN_TIRES := 0.75  ## Os pneus de chuva cortam um quarto do efeito.
 
+const WIND_DRIFT := 0.16  ## Meias larguras por segundo numa rajada forte, em alta.
+
 ## Atoleiro (terra com chuva): às vezes as rodas afundam e patinam. Balançar o
 ## volante ajuda a sair mais depressa.
 const STICK_CHANCE := 0.4
@@ -134,6 +136,7 @@ var aqua := 0.0  ## Aquaplanagem: 1 = acabou de flutuar, 0 = pneus no chão.
 var aqua_dir := 1.0  ## Lado para onde o carro escorrega.
 var stuck := 0.0  ## Segundos que faltam para sair do atoleiro (0 = livre).
 var stick_chance := STICK_CHANCE
+var wind := 0.0  ## Vento de lado (-1 a 1; veja [WindGusts]).
 var flood := 0.0  ## Fundura da água da rua alagada embaixo do carro (0 a 1).
 var ground_grip := 1.0  ## Aderência do piso e da mancha.
 var nudge := 0.0  ## Velocidade lateral de um empurrão (batida), que se esvai.
@@ -353,6 +356,7 @@ func update(dt: float, input: CarInput, track: Track, player_z: float) -> void:
 	_aquaplane(dt, seg)
 	x += dx * steer * (1.0 - AQUA_STEER * aqua) + aqua_dir * AQUA_DRIFT * aqua * percent * dt
 	x -= dx * percent * seg.curve * CENTRIFUGAL / current_grip()
+	x += wind * WIND_DRIFT * percent * dt
 	corner_load = percent * absf(seg.curve) * CENTRIFUGAL / (STEER_RATE * current_grip())
 	if nudge != 0.0:
 		x += nudge * dt
