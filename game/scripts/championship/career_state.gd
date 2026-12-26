@@ -13,6 +13,7 @@ var slot := 0
 var player_name := "VOCÊ"
 var car_id := Cars.DEFAULT_ID
 var owned_cars: Array[String] = [Cars.DEFAULT_ID]  ## Carros comprados (e o inicial).
+var paints := {}  ## {id do carro: id da pintura}; sem entrada = cor de fábrica.
 var region_index := 0
 var race_index := 0
 var money := 0
@@ -209,6 +210,7 @@ func _snapshot() -> Dictionary:
 		"player_name": player_name,
 		"car_id": car_id,
 		"owned_cars": owned_cars.duplicate(),
+		"paints": paints.duplicate(),
 		"region_index": region_index,
 		"race_index": race_index,
 		"money": money,
@@ -230,6 +232,9 @@ func _read(d: Dictionary) -> void:
 		owned_cars.append(String(id))
 	if not car_id in owned_cars:
 		owned_cars.append(car_id)
+	paints = {}
+	for id in d.get("paints", {}):
+		paints[id] = String(d.paints[id])
 	region_index = int(d.get("region_index", 0))
 	race_index = int(d.get("race_index", 0))
 	money = int(d.get("money", 0))

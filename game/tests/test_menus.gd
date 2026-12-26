@@ -164,6 +164,74 @@ func test_oficina_nao_anda_para_nivel_inexistente() -> void:
 	assert_eq(view.cursor, 1, "o 4º quadro de pneus está vazio")
 
 
+func _paint_view(career: CareerState) -> GarageView:
+	var catalog := Upgrades.load_file()
+	var view := GarageView.new(catalog, career, Championship.load_file())
+	view.page = catalog.categories.size()
+	return view
+
+
+func test_pintura_navega_na_cartela() -> void:
+	var career := CareerState.new_career(Championship.load_file(), 0)
+	var view := _paint_view(career)
+	assert_true(view.is_paint() and not view.is_repair())
+	assert_eq(view.paint_id(), Paints.FACTORY)
+	_press(view, "ui_down")
+	assert_eq(view.cursor, 0, "começa na pintura atual")
+	_press(view, "ui_left")
+	assert_eq(view.cursor, 0, "não sai pela esquerda")
+	_press(view, "ui_right")
+	_press(view, "ui_down")
+	assert_eq(view.cursor, GarageView.PAINT_COLS + 1)
+	assert_eq(view.paint_id(), Paints.ids()[view.cursor])
+	assert_eq(_press(view, "ui_accept"), "paint")
+	for i in 10:
+		_press(view, "ui_down")
+		_press(view, "ui_right")
+	assert_true(view.cursor < view.cell_count(), "saiu da cartela")
+	_press(view, "ui_cancel")
+	assert_eq(view.cursor, GarageView.TITLE)
+	assert_eq(view.paint_id(), Dealer.paint_of(career), "fora da cartela mostra a atual")
+
+
+func test_pintura_cobra_e_fica_no_carro() -> void:
+	var s := CareerState.new_career(Championship.load_file(), 0)
+	var price := Paints.price_of("azul")
+	s.money = price - 1
+	assert_true(not Dealer.paint_car(s, "azul"), "pintou sem dinheiro")
+	assert_eq(Dealer.car_color(s), Cars.color_of("brasa"))
+	s.money = price * 2 + Cars.price_of("vento")
+	assert_true(Dealer.paint_car(s, "azul"))
+	assert_true(not Dealer.paint_car(s, "azul"), "cobrou duas vezes a mesma cor")
+	assert_true(not Dealer.paint_car(s, "nao-existe"))
+	assert_eq(s.money, price + Cars.price_of("vento"))
+	assert_true(Dealer.take_car(s, "vento"))
+	assert_eq(Dealer.car_color(s), Cars.color_of("vento"), "a pintura é de cada carro")
+	assert_eq(Dealer.car_color(s, "brasa"), Paints.color_of("azul", "brasa"))
+	var copy := CareerState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict())))
+	assert_eq(Dealer.car_color(copy, "brasa"), Paints.color_of("azul", "brasa"), "pintura no save")
+	Dealer.take_car(s, "brasa")
+	s.money = 0
+	assert_true(Dealer.paint_car(s, Paints.FACTORY), "a cor de fábrica é de graça")
+	assert_eq(Dealer.car_color(s), Cars.color_of("brasa"))
+
+
+func test_pintura_em_save_antigo_ou_desconhecida() -> void:
+	var s := CareerState.from_dict({"car_id": "trovao"})
+	assert_eq(Dealer.car_color(s), Cars.color_of("trovao"))
+	s = CareerState.from_dict({"car_id": "trovao", "paints": {"trovao": "sumiu"}})
+	assert_eq(Dealer.car_color(s), Cars.color_of("trovao"))
+
+
+func test_pintura_volta_com_o_checkpoint() -> void:
+	var s := CareerState.new_career(Championship.load_file(), 0)
+	var money := s.money
+	assert_true(Dealer.paint_car(s, "roxo"))
+	s.restore_checkpoint()
+	assert_eq(Dealer.paint_of(s), Paints.FACTORY)
+	assert_eq(s.money, money)
+
+
 func test_artes_da_oficina_cobrem_todas_as_pecas() -> void:
 	var meta: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(GarageView.PARTS_META))
 	for id in Upgrades.load_file().ids():

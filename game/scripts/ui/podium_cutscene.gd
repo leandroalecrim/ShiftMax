@@ -119,7 +119,7 @@ static func podium_meta() -> Dictionary:
 ## Cor e modelo de cada piloto, iguais aos da corrida.
 static func _racer_looks(career: CareerState) -> Dictionary:
 	var race := Race.new(Track.new(), 1)
-	var player := race.add_player(career.player_name, Cars.color_of(career.car_id), 0.0)
+	var player := race.add_player(career.player_name, Dealer.car_color(career), 0.0)
 	player.model = Cars.model_of(career.car_id)
 	race.add_rivals_from_file(RIVALS_PATH, career.points.size())
 	var out := {}

@@ -108,7 +108,7 @@ func _init(career: CareerState, championship: Championship, sounds := true) -> v
 	region_name = String(championship.region(career.region_index).name)
 	region_place = career.player_region_place()
 	_model = Cars.model_of(career.car_id)
-	_body = Cars.color_of(career.car_id)
+	_body = Dealer.car_color(career)
 	_damage = career.damage
 
 

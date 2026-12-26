@@ -379,6 +379,8 @@ func _sync_dealer() -> void:
 	picker.owned = Session.career.owned_cars.duplicate()
 	picker.dealer_money = Session.career.money
 	picker.dealer_current = Session.career.car_id
+	for id in picker.owned:
+		picker.body_colors[id] = Dealer.car_color(Session.career, id)
 
 
 func _dealer_input(event: InputEvent) -> void:
@@ -427,7 +429,8 @@ func _exit_to_menu() -> void:
 	get_tree().change_scene_to_file(MAIN_MENU)
 
 
-## Oficina: compra o nível sob o cursor (só o próximo da fila) ou conserta.
+## Oficina: compra o nível sob o cursor (só o próximo da fila), pinta o
+## carro ou conserta.
 func _garage_input(event: InputEvent) -> void:
 	var c := Session.career
 	match garage.handle(event):
@@ -450,6 +453,10 @@ func _garage_input(event: InputEvent) -> void:
 			else:
 				garage.say("SEM DINHEIRO")
 				Audio.play("beep", 0.6)
+		"paint":
+			var painted := garage.apply_paint()
+			Audio.play("coin" if painted else "beep", 1.0 if painted else 0.6)
+			c.save()
 		"repair":
 			if c.repair(Session.championship) > 0:
 				Audio.play("coin")

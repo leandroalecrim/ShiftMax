@@ -45,6 +45,12 @@ func test_one_player_never_shares_color_with_rivals() -> void:
 			_check(_race(colors), colors, "%s alt=%s" % [id, alt])
 
 
+func test_no_paint_shares_color_with_rivals() -> void:
+	for id in Paints.ids():
+		var colors := [Paints.color_of(id, Cars.DEFAULT_ID)]
+		_check(_race(colors), colors, "pintura %s" % id)
+
+
 func test_two_players_never_share_color_with_rivals() -> void:
 	for a in Cars.ids():
 		for b in Cars.ids():

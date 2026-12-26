@@ -324,7 +324,7 @@ func _draw_car(ci: CanvasItem) -> void:
 	var at := Vector2(center.x - SIDE_FRAME.x / 2.0 + 6, FLOOR_Y - SIDE_ANCHOR.y + bob)
 	# Sombra no piso.
 	ci.draw_rect(Rect2(center.x - 120, FLOOR_Y + 3, 232, 4), _a(Color.BLACK, 0.45))
-	var body := Cars.color_of(car_id)
+	var body := Dealer.car_color(career)
 	CarSprite.use_material(ci)
 	ci.draw_texture_rect_region(
 		UiKit.texture(SIDE_PATH),
