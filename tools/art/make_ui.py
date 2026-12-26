@@ -1,11 +1,8 @@
 #!/usr/bin/env python3
-"""Gera a arte original da interface do Shift Max.
+"""Gera a taça e os ícones da interface do Shift Max (as placas dos menus
+saem de make_signs.py).
 
 Saídas (em game/):
-  assets/ui/logo.png       logotipo SHIFT MAX (letras em bloco, itálico)
-  assets/ui/pattern.png    ladrilho do fundo dos menus (32x32)
-  assets/ui/numeral_1.png  numeral "1" grande dos boxes (jogador 1)
-  assets/ui/result_pattern.png  ladrilho do fundo do resultado (152x64)
   assets/ui/trophy.png     taça dourada da cena de campeão (48x64)
   assets/ui/icons.png      ícones 24x24 (peças da oficina e clima)
   data/ui_icons.json       posição de cada ícone no atlas
@@ -23,214 +20,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from make_scenery import INK, Canvas, hexc, ramp, shade  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2] / "game"
-
-# --- Logotipo ---------------------------------------------------------------
-LETTERS = {
-    "S": [".#####", "##....", "##....", ".####.", "....##", "....##", "#####."],
-    "H": ["##..##", "##..##", "##..##", "######", "##..##", "##..##", "##..##"],
-    "I": ["####", ".##.", ".##.", ".##.", ".##.", ".##.", "####"],
-    "F": ["######", "##....", "##....", "#####.", "##....", "##....", "##...."],
-    "T": ["######", "..##..", "..##..", "..##..", "..##..", "..##..", "..##.."],
-    "M": ["##...##", "###.###", "#######", "##.#.##", "##...##", "##...##", "##...##"],
-    "A": [".####.", "##..##", "##..##", "######", "##..##", "##..##", "##..##"],
-    "X": ["##..##", "##..##", ".####.", "..##..", ".####.", "##..##", "##..##"],
-}
-CELL = 4
-# Vermelho-alaranjado nas duas palavras; MAX um tom mais fundo para separá-las.
-HOT = [hexc("ffc09a"), hexc("ff9460"), hexc("ff6a32"), hexc("f04a1e"), hexc("cf3216"), hexc("9c1f10")]
-DEEP = [hexc("ffa47a"), hexc("ff7442"), hexc("f2501f"), hexc("d83a17"), hexc("b02812"), hexc("7e170c")]
-
-
-def logo():
-    words = [("SHIFT", HOT), ("MAX", DEEP)]
-    cols = []
-    for wi, (word, grad) in enumerate(words):
-        for li, ch in enumerate(word):
-            cols.append((LETTERS[ch], grad))
-            if li < len(word) - 1:
-                cols.append(None)
-        if wi == 0:
-            cols += [None, None, None]
-    width_cells = sum(len(c[0][0]) if c else 1 for c in cols)
-    h = 7 * CELL
-    slant = h // 2
-    pad = 4
-    W, H = width_cells * CELL + slant + pad * 2 + 3, h + pad * 2 + 3
-    c = Canvas(W, H)
-    shadow = Canvas(W, H)
-    x0 = pad
-    for col in cols:
-        if col is None:
-            x0 += CELL
-            continue
-        rows, grad = col
-        for ry, row in enumerate(rows):
-            for rx, v in enumerate(row):
-                if v != "#":
-                    continue
-                for py in range(CELL):
-                    y = pad + ry * CELL + py
-                    skew = (h - (y - pad)) // 2
-                    t = (y - pad) / h
-                    tone = grad[min(len(grad) - 1, int(t * len(grad)))]
-                    for px in range(CELL):
-                        x = x0 + rx * CELL + px + skew
-                        c.set(x, y, tone)
-                        shadow.set(x + 3, y + 3, hexc("1a0904"))
-        x0 += len(rows[0]) * CELL
-    # Brilho no topo de cada traço.
-    for y in range(H):
-        for x in range(W):
-            p = c.get(x, y)
-            if p is not None and c.get(x, y - 1) is None:
-                c.set(x, y, shade(p, 0.6))
-    c.outline()
-    c.outline()  # contorno de 2 px
-    out = Canvas(W, H)
-    for y in range(H):
-        for x in range(W):
-            out.px[y][x] = c.px[y][x] if c.px[y][x] is not None else shadow.px[y][x]
-    return out
-
-
-# --- Ladrilho de fundo --------------------------------------------------------
-def pattern():
-    n = 32
-    base, band, mark = hexc("0b0c0f"), hexc("0f1115"), hexc("1a1d23")
-    c = Canvas(n, n)
-    for y in range(n):
-        for x in range(n):
-            c.set(x, y, band if (x + y) % 16 < 3 else base)
-    # Chevrons duplos (») em diagonal: marca própria dos menus.
-    for ox, oy in ((6, 6), (22, 22)):
-        for i in range(4):
-            for k in (0, 4):
-                c.set(ox + i + k, oy + i, mark)
-                c.set(ox + i + k, oy + 6 - i, mark)
-    return c
-
-
-# --- Ladrilho do resultado da corrida ---------------------------------------
-def result_pattern():
-    """Fundo preto com SHIFT MAX vazado em azul-escuro, entre réguas técnicas.
-
-    Duas linhas por ladrilho, a segunda deslocada meia largura, para o nome
-    se repetir em tijolinho quando o ladrilho é repetido."""
-    W, H, cell = 152, 64, 2
-    black, line, faint, letter = hexc("000000"), hexc("15286e"), hexc("0a1540"), hexc("1a3590")
-    c = Canvas(W, H)
-    for y in range(H):
-        for x in range(W):
-            c.set(x, y, black)
-
-    def put(x, y, col):
-        c.set(x % W, y % H, col)
-
-    word = ["S", "H", "I", "F", "T", None, "M", "A", "X"]
-    text_w = sum((len(LETTERS[ch][0]) + 1) * cell if ch else 3 * cell for ch in word) - cell
-    for row, (oy, ox) in enumerate(((8, 0), (40, 76))):
-        # Réguas: filete em cima e embaixo, com marcas a cada 8 px.
-        for x in range(W):
-            put(ox + x, oy - 4, line)
-            put(ox + x, oy + 7 * cell + 3, line)
-            if x % 8 == 0:
-                put(ox + x, oy - 5, faint)
-                put(ox + x, oy - 6, faint)
-            if x % 16 == 4:
-                put(ox + x, oy + 7 * cell + 4, faint)
-        # Diagonal fina ligando as réguas e um losango, no vão entre nomes.
-        gx = ox + text_w + 10
-        for i in range(7 * cell + 6):
-            put(gx + i // 3, oy - 3 + i, faint)
-        cx, cy = gx + 20, oy + 7
-        for i in range(4):
-            for dx, dy in ((i, -3 + i), (3 - i, i), (-i, 3 - i), (-3 + i, -i)):
-                put(cx + dx, cy + dy, line)
-        # Letras vazadas: só o contorno de cada bloco, em azul.
-        shape = Canvas(W, H)
-        x0 = 4
-        for ch in word:
-            if ch is None:
-                x0 += 3 * cell
-                continue
-            rows = LETTERS[ch]
-            for ry, r in enumerate(rows):
-                for rx, v in enumerate(r):
-                    if v == "#":
-                        for py in range(cell):
-                            for px in range(cell):
-                                shape.set(x0 + rx * cell + px, oy + ry * cell + py, letter)
-            x0 += (len(rows[0]) + 1) * cell
-        for y in range(H):
-            for x in range(W):
-                if shape.get(x, y) is None:
-                    continue
-                edge = any(shape.get(x + dx, y + dy) is None
-                           for dx in (-1, 0, 1) for dy in (-1, 0, 1))
-                put(ox + x, y, letter if edge else faint)
-    return c
-
-
-# --- Numeral grande dos boxes -------------------------------------------------
-NUMERAL_1 = [
-    "..###.",
-    ".####.",
-    "#####.",
-    "..###.",
-    "..###.",
-    "..###.",
-    "..###.",
-    "..###.",
-    "..###.",
-    "######",
-]
-
-
-def numeral_one():
-    """Algarismo 1 em blocos inclinados, preenchido com faixas diagonais de
-    branco a azul-escuro, contorno escuro e sombra grossa na base."""
-    cell, slant_div = 11, 6
-    rows = NUMERAL_1
-    h = len(rows) * cell
-    slant = h // slant_div
-    pad = 4
-    W, H = len(rows[0]) * cell + slant + pad * 2 + 4, h + pad * 2 + 5
-    bands = [hexc("ffffff"), hexc("bfe6ff"), hexc("6fb4ff"), hexc("2f6fe0"), hexc("173a9c")]
-    body = Canvas(W, H)
-    for ry, row in enumerate(rows):
-        for rx, v in enumerate(row):
-            if v != "#":
-                continue
-            for py in range(cell):
-                y = pad + ry * cell + py
-                skew = (h - (y - pad)) // slant_div
-                for px in range(cell):
-                    x = pad + rx * cell + px + skew
-                    # Faixas diagonais (descendo para a direita), mais escuras embaixo.
-                    k = (x * 2 + y * 3) // 22
-                    t = (y - pad) / h
-                    idx = min(len(bands) - 1, int(t * 3.2) + (k % 2))
-                    body.set(x, y, bands[idx])
-    # Filete branco no alto de cada traço.
-    for y in range(H):
-        for x in range(W):
-            if body.get(x, y) is not None and body.get(x, y - 1) is None:
-                body.set(x, y, bands[0])
-    navy = hexc("06103a")
-    out = Canvas(W, H)
-    # Sombra/extrusão escura embaixo e à direita, mais grossa na base.
-    for y in range(H):
-        for x in range(W):
-            if body.get(x, y) is not None:
-                for d in range(1, 5):
-                    out.set(x + d // 2, y + d, navy)
-    for y in range(H):
-        for x in range(W):
-            if body.get(x, y) is not None:
-                out.set(x, y, body.get(x, y))
-    out.outline()
-    return out
-
 
 # --- Taça do campeão --------------------------------------------------------------
 def trophy():
@@ -457,10 +246,6 @@ def save(canvas, path):
 
 def main():
     ui = ROOT / "assets/ui"
-    lg = save(logo(), ui / "logo.png")
-    save(pattern(), ui / "pattern.png")
-    save(result_pattern(), ui / "result_pattern.png")
-    save(numeral_one(), ui / "numeral_1.png")
     save(trophy(), ui / "trophy.png")
     cols = 8
     sheet = Image.new("RGBA", (cols * 24, ((len(ICONS) + cols - 1) // cols) * 24), (0, 0, 0, 0))
@@ -474,7 +259,7 @@ def main():
         tmp.unlink()
     sheet.save(ui / "icons.png")
     (ROOT / "data/ui_icons.json").write_text(json.dumps(regions, sort_keys=True) + "\n")
-    print(f"logo {lg.size}, {len(ICONS)} ícones")
+    print(f"{len(ICONS)} ícones")
 
 
 if __name__ == "__main__":

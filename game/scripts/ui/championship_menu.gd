@@ -30,16 +30,8 @@ enum Screen {
 const RACE := "res://scenes/race.tscn"
 const MAIN_MENU := "res://scenes/main_menu.tscn"
 const MAP_FADE := 0.6  ## Segundos para o mapa clarear ao entrar no fim da região.
-const RESULT_PATTERN_PATH := "res://assets/ui/result_pattern.png"  ## tools/art/make_ui.py
-const RESULT_EDGE := Color("6fe3ff")  ## Contorno ciano dos painéis do resultado.
-const RESULT_TOP := Color("2448c8")  ## Azul-royal no alto dos painéis.
-const RESULT_BOTTOM := Color("0a1658")  ## Azul-escuro embaixo.
-const PANEL := Color(0, 0, 0, 0.35)
+const RESULT_SIGN := Vector2(252, 76)  ## Placa do resultado da corrida.
 const TEXT := UiKit.ICE
-const DIM := Color(1, 1, 1, 0.55)
-const ACCENT := Color("ff8052")  # vermelho-alaranjado claro, legível no escuro
-const GOOD := Color("7ee081")
-const BAD := Color("ff6b6b")
 ## Música de cada tela; as outras usam a dos boxes. Vazio: a própria cena
 ## escolhe a hora da música.
 const SCREEN_SONGS := {
@@ -50,12 +42,20 @@ const SCREEN_SONGS := {
 	Screen.TRAVEL: "travel",
 	Screen.CHAMPION: "champion",
 }
+## Telas que passam na garagem e a altura do piso em cada uma.
+const LOT_FLOORS := {
+	Screen.CAR: CarPicker.FLOOR_Y,
+	Screen.PITS: 152.0,
+	Screen.HUB: 73.0,
+	Screen.GARAGE: GarageView.FLOOR_Y,
+	Screen.DEALER: CarPicker.FLOOR_Y,
+}
 const PIT_OPTIONS: Array[String] = ["CORRER", "PNEUS", "OFICINA", "CARROS", "SAIR"]
 const PIT_TIRES := 1  ## Índice da opção PNEUS (esquerda/direita alterna).
-const PIT_BAR := Vector2(150, 20)  ## Tamanho das barras dos boxes.
-const PIT_STEP := 28.0  ## Distância vertical entre as barras.
-const PIT_GOLD := Color("ffd23c")  ## Texto dourado das opções dos boxes.
-const NUMERAL_PATH := "res://assets/ui/numeral_1.png"  ## tools/art/make_ui.py
+const PIT_ARROWS: Array[String] = ["up", "swap", "tune", "right", "exit"]
+const PIT_BAR := Vector2(150, 22)  ## Tamanho das placas dos boxes.
+const PIT_STEP := 29.0  ## Distância vertical entre as placas.
+const PIT_TOP := 44.0
 ## WASD também navega nos menus do campeonato (setas já vêm em ui_*).
 const WASD := {
 	KEY_W: Vector2i.UP, KEY_S: Vector2i.DOWN, KEY_A: Vector2i.LEFT, KEY_D: Vector2i.RIGHT
@@ -469,10 +469,8 @@ func _draw() -> void:
 	var full := get_viewport_rect().size
 	if screen == Screen.REGION_END:
 		_draw_map_backdrop(full)
-	elif screen == Screen.RESULT:
-		_draw_result_backdrop(full)
-	elif screen in [Screen.GARAGE, Screen.PITS]:
-		draw_rect(Rect2(Vector2.ZERO, full), Color.BLACK)
+	elif screen in LOT_FLOORS:
+		MenuBackdrop.lot(self, full, _content_top(full) + LOT_FLOORS[screen])
 	elif screen == Screen.NEW_CAR:
 		new_car.draw_backdrop(self, full)
 	elif screen == Screen.CAMPAIGN_END:
@@ -484,7 +482,7 @@ func _draw() -> void:
 	elif screen == Screen.TRAVEL:
 		travel.draw_backdrop(self, full)
 	else:
-		UiKit.background(self, full, _time)
+		MenuBackdrop.road(self, full, _time, full.x / 2, full.x / 2)
 	var size := UiKit.begin_content(self, full)
 	_content_offset = Display.center_offset(full, size)
 	match screen:
@@ -527,22 +525,19 @@ func _draw() -> void:
 
 func _draw_slots(size: Vector2) -> void:
 	UiKit.logo(self, size.x / 2, 6, true)
-	UiKit.plate(self, Vector2(size.x / 2, 40), "CAMPEONATO", 16)
-	_center(Vector2(size.x / 2, 62), "Escolha um slot de salvamento", 8, UiKit.DIM)
+	UiKit.plate(self, Vector2(size.x / 2, 49), "CAMPEONATO", 16, UiKit.Sign.BLUE)
 	var champ := Session.championship
 	for i in CareerState.SLOT_COUNT:
-		var y := 76.0 + i * 34
+		var y := 68.0 + i * 37
 		var sel := i == selected
-		var rect := Rect2(34, y, size.x - 68, 26)
-		UiKit.panel(self, rect)
-		if sel:
-			draw_rect(rect, Color(UiKit.BAR_TOP, 0.5))
-			draw_rect(Rect2(rect.position, Vector2(3, rect.size.y)), UiKit.SELECT)
-		var color := ACCENT if sel else TEXT
+		var rect := Rect2(34, y, size.x - 68, 30)
+		var kind := UiKit.Sign.YELLOW if sel else UiKit.Sign.GREEN
+		UiKit.board(self, rect, kind)
+		var ink := UiKit.ink_on(kind)
 		var save := CareerState.load_slot(i)
-		var tx := rect.position.x + 10
+		var tx := rect.position.x + 12
 		if save == null:
-			_text(Vector2(tx, y + 16), "SLOT %d  -  novo jogo" % (i + 1), 8, color)
+			UiKit.label(self, Vector2(tx, y + 19), "SLOT %d  -  novo jogo" % (i + 1), 8, ink)
 			continue
 		var region: String = champ.region(save.region_index).name
 		var info := (
@@ -550,18 +545,14 @@ func _draw_slots(size: Vector2) -> void:
 			if save.champion
 			else "%s, corrida %d/4" % [region, mini(save.race_index + 1, 4)]
 		)
-		_text(Vector2(tx, y + 11), "SLOT %d  %s" % [i + 1, info], 8, color)
-		_text(Vector2(tx, y + 22), money(save.money), 8, GOOD)
+		UiKit.label(self, Vector2(tx, y + 13), "SLOT %d  %s" % [i + 1, info], 8, ink)
+		UiKit.label(self, Vector2(tx, y + 24), money(save.money), 8, ink)
 		if sel:
 			var action := "< NOVO JOGO >" if slot_new_game else "< CONTINUAR >"
-			_text(Vector2(rect.end.x - 8, y + 22) - Vector2(_width(action), 0), action, 8, ACCENT)
-	var back := Rect2(size.x / 2 - 50, 182, 100, 14)
-	UiKit.bar(self, back, "VOLTAR", selected == CareerState.SLOT_COUNT, _time)
-	_center(Vector2(size.x / 2, size.y - 6), "Salva sozinho a cada corrida", 8, UiKit.DIM)
-
-
-func _width(text: String) -> float:
-	return PixelFont.get_font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x
+			UiKit.label(self, Vector2(rect.end.x - 12, y + 24), action, 8, ink, 1)
+	var back := Rect2(size.x / 2 - 50, 184, 100, 14)
+	UiKit.bar(self, back, "VOLTAR", selected == CareerState.SLOT_COUNT)
+	UiKit.hint(self, Vector2(size.x / 2, size.y - 6), "Salva sozinho a cada corrida")
 
 
 func _draw_hub(size: Vector2) -> void:
@@ -569,117 +560,127 @@ func _draw_hub(size: Vector2) -> void:
 	var champ := Session.championship
 	var region := Session.current_region()
 	var race := Session.current_race()
-	_draw_panorama(Rect2(0, 0, size.x, 72))
+	# O panorama vai de ponta a ponta, também nas telas largas.
+	draw_set_transform(Vector2(0, _content_offset.y))
+	_draw_panorama(Rect2(0, 0, get_viewport_rect().size.x, 72))
+	draw_set_transform(_content_offset)
 	var region_label := "ESTADO %d/%d" % [c.region_index + 1, champ.region_count()]
 	PixelFont.draw_outlined(self, Vector2(6, 11), region_label, 8, UiKit.WHITE)
-	PixelFont.draw_outlined(self, Vector2(size.x - 6, 11), money(c.money), 8, GOOD, 1)
+	PixelFont.draw_outlined(self, Vector2(size.x - 6, 11), money(c.money), 8, UiKit.GOOD, 1)
 	var dmg := "DANO %d%%" % roundi(c.damage * 100)
 	PixelFont.draw_outlined(self, Vector2(size.x - 6, 22), dmg, 8, _damage_color(), 1)
-	# Mapa da pista atual.
-	var map_box := Rect2(10, 84, 104, 112)
-	UiKit.panel(self, map_box, "PISTA")
-	_draw_track_map(map_box.grow(-10))
-	# Placas e dados da corrida.
-	var right_x := 216.0
-	UiKit.plate(self, Vector2(right_x, 88), String(region.name).to_upper(), 16)
+	var left := floorf((size.x - 304.0) / 2.0)
+	# Mapa da pista atual, numa placa cor de asfalto.
+	var map_box := Rect2(left, 84, 106, 116)
+	UiKit.panel(self, map_box, "PISTA", UiKit.Sign.ASPHALT)
+	_draw_track_map(map_box.grow(-12))
+	# Placa do lugar e dados da corrida.
+	var box := Rect2(left + 116, 79, 188, 86)
+	UiKit.board(self, box)
+	HighwayShield.draw(self, box.position + Vector2(27, 24), String(region.id))
+	var name_x := box.position.x + 54
+	var state := String(region.name).to_upper()
+	var big := UiKit.text_width(state, 16) <= box.end.x - name_x - 6
+	UiKit.label(self, Vector2(name_x, 98), state, 16 if big else 8, TEXT)
 	var race_label := "%d. %s" % [c.race_index + 1, String(race.name)]
-	UiKit.plate(self, Vector2(right_x, 108), race_label, 8)
+	UiKit.label(self, Vector2(name_x, 111), race_label, 8, UiKit.YELLOW)
 	var km := int(race.length) * Track.SEGMENT_LENGTH / 100000.0
-	var info_y := 124.0
 	var course := ("%d × %.1f km" % [int(race.laps), km]).replace(".", ",")
-	UiKit.bold(self, Vector2(132, info_y), "VOLTAS", 8, TEXT)
-	UiKit.bold(self, Vector2(300, info_y), course, 8, TEXT, 1)
-	UiKit.bold(self, Vector2(132, info_y + 10), "HORÁRIO", 8, TEXT)
-	UiKit.bold(self, Vector2(300, info_y + 10), DayTime.label(Session.current_period()), 8, TEXT, 1)
-	UiKit.bold(self, Vector2(132, info_y + 20), "CORRIDA", 8, TEXT)
-	for i in champ.races_per_region():
-		var pip := Rect2(258 + i * 11, info_y + 13, 8, 7)
-		draw_rect(pip.grow(1), UiKit.INK)
-		var color := UiKit.BAR_BOTTOM
-		if i < c.race_index:
-			color = GOOD
-		elif i == c.race_index:
-			color = ACCENT if fmod(_time, 0.8) < 0.5 else ACCENT.darkened(0.4)
-		draw_rect(pip, color)
 	var place := c.player_region_place()
 	var pts := int(c.points.get(c.player_name, 0))
-	var points := "%dº  %d pts" % [place, pts] if pts > 0 else "-"
-	UiKit.bold(self, Vector2(132, info_y + 30), "PONTOS", 8, TEXT)
-	UiKit.bold(self, Vector2(300, info_y + 30), points, 8, TEXT, 1)
+	var rows := [
+		["VOLTAS", course],
+		["HORÁRIO", DayTime.label(Session.current_period())],
+		["PONTOS", "%dº  %d pts" % [place, pts] if pts > 0 else "-"],
+	]
+	for i in rows.size():
+		var y := 138.0 + i * 10
+		UiKit.label(self, Vector2(box.position.x + 10, y), rows[i][0], 8, UiKit.MIST)
+		UiKit.label(self, Vector2(box.end.x - 10, y), rows[i][1], 8, TEXT, 1)
+	# Um traço por corrida do estado, como a faixa da pista.
+	for i in champ.races_per_region():
+		var color := UiKit.GREEN_DARK
+		if i < c.race_index or (i == c.race_index and fmod(_time, 0.8) < 0.5):
+			color = UiKit.YELLOW
+		draw_rect(Rect2(name_x + i * 14, 116, 10, 3), color)
 	# Clima e pneus.
 	var weather := Session.current_weather()
-	_info_box(Rect2(132, 167, 82, 30), "CLIMA", "w_" + weather, Weather.display_name(weather))
+	_info_box(
+		Rect2(left + 116, 171, 90, 30), "CLIMA", "w_" + weather, Weather.display_name(weather)
+	)
 	var rain := Session.uses_rain_tires()
 	var tire_icon := "wet_tires" if rain else "dry_tires"
 	var tire_title := "PNEUS" if Session.tires_swapped else "PNEUS AUTO"
-	_info_box(Rect2(224, 167, 82, 30), tire_title, tire_icon, "CHUVA" if rain else "SECO")
-	var blink := fmod(_time, 1.0) < 0.6
-	PixelFont.draw_outlined(
-		self,
-		Vector2(size.x / 2, size.y - 5),
-		"START / ENTER: correr   ESC: voltar aos boxes",
-		8,
-		ACCENT if blink else UiKit.DIM,
-		0
-	)
+	_info_box(Rect2(left + 210, 171, 94, 30), tire_title, tire_icon, "CHUVA" if rain else "SECO")
+	var hint := "START / ENTER: correr   ESC: voltar aos boxes"
+	UiKit.hint(self, Vector2(size.x / 2, size.y - 6), hint)
 
 
-## Boxes: entre a classificação e a próxima corrida. Fundo preto, o "1" do
-## jogador grande à esquerda e as cinco opções em barras com texto dourado.
+## Boxes: entre a classificação e a próxima corrida. À esquerda, a placa da
+## próxima corrida (estado, clima e dano) sobre o carro do jogador; à direita,
+## uma placa de destino para cada opção.
 func _draw_pits(size: Vector2) -> void:
 	var c := Session.career
-	var numeral := UiKit.texture(NUMERAL_PATH)
-	var list_h := (PIT_OPTIONS.size() - 1) * PIT_STEP + PIT_BAR.y
-	var top := floorf((size.y - list_h) / 2.0) - 4
-	var total_w := numeral.get_width() + 28 + PIT_BAR.x
-	var left := floorf((size.x - total_w) / 2.0)
-	var num_pos := Vector2(left, floorf((size.y - numeral.get_height()) / 2.0) - 6)
-	draw_texture(numeral, num_pos)
+	var region := Session.current_region()
+	MenuBackdrop.title(self, "BOXES")
+	UiKit.money_sign(self, size.x - 9, 7, money(c.money))
+	var bar_x := size.x - PIT_BAR.x - 12
+	var board := Rect2(9, 38, bar_x - 9 - 14, 84)
+	var middle := board.get_center().x
+	MenuBackdrop.parking(self, middle - 56, middle + 56, LOT_FLOORS[Screen.PITS] + 4, 206)
+	for x: float in [board.position.x + 14, board.end.x - 18]:
+		MenuBackdrop.post(self, x, board.end.y - 4, LOT_FLOORS[Screen.PITS])
+	UiKit.board(self, board)
+	HighwayShield.draw(self, board.position + Vector2(27, 25), String(region.id))
+	var x := board.position.x + 53
+	UiKit.label(self, Vector2(x, 55), String(region.name), 8, UiKit.MIST)
+	UiKit.label(self, Vector2(x, 67), String(Session.current_race().name), 8, TEXT)
+	var races := Session.championship.races_per_region()
+	UiKit.label(self, Vector2(x, 79), "Corrida %d/%d" % [c.race_index + 1, races], 8, UiKit.YELLOW)
+	draw_rect(Rect2(board.position.x + 9, 88, board.size.x - 18, 1), TEXT)
+	var weather := Session.current_weather()
+	var rows := [
+		["CLIMA", Weather.display_name(weather)], ["DANO", "%d%%" % roundi(c.damage * 100)]
+	]
+	for i in rows.size():
+		var y := 101.0 + i * 12
+		UiKit.label(self, Vector2(board.position.x + 10, y), rows[i][0], 8, UiKit.MIST)
+		UiKit.label(self, Vector2(board.end.x - 10, y), rows[i][1], 8, TEXT, 1)
+	CarSprite.draw(
+		self, middle, 196, 1.1, Dealer.car_color(c), 0.0, false, -1.0, Cars.model_of(c.car_id)
+	)
 	_pit_rects.clear()
-	var bar_x := left + numeral.get_width() + 28
+	var last := PIT_TOP + PIT_OPTIONS.size() * PIT_STEP
+	for post_x: float in [bar_x + 18, bar_x + PIT_BAR.x - 22]:
+		MenuBackdrop.post(self, post_x, PIT_TOP + 8, last + 6)
 	for i in PIT_OPTIONS.size():
-		var rect := Rect2(Vector2(bar_x, top + i * PIT_STEP), PIT_BAR)
+		var rect := Rect2(Vector2(bar_x, PIT_TOP + i * PIT_STEP), PIT_BAR)
 		_pit_rects.append(rect)
 		var label := PIT_OPTIONS[i]
 		if i == PIT_TIRES:
-			label = "PNEUS: %s" % ("CHUVA" if Session.uses_rain_tires() else "SECO")
-		UiKit.bar(self, rect, "", i == selected, _time)
-		var base := floorf(rect.get_center().y) + 5.0
-		UiKit.bold_outlined(self, Vector2(rect.get_center().x, base), label, 16, PIT_GOLD, 0)
-	if selected == PIT_TIRES or Session.tires_swapped:
-		var hint := "Pneu automático, escolhido pelo clima"
-		if Session.tires_swapped:
-			hint = "Pneu trocado por você, só para esta corrida"
-		PixelFont.draw_outlined(self, Vector2(size.x / 2, size.y - 20), hint, 8, TEXT, 0)
-	# Uma linha discreta com o que pesa na escolha (clima para os pneus).
-	var weather := Weather.display_name(Session.current_weather())
-	var info := (
-		"%d. %s  -  Clima: %s  -  %s  -  Dano %d%%"
-		% [
-			c.race_index + 1,
-			String(Session.current_race().name),
-			weather,
-			money(c.money),
-			roundi(c.damage * 100)
-		]
-	)
-	PixelFont.draw_outlined(self, Vector2(size.x / 2, size.y - 8), info, 8, UiKit.DIM, 0)
+			label += ": CHUVA" if Session.uses_rain_tires() else ": SECO"
+		UiKit.bar(self, rect, label, i == selected, true, PIT_ARROWS[i])
+	var hint := "↑↓ escolhe   ENTER confirma"
+	if Session.tires_swapped:
+		hint = "Pneu trocado por você, só para esta corrida"
+	elif selected == PIT_TIRES:
+		hint = "Pneu automático, escolhido pelo clima"
+	UiKit.hint(self, Vector2(size.x / 2, size.y - 6), hint)
 
 
 ## Caixa com título, ícone 24x24 e legenda.
 func _info_box(rect: Rect2, title: String, icon_id: String, caption: String) -> void:
-	UiKit.panel(self, rect, title)
-	UiKit.icon(self, icon_id, rect.position + Vector2(5, 4))
-	PixelFont.draw_outlined(
-		self, Vector2(rect.position.x + 33, rect.position.y + 19), caption, 8, TEXT
-	)
+	UiKit.board(self, rect)
+	UiKit.icon(self, icon_id, rect.position + Vector2(5, 3))
+	UiKit.label(self, rect.position + Vector2(32, 13), title, 8, UiKit.MIST)
+	UiKit.label(self, rect.position + Vector2(32, 24), caption, 8, TEXT)
 
 
 ## Panorama da região: céu e serras da paleta do tema e do clima previsto,
 ## com objetos de cenário do tema em duas fileiras.
 func _draw_panorama(rect: Rect2) -> void:
 	var c := Session.career
-	var key := "%d-%d" % [c.region_index, c.race_index]
+	var key := "%d-%d-%d" % [c.region_index, c.race_index, int(rect.size.x)]
 	if key != _pano_key:
 		_build_panorama(rect, key)
 	var ground_y := rect.end.y - 16
@@ -687,7 +688,7 @@ func _draw_panorama(rect: Rect2) -> void:
 	var shift := _time * 4.0
 	Backdrop.draw_layer(self, _pano.far, ground_y, shift * 0.5, rect.size.x)
 	Backdrop.draw_layer(self, _pano.near, ground_y, shift, rect.size.x)
-	var grass: Color = _pano_scenery[0] if not _pano_scenery.is_empty() else GOOD
+	var grass: Color = _pano_scenery[0] if not _pano_scenery.is_empty() else UiKit.GREEN
 	draw_rect(Rect2(rect.position.x, ground_y, rect.size.x, rect.end.y - ground_y), grass)
 	draw_rect(Rect2(rect.position.x, ground_y + 6, rect.size.x, 3), Color("55565e"))
 	for i in range(1, _pano_scenery.size()):
@@ -696,7 +697,7 @@ func _draw_panorama(rect: Rect2) -> void:
 		SceneryCatalog.draw(self, obj[0], x, obj[2], obj[3])
 	Tint.reset()
 	draw_rect(Rect2(rect.position.x, rect.end.y, rect.size.x, 2), UiKit.INK)
-	draw_rect(Rect2(rect.position.x, rect.end.y - 1, rect.size.x, 1), UiKit.ACCENT)
+	draw_rect(Rect2(rect.position.x, rect.end.y - 1, rect.size.x, 1), UiKit.YELLOW)
 
 
 func _build_panorama(rect: Rect2, key: String) -> void:
@@ -754,10 +755,10 @@ func _draw_track_map(box: Rect2) -> void:
 	draw_polyline(pts, UiKit.WHITE, 1.0)
 	# Largada piscando e carro dando a volta.
 	draw_rect(Rect2(pts[0] - Vector2(3, 2), Vector2(6, 4)), UiKit.INK)
-	draw_rect(Rect2(pts[0] - Vector2(2, 1), Vector2(4, 2)), ACCENT)
+	draw_rect(Rect2(pts[0] - Vector2(2, 1), Vector2(4, 2)), UiKit.YELLOW)
 	var idx := int(_time * 40.0) % (pts.size() - 1)
 	draw_rect(Rect2(pts[idx] - Vector2(2, 2), Vector2(5, 5)), UiKit.INK)
-	draw_rect(Rect2(pts[idx] - Vector2(1, 1), Vector2(3, 3)), UiKit.SELECT)
+	draw_rect(Rect2(pts[idx] - Vector2(1, 1), Vector2(3, 3)), UiKit.ACCENT)
 
 
 func _draw_result(size: Vector2) -> void:
@@ -767,40 +768,32 @@ func _draw_result(size: Vector2) -> void:
 	var place := int(r.get("place", 0))
 	var points := int(r.get("points", 0))
 	var cx := size.x / 2
-	_center(Vector2(cx, 44), String(race.name).to_upper(), 10, TEXT)
-
-	var top := Rect2(cx - 120, 62, 240, 46)
-	_result_panel(top, 3)
-	var left := top.position.x + 12
-	var right := top.end.x - 12
-	var line1 := top.position.y + 18
-	var line2 := top.position.y + 38
-	var name := "JOGADOR 1"
-	UiKit.bold_outlined(self, Vector2(left, line1), name, 15, TEXT)
+	var region := Session.championship.region(c.region_index)
+	var top := Rect2(Vector2(cx - RESULT_SIGN.x / 2.0, 36), RESULT_SIGN)
+	for x: float in [top.position.x + 24, top.end.x - 32]:
+		MenuBackdrop.post(self, x, top.end.y - 6, 190, 8)
+	UiKit.board(self, top)
+	HighwayShield.draw(self, top.position + Vector2(28, 25), String(region.id))
+	UiKit.label(self, top.position + Vector2(56, 20), String(race.name).to_upper(), 16, TEXT)
+	UiKit.label(self, top.position + Vector2(56, 34), String(region.name), 8, UiKit.MIST)
+	draw_rect(Rect2(top.position + Vector2(9, 48), Vector2(top.size.x - 18, 1)), TEXT)
+	var line := top.position.y + 65
 	var pos_text := RaceOverlay.ordinal(place) if place > 0 else "-"
-	UiKit.bold_outlined(self, Vector2(right, line1), pos_text, 15, TEXT, 1)
-	# Reticências do nome até a posição, como numa ficha.
-	var dots_from := left + UiKit.text_width(name, 15) + 5
-	var dots_to := right - UiKit.text_width(pos_text, 15) - 6
-	var x := dots_from
-	while x < dots_to:
-		draw_rect(Rect2(Vector2(x, line1 - 2).floor(), Vector2(2, 2)), TEXT)
-		draw_rect(Rect2(Vector2(x + 2, line1 - 2).floor(), Vector2(1, 2)), UiKit.INK)
-		x += 5
 	var pts := "%d PONTO" % points if points == 1 else "%d PONTOS" % points
-	UiKit.bold_outlined(self, Vector2(left, line2), pts, 15, TEXT)
-	UiKit.bold_outlined(self, Vector2(right, line2), money(int(r.get("prize", 0))), 15, TEXT, 1)
+	UiKit.label(self, Vector2(top.position.x + 13, line), pos_text, 16, UiKit.YELLOW)
+	UiKit.label(self, Vector2(cx, line), pts, 16, TEXT, 0)
+	var prize := money(int(r.get("prize", 0)))
+	UiKit.label(self, Vector2(top.end.x - 13, line), prize, 16, TEXT, 1)
 
-	var band := Rect2(cx - 104, top.end.y + 8, 208, 22)
-	_result_panel(band, 2)
-	UiKit.bold_outlined(self, Vector2(cx, band.position.y + 16), result_status(), 15, TEXT, 0)
-
+	var qualified := c.is_qualified(Session.championship)
+	var kind := UiKit.Sign.YELLOW if qualified else UiKit.Sign.RED
+	UiKit.plate(self, Vector2(cx, 132), result_status(), 16, kind)
 	var bonus := int(r.get("bonus", 0))
 	var balance := "Saldo: %s" % money(c.money)
 	if bonus > 0:
-		balance = "Moedas da pista: +%s     %s" % [money(bonus), balance]
-	_center(Vector2(cx, band.end.y + 18), balance, 9, TEXT)
-	_center(Vector2(cx, size.y - 10), "START / ENTER: continuar", 8, ACCENT)
+		balance = "Moedas da pista: +%s   %s" % [money(bonus), balance]
+	UiKit.plate(self, Vector2(cx, 157), balance, 8, UiKit.Sign.BLUE)
+	UiKit.hint(self, Vector2(cx, size.y - 6), "START / ENTER: continuar")
 
 
 ## Frase da faixa de baixo: na última corrida da região diz se classificou;
@@ -814,131 +807,67 @@ func result_status() -> String:
 	return "VOCÊ ESTÁ CLASSIFICADO" if qualified else "FORA DA CLASSIFICAÇÃO"
 
 
-## Painel azul do resultado: contorno preto e ciano, degradê azul-royal para
-## azul-escuro e faixas inclinadas claras e escuras por dentro.
-func _result_panel(rect: Rect2, stripes: int) -> void:
-	rect = Rect2(rect.position.round(), rect.size.round())
-	draw_rect(rect.grow(3), UiKit.INK)
-	draw_rect(rect.grow(2), RESULT_EDGE)
-	draw_rect(rect.grow(1), RESULT_EDGE.darkened(0.45))
-	var rows := int(rect.size.y)
-	for i in rows:
-		var col := RESULT_TOP.lerp(RESULT_BOTTOM, float(i) / maxf(1.0, rows - 1.0))
-		draw_rect(Rect2(rect.position + Vector2(0, i), Vector2(rect.size.x, 1)), col)
-	var box := PackedVector2Array(
-		[
-			rect.position,
-			Vector2(rect.end.x, rect.position.y),
-			rect.end,
-			Vector2(rect.position.x, rect.end.y)
-		]
-	)
-	var h := rect.size.y
-	var slant := h * 0.8
-	# Faixas largas inclinadas, alternando um azul mais claro e um mais escuro.
-	for i in stripes:
-		var x0 := rect.position.x + rect.size.x * (0.12 + 0.8 * i / maxf(1.0, stripes - 0.5))
-		var w := 14.0 + 10.0 * (i % 2)
-		var tone := Color(0.45, 0.65, 1.0, 0.16) if i % 2 == 0 else Color(0.0, 0.02, 0.12, 0.45)
-		_clipped(
-			box,
-			[
-				Vector2(x0, rect.position.y),
-				Vector2(x0 + w, rect.position.y),
-				Vector2(x0 + w - slant, rect.end.y),
-				Vector2(x0 - slant, rect.end.y)
-			],
-			tone
-		)
-	# Chevrons escuros no canto direito e um filete claro na borda de cima.
-	for k in 3:
-		var x := rect.end.x - 10 - k * 7
-		_clipped(
-			box,
-			[
-				Vector2(x, rect.position.y + 3),
-				Vector2(x + 3, rect.position.y + 3),
-				Vector2(x - 2, rect.position.y + h / 2),
-				Vector2(x + 3, rect.end.y - 3),
-				Vector2(x, rect.end.y - 3),
-				Vector2(x - 5, rect.position.y + h / 2)
-			],
-			Color(0.0, 0.02, 0.1, 0.5)
-		)
-	draw_rect(Rect2(rect.position, Vector2(rect.size.x, 1)), Color(0.7, 0.85, 1.0, 0.35))
-
-
-func _clipped(box: PackedVector2Array, shape: Array, color: Color) -> void:
-	for piece in Geometry2D.intersect_polygons(PackedVector2Array(shape), box):
-		draw_colored_polygon(piece, color)
-
-
-## Fundo do resultado: preto com o nome do jogo repetido em azul-escuro,
-## correndo devagar para a esquerda.
-func _draw_result_backdrop(full: Vector2) -> void:
-	draw_rect(Rect2(Vector2.ZERO, full), Color.BLACK)
-	var tile := UiKit.texture(RESULT_PATTERN_PATH)
-	var step := tile.get_size()
-	var y := 0.0
-	while y < full.y:
-		var x := -fposmod(_time * 8.0, step.x)
-		while x < full.x:
-			draw_texture(tile, Vector2(x, y).floor())
-			x += step.x
-		y += step.y
-
-
 func _draw_standings(size: Vector2) -> void:
-	UiKit.panel(self, Rect2(22, 12, size.x - 44, size.y - 36))
 	var c := Session.career
 	var region := Session.current_region()
 	var races := Session.championship.races_per_region()
-	_center(
-		Vector2(size.x / 2, 20), "CLASSIFICAÇÃO - %s" % String(region.name).to_upper(), 10, ACCENT
-	)
-	_center(Vector2(size.x / 2, 32), "Após a corrida %d de %d" % [c.race_index, races], 8, DIM)
+	var box := Rect2(size.x / 2 - 140, 8, 280, 192)
+	UiKit.board(self, box)
+	HighwayShield.draw(self, box.position + Vector2(27, 25), String(region.id))
+	UiKit.label(self, box.position + Vector2(54, 21), "CLASSIFICAÇÃO", 16, TEXT)
+	var after := "%s, após a corrida %d de %d" % [region.name, c.race_index, races]
+	UiKit.label(self, box.position + Vector2(54, 36), after, 8, UiKit.MIST)
+	draw_rect(Rect2(box.position + Vector2(9, 49), Vector2(box.size.x - 18, 1)), TEXT)
 	var rows := c.region_standings()
 	var top := Session.championship.qualify_position()
 	var player_place := c.player_region_place()
-	var y := 50.0
+	var y := 69.0
 	for i in mini(10, rows.size()):
-		_standing_row(size, y, i + 1, rows[i], top)
+		_standing_row(box, y, i + 1, rows[i], top)
 		y += 12
 	if player_place > 10:
-		_standing_row(size, y, player_place, rows[player_place - 1], top)
-	_center(Vector2(size.x / 2, size.y - 10), "START / ENTER: continuar", 8, ACCENT)
+		_standing_row(box, y, player_place, rows[player_place - 1], top)
+	UiKit.hint(self, Vector2(size.x / 2, size.y - 6), "START / ENTER: continuar")
 
 
-func _standing_row(size: Vector2, y: float, place: int, row: Array, top: int) -> void:
+## Linha da classificação: a do jogador numa faixa amarela, e um tracejado
+## embaixo do último que se classifica.
+func _standing_row(box: Rect2, y: float, place: int, row: Array, top: int) -> void:
 	var is_player: bool = row[0] == Session.career.player_name
-	var color := ACCENT if is_player else (TEXT if place <= top else DIM)
+	if is_player:
+		UiKit.row_band(self, Rect2(box.position.x + 16, y - 9, box.size.x - 32, 11))
+	var color := UiKit.INK if is_player else (TEXT if place <= top else UiKit.MIST)
 	if place == top:
-		draw_line(Vector2(60, y + 3), Vector2(size.x - 60, y + 3), Color(1, 1, 1, 0.25))
-	_text(Vector2(70, y), "%2d. %s" % [place, row[0]], 9, color)
-	_text(Vector2(size.x - 90, y), "%d pts" % int(row[1]), 9, color)
+		for i in int((box.size.x - 40) / 12.0):
+			draw_rect(Rect2(box.position.x + 20 + i * 12, y + 2, 7, 1), UiKit.YELLOW)
+	UiKit.label(self, Vector2(box.position.x + 42, y), "%dº" % place, 8, color, 1)
+	UiKit.label(self, Vector2(box.position.x + 54, y), String(row[0]), 8, color)
+	UiKit.label(self, Vector2(box.end.x - 26, y), "%d pts" % int(row[1]), 8, color, 1)
 
 
 func _draw_region_end(size: Vector2) -> void:
 	var c := Session.career
-	if region_qualified:
-		_center(Vector2(size.x / 2, 40), "CLASSIFICADO!", 22, GOOD)
-		_center(Vector2(size.x / 2, 62), "%dº lugar - %s" % [region_place, region_name], 10, TEXT)
-		if not c.champion:
-			var next := String(Session.current_region().name)
-			_center(Vector2(size.x / 2, 86), "Próximo estado: %s" % next, 11, ACCENT)
-			_center(Vector2(size.x / 2, 100), "Checkpoint salvo.", 8, DIM)
-	else:
-		_center(Vector2(size.x / 2, 40), "NÃO CLASSIFICOU", 20, BAD)
-		_center(Vector2(size.x / 2, 62), "%dº lugar - %s" % [region_place, region_name], 10, TEXT)
-		_center(
-			Vector2(size.x / 2, 82),
-			"Precisa ficar entre os %d primeiros." % Session.championship.qualify_position(),
-			9,
-			TEXT
-		)
-		_center(Vector2(size.x / 2, 98), "Voltando ao checkpoint: início do estado,", 8, DIM)
-		_center(Vector2(size.x / 2, 109), "com o dinheiro e os upgrades de antes.", 8, DIM)
-	_center(Vector2(size.x / 2, size.y - 10), "START / ENTER: continuar", 8, ACCENT)
+	var lines: Array[String] = ["%dº lugar - %s" % [region_place, region_name]]
+	if not region_qualified:
+		var top := Session.championship.qualify_position()
+		lines.append("Precisa ficar entre os %d primeiros." % top)
+		lines.append("Voltando ao início do estado, com o")
+		lines.append("dinheiro e os upgrades de antes.")
+	elif not c.champion:
+		lines.append("Próximo estado: %s" % String(Session.current_region().name))
+		lines.append("Checkpoint salvo.")
+	var cx := size.x / 2
+	var box := Rect2(cx - 120, 24, 240, 26 + lines.size() * 13)
+	UiKit.board(self, box, UiKit.Sign.GREEN if region_qualified else UiKit.Sign.ASPHALT)
+	var title := "CLASSIFICADO!" if region_qualified else "NÃO CLASSIFICOU"
+	var kind := UiKit.Sign.YELLOW if region_qualified else UiKit.Sign.RED
+	UiKit.plate(self, Vector2(cx, 26), title, 16, kind)
+	for i in lines.size():
+		var color := TEXT if i == 0 else UiKit.MIST
+		if region_qualified and i == 1:
+			color = UiKit.YELLOW
+		UiKit.label(self, Vector2(cx, 52 + i * 13), lines[i], 8, color, 0)
+	UiKit.hint(self, Vector2(cx, size.y - 6), "START / ENTER: continuar")
 
 
 ## Fundo do fim de região: mapa do Brasil com a câmera no estado disputado.
@@ -953,11 +882,6 @@ func _draw_map_backdrop(full: Vector2) -> void:
 		done.append(String(Session.championship.region(i).id))
 	var id := String(Session.championship.region(here).id)
 	BrazilMap.draw(self, full, BrazilMap.center(id), done, id, _screen_time)
-	# Sombra atrás do texto, em degraus que somem antes do estado.
-	var shade := floorf(full.y * 0.44)
-	draw_rect(Rect2(0, 0, full.x, shade), Color(UiKit.INK, 0.66))
-	for i in 6:
-		draw_rect(Rect2(0, shade + i * 4, full.x, 4), Color(UiKit.INK, 0.56 - i * 0.1))
 	var dark := 1.0 - clampf(_screen_time / MAP_FADE, 0.0, 1.0)
 	if dark > 0.0:
 		draw_rect(Rect2(Vector2.ZERO, full), Color(UiKit.INK, dark))
@@ -971,22 +895,13 @@ static func money(value: int) -> String:
 
 
 func _damage_color() -> Color:
-	var d := Session.career.damage
-	return GOOD if d < 0.05 else (ACCENT if d < 0.5 else BAD)
+	var damage := Session.career.damage
+	return UiKit.GOOD if damage < 0.05 else (UiKit.YELLOW if damage < 0.5 else UiKit.BAD)
 
 
-func _text(pos: Vector2, text: String, font_size: int, color: Color) -> void:
-	if font_size >= 15:
-		UiKit.bold(self, pos, text, font_size, color)
-	else:
-		PixelFont.draw_outlined(self, pos, text, font_size, color)
-
-
-func _center(pos: Vector2, text: String, font_size: int, color: Color) -> void:
-	if font_size >= 15:
-		UiKit.bold(self, pos, text, font_size, color, 0)
-	else:
-		PixelFont.draw_outlined(self, pos, text, font_size, color, 0)
+## Topo do conteúdo de altura base, centrado na tela.
+static func _content_top(full: Vector2) -> float:
+	return Display.center_offset(full, Display.BASE).y
 
 
 ## A cena pode ter saído da árvore (troca de cena) durante o tratamento.
