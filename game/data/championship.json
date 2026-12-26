@@ -1447,7 +1447,8 @@
 					"seed": 5000,
 					"length": 1300,
 					"hilliness": 0.3,
-					"laps": 4
+					"laps": 4,
+					"hazards": [["pothole", 4]]
 				},
 				{
 					"name": "Lençóis",
@@ -1457,7 +1458,9 @@
 					"seed": 5037,
 					"length": 1500,
 					"hilliness": 0.7,
-					"laps": 3
+					"laps": 3,
+					"surfaces": [["cobble", 2, 150]],
+					"hazards": [["fallen_rock", 1]]
 				},
 				{
 					"name": "Ilhéus",
@@ -1467,7 +1470,8 @@
 					"seed": 5074,
 					"length": 1500,
 					"hilliness": 0.3,
-					"laps": 3
+					"laps": 3,
+					"hazards": [["pothole", 4], ["puddle", 3]]
 				},
 				{
 					"name": "Porto Seguro",
@@ -1477,7 +1481,9 @@
 					"seed": 5111,
 					"length": 1500,
 					"hilliness": 0.35,
-					"laps": 3
+					"laps": 3,
+					"surfaces": [["dirt", 2, 220]],
+					"hazards": [["pothole", 3]]
 				}
 			]
 		},
@@ -1494,7 +1500,8 @@
 					"seed": 5148,
 					"length": 1700,
 					"hilliness": 0.15,
-					"laps": 3
+					"laps": 3,
+					"hazards": [["donkey", 2], ["pothole", 4]]
 				},
 				{
 					"name": "Caruaru",
@@ -1504,7 +1511,8 @@
 					"seed": 5185,
 					"length": 1600,
 					"hilliness": 0.4,
-					"laps": 3
+					"laps": 3,
+					"hazards": [["pothole", 6], ["donkey", 1]]
 				},
 				{
 					"name": "Olinda",
@@ -1514,7 +1522,8 @@
 					"seed": 5222,
 					"length": 1500,
 					"hilliness": 0.8,
-					"laps": 3
+					"laps": 3,
+					"surfaces": [["cobble", 3, 190]]
 				},
 				{
 					"name": "Recife",
@@ -1523,7 +1532,8 @@
 					"seed": 5259,
 					"length": 1600,
 					"hilliness": 0.22,
-					"laps": 3
+					"laps": 3,
+					"hazards": [["puddle", 6], ["pothole", 3]]
 				}
 			]
 		},
@@ -1540,7 +1550,8 @@
 					"seed": 5296,
 					"length": 1600,
 					"hilliness": 0.6,
-					"laps": 3
+					"laps": 3,
+					"hazards": [["donkey", 3], ["pothole", 3]]
 				},
 				{
 					"name": "Canoa Quebrada",
@@ -1550,7 +1561,8 @@
 					"seed": 5333,
 					"length": 1500,
 					"hilliness": 0.4,
-					"laps": 3
+					"laps": 3,
+					"hazards": [["sand_drift", 5], ["donkey", 1]]
 				},
 				{
 					"name": "Fortaleza",
@@ -1559,7 +1571,8 @@
 					"seed": 5370,
 					"length": 1700,
 					"hilliness": 0.15,
-					"laps": 3
+					"laps": 3,
+					"hazards": [["pothole", 4], ["sand_drift", 2]]
 				},
 				{
 					"name": "Jericoacoara",
@@ -1569,7 +1582,9 @@
 					"seed": 5407,
 					"length": 1600,
 					"hilliness": 0.35,
-					"laps": 3
+					"laps": 3,
+					"surfaces": [["sand"]],
+					"hazards": [["sand_drift", 4], ["donkey", 2]]
 				}
 			]
 		},
@@ -1586,7 +1601,8 @@
 					"seed": 5444,
 					"length": 1700,
 					"hilliness": 0.45,
-					"laps": 3
+					"laps": 3,
+					"hazards": [["sand_drift", 7], ["pothole", 3]]
 				},
 				{
 					"name": "São Luís",
@@ -1595,7 +1611,9 @@
 					"seed": 5481,
 					"length": 1700,
 					"hilliness": 0.4,
-					"laps": 3
+					"laps": 3,
+					"surfaces": [["cobble", 1, 200]],
+					"hazards": [["pothole", 8], ["puddle", 3]]
 				},
 				{
 					"name": "Imperatriz",
@@ -1605,7 +1623,8 @@
 					"seed": 5518,
 					"length": 1800,
 					"hilliness": 0.2,
-					"laps": 3
+					"laps": 3,
+					"hazards": [["pothole", 10], ["mud", 4]]
 				},
 				{
 					"name": "Carolina",
@@ -1615,7 +1634,9 @@
 					"seed": 5555,
 					"length": 1800,
 					"hilliness": 0.7,
-					"laps": 3
+					"laps": 3,
+					"surfaces": [["dirt", 2, 240]],
+					"hazards": [["pothole", 7]]
 				}
 			]
 		},
@@ -1632,7 +1653,9 @@
 					"seed": 5592,
 					"length": 1500,
 					"hilliness": 0.3,
-					"laps": 3
+					"laps": 3,
+					"surfaces": [["dirt", 1, 260]],
+					"hazards": [["zebu", 3], ["pothole", 3]]
 				},
 				{
 					"name": "Natividade",
@@ -1642,7 +1665,9 @@
 					"seed": 5629,
 					"length": 1700,
 					"hilliness": 0.75,
-					"laps": 3
+					"laps": 3,
+					"surfaces": [["dirt", 2, 240]],
+					"hazards": [["pothole", 5], ["zebu", 1]]
 				},
 				{
 					"name": "Mateiros",
@@ -1652,7 +1677,9 @@
 					"seed": 5666,
 					"length": 1700,
 					"hilliness": 0.6,
-					"laps": 3
+					"laps": 3,
+					"surfaces": [["sand"]],
+					"hazards": [["sand_drift", 8]]
 				},
 				{
 					"name": "Palmas",
@@ -1661,7 +1688,8 @@
 					"seed": 5703,
 					"length": 1800,
 					"hilliness": 0.2,
-					"laps": 3
+					"laps": 3,
+					"hazards": [["capybara", 2], ["pothole", 2]]
 				}
 			]
 		},
@@ -1678,7 +1706,9 @@
 					"seed": 5740,
 					"length": 1700,
 					"hilliness": 0.35,
-					"laps": 3
+					"laps": 3,
+					"surfaces": [["red_dirt", 2, 320]],
+					"hazards": [["mud", 5], ["zebu", 2], ["pothole", 4]]
 				},
 				{
 					"name": "Salinópolis",
@@ -1688,7 +1718,9 @@
 					"seed": 5777,
 					"length": 1700,
 					"hilliness": 0.25,
-					"laps": 3
+					"laps": 3,
+					"surfaces": [["sand", 2, 260]],
+					"hazards": [["sand_drift", 4]]
 				},
 				{
 					"name": "Belém",
@@ -1697,7 +1729,8 @@
 					"seed": 5814,
 					"length": 1700,
 					"hilliness": 0.2,
-					"laps": 3
+					"laps": 3,
+					"hazards": [["puddle", 6], ["pothole", 4]]
 				},
 				{
 					"name": "Santarém",
@@ -1707,7 +1740,9 @@
 					"seed": 5851,
 					"length": 1700,
 					"hilliness": 0.4,
-					"laps": 3
+					"laps": 3,
+					"surfaces": [["red_dirt", 2, 280]],
+					"hazards": [["mud", 3], ["pothole", 5]]
 				}
 			]
 		},
@@ -1724,7 +1759,8 @@
 					"seed": 5888,
 					"length": 1600,
 					"hilliness": 0.25,
-					"laps": 3
+					"laps": 3,
+					"hazards": [["pothole", 5], ["zebu", 1]]
 				},
 				{
 					"name": "Manacapuru",
@@ -1734,7 +1770,9 @@
 					"seed": 5925,
 					"length": 1700,
 					"hilliness": 0.25,
-					"laps": 3
+					"laps": 3,
+					"surfaces": [["red_dirt", 1, 260]],
+					"hazards": [["mud", 5], ["puddle", 4], ["pothole", 4]]
 				},
 				{
 					"name": "Presidente Figueiredo",
@@ -1744,7 +1782,8 @@
 					"seed": 5962,
 					"length": 1700,
 					"hilliness": 0.5,
-					"laps": 3
+					"laps": 3,
+					"hazards": [["pothole", 10], ["mud", 3]]
 				},
 				{
 					"name": "Manaus",
@@ -1753,7 +1792,8 @@
 					"seed": 5999,
 					"length": 1800,
 					"hilliness": 0.4,
-					"laps": 3
+					"laps": 3,
+					"hazards": [["puddle", 5], ["pothole", 5]]
 				}
 			]
 		},
@@ -1770,7 +1810,9 @@
 					"seed": 6036,
 					"length": 1700,
 					"hilliness": 0.2,
-					"laps": 3
+					"laps": 3,
+					"surfaces": [["red_dirt", 1, 300]],
+					"hazards": [["grain", 6], ["mud", 2]]
 				},
 				{
 					"name": "Poconé",
@@ -1780,7 +1822,9 @@
 					"seed": 6073,
 					"length": 1700,
 					"hilliness": 0.2,
-					"laps": 3
+					"laps": 3,
+					"surfaces": [["dirt"], ["wood", 7, 16]],
+					"hazards": [["caiman", 3], ["capybara", 3], ["mud", 4]]
 				},
 				{
 					"name": "Chapada dos Guimarães",
@@ -1790,7 +1834,8 @@
 					"seed": 6110,
 					"length": 1700,
 					"hilliness": 0.6,
-					"laps": 3
+					"laps": 3,
+					"hazards": [["fallen_rock", 4], ["pothole", 2]]
 				},
 				{
 					"name": "Cuiabá",
@@ -1799,7 +1844,8 @@
 					"seed": 6147,
 					"length": 1700,
 					"hilliness": 0.25,
-					"laps": 3
+					"laps": 3,
+					"hazards": [["pothole", 5], ["capybara", 1]]
 				}
 			]
 		},
@@ -1816,7 +1862,8 @@
 					"seed": 6184,
 					"length": 1700,
 					"hilliness": 0.2,
-					"laps": 3
+					"laps": 3,
+					"hazards": [["anteater", 2], ["capybara", 2]]
 				},
 				{
 					"name": "Corumbá",
@@ -1826,7 +1873,9 @@
 					"seed": 6221,
 					"length": 1800,
 					"hilliness": 0.4,
-					"laps": 3
+					"laps": 3,
+					"surfaces": [["dirt", 2, 320], ["wood", 5, 16]],
+					"hazards": [["anteater", 2], ["capybara", 2], ["caiman", 1]]
 				},
 				{
 					"name": "Bonito",
@@ -1836,7 +1885,9 @@
 					"seed": 6258,
 					"length": 1700,
 					"hilliness": 0.55,
-					"laps": 3
+					"laps": 3,
+					"surfaces": [["dirt", 2, 280]],
+					"hazards": [["anteater", 2], ["pothole", 2]]
 				},
 				{
 					"name": "Campo Grande",
@@ -1845,7 +1896,8 @@
 					"seed": 6295,
 					"length": 1800,
 					"hilliness": 0.25,
-					"laps": 3
+					"laps": 3,
+					"hazards": [["puddle", 5], ["capybara", 2], ["coati", 1]]
 				}
 			]
 		},
@@ -1862,7 +1914,9 @@
 					"seed": 6332,
 					"length": 1700,
 					"hilliness": 0.7,
-					"laps": 3
+					"laps": 3,
+					"surfaces": [["dirt", 2, 280]],
+					"hazards": [["maned_wolf", 2], ["fallen_rock", 1]]
 				},
 				{
 					"name": "Caldas Novas",
@@ -1872,7 +1926,8 @@
 					"seed": 6369,
 					"length": 1800,
 					"hilliness": 0.35,
-					"laps": 3
+					"laps": 3,
+					"hazards": [["pothole", 4], ["anteater", 1]]
 				},
 				{
 					"name": "Pirenópolis",
@@ -1882,7 +1937,9 @@
 					"seed": 6406,
 					"length": 1700,
 					"hilliness": 0.7,
-					"laps": 3
+					"laps": 3,
+					"surfaces": [["cobble", 3, 190]],
+					"hazards": [["puddle", 2]]
 				},
 				{
 					"name": "Goiânia",
@@ -1891,7 +1948,8 @@
 					"seed": 6443,
 					"length": 1800,
 					"hilliness": 0.3,
-					"laps": 3
+					"laps": 3,
+					"hazards": [["pothole", 4], ["grain", 2]]
 				}
 			]
 		},
@@ -1908,7 +1966,8 @@
 					"seed": 6480,
 					"length": 1700,
 					"hilliness": 0.45,
-					"laps": 3
+					"laps": 3,
+					"hazards": [["fallen_rock", 4], ["pothole", 2]]
 				},
 				{
 					"name": "Diamantina",
@@ -1918,7 +1977,9 @@
 					"seed": 6517,
 					"length": 1800,
 					"hilliness": 0.6,
-					"laps": 3
+					"laps": 3,
+					"surfaces": [["cobble", 3, 200], ["dirt", 1, 200]],
+					"hazards": [["pothole", 2]]
 				},
 				{
 					"name": "Ouro Preto",
@@ -1928,7 +1989,9 @@
 					"seed": 6554,
 					"length": 2000,
 					"hilliness": 0.8,
-					"laps": 3
+					"laps": 3,
+					"surfaces": [["cobble", 4, 230]],
+					"hazards": [["fallen_rock", 1]]
 				},
 				{
 					"name": "Belo Horizonte",
@@ -1937,7 +2000,8 @@
 					"seed": 6591,
 					"length": 1800,
 					"hilliness": 0.4,
-					"laps": 3
+					"laps": 3,
+					"hazards": [["pothole", 7]]
 				}
 			]
 		},
@@ -1954,7 +2018,8 @@
 					"seed": 6628,
 					"length": 1900,
 					"hilliness": 0.3,
-					"laps": 3
+					"laps": 3,
+					"hazards": [["sand_drift", 5]]
 				},
 				{
 					"name": "Paraty",
@@ -1964,7 +2029,9 @@
 					"seed": 6665,
 					"length": 1900,
 					"hilliness": 0.3,
-					"laps": 3
+					"laps": 3,
+					"surfaces": [["cobble", 2, 200]],
+					"hazards": [["fallen_rock", 2], ["puddle", 4]]
 				},
 				{
 					"name": "Petrópolis",
@@ -1974,7 +2041,9 @@
 					"seed": 6702,
 					"length": 2000,
 					"hilliness": 0.7,
-					"laps": 3
+					"laps": 3,
+					"surfaces": [["cobble", 1, 200]],
+					"hazards": [["fallen_rock", 4], ["puddle", 2]]
 				},
 				{
 					"name": "Rio de Janeiro",
@@ -1983,7 +2052,8 @@
 					"seed": 6739,
 					"length": 1800,
 					"hilliness": 0.35,
-					"laps": 3
+					"laps": 3,
+					"hazards": [["pothole", 4], ["sand_drift", 2]]
 				}
 			]
 		},
@@ -2000,7 +2070,8 @@
 					"seed": 6776,
 					"length": 1800,
 					"hilliness": 0.75,
-					"laps": 3
+					"laps": 3,
+					"hazards": [["fallen_rock", 2], ["puddle", 2]]
 				},
 				{
 					"name": "Campinas",
@@ -2010,7 +2081,9 @@
 					"seed": 6813,
 					"length": 2000,
 					"hilliness": 0.35,
-					"laps": 3
+					"laps": 3,
+					"surfaces": [["red_dirt", 1, 240]],
+					"hazards": [["capybara", 3]]
 				},
 				{
 					"name": "Santos",
@@ -2020,7 +2093,8 @@
 					"seed": 6850,
 					"length": 1900,
 					"hilliness": 0.15,
-					"laps": 3
+					"laps": 3,
+					"hazards": [["puddle", 5], ["sand_drift", 2], ["grain", 2]]
 				},
 				{
 					"name": "São Paulo",
@@ -2029,7 +2103,8 @@
 					"seed": 6887,
 					"length": 2200,
 					"hilliness": 0.3,
-					"laps": 3
+					"laps": 3,
+					"hazards": [["pothole", 6], ["puddle", 3]]
 				}
 			]
 		},
@@ -2046,7 +2121,8 @@
 					"seed": 6924,
 					"length": 1800,
 					"hilliness": 0.4,
-					"laps": 3
+					"laps": 3,
+					"hazards": [["coati", 4], ["puddle", 3]]
 				},
 				{
 					"name": "Londrina",
@@ -2056,7 +2132,9 @@
 					"seed": 6961,
 					"length": 1800,
 					"hilliness": 0.35,
-					"laps": 3
+					"laps": 3,
+					"surfaces": [["red_dirt", 2, 300]],
+					"hazards": [["grain", 3]]
 				},
 				{
 					"name": "Morretes",
@@ -2066,7 +2144,9 @@
 					"seed": 6998,
 					"length": 2000,
 					"hilliness": 0.6,
-					"laps": 3
+					"laps": 3,
+					"surfaces": [["cobble", 3, 260]],
+					"hazards": [["fallen_rock", 3], ["mud", 2]]
 				},
 				{
 					"name": "Curitiba",
@@ -2075,7 +2155,8 @@
 					"seed": 7035,
 					"length": 1900,
 					"hilliness": 0.3,
-					"laps": 3
+					"laps": 3,
+					"hazards": [["capybara", 3], ["pothole", 2]]
 				}
 			]
 		},
@@ -2092,7 +2173,8 @@
 					"seed": 7072,
 					"length": 1900,
 					"hilliness": 0.2,
-					"laps": 3
+					"laps": 3,
+					"hazards": [["sand_drift", 4]]
 				},
 				{
 					"name": "São Joaquim",
@@ -2102,7 +2184,8 @@
 					"seed": 7109,
 					"length": 1900,
 					"hilliness": 0.75,
-					"laps": 3
+					"laps": 3,
+					"hazards": [["ice", 8]]
 				},
 				{
 					"name": "Joinville",
@@ -2112,7 +2195,8 @@
 					"seed": 7146,
 					"length": 2100,
 					"hilliness": 0.35,
-					"laps": 3
+					"laps": 3,
+					"hazards": [["puddle", 8]]
 				},
 				{
 					"name": "Florianópolis",
@@ -2121,7 +2205,8 @@
 					"seed": 7183,
 					"length": 1800,
 					"hilliness": 0.4,
-					"laps": 3
+					"laps": 3,
+					"hazards": [["sand_drift", 4], ["capybara", 1]]
 				}
 			]
 		},
@@ -2138,7 +2223,8 @@
 					"seed": 7220,
 					"length": 2000,
 					"hilliness": 0.4,
-					"laps": 3
+					"laps": 3,
+					"hazards": [["sand_drift", 4], ["fallen_rock", 1]]
 				},
 				{
 					"name": "Pelotas",
@@ -2148,7 +2234,9 @@
 					"seed": 7257,
 					"length": 1900,
 					"hilliness": 0.25,
-					"laps": 3
+					"laps": 3,
+					"surfaces": [["dirt", 1, 280]],
+					"hazards": [["hereford", 3], ["capybara", 2]]
 				},
 				{
 					"name": "Gramado",
@@ -2158,7 +2246,9 @@
 					"seed": 7294,
 					"length": 2000,
 					"hilliness": 0.75,
-					"laps": 3
+					"laps": 3,
+					"surfaces": [["cobble", 2, 220]],
+					"hazards": [["puddle", 2], ["ice", 2]]
 				},
 				{
 					"name": "Porto Alegre",
@@ -2167,7 +2257,8 @@
 					"seed": 7331,
 					"length": 2100,
 					"hilliness": 0.35,
-					"laps": 4
+					"laps": 4,
+					"hazards": [["puddle", 4], ["pothole", 4]]
 				}
 			]
 		}

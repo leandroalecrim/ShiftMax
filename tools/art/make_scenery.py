@@ -35,6 +35,8 @@ SIZES = {  # mesmos tamanhos de SceneryCatalog.TYPES (largura, altura)
     "house_blue": (1300, 1250), "house_yellow": (1300, 1250), "house_pink": (1300, 1250),
     "raft": (1500, 1500), "parasol": (800, 760), "dune": (2200, 620),
     "party_flags": (1700, 1300), "red_rock": (900, 700),
+    "donkey": (860, 760), "sign_animal": (460, 860), "sign_rocks": (460, 860), "fallen_rock": (520, 380),
+    "anteater": (1200, 620),
     "brazil_nut": (1300, 3000), "acai": (1000, 1900), "zebu": (1000, 760), "golden_grass": (760, 520),
     "stilt_house": (1700, 1500), "straw_hut": (1300, 1150), "lily_pads": (1700, 260),
     "boi_red": (1000, 1300), "boi_blue": (1000, 1300),
@@ -467,11 +469,85 @@ def draw(kind, rng):
         c.rect(0, h * 0.12, w - 1, h * 0.24, white[2])
         c.rect(w - 2, h * 0.12, w - 1, h * 0.24, white[3])
         c.rect(0, h * 0.85, w - 1, h - 1, (40, 44, 52))
-    elif not (_northeast(c, kind, w, h) or _north(c, kind, w, h) or _midwest(c, kind, w, h)
+    elif not (_road_hazard(c, kind, w, h) or _northeast(c, kind, w, h) or _north(c, kind, w, h) or _midwest(c, kind, w, h)
               or _southeast(c, kind, w, h) or _south(c, kind, w, h)):
         raise ValueError(f"sem desenho para {kind}")
     c.outline()
     return c
+
+
+def _road_hazard(c, kind, w, h):
+    """Bichos, pedras e placas dos obstáculos da pista; False se não é um deles."""
+    if kind == "donkey":
+        # Jegue cinza, de lado, com a cruz escura no lombo e o focinho claro.
+        fur, dark, pale = ramp(hexc("9a8c80")), ramp(hexc("4c423c")), ramp(hexc("e4dcd0"))
+        for x in (0.2, 0.3, 0.58, 0.68):
+            back = x in (0.3, 0.68)
+            c.rect(w * x, h * 0.6, w * x + 4, h - 1, fur[4 if back else 3])
+            c.rect(w * x, h - 4, w * x + 4, h - 1, dark[3])
+        c.poly([(w * 0.12, h * 0.42), (w * 0.2, h * 0.34), (w * 0.62, h * 0.35), (w * 0.76, h * 0.42),
+                (w * 0.74, h * 0.62), (w * 0.58, h * 0.7), (w * 0.24, h * 0.69), (w * 0.14, h * 0.6)], fur[2])
+        c.poly([(w * 0.2, h * 0.34), (w * 0.62, h * 0.35), (w * 0.62, h * 0.42), (w * 0.18, h * 0.42)], fur[1])
+        c.poly([(w * 0.2, h * 0.62), (w * 0.66, h * 0.6), (w * 0.58, h * 0.7), (w * 0.24, h * 0.69)], pale[3])
+        c.poly([(w * 0.58, h * 0.38), (w * 0.7, h * 0.16), (w * 0.8, h * 0.2), (w * 0.76, h * 0.54)], fur[2])
+        c.line(w * 0.58, h * 0.36, w * 0.7, h * 0.15, dark[2], 2)
+        c.rect(w * 0.54, h * 0.35, w * 0.56, h * 0.56, dark[2])
+        c.poly([(w * 0.68, h * 0.15), (w * 0.82, h * 0.13), (w * 0.98, h * 0.34), (w * 0.95, h * 0.43),
+                (w * 0.86, h * 0.42), (w * 0.72, h * 0.3)], fur[1])
+        c.poly([(w * 0.88, h * 0.27), (w * 0.98, h * 0.34), (w * 0.95, h * 0.43), (w * 0.86, h * 0.42)], pale[2])
+        c.rect(w * 0.81, h * 0.2, w * 0.83, h * 0.24, INK)
+        for x0, x1 in ((0.7, 0.64), (0.77, 0.79)):
+            c.poly([(w * x0, h * 0.17), (w * x1 - 2, h * 0.01), (w * x1 + 3, h * 0.01), (w * x0 + 5, h * 0.17)], fur[3])
+        c.line(w * 0.13, h * 0.42, w * 0.09, h * 0.62, fur[3], 2)
+        c.rect(w * 0.07, h * 0.6, w * 0.1, h * 0.7, dark[2])
+    elif kind == "anteater":
+        # Tamanduá-bandeira: focinho comprido, faixa preta de borda branca e o rabo em bandeira.
+        fur, dark, pale = ramp(hexc("7d6a58")), ramp(hexc("33291f")), ramp(hexc("ece2cf"))
+        c.poly([(0, h * 0.5), (w * 0.05, h * 0.18), (w * 0.2, h * 0.1), (w * 0.4, h * 0.34), (w * 0.38, h * 0.6),
+                (w * 0.24, h * 0.82), (w * 0.06, h * 0.92)], dark[1])
+        for k in range(9):
+            c.line(w * (0.03 + k * 0.035), h * (0.24 + (k % 3) * 0.05), w * (0.06 + k * 0.03), h * 0.84, fur[k % 2 * 2])
+        for x in (0.4, 0.48, 0.64, 0.7):
+            near = x in (0.4, 0.64)
+            c.rect(w * x, h * 0.6, w * x + 5, h - 1, (pale if x == 0.64 else fur if near else dark)[2])
+            c.rect(w * x, h - 4, w * x + 6, h - 1, dark[3])
+        c.poly([(w * 0.34, h * 0.36), (w * 0.48, h * 0.2), (w * 0.66, h * 0.22), (w * 0.76, h * 0.34),
+                (w * 0.74, h * 0.64), (w * 0.58, h * 0.74), (w * 0.38, h * 0.7)], fur[2])
+        c.poly([(w * 0.36, h * 0.36), (w * 0.48, h * 0.2), (w * 0.66, h * 0.22), (w * 0.6, h * 0.32)], fur[1])
+        c.poly([(w * 0.52, h * 0.32), (w * 0.76, h * 0.4), (w * 0.72, h * 0.72), (w * 0.64, h * 0.66)], pale[1])
+        c.poly([(w * 0.56, h * 0.36), (w * 0.76, h * 0.44), (w * 0.71, h * 0.68), (w * 0.66, h * 0.62)], dark[2])
+        c.poly([(w * 0.7, h * 0.3), (w * 0.8, h * 0.3), (w * 0.99, h * 0.66), (w * 0.97, h * 0.71), (w * 0.74, h * 0.52)], fur[1])
+        c.poly([(w * 0.73, h * 0.46), (w * 0.97, h * 0.67), (w * 0.97, h * 0.71), (w * 0.74, h * 0.53)], fur[3])
+        c.rect(w * 0.71, h * 0.24, w * 0.75, h * 0.32, dark[2])
+        c.rect(w * 0.81, h * 0.4, w * 0.82, h * 0.44, INK)
+    elif kind == "fallen_rock":
+        stone = ramp(hexc("8a7c6e"))
+        c.poly([(1, h - 1), (w * 0.08, h * 0.45), (w * 0.3, h * 0.08), (w * 0.62, h * 0.04), (w * 0.74, h * 0.4), (w * 0.72, h - 1)], stone[2])
+        c.poly([(w * 0.08, h * 0.45), (w * 0.3, h * 0.08), (w * 0.62, h * 0.04), (w * 0.42, h * 0.4)], stone[0])
+        c.poly([(w * 0.42, h * 0.4), (w * 0.62, h * 0.04), (w * 0.74, h * 0.4), (w * 0.72, h - 1), (w * 0.5, h - 1)], stone[3])
+        c.poly([(w * 0.6, h - 1), (w * 0.66, h * 0.62), (w * 0.84, h * 0.52), (w * 0.98, h - 1)], stone[1])
+        c.poly([(w * 0.8, h - 1), (w * 0.84, h * 0.52), (w * 0.98, h - 1)], stone[4])
+    elif kind in ("sign_animal", "sign_rocks"):
+        # Placa de advertência: losango amarelo num poste.
+        post, yellow = ramp(hexc("8a8f98")), ramp(hexc("f5c21c"))
+        m, r = w / 2, w / 2 - 1
+        c.rect(m - 1, r * 1.8, m + 1, h - 1, post[2])
+        c.rect(m + 1, r * 1.8, m + 1, h - 1, post[4])
+        c.poly([(m, 0), (w - 1, r + 1), (m, 2 * r + 1), (0, r + 1)], INK)
+        c.poly([(m, 3), (w - 4, r + 1), (m, 2 * r - 2), (3, r + 1)], yellow[2])
+        if kind == "sign_animal":
+            c.rect(m - 7, r - 3, m + 4, r + 2, INK)
+            for x in (-7, -4, 1, 4):
+                c.rect(m + x, r + 2, m + x, r + 8, INK)
+            c.poly([(m + 3, r - 3), (m + 6, r - 8), (m + 10, r - 4), (m + 10, r - 2), (m + 5, r + 1)], INK)
+            c.line(m + 6, r - 8, m + 6, r - 11, INK)
+        else:
+            c.poly([(m - 9, r + 6), (m - 9, r - 6), (m - 2, r + 6)], INK)
+            for x, y in ((-3, -7), (2, -3), (6, 2)):
+                c.rect(m + x, r + y, m + x + 3, r + y + 3, INK)
+    else:
+        return False
+    return True
 
 
 def _northeast(c, kind, w, h):

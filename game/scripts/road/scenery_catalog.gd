@@ -49,6 +49,10 @@ const TYPES := {
 	"dune": {"w": 2200.0, "h": 620.0, "solid": false},
 	"party_flags": {"w": 1700.0, "h": 1300.0, "solid": true},
 	"red_rock": {"w": 900.0, "h": 700.0, "solid": true, "shadow": true},
+	"donkey": {"w": 860.0, "h": 760.0, "solid": true, "shadow": true},
+	"sign_animal": {"w": 460.0, "h": 860.0, "solid": true},
+	"sign_rocks": {"w": 460.0, "h": 860.0, "solid": true},
+	"fallen_rock": {"w": 520.0, "h": 380.0, "solid": true, "shadow": true},
 	# Norte.
 	"brazil_nut": {"w": 1300.0, "h": 3000.0, "hit": 260.0, "solid": true},
 	"acai": {"w": 1000.0, "h": 1900.0, "hit": 300.0, "solid": true},
@@ -73,6 +77,7 @@ const TYPES := {
 	"water_slide": {"w": 1900.0, "h": 1700.0, "solid": true},
 	"house_white": {"w": 1300.0, "h": 1250.0, "solid": true},
 	"maned_wolf": {"w": 900.0, "h": 950.0, "solid": true, "shadow": true},
+	"anteater": {"w": 1200.0, "h": 620.0, "solid": true, "shadow": true},
 	# Sudeste.
 	"araucaria": {"w": 1500.0, "h": 2400.0, "hit": 260.0, "solid": true},
 	"chalet": {"w": 1600.0, "h": 1600.0, "solid": true},

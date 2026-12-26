@@ -24,6 +24,7 @@ const COIN_GAP := 9  ## Segmentos entre as moedas de uma fila.
 const COINS := [4, 6]  ## Moedas por fila.
 const SECOND_NITRO := 0.4  ## Chance de a pista ter duas cargas.
 const TURBO_AHEAD := 200  ## Segmentos que o turbo percorre: melhor sem curva.
+const HAZARD_ROOM := 6  ## Segmentos livres de obstáculo antes e depois do bônus.
 const TRIES := 14  ## Lugares sorteados; fica o de pista mais reta.
 
 const SHEET_PATH := "res://assets/sprites/bonus.png"
@@ -58,18 +59,18 @@ static func install(track: Track, with_money: bool) -> void:
 	var used: Array[Vector2i] = []  # [começo, comprimento] de cada grupo.
 	var at := _pick_place(track, rng, used, PAD_LENGTH, TURBO_AHEAD)
 	if at >= 0:
-		add(track, Kind.TURBO, at, _lane(rng))
+		add(track, Kind.TURBO, at, _lane(rng, track, at, PAD_LENGTH))
 	for i in 2 if rng.randf() < SECOND_NITRO else 1:
 		at = _pick_place(track, rng, used, 1, 1)
 		if at >= 0:
-			add(track, Kind.NITRO, at, _lane(rng))
+			add(track, Kind.NITRO, at, _lane(rng, track, at, 1))
 	if not with_money:
 		return
 	var coins := rng.randi_range(COINS[0], COINS[1])
 	var length := (coins - 1) * COIN_GAP + 1
 	at = _pick_place(track, rng, used, length, length)
 	if at >= 0:
-		var x := _lane(rng)
+		var x := _lane(rng, track, at, length)
 		for i in coins:
 			add(track, Kind.MONEY, at + i * COIN_GAP, x)
 
@@ -131,8 +132,14 @@ static func _give(item: Dictionary, racer: Racer) -> void:
 	racer.bonus_count += 1
 
 
-static func _lane(rng: RandomNumberGenerator) -> float:
-	return LANES[rng.randi_range(0, LANES.size() - 1)]
+## Sorteia uma faixa sem obstáculo nos [param size] segmentos do grupo.
+static func _lane(rng: RandomNumberGenerator, track: Track, at: int, size: int) -> float:
+	var free := LANES.filter(
+		func(x):
+			return RoadHazard.ahead(track, at - HAZARD_ROOM, size + 2 * HAZARD_ROOM, x).is_empty()
+	)
+	var lanes: Array = LANES if free.is_empty() else free
+	return lanes[rng.randi_range(0, lanes.size() - 1)]
 
 
 ## Sorteia lugares para um grupo de [param size] segmentos, longe dos que já

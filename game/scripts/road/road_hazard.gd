@@ -1,0 +1,342 @@
+class_name RoadHazard
+extends RefCounted
+## Obstáculos sobre a pista, típicos de cada lugar: buracos, manchas no chão
+## (lama, água, areia, gelo, grãos), pedras caídas e bichos atravessando.
+##
+## Ficam em `track.hazards` e, para achar rápido, em `hazards` de cada segmento
+## em que tocam. Cada um é um Dictionary com `kind`, `index` (segmento em que
+## começa), `size` (segmentos), `x`, `half` (meia largura) e, nos bichos,
+## `home`, `dir` e `flee` (segundos que faltam para voltar à pista).
+
+## Manchas: `grip` multiplica a aderência em cima delas e `limit` é a fração da
+## velocidade máxima até onde seguram o carro ([constant DRAG] por segundo).
+const PATCHES := {
+	"mud": {"size": 9, "half": 0.3, "grip": 0.6, "limit": 0.55, "shore": false},
+	"puddle": {"size": 9, "half": 0.38, "grip": 0.5, "limit": 0.8, "shore": false},
+	"sand_drift": {"size": 14, "half": 0.5, "grip": 0.75, "limit": 0.55, "shore": true},
+	"ice": {"size": 12, "half": 0.42, "grip": 0.4, "limit": 1.0, "shore": false},
+	"grain": {"size": 11, "half": 0.3, "grip": 0.5, "limit": 0.9, "shore": false},
+}
+const COLORS := {
+	"mud": Color("5e4026"),
+	"puddle": Color("6f8ea6"),
+	"sand_drift": Color("e6d09c"),
+	"ice": Color("cfe6f2"),
+	"grain": Color("d9b45a"),
+	"pothole": Color("26242a"),
+	"pothole_rim": Color("918c86"),
+}
+## Bichos: desenho do [SceneryCatalog], meia largura da batida e velocidade com
+## que atravessam (meias larguras por segundo; 0 = parado na pista).
+const ANIMALS := {
+	"donkey": {"half": 0.13, "speed": 0.05},
+	"zebu": {"half": 0.16, "speed": 0.04},
+	"hereford": {"half": 0.18, "speed": 0.04},
+	"caiman": {"half": 0.2, "speed": 0.03},
+	"capybara": {"half": 0.13, "speed": 0.07},
+	"anteater": {"half": 0.17, "speed": 0.07},
+	"maned_wolf": {"half": 0.12, "speed": 0.12},
+	"coati": {"half": 0.1, "speed": 0.12},
+}
+const POTHOLE := "pothole"
+const ROCK := "fallen_rock"
+const POTHOLE_HALF := 0.12
+const POTHOLE_SIZE := 3
+const POTHOLE_KEEP := 0.86  ## Velocidade que sobra depois do buraco.
+const POTHOLE_DAMAGE := 0.02
+const ROCK_HALF := 0.12
+const ROCK_KEEP := 0.625
+const ROCK_DAMAGE := 0.09
+## O bicho leva um susto e foge, sem se machucar; o carro perde velocidade.
+const ANIMAL_KEEP := 0.55
+const ANIMAL_DAMAGE := 0.05
+const DRAG := 0.9  ## Fração da máxima perdida por segundo numa mancha.
+const HIT_COOLDOWN := 0.5
+const LANES: Array[float] = [-0.75, -0.25, 0.25, 0.75]
+const ROAM := 0.85  ## Até onde o bicho vai antes de dar meia-volta.
+const FLEE_SPEED := 2.2
+const FLEE_TIME := 9.0  ## Segundos até o bicho voltar para o lugar dele.
+const HIDDEN := 2.6  ## Além disto (meias larguras) o bicho em fuga some.
+const FIRST := 90  ## Segmentos livres depois da largada.
+const LAST := 150  ## Segmentos livres no fim da volta, onde fica o grid.
+const GAP := 24  ## Segmentos entre um obstáculo e o seguinte.
+const TRIES := 24
+const MAX_CURVE := 3.5  ## Pedra e bicho só onde dá para desviar.
+const SIGHT := 60  ## Segmentos de antecedência com que precisam ser vistos.
+const SIGN_AHEAD := 45
+const SIGN_OFFSET := 1.55
+const PATCH_ALPHA := 0.88
+const EDGE := 1.0  ## As manchas não passam da zebra.
+
+
+## Espalha os obstáculos de uma corrida ([[tipo, quantos], ...]) e as placas de
+## aviso. A mesma pista e semente dão sempre os mesmos lugares.
+static func install(track: Track, plan: Array, seed_value: int) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash("%d obstáculos" % seed_value)
+	# Os que exigem mais do lugar escolhem primeiro.
+	var order := plan.duplicate()
+	order.sort_custom(func(a, b): return is_solid(a[0]) and not is_solid(b[0]))
+	var used := {}
+	for entry: Array in order:
+		var kind := String(entry[0])
+		if not is_known(kind):
+			push_error("Obstáculo desconhecido: %s" % kind)
+			continue
+		for i in int(entry[1]):
+			var at := _pick_place(track, rng, used, kind)
+			if at < 0:
+				break
+			for k in range(at - GAP, at + size_of(kind) + GAP):
+				used[k] = true
+			add(track, kind, at, _pick_x(rng, kind))
+			if is_solid(kind):
+				var side := -1.0 if rng.randf() < 0.5 else 1.0
+				var sign_type := "sign_rocks" if kind == ROCK else "sign_animal"
+				track.add_scenery(at - SIGN_AHEAD, sign_type, side * SIGN_OFFSET)
+
+
+static func is_known(kind: String) -> bool:
+	return PATCHES.has(kind) or is_solid(kind) or kind == POTHOLE
+
+
+## Pedra ou bicho: bate, em vez de só passar por cima.
+static func is_solid(kind: String) -> bool:
+	return kind == ROCK or ANIMALS.has(kind)
+
+
+static func size_of(kind: String) -> int:
+	if PATCHES.has(kind):
+		return PATCHES[kind].size
+	return POTHOLE_SIZE if kind == POTHOLE else 1
+
+
+static func half_of(kind: String) -> float:
+	if PATCHES.has(kind):
+		return PATCHES[kind].half
+	if ANIMALS.has(kind):
+		return ANIMALS[kind].half
+	return POTHOLE_HALF if kind == POTHOLE else ROCK_HALF
+
+
+static func add(track: Track, kind: String, index: int, x: float) -> Dictionary:
+	var item := {"kind": kind, "index": index, "size": size_of(kind), "x": x, "half": half_of(kind)}
+	if ANIMALS.has(kind):
+		item.merge({"home": x, "dir": -1.0 if x > 0.0 else 1.0, "flee": 0.0})
+	track.hazards.append(item)
+	for i in item.size:
+		var seg := track.segments[(index + i) % track.segments.size()]
+		if not seg.has("hazards"):
+			seg["hazards"] = []
+		seg.hazards.append(item)
+	return item
+
+
+## Devolve os bichos ao lugar deles (corrida recomeçada).
+static func reset(track: Track) -> void:
+	for item in track.hazards:
+		if item.has("home"):
+			item.x = item.home
+			item.dir = -1.0 if item.home > 0.0 else 1.0
+			item.flee = 0.0
+
+
+## Anda com os bichos.
+static func step(track: Track, dt: float) -> void:
+	for item in track.hazards:
+		if not item.has("home"):
+			continue
+		if item.flee > 0.0:
+			item.flee -= dt
+			item.x += item.dir * FLEE_SPEED * dt
+			if item.flee <= 0.0:
+				item.x = item.home
+			continue
+		item.x += item.dir * ANIMALS[item.kind].speed * dt
+		if absf(item.x) > ROAM:
+			item.x = clampf(item.x, -ROAM, ROAM)
+			item.dir = -signf(item.x)
+
+
+## Bate [param racer] nos obstáculos entre a posição do tique anterior e a atual
+## (a toda, o carro anda mais de um segmento por tique).
+static func touch(track: Track, racer: Racer) -> void:
+	var car := racer.car
+	if car.is_tumbling() or car.hazard_cooldown > 0.0:
+		return
+	var length := track.length()
+	var now := racer.z(length)
+	var moved := fposmod(now - racer.render_z(0.0, length), length)
+	if moved > length / 2.0:
+		return  # Recuou (batida).
+	var count := track.segments.size()
+	var last := floori(now / Track.SEGMENT_LENGTH)
+	for i in range(floori((now - moved) / Track.SEGMENT_LENGTH), last + 1):
+		for item: Dictionary in track.segments[posmod(i, count)].get("hazards", []):
+			if PATCHES.has(item.kind) or item.get("flee", 0.0) > 0.0:
+				continue
+			# O buraco pega a roda; pedra e bicho, qualquer parte do carro.
+			var reach: float = item.half + CarPhysics.CAR_WIDTH / 2.0
+			if absf(item.x - car.x) < reach:
+				_hit(item, racer)
+				return
+
+
+static func _hit(item: Dictionary, racer: Racer) -> void:
+	var car := racer.car
+	var impact := car.speed_percent()
+	if impact < 0.05:
+		return
+	car.hazard_cooldown = HIT_COOLDOWN
+	var away := 1.0 if car.x >= item.x else -1.0
+	if item.kind == POTHOLE:
+		car.jolted = true
+		car.speed *= POTHOLE_KEEP
+		car.add_damage(POTHOLE_DAMAGE)
+		return
+	car.crashed = true
+	car.push_sideways(away * 0.12)
+	if item.kind == ROCK:
+		car.speed *= ROCK_KEEP
+		car.add_damage(ROCK_DAMAGE)
+		# Os rivais só levam o tranco: rodando no meio da pista, um engavetaria
+		# os outros.
+		if racer.is_player:
+			var head_on: bool = absf(car.x - item.x) < item.half
+			car.start_tumble(impact, away, head_on)
+		return
+	car.speed *= ANIMAL_KEEP
+	car.add_damage(ANIMAL_DAMAGE)
+	item.dir = -away
+	item.flee = FLEE_TIME
+
+
+## Mancha embaixo de um carro na posição lateral [param x] ("" = nenhuma).
+static func patch_at(seg: Dictionary, x: float) -> String:
+	for item: Dictionary in seg.get("hazards", []):
+		if PATCHES.has(item.kind) and absf(item.x - x) < item.half:
+			return item.kind
+	return ""
+
+
+## O obstáculo mais perto que um carro em [param x] vai pegar, de
+## [param from] até [param reach] segmentos à frente ({} = pista livre).
+static func ahead(track: Track, from: int, reach: int, x: float) -> Dictionary:
+	if track.hazards.is_empty():
+		return {}
+	var count := track.segments.size()
+	for i in reach:
+		for item: Dictionary in track.segments[(from + i) % count].get("hazards", []):
+			if blocks(item, x):
+				return item
+	return {}
+
+
+static func blocks(item: Dictionary, x: float) -> bool:
+	if item.get("flee", 0.0) > 0.0:
+		return false
+	return absf(item.x - x) < item.half + CarPhysics.CAR_WIDTH * 0.6
+
+
+static func _pick_x(rng: RandomNumberGenerator, kind: String) -> float:
+	if PATCHES.has(kind) and PATCHES[kind].shore:
+		return -0.72 if rng.randf() < 0.5 else 0.72  # Avança de uma das beiras.
+	return LANES[rng.randi_range(0, LANES.size() - 1)]
+
+
+## Sorteia lugares livres e fica com o melhor: reto para pedra e bicho, com
+## alguma curva para o que escorrega. -1 se não couber.
+static func _pick_place(
+	track: Track, rng: RandomNumberGenerator, used: Dictionary, kind: String
+) -> int:
+	var size := size_of(kind)
+	var last := track.segments.size() - LAST - size
+	if last <= FIRST:
+		return -1
+	var slippery: bool = PATCHES.has(kind) and PATCHES[kind].limit >= 0.8
+	var best := -1
+	var best_score := INF
+	for i in TRIES:
+		var at := rng.randi_range(FIRST, last)
+		if used.has(at) or used.has(at + size):
+			continue
+		var curve := absf(track.segments[at].curve)
+		var score := absf(curve - 2.0) if slippery else rng.randf()
+		if is_solid(kind):
+			score = curve
+			if curve > MAX_CURVE or not _is_visible(track, at):
+				continue
+		if score < best_score:
+			best_score = score
+			best = at
+	return best
+
+
+## Dá para ver o segmento [param at] de [constant SIGHT] segmentos atrás, sem um
+## morro na frente.
+static func _is_visible(track: Track, at: int) -> bool:
+	var from := at - SIGHT
+	var eye: float = track.segments[from].y1 + RoadRenderer.CAMERA_HEIGHT
+	var goal: float = track.segments[at].y1
+	for k in range(1, SIGHT):
+		if track.segments[from + k].y1 > lerpf(eye, goal, k / float(SIGHT)):
+			return false
+	return true
+
+
+## Desenha no chão as manchas e os buracos do segmento.
+static func draw_ground(road: RoadRenderer, item: Dictionary, fog: float, light: float) -> void:
+	var count := road.segment_count()
+	for hazard: Dictionary in item.seg.hazards:
+		if is_solid(hazard.kind):
+			continue
+		var row := posmod(item.seg.index - hazard.index, count)
+		var near := _outline(hazard, row)
+		var far := _outline(hazard, row + 1)
+		var color := road.lit(hazard.kind, fog, light)
+		if hazard.kind == POTHOLE:
+			# Borda de asfalto quebrado e o fundo escuro.
+			_blob(road, item, hazard.x, near, far, road.lit("pothole_rim", fog, light))
+			_blob(road, item, hazard.x, near * 0.78, far * 0.78, color)
+			continue
+		if hazard.kind == "sand_drift" and item.seg.get("surface", "") == "sand":
+			color = road.lit("sand_mark", fog, light)  # Areia fofa numa pista de areia.
+		_blob(road, item, hazard.x, near, far, Color(color, PATCH_ALPHA))
+		if hazard.kind == "puddle" or hazard.kind == "ice":
+			_blob(road, item, hazard.x - 0.04, near * 0.6, far * 0.6, color.lightened(0.18))
+		elif hazard.kind == "mud":
+			_blob(road, item, hazard.x + 0.03, near * 0.55, far * 0.55, color.darkened(0.2))
+
+
+static func _blob(
+	road: RoadRenderer, item: Dictionary, x: float, near: Vector2, far: Vector2, color: Color
+) -> void:
+	road.strip(
+		item,
+		clampf(x - near.x, -EDGE, EDGE),
+		clampf(x + near.y, -EDGE, EDGE),
+		clampf(x - far.x, -EDGE, EDGE),
+		clampf(x + far.y, -EDGE, EDGE),
+		color
+	)
+
+
+## Meia largura da mancha para cada lado na borda [param row]: uma elipse com
+## o contorno irregular, sempre o mesmo.
+static func _outline(hazard: Dictionary, row: int) -> Vector2:
+	var t: float = 2.0 * row / hazard.size - 1.0
+	var width: float = hazard.half * sqrt(maxf(0.0, 1.0 - t * t))
+	var h := absi(hash(hazard.index * 31 + row))
+	return Vector2(width * (0.8 + h % 20 * 0.01), width * (0.8 + h / 20 % 20 * 0.01))
+
+
+## Desenha em pé, na pista, as pedras e os bichos do segmento.
+static func draw_solids(road: RoadRenderer, item: Dictionary, px_per_unit: float) -> void:
+	if item.p1.y > item.clip + 1.0:
+		return
+	for hazard: Dictionary in item.seg.hazards:
+		if not is_solid(hazard.kind) or absf(hazard.x) > HIDDEN:
+			continue
+		var x: float = item.p1.x + item.p1.w * hazard.x
+		var left: bool = hazard.get("dir", 1.0) < 0.0
+		SceneryCatalog.draw(road, hazard.kind, x, item.p1.y, px_per_unit, left)

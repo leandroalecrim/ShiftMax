@@ -20,6 +20,8 @@ var map_heading := 0.0
 var segments: Array[Dictionary] = []
 ## Lados com postes de energia (-1 e 1; vazio sem postes). Veja [PowerLine].
 var pole_sides: Array[float] = []
+## Obstáculos sobre a pista. Veja [RoadHazard].
+var hazards: Array[Dictionary] = []
 
 
 ## Comprimento total da pista em unidades de mundo.
