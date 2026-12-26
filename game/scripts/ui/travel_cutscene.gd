@@ -63,22 +63,22 @@ var _landmark_src := Rect2()
 var _title_color := UiKit.ACCENT
 
 
-## [param from] é o nome da região que ficou para trás e [param to] o índice
-## da próxima em [param championship].
-func _init(from: String, championship: Championship, to: int, sounds := true) -> void:
-	var region := championship.region(to)
+## [param from] é o nome da região que ficou para trás e [param career] já está
+## no próximo estado.
+func _init(from: String, championship: Championship, career: CareerState, sounds := true) -> void:
+	var to := championship.stage_of(career)
+	var region := championship.region(career.region_index)
 	_from = from.to_upper()
 	_to = String(region.name).to_upper()
-	_first_race = String(championship.race(to, 0).name)
+	_first_race = String(championship.race(career.region_index, 0).name)
 	_number = "%d/%d" % [to + 1, championship.region_count()]
 	_sounds = sounds
 	var id := String(region.id)
 	_card_src = _rect(_read(POSTCARDS_META).get(id, [0, 0, 256, 112]))
 	_landmark_src = _rect(_read(LANDMARKS_META).panels.get(id, [0, 0, 0, 0]))
 	_to_id = id
-	_from_id = String(championship.region(maxi(to - 1, 0)).id)
-	for i in to:
-		_done.append(String(championship.region(i).id))
+	_from_id = career.route[maxi(to - 1, 0)]
+	_done = career.route.slice(0, to)
 
 
 static func _read(path: String) -> Dictionary:
