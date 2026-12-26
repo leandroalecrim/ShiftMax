@@ -42,16 +42,21 @@ def road(rng):
     scatter(a, rng, 9000, (1, 3), (1, 2), [0.84, 0.89, 1.0, 1.0])
     centers = [(lane + side) / 4 for lane in range(4) for side in (0.28, 0.72)]
     a *= (1 - 0.055 * wheel_tracks(centers, 0.022))[None, :]
-    for _ in range(5):  # remendos
-        x, y = rng.integers(0, N, 2)
-        w, h = int(rng.integers(30, 60)), int(rng.integers(50, 120))
-        a[np.ix_(np.arange(y, y + h) % N, np.arange(x, x + w) % N)] *= 0.955
     for _ in range(7):  # rachaduras
         x, y = (int(v) for v in rng.integers(0, N, 2))
         for _ in range(int(rng.integers(40, 110))):
             blob(a, x, y, 1, 1, 0.72)
             x += int(rng.integers(-1, 2))
             y += int(rng.random() < 0.8)
+    return a
+
+
+def patch(rng):
+    """Remendo (RoadPatches): brita mais grossa e as passadas do rolo."""
+    a = np.full((N, N), 0.93)
+    a[:, (np.arange(N) // 11) % 2 == 0] = 0.905
+    scatter(a, rng, 5200, (1, 4), (1, 3), [0.80, 0.86, 0.98, 1.0])
+    scatter(a, rng, 120, (6, 18), (3, 9), [0.87, 0.97])
     return a
 
 
@@ -124,7 +129,7 @@ def save(kind, a):
 
 
 def main():
-    for i, make in enumerate((road, grass, soft, dirt, sand, cobble, wood)):
+    for i, make in enumerate((road, grass, soft, dirt, sand, cobble, wood, patch)):
         save(make.__name__, make(np.random.default_rng(100 + i)))
 
 
