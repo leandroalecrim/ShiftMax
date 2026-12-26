@@ -454,16 +454,16 @@ func _check_collisions(seg: Dictionary, track: Track, player_z: float) -> void:
 		return
 	SandDune.check(self, seg.index, track)
 	for obj in seg.scenery:
-		if not SceneryCatalog.is_solid(obj.type):
+		var hit := SceneryCatalog.hit_span(obj, x)
+		if hit.y <= 0.0:
 			continue
-		var w := SceneryCatalog.width_in_road_units(obj.type)
-		var reach := (CAR_WIDTH + w) / 2.0
-		if absf(x - obj.offset) < reach:
+		var reach := (CAR_WIDTH + hit.y) / 2.0
+		if absf(x - hit.x) < reach:
 			# Escorrega para o lado da pista até sair da frente do obstáculo.
-			var away: float = -signf(obj.offset) if obj.offset != 0.0 else 1.0
+			var away: float = -signf(hit.x) if hit.x != 0.0 else 1.0
 			# Quanto da largura do carro pegou o obstáculo (raspão ou de frente).
-			var overlap := (reach - absf(x - obj.offset)) / CAR_WIDTH
-			var clear: float = reach - (x - obj.offset) * away + 0.03
+			var overlap := (reach - absf(x - hit.x)) / CAR_WIDTH
+			var clear: float = reach - (x - hit.x) * away + 0.03
 			_hit_solid(seg, track, player_z, away, overlap, clear)
 			return
 

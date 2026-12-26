@@ -94,7 +94,7 @@ Cada corrida de `championship.json` pode ter dois campos com o que é típico da
   - Bichos (`donkey`, `zebu`, `hereford`, `caiman`, `capybara`, `anteater`, `maned_wolf`, `coati`, `stray_dog`): têm o tamanho proporcional ao carro, atravessam devagar e correm para o acostamento quando um carro chega perto (0,6 s antes), voltando depois. Se ainda assim houver batida, o carro perde velocidade e o bicho sai ileso.
 - Pedra e bicho só aparecem onde dá para ver de longe e desviar, com uma placa amarela antes. Sempre sobra pelo menos uma faixa livre, e os rivais também desviam.
 - **`dryness`** (`RoadCracks`): de 0 (úmido) a 1 (sertão), quanto o clima do lugar racha o asfalto; sem o campo, 0,25. As rachaduras são sorteadas pela semente, os remendos as cobrem e só mudam o visual.
-- **Blocos**: `cobble` sai com hexágonos ou octógonos, sempre o mesmo em cada pista, e faz o carro tremer de leve.
+- **Blocos**: `cobble` sai com hexágonos ou octógonos, sempre o mesmo em cada pista, e faz o carro tremer de leve. As peças que faltam (`BlockGaps`) são sorteadas pelo nome da pista e só mudam o visual.
 - **Lama** (`RoadSurface.soak`): com chuva, `dirt` e `red_dirt` viram `wet_dirt` e `wet_red_dirt`, mais lentos e escorregadios, e ganham atoleiros (`bog`), com 40% de chance de prender o carro por até 1,7 s. Não se escrevem na corrida.
 - **Alagamento** (`RoadFlood`): também não tem campo. Com a chuva acima de 62% da intensidade, o ponto mais baixo de cada trecho de rua enche das sarjetas para o meio, e esvazia quando ela alivia.
 - **Montes de areia** (`SandDune`): o `dune` do cenário não para o carro; tira de 15% a 50% da velocidade, conforme quanto pegou, e fica desfeito até o fim da corrida.
@@ -118,8 +118,8 @@ Nesses trechos a zebra dá lugar a sarjeta, meio-fio e calçada com altura (`Cit
 
 O que é próprio de uma cidade entra nas listas `scenery`, `street_props` ou `street_buildings` do tema. Três campos cobrem o que não cabe num sorteio (`LocalScenery`):
 
-- `"passage": ["ribbons", 48]` na corrida: desenhos que atravessam a pista por 48 segmentos, no trecho mais reto (de rua, se houver ruas). Não têm colisão. Os tipos ficam em `LocalScenery.PASSAGES`.
+- `"passage": ["ribbons", 48]` na corrida: desenhos que atravessam a pista por 48 segmentos, no trecho mais reto (de rua, se houver ruas). Com `every` 40 em `LocalScenery.PASSAGES` e 40 segmentos aqui, é um só. O carro bate no que ladeia o vão (`gap` em `SceneryCatalog.TYPES`, em meias larguras).
 - `"landmarks": [["discovery_mark", 0.9]]` na corrida: um monumento por volta, à direita, na fração da volta indicada, sem nada na frente dele.
 - `"surface_scenery": {"cobble": [["townhouse_ochre", 3], ...]}` no tema: nos trechos com aquele piso, o cenário solto dá lugar a esta lista, dos dois lados.
 
-Os desenhos estão em `tools/art/scenery_typical.py`, sem marcas nem letreiros.
+Os desenhos ficam em `tools/art/typical_<região>.py`, sem marcas nem letreiros, e saem num atlas por estado (`game/assets/sprites/typical/<uf>.png`). `SceneryCatalog.prepare` carrega só os atlas que a pista usa e solta os outros. Para um elemento novo: a função e o tamanho no arquivo da região, `python3 tools/art/make_scenery.py` e uma linha em `SceneryCatalog.TYPES`.

@@ -197,6 +197,10 @@ func refresh(delta: float) -> void:
 	engine_sound.update_from(car, running, racer.throttle, racer.braking, delta)
 	hud.update_from(car, car.nitro_capacity)
 	overlay.update_from(race, racer)
+	if racer.finished:
+		# A placa de resultado fica no lugar do painel.
+		for control in [popup, hud, mini_map]:
+			control.visible = false
 	notice.update_from(race, racer, delta)
 	if boost.update_from(car, delta):
 		InputSetup.rumble(player_number, 0.7, 0.35)

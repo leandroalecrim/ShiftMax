@@ -71,6 +71,7 @@ static func install(track: Track, plan: Array) -> void:
 			for k in range(r.x, r.y):
 				track.segments[k]["surface"] = id
 				track.segments[k]["octagon"] = octagon
+	BlockGaps.install(track)
 
 
 ## Começo e fim (sem incluir) dos trechos de um piso: um no meio de cada fatia da
@@ -123,7 +124,7 @@ static func is_muddy(car: CarPhysics) -> bool:
 ## Cores do chão que não vêm da paleta do tema: pisos, obstáculos e calçadas.
 static func ground_colors() -> Dictionary:
 	return COLORS.merged(RoadHazard.COLORS).merged(Pothole.COLORS).merged(CityCurb.COLORS).merged(
-		RoadFlood.COLORS.merged(RoadWorks.COLORS)
+		RoadFlood.COLORS.merged(BlockGaps.COLORS).merged(RoadWorks.COLORS)
 	)
 
 
@@ -162,6 +163,7 @@ static func draw(road: RoadRenderer, item: Dictionary, fog: float, light: float)
 	match id:
 		"cobble":
 			_draw_cobble(road, item, base, mark, near)
+			BlockGaps.draw(road, item, fog, light)
 		"wood":
 			# Duas trilhas de tábua corrida e guarda-rodas.
 			for x: float in [-0.5, 0.5]:

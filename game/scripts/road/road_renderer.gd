@@ -351,6 +351,8 @@ func player_distance() -> float:
 func update_view(
 	track: Track, position_z: float, player_x: float, sky_offset: float, cars: Array = []
 ) -> void:
+	if track != _track:
+		SceneryCatalog.prepare(track)
 	_track = track
 	_position = position_z
 	_camera_x = player_x * Track.ROAD_WIDTH

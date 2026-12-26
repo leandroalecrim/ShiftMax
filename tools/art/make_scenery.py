@@ -4,6 +4,8 @@
 Saídas:
   game/assets/sprites/scenery.png   atlas com todos os objetos e os passos dos
                                     bichos ("<bicho>_walk0", "_walk1"...)
+  game/assets/sprites/typical/      um atlas por estado, com o que é típico das
+                                    cidades dele (só os da corrida são carregados)
   game/data/scenery_sprites.json    região de cada tipo no atlas
 
 Cada objeto é desenhado com 1 pixel = UNIT unidades de mundo, na mesma
@@ -151,8 +153,6 @@ class Canvas:
 def size_of(kind):
     if kind in scenery_city.SIZES:
         return scenery_city.pixel_size(kind)
-    if kind in scenery_typical.SIZES:
-        return scenery_typical.pixel_size(kind)
     if kind in scenery_people.SIZES:
         return scenery_people.pixel_size(kind)
     w, h = SIZES[kind]
@@ -485,11 +485,9 @@ def draw(kind, rng):
         c.rect(0, h * 0.85, w - 1, h - 1, (40, 44, 52))
     elif not (_road_hazard(c, kind, w, h) or _northeast(c, kind, w, h) or _north(c, kind, w, h) or _midwest(c, kind, w, h)
               or _southeast(c, kind, w, h) or _south(c, kind, w, h)
-              or _city(c, kind, w, h) or _people(c, kind, w, h)
-              or scenery_typical.draw(c, kind, w, h, hexc, ramp, shade)):
+              or _city(c, kind, w, h) or _people(c, kind, w, h)):
         raise ValueError(f"sem desenho para {kind}")
-    if kind not in scenery_typical.NO_OUTLINE:
-        c.outline()
+    c.outline()
     return c
 
 
@@ -1745,16 +1743,9 @@ def _shrub(c, w, h, rng, leaf="2f8f3a", shadow="226b30", flowers=True):
                 c.set(x, y, deep[4])
 
 
-def main():
-    rng = random.Random(1234)
-    kinds = [*SIZES, *scenery_city.SIZES, *scenery_people.SIZES, *scenery_typical.SIZES]
-    sprites = {k: draw(k, rng) for k in kinds}
-    for k in [*GAIT, *scenery_people.SIZES]:
-        for i in range(GAIT_FRAMES):
-            sprites[f"{k}_walk{i}"] = walk_frame(k, i)
-    for stage in range(1, DUNE_STAGES + 1):
-        sprites[f"dune_break{stage}"] = dune_frame(stage)
-    # Empacotamento simples em prateleiras.
+def pack(sprites, out, atlas=None):
+    """Empacota em prateleiras, grava o PNG e devolve a região de cada desenho
+    (com o nome do atlas do estado no fim, se não for o atlas comum)."""
     sheet_w = 1024  # Mais alto que 4096 não cabe na textura de celulares antigos.
     x = y = shelf = 0
     regions = {}
@@ -1765,19 +1756,42 @@ def main():
         regions[k] = [x, y, s.w, s.h]
         x += s.w + 2
         shelf = max(shelf, s.h)
-    sheet_h = y + shelf
-    img = Image.new("RGBA", (sheet_w, sheet_h), (0, 0, 0, 0))
+    img = Image.new("RGBA", (sheet_w, y + shelf), (0, 0, 0, 0))
     for k, (rx, ry, rw, rh) in regions.items():
         for yy in range(rh):
             for xx in range(rw):
                 p = sprites[k].px[yy][xx]
                 if p is not None:
-                    img.putpixel((rx + xx, ry + yy), p + (255,))
-    out = ROOT / "assets/sprites/scenery.png"
+                    img.putpixel((rx + xx, ry + yy), tuple(p) + (255,))
     out.parent.mkdir(parents=True, exist_ok=True)
     img.save(out)
+    print(f"{out.name}: {len(regions)} sprites, {img.width}x{img.height}")
+    return {k: r + [atlas] if atlas else r for k, r in regions.items()}
+
+
+def draw_typical(state, kind):
+    """Elemento típico de um estado (cada um com o próprio sorteio)."""
+    c = Canvas(*scenery_typical.pixel_size(state, kind))
+    scenery_typical.draw(c, state, kind)
+    if kind not in scenery_typical.NO_OUTLINE:
+        c.outline()
+    return c
+
+
+def main():
+    rng = random.Random(1234)
+    kinds = [*SIZES, *scenery_city.SIZES, *scenery_people.SIZES]
+    sprites = {k: draw(k, rng) for k in kinds}
+    for k in [*GAIT, *scenery_people.SIZES]:
+        for i in range(GAIT_FRAMES):
+            sprites[f"{k}_walk{i}"] = walk_frame(k, i)
+    for stage in range(1, DUNE_STAGES + 1):
+        sprites[f"dune_break{stage}"] = dune_frame(stage)
+    regions = pack(sprites, ROOT / "assets/sprites/scenery.png")
+    for state, kinds in scenery_typical.STATES.items():
+        typical = {k: draw_typical(state, k) for k in kinds}
+        regions.update(pack(typical, ROOT / f"assets/sprites/typical/{state}.png", state))
     (ROOT / "data/scenery_sprites.json").write_text(json.dumps(regions, sort_keys=True) + "\n")
-    print(f"{len(regions)} sprites, atlas {sheet_w}x{sheet_h}")
 
 
 if __name__ == "__main__":
