@@ -9,8 +9,9 @@ extends RefCounted
 
 const USUAL := 0.25  ## Secura de uma corrida sem o campo `dryness` (0 a 1).
 const FIRST := 8
-const GAP := [16.0, 40.0]  ## Segmentos entre uma rachadura e a seguinte, com secura 0...
-const DRY_GAP := 0.2  ## ...e a fração disso que sobra com secura 1.
+const GAP := [45.0, 100.0]  ## Segmentos entre uma rachadura e a seguinte, com secura 0...
+const DRY_GAP := 0.4  ## ...e a fração disso que sobra com secura 1.
+const ROOM := 6  ## Segmentos livres antes de obstáculos e remendos.
 const EDGE := 0.97
 const WIDTH := [0.005, 0.01]
 const FAR_BAND := 1.2  ## Altura do segmento, em pixels, a partir da qual aparecem.
@@ -24,6 +25,9 @@ static func install(track: Track, dryness: float, seed_value: int) -> void:
 	var dry := clampf(dryness, 0.0, 1.0)
 	var at := float(FIRST)
 	while at < track.segments.size() - 1:
+		if _is_crowded(track, int(at)):
+			at += 2.0
+			continue
 		var kind := rng.randf()
 		if kind < 0.12 + 0.3 * dry:
 			_add_web(track, rng, at, dry)
@@ -32,6 +36,14 @@ static func install(track: Track, dryness: float, seed_value: int) -> void:
 		else:
 			_add_across(track, rng, at)
 		at += rng.randf_range(GAP[0], GAP[1]) * lerpf(1.0, DRY_GAP, dry)
+
+
+## Já há um obstáculo ou um remendo por perto.
+static func _is_crowded(track: Track, at: int) -> bool:
+	for k in range(at, mini(at + ROOM, track.segments.size())):
+		if track.segments[k].has("patches"):
+			return true
+	return RoadPatches.is_crowded(track, at, ROOM)
 
 
 ## Risco que serpenteia ao longo da pista, com ramos.
@@ -111,7 +123,7 @@ static func _line(track: Track, a: Vector2, b: Vector2, width: float) -> void:
 		var p := a.lerp(b, from)
 		var q := a.lerp(b, to)
 		var middle := (p.x + q.x) / 2.0
-		if seg.has("surface") or maxf(absf(p.x), absf(q.x)) > EDGE:
+		if seg.has("hazards") or seg.has("surface") or maxf(absf(p.x), absf(q.x)) > EDGE:
 			continue
 		# O remendo é mais novo que a rachadura e a cobre.
 		if RoadPatches.uncovered(seg, middle - 0.002, middle + 0.002).is_empty():

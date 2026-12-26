@@ -119,6 +119,11 @@ static func ground_colors() -> Dictionary:
 	)
 
 
+## O segmento é de terra, seca ou encharcada.
+static func is_earth(seg: Dictionary) -> bool:
+	return String(seg.get("surface", "")).ends_with("dirt")
+
+
 static func info(seg: Dictionary) -> Dictionary:
 	return KINDS.get(seg.get("surface", ""), {})
 

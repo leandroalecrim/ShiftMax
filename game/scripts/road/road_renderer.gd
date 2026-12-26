@@ -826,13 +826,17 @@ func _draw_scenery(item: Dictionary, size: Vector2) -> void:
 	var p1: Dictionary = item.p1
 	if p1.depth <= camera_depth:
 		return
+	var px_per_unit: float = p1.scale * _scale_y(size) * BASE_ASPECT
+	if seg.has("hazards"):
+		SpeedBump.draw(self, item, px_per_unit)
 	if _cars_by_segment.has(seg.index):
 		_draw_cars(item, _cars_by_segment[seg.index], size)
-	var px_per_unit: float = p1.scale * _scale_y(size) * BASE_ASPECT
 	for bonus: Dictionary in seg.get("bonus", []):
 		_draw_bonus(item, bonus, px_per_unit)
 	if seg.has("hazards"):
 		RoadHazard.draw_solids(self, item, px_per_unit)
+	if seg.has("pigeons"):
+		Pigeons.draw(self, item, px_per_unit)
 	if seg.has("walkers"):
 		RoadCrossing.draw_people(self, item, px_per_unit)
 	if seg.index == 0 and p1.y <= item.clip + 1.0:
@@ -896,6 +900,7 @@ func _draw_cars(item: Dictionary, cars: Array, size: Vector2) -> void:
 		var px_per_unit := scale * _scale_y(size) * BASE_ASPECT
 		var cx: float = lerpf(p1.x, p2.x, t) + px_per_unit * car.x * Track.ROAD_WIDTH
 		var by: float = lerpf(p1.y, p2.y, t) - CityCurb.lift(item.seg, car.x, px_per_unit)
+		by -= SpeedBump.lift(item.seg, t) * px_per_unit
 		if by > bottom_clip + 1.0:
 			continue
 		var sprite_scale := (

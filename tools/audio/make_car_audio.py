@@ -392,6 +392,55 @@ def surprises():
     write("tire_yelp", np.tanh(x) * ending(n, 0.2), -18.0)
 
 
+def road_debris():
+    # Borracha: tapa surdo na lataria e o pneu batendo embaixo do carro.
+    rng = rng_for("rubber_hit")
+    n = int(0.6 * RATE)
+    x = thump(n, 190, 62, 17) + np.roll(thump(n, 150, 58, 20), int(0.11 * RATE)) * 0.8
+    slap = filtered(rng.standard_normal(n), lambda f: resonances(f, [(330, 110, 1.0), (760, 240, 0.5)]))
+    x += slap / np.std(slap) * (decaying(n, 0.0, 34) + decaying(n, 0.11, 38) * 0.7) * 0.4
+    write("rubber_hit", np.tanh(x * 1.2) * ending(n, 0.15), -16.0)
+    # Galho: estalos secos e o farfalhar das folhas.
+    rng = rng_for("branch_snap")
+    n = int(0.9 * RATE)
+    x = thump(n, 120, 60, 22) * 0.7
+    for at in (0.0, 0.035, 0.09, 0.14, 0.22):
+        crack = filtered(rng.standard_normal(n), lambda f: resonances(f, [(1250, 420, 1.0), (2900, 900, 0.7)]))
+        x += crack / np.std(crack) * decaying(n, at, 85) * rng.uniform(0.4, 0.9)
+    leaves = filtered(rng.standard_normal(n), lambda f: high(f, 1800) * low(f, 7000))
+    x += leaves / np.std(leaves) * decaying(n, 0.02, 5.5) * 0.28 * np.clip(1 + 0.6 * wander(rng, n, 30), 0.1, 2)
+    write("branch_snap", np.tanh(x) * ending(n, 0.25), -16.0)
+    # Cone: "toc" oco de plástico, que quica duas vezes.
+    rng = rng_for("cone_hit")
+    n = int(0.8 * RATE)
+    x = np.zeros(n)
+    for at, loud, tone in ((0.0, 1.0, 310), (0.34, 0.4, 350), (0.52, 0.22, 365)):
+        body = filtered(rng.standard_normal(n), lambda f: resonances(f, [(tone, 40, 1.0), (tone * 2.3, 110, 0.5), (tone * 4.1, 300, 0.25)]))
+        x += body / np.std(body) * decaying(n, at, 24) * loud
+    write("cone_hit", np.tanh(x * 0.8) * ending(n, 0.2), -17.0)
+    # Caixote: a madeira racha e as ripas se espalham.
+    rng = rng_for("crate_break")
+    n = int(1.0 * RATE)
+    x = thump(n, 170, 80, 22) * 0.9
+    for at in (0.0, 0.03, 0.07, 0.16, 0.27, 0.41):
+        tone = rng.uniform(420, 900)
+        slat = filtered(rng.standard_normal(n), lambda f: resonances(f, [(tone, 70, 1.0), (tone * 2.7, 260, 0.6)]))
+        x += slat / np.std(slat) * decaying(n, at, 42) * rng.uniform(0.35, 0.8)
+    x += debris(rng, n, 22, 0.1, 0.75, 700, 2600) * 0.16
+    write("crate_break", np.tanh(x) * ending(n, 0.25), -16.0)
+    # Revoada: muitas asas batendo juntas, cada uma no seu ritmo.
+    rng = rng_for("pigeons")
+    n = int(1.5 * RATE)
+    t = np.arange(n) / RATE
+    x = np.zeros(n)
+    for _ in range(9):
+        beat, start = rng.uniform(8.5, 12.5), rng.uniform(0.0, 0.25)
+        wing = filtered(rng.standard_normal(n), lambda f: resonances(f, [(620, 330, 1.0), (1700, 800, 0.55)]))
+        flap = np.clip(np.sin(2 * np.pi * (beat * (t - start) * (1 - 0.08 * t))), 0, 1) ** 5
+        x += wing / np.std(wing) * flap * np.where(t < start, 0, np.exp(-2.4 * (t - start)))
+    write("pigeons", np.tanh(x * 0.7) * ending(n, 0.4), -20.0)
+
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     engines()
@@ -400,3 +449,4 @@ if __name__ == "__main__":
     manholes()
     curbs()
     surprises()
+    road_debris()

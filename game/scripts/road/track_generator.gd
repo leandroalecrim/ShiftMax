@@ -120,10 +120,12 @@ static func generate(race: Dictionary, theme: Dictionary) -> Track:
 	RoadSurface.install(track, race.get("surfaces", []))
 	CityStreets.install(track, race.get("streets", []), theme, int(race.get("seed", 1)))
 	LocalScenery.install(track, race, theme)
-	RoadPatches.install(track, race.get("hazards", []), int(race.get("seed", 1)))
-	RoadPaint.install(track, int(race.get("seed", 1)))
 	RoadHazard.install(track, race.get("hazards", []), int(race.get("seed", 1)))
 	RoadCrossing.install(track, int(race.get("seed", 1)))
+	Pigeons.install(track, int(race.get("seed", 1)))
+	# Os remendos e as rachaduras ficam longe dos obstáculos, e umas dos outros.
+	RoadPatches.install(track, race.get("hazards", []), int(race.get("seed", 1)))
+	RoadPaint.install(track, int(race.get("seed", 1)))
 	RoadCracks.install(
 		track, float(race.get("dryness", RoadCracks.USUAL)), int(race.get("seed", 1))
 	)
