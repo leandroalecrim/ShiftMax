@@ -8,7 +8,7 @@ folha da pista nunca mostra. As cores-marcador da carroceria e das lanternas
 continuam valendo.
 
 Saídas:
-  game/assets/sprites/showroom_<modelo>.png  volta de 6 em 6 graus, em grade
+  game/assets/sprites/showroom_<modelo>.png  volta de 3 em 3 graus, em grade
                                              (da esquerda para a direita, de
                                              cima para baixo; 0 = de trás)
   game/data/showroom.json                    quadro, âncora, grade e a posição
@@ -34,7 +34,7 @@ META = mc.ROOT / "data/showroom.json"
 FRAME = (264, 112)
 ANCHOR = (132, 76)  # centro do carro no chão
 PPM = 50.0  # pixels por metro
-STEPS, COLS = 60, 10
+STEPS, COLS = 120, 15  # 3 graus por quadro; a folha fica com menos de 4096 pixels de largura
 
 mc.FIXED.update({
     "lamp": (168, 184, 206),
