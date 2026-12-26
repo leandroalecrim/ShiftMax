@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Gera os sons dos bônus de pista (tudo original, sintetizado):
-`pickup_nitro` (garrafa enchendo) e `turbo` (empurrão da faixa de turbo). A
-moeda usa o `coin`, de make_audio.py.
+"""Gera os sons dos bônus de pista e do vácuo (tudo original, sintetizado):
+`pickup_nitro` (garrafa enchendo), `draft_wind` (laço do vento atrás do rival)
+e `draft_boost` (sopro do embalo). A moeda usa o `coin`, de make_audio.py.
 
 Uso: python3 tools/audio/make_bonus_audio.py   (precisa de numpy)
 """
@@ -26,20 +26,30 @@ def pickup_nitro():
     return buf
 
 
-def turbo():
-    # Baque grave, tom que sobe rápido e sopro que se abre e some.
-    rng = np.random.default_rng(8)
-    d = 1.0
-    t = t_axis(d)
-    thump = np.sin(2 * math.pi * (45 * t + 6 * (1 - np.exp(-t * 18)))) * np.exp(-t * 11)
-    sweep = 180 * t + 420 * t * t
-    rise = np.sign(np.sin(2 * math.pi * sweep)) * np.exp(-t * 4.5) * np.minimum(1, t * 40)
+def draft_wind():
+    # Ar passando rápido: ruído sem grave nem chiado, com o fim emendado no começo.
+    rng = np.random.default_rng(9)
+    n, fade = int(1.6 * RATE), int(0.3 * RATE)
+    air = rng.uniform(-1, 1, n + fade)
+    air = lowpass(air, 0.22)
+    air -= lowpass(air, 0.05)
+    t = np.linspace(0, math.pi / 2, fade)
+    air[:fade] = air[:fade] * np.sin(t) + air[n:] * np.cos(t)
+    return air[:n]
+
+
+def draft_boost():
+    # Sopro que se abre depressa e some.
+    rng = np.random.default_rng(10)
+    t = t_axis(0.8)
     air = rng.uniform(-1, 1, len(t))
-    air = (air - lowpass(air, 0.12)) * np.minimum(1, t * 12) * np.exp(-t * 3.2)
-    return thump + lowpass(rise, 0.35) * 0.35 + air * 0.5
+    low, high = lowpass(air, 0.1), lowpass(air, 0.35)
+    open_up = np.minimum(1, t * 6)
+    return (low * (1 - open_up) * 2 + (high - low) * open_up) * np.minimum(1, t * 14) * np.exp(-t * 4)
 
 
 if __name__ == "__main__":
     out = os.path.join(ROOT, "sfx")
     write(os.path.join(out, "pickup_nitro.wav"), pickup_nitro(), 0.55)
-    write(os.path.join(out, "turbo.wav"), turbo(), 0.85)
+    write(os.path.join(out, "draft_wind.wav"), draft_wind(), 0.5)
+    write(os.path.join(out, "draft_boost.wav"), draft_boost(), 0.6)

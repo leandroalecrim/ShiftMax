@@ -1,7 +1,7 @@
 class_name EngineSound
 extends Node
 ## Sons de um carro de jogador: motor, derrapadas, fora da pista e efeitos de
-## eventos (marcha, nitro, turbo, batida e capotagem).
+## eventos (marcha, nitro, batida e capotagem).
 ##
 ## Cada modelo de carro tem o próprio motor, em laços gravados em várias
 ## rotações (`tools/audio/make_car_audio.py`): os vizinhos da rotação atual se
@@ -31,12 +31,17 @@ const SKID_TIRES_TIME := 1.5
 const SKID_TIRED := 0.45
 const SCRAPE_DB := 3.0  ## Pneu raspando no meio-fio.
 const WALK_DB := -2.0  ## Rodando na calçada.
+const WIND_DB := -4.0  ## Vento do vácuo, no máximo.
+const WIND_RESPONSE := 4.0  ## Por segundo: entrada e saída do vento.
 const SILENT_DB := -80.0
 ## Som próprio de cada solavanco e o volume dele: [arquivo, dB]. Os outros
 ## (buraco e lombada) usam a queda da capotagem.
+const COBBLE_GAIN := 0.45  ## O "tum-tum" dos blocos, comparado ao da calçada.
 const JOLTS := {
 	RoadHazard.MANHOLE: ["manhole_open", -2.0],
 	RoadHazard.LID: ["manhole_lid", -1.0],
+	SandDune.TYPE: ["sand_hit", 0.0],
+	RoadCrossing.PERSON: ["tire_yelp", -3.0],
 	"curb": ["curb_hit", 0.0],
 	"curb_touch": ["curb_hit", -5.0],
 	"curb_drop": ["curb_drop", -4.0],
@@ -55,11 +60,15 @@ var _skid_loops := {}
 var _offroad: AudioStreamPlayer
 var _scrape: AudioStreamPlayer
 var _sidewalk: AudioStreamPlayer
+var _wind: AudioStreamPlayer
+var _wind_level := 0.0
+var _drafts := 0  ## Embalos já ouvidos ([member CarPhysics.draft_count]).
 var _last_gear := 1
 var _last_speed := 0.0
 var _skid_time := 0.0
 var _boosts := 0  ## Impulsos já ouvidos ([member CarPhysics.boost_count]).
 var _was_crashed := false
+var _was_floating := false  ## Aquaplanando no quadro anterior.
 var _was_flipping := false
 var _landings := 0
 
@@ -85,6 +94,7 @@ func _ready() -> void:
 	_offroad = _loop("offroad")
 	_scrape = _loop("curb_scrape")
 	_sidewalk = _loop("sidewalk")
+	_wind = _loop("draft_wind")
 
 
 func _loop(sfx: String) -> AudioStreamPlayer:
@@ -113,11 +123,27 @@ func update_from(
 	_offroad.volume_db = ground_db if off else SILENT_DB
 	var moving := clampf(car.speed_percent() * 2.5, 0.0, 1.0)
 	_set_gain(_scrape, volume_db + SCRAPE_DB, moving if car.curb == CityCurb.SCRAPE else 0.0)
-	_set_gain(_sidewalk, volume_db + WALK_DB, moving if walking else 0.0)
+	_set_gain(
+		_sidewalk,
+		volume_db + WALK_DB,
+		moving if walking else moving * COBBLE_GAIN if car.surface == "cobble" else 0.0
+	)
 	# As juntas das placas batem mais rápido conforme a velocidade.
 	_sidewalk.pitch_scale = lerpf(0.6, 1.4, clampf(car.speed_percent(), 0.0, 1.0))
 	_play_events(car, running)
 	_last_speed = car.speed
+
+
+## Vento do vácuo: sobe de volume e de tom conforme enche, e um sopro quando
+## o embalo começa.
+func update_wind(car: CarPhysics, slipstream: Slipstream, delta: float) -> void:
+	var target := lerpf(0.2, 1.0, slipstream.charge) if slipstream.leader else 0.0
+	_wind_level = move_toward(_wind_level, target, WIND_RESPONSE * delta)
+	_wind.pitch_scale = lerpf(0.8, 1.25, slipstream.charge)
+	_set_gain(_wind, volume_db + WIND_DB, _wind_level)
+	if car.draft_count != _drafts:
+		Audio.play("draft_boost", 1.0, volume_db + EVENT_DB)
+	_drafts = car.draft_count
 
 
 func _update_engine(car: CarPhysics, running: bool, throttle: float, delta: float) -> void:
@@ -128,7 +154,7 @@ func _update_engine(car: CarPhysics, running: bool, throttle: float, delta: floa
 	revs = move_toward(revs, target, (REV_UP if target > revs else REV_DOWN) * delta)
 	_load = move_toward(_load, pressed, LOAD_RESPONSE * delta)
 	var level := volume_db + lerpf(-3.0, 2.0, revs)
-	if car.is_boosting():
+	if car.is_nitro_active():
 		level += NITRO_DB
 	# Soma de potências: o volume total não afunda no meio da troca.
 	_mix(_load_loops, LOAD_RPM, level, sqrt(_load))
@@ -228,7 +254,7 @@ func _play_events(car: CarPhysics, running: bool) -> void:
 		Audio.play("shift", 1.0, level - 6.0)
 	_last_gear = gear
 	if car.boost_count != _boosts:
-		Audio.play("turbo" if car.turbo_time > 0.0 else "nitro", 1.0, level)
+		Audio.play("nitro", 1.0, level)
 	_boosts = car.boost_count
 	var flipping := car.tumble == CarPhysics.Tumble.FLIP
 	if flipping and not _was_flipping:
@@ -241,6 +267,9 @@ func _play_events(car: CarPhysics, running: bool) -> void:
 		var usual := ["flip_land2", -4.0 if car.jolt_power >= 1.0 else -12.0]
 		var jolt: Array = JOLTS.get(car.jolt_kind, usual)
 		Audio.play(jolt[0], randf_range(1.0, 1.15), level + CRASH_DB + jolt[1])
+	if car.aqua > 0.0 and not _was_floating:
+		Audio.play("puddle", randf_range(0.95, 1.08), level + CRASH_DB - 3.0)
+	_was_floating = car.aqua > 0.0
 	if flipping:
 		_play_landings(CarTumble.flip_landings(car.tumble_progress()), level)
 	_was_flipping = flipping

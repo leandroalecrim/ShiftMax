@@ -68,7 +68,7 @@ Cada corrida de `championship.json` pode ter dois campos com o que é típico da
 
 - **`surfaces`** (`RoadSurface`): `[piso]` cobre a volta inteira; `[piso, trechos, segmentos de cada um]` cobre só trechos, com asfalto na largada e no grid. O seguinte cobre o anterior (pontes numa estrada de terra). Pisos: `dirt`, `red_dirt`, `sand`, `cobble` e `wood`. Cada um tem aderência e velocidade máxima próprias, que valem também para os rivais.
 - **`hazards`** (`RoadHazard`): `[tipo, quantos]`.
-  - `pothole`: tira 14% da velocidade e dá um pouco de dano.
+  - `pothole` (`Pothole`): formato e tamanho sorteados; tira de 8% a 20% da velocidade e dá um pouco de dano, conforme o tamanho.
   - Manchas: `mud` e `sand_drift` seguram o carro; `puddle` e `grain` tiram a aderência.
   - `speed_bump` (lombada): pega a pista toda; acima de 55% da velocidade máxima o carro pula, perde 14% da velocidade e leva um pouco de dano.
   - `manhole` (bueiro com a tampa fora do lugar): tira 20% da velocidade de quem passa em cima. Tem um galho com pano vermelho de aviso.
@@ -77,6 +77,12 @@ Cada corrida de `championship.json` pode ter dois campos com o que é típico da
   - `fallen_rock`: batida de verdade (a toda e de frente, capota).
   - Bichos (`donkey`, `zebu`, `hereford`, `caiman`, `capybara`, `anteater`, `maned_wolf`, `coati`, `stray_dog`): têm o tamanho proporcional ao carro, atravessam devagar e correm para o acostamento quando um carro chega perto (0,6 s antes), voltando depois. Se ainda assim houver batida, o carro perde velocidade e o bicho sai ileso.
 - Pedra e bicho só aparecem onde dá para ver de longe e desviar, com uma placa amarela antes. Sempre sobra pelo menos uma faixa livre, e os rivais também desviam.
+- **`dryness`** (`RoadCracks`): de 0 (úmido) a 1 (sertão), quanto o clima do lugar racha o asfalto; sem o campo, 0,25. As rachaduras são sorteadas pela semente, os remendos as cobrem e só mudam o visual.
+- **Blocos**: `cobble` sai com hexágonos ou octógonos, sempre o mesmo em cada pista, e faz o carro tremer de leve.
+- **Lama** (`RoadSurface.soak`): com chuva, `dirt` e `red_dirt` viram `wet_dirt` e `wet_red_dirt`, mais lentos e escorregadios, e ganham atoleiros (`bog`), com 40% de chance de prender o carro por até 1,7 s. Não se escrevem na corrida.
+- **Alagamento** (`RoadFlood`): também não tem campo. Com a chuva acima de 62% da intensidade, o ponto mais baixo de cada trecho de rua enche das sarjetas para o meio, e esvazia quando ela alivia.
+- **Montes de areia** (`SandDune`): o `dune` do cenário não para o carro; tira de 15% a 50% da velocidade, conforme quanto pegou, e fica desfeito até o fim da corrida.
+- **Aquaplanagem**: acima de 60% da máxima, a `puddle` faz o carro escorregar de leve para o lado e tira parte do volante por cerca de 0,7 s. Os pneus de chuva cortam um quarto do efeito.
 - **Pintura das faixas** (`RoadPaint`): também não tem campo. Cada linha é sorteada em trechos de 18 a 60 segmentos: boa, desbotada, falhada, torta ou repintada fora do lugar, com os pesos de `STATES`. Em cima dos remendos não há pintura. Só muda o visual.
 - **Remendos** (`RoadPatches`): não têm campo. São sorteados pela semente em todo trecho de asfalto, com mais deles nas ruas de cidade e nas corridas com mais `pothole`. Só mudam o visual.
 
@@ -84,8 +90,20 @@ Cada corrida de `championship.json` pode ter dois campos com o que é típico da
 
 `"streets": [3, 280]` na corrida cria 3 trechos de 280 segmentos com calçada e prédios colados dos dois lados (`CityStreets`). Neles o cenário solto do tema dá lugar aos prédios e ao que fica na calçada; as placas continuam e os balizadores saem. O tema pode trocar as listas `[[tipo, peso], ...]` com `street_buildings` e `street_props`. Lombada, bueiro, obra e vira-lata procuram esses trechos. Os desenhos estão em `tools/art/scenery_city.py`; os prédios mostram a fachada da rua à esquerda e são espelhados do outro lado, por isso não têm letreiros.
 
+Cada 95 segmentos de rua, mais ou menos, ganham uma faixa de pedestres (`RoadCrossing`), longe dos obstáculos e com placa antes. De uma a três pessoas esperam na calçada e correm para o outro lado quando o primeiro carro está a 1,2 a 1,8 s. Elas nunca são atropeladas: com um carro em cima, aceleram ou voltam; se ele desviar para cima delas, saltam para longe e o carro perde 30% da velocidade, sem dano.
+
 Nesses trechos a zebra dá lugar a sarjeta, meio-fio e calçada com altura (`CityCurb`), irregulares e sem pintura. O piso muda de um lote para o outro, com os pesos de `PAVINGS`. O degrau vale também para os rivais:
 
 - **Encostar** no meio-fio raspa o pneu: o degrau segura o carro e ele perde 22% da máxima por segundo, até 60%. Se chegar de lado com força, há uma batida leve (6% da velocidade e 1% de dano).
 - **Subir** na calçada tira 20% da velocidade e dá 3% de dano. Em cima dela o carro cai até 42% da máxima e pode bater no que está lá. Descer não pune.
 - **Bueiros da calçada** (`drains` no segmento), sorteados pela semente dos dois lados: boca de lobo simples ou dupla, com o vão no meio-fio e tampão retangular de concreto, e grelha de ferro na sarjeta com tampão de ferro. A água corre pela sarjeta até eles. São só visuais.
+
+### Elementos típicos do lugar
+
+O que é próprio de uma cidade entra nas listas `scenery`, `street_props` ou `street_buildings` do tema. Três campos cobrem o que não cabe num sorteio (`LocalScenery`):
+
+- `"passage": ["ribbons", 48]` na corrida: desenhos que atravessam a pista por 48 segmentos, no trecho mais reto (de rua, se houver ruas). Não têm colisão. Os tipos ficam em `LocalScenery.PASSAGES`.
+- `"landmarks": [["discovery_mark", 0.9]]` na corrida: um monumento por volta, à direita, na fração da volta indicada, sem nada na frente dele.
+- `"surface_scenery": {"cobble": [["townhouse_ochre", 3], ...]}` no tema: nos trechos com aquele piso, o cenário solto dá lugar a esta lista, dos dois lados.
+
+Os desenhos estão em `tools/art/scenery_typical.py`, sem marcas nem letreiros.

@@ -763,16 +763,16 @@ def intro():
 
 
 def podium():
-    """Pódio (PodiumCutscene): disco em maior. O laço fica abafado enquanto os
-    degraus sobem e abre no clarão, aos 4 s (batida 8)."""
-    s = Song(120, 72)
-    disco(s, TWO, "b", 0, 2, "major", drums=1)
-    s.play("fx", 0, 0.3, riser, 8 * s.beat)
-    disco(s, TWO, "a", 8, 8, "major", voice=True, harmony=True)
-    disco(s, TWO, "b", 40, 8, "major", voice=True, harmony=True)
-    for beat in (8, 40):
+    """Pódio (PodiumCutscene): disco em maior. O laço fica abafado durante a
+    festa típica e a subida dos degraus e abre no clarão, aos 6 s (batida 12)."""
+    s = Song(120, 76)
+    disco(s, TWO, "b", 0, 3, "major", drums=1)
+    s.play("fx", 4, 0.3, riser, 8 * s.beat)
+    disco(s, TWO, "a", 12, 8, "major", voice=True, harmony=True)
+    disco(s, TWO, "b", 44, 8, "major", voice=True, harmony=True)
+    for beat in (12, 44):
         s.play("drums", beat, 0.4, crash)
-    s.sweep("loop", [(0, 350), (6, 1200), (7.9, 5000), (8, 10000), (72, 10000)])
+    s.sweep("loop", [(0, 350), (10, 1200), (11.9, 5000), (12, 10000), (76, 10000)])
     disco_mix(s)
     return s, s.mix(kick=0.8), dict(drive=1.5)
 

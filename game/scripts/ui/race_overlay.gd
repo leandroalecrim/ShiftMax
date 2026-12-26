@@ -37,7 +37,7 @@ func _draw() -> void:
 		_draw_results(font, size)
 
 
-## Volta e posição centralizadas sob o mini-mapa; tempos menores embaixo
+## Volta e posição centralizadas sob o mini-mapa; tempos em letra miúda embaixo
 ## quando há altura (fora da tela dividida).
 func _draw_standing(size: Vector2) -> void:
 	var compact := size.y < 150.0
@@ -51,10 +51,10 @@ func _draw_standing(size: Vector2) -> void:
 	if compact:
 		return
 	var lap_time := format_time(_player.current_lap_time(_race.clock))
-	PixelFont.draw_outlined(self, Vector2(x, y + 41), lap_time, 8, TEXT, 0)
+	PixelFont.draw_small(self, Vector2(x, y + 38), lap_time, TEXT, 0)
 	if _player.best_lap_time > 0.0:
 		var best := "MELHOR " + format_time(_player.best_lap_time)
-		PixelFont.draw_outlined(self, Vector2(x, y + 54), best, 8, ACCENT, 0)
+		PixelFont.draw_small(self, Vector2(x, y + 48), best, ACCENT, 0)
 
 
 ## Posição como ordinal: 1º, 2º, 20º.

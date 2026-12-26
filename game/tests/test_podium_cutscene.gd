@@ -50,8 +50,10 @@ func test_podio_termina_e_pode_ser_pulado() -> void:
 	var c := Championship.load_file()
 	var s := _career(c, 15, 1)
 	var scene := PodiumCutscene.new(s, c, false)
-	for i in 60:
+	assert_true(not scene.on_podium(), "a festa típica vem antes")
+	for i in int((1.0 - scene.time) * FPS):
 		scene.tick(1.0 / FPS)
+	assert_true(scene.on_podium(), "depois da festa vem o pódio")
 	assert_true(not scene.finished(), "1 s ainda não é o fim")
 	assert_true(scene.rise(2) > 0.0 and is_zero_approx(scene.rise(0)), "o 3º sobe primeiro")
 	scene.skip()
@@ -83,3 +85,19 @@ func test_folhas_do_podio_batem_com_as_medidas() -> void:
 			assert_eq(lamps.size(), 2, "faróis à vista no quadro final")
 	for sfx: String in ["podium_step", "cork", "cheer", "whoosh"]:
 		assert_true(ResourceLoader.exists("res://assets/audio/sfx/%s.wav" % sfx), sfx)
+
+
+func test_visual_de_cada_estado_usa_figuras_que_existem() -> void:
+	var meta := PodiumLook.party_meta()
+	for sheet: String in [PodiumLook.LARGE, PodiumLook.SMALL]:
+		var size := (load(PodiumLook.SPRITES % sheet) as Texture2D).get_size()
+		var frame: Array = meta.sheets[sheet].frame
+		assert_eq(int(size.x), int(frame[0] * meta.frames * meta.columns))
+		assert_eq(int(size.y), int(frame[1] * ceili(meta.figures.size() / float(meta.columns))))
+	for id: String in PodiumCutscene.landmarks().order:
+		assert_true(PodiumLook.looks().has(id), id)
+		var look := PodiumLook.for_state(id)
+		assert_eq(look.party.size(), 3)
+		assert_eq(look.steps.size(), 3)
+		for figure: String in look.party + look.sides:
+			assert_true(meta.figures.has(figure), figure)

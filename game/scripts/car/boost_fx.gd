@@ -1,12 +1,12 @@
 class_name BoostFx
 extends RefCounted
-## Impulso do nitro e do turbo da pista, visto pela câmera do jogador.
+## Impulso do nitro (e, mais fraco e sem fogo, do vácuo), visto pela câmera do jogador.
 ##
 ## Na ignição o carro salta à frente, um anel de choque se abre e o fogo sai
 ## grande dos escapamentos. Durante o impulso a câmera abre o ângulo (o carro
 ## fica menor e a pista corre mais), riscos de velocidade saem do horizonte,
 ## o fogo fica firme e deixa dois rastros no asfalto. No fim o fogo falha e a
-## câmera volta aos poucos. O nitro é azul e o turbo, laranja.
+## câmera volta aos poucos.
 ##
 ## [member back] fica entre a estrada e o carro; [member front], sobre o carro.
 
@@ -15,6 +15,7 @@ const LUNGE := 0.13  ## Quanto o carro salta à frente na ignição.
 const LUNGE_TIME := 0.55
 const ATTACK := 5.0  ## Por segundo: entrada do efeito.
 const RELEASE := 1.6
+const DRAFT_LEVEL := 0.5  ## Força do efeito no embalo do vácuo.
 const RING_TIME := 0.28
 const BURST_TIME := 0.35  ## Fogo maior logo depois da ignição.
 const SPUTTER := 0.35  ## Segundos finais em que o fogo falha.
@@ -24,8 +25,7 @@ const LINE_SPEED := 1.9
 const TRAIL_WIDTH := 7.0
 
 ## Do miolo para fora: [núcleo, meio, borda, halo].
-const BLUE: Array[Color] = [Color("ffffff"), Color("a8f0ff"), Color("3fa9ff"), Color("2a4fe0")]
-const ORANGE: Array[Color] = [Color("ffffff"), Color("fff08a"), Color("ff9a1f"), Color("e8361c")]
+const COLORS: Array[Color] = [Color("ffffff"), Color("a8f0ff"), Color("3fa9ff"), Color("2a4fe0")]
 const FLAME_SIZE := Vector2(8.0, 11.0)  ## Meia largura e comprimento, na escala 1.
 
 var level := 0.0  ## Força do efeito (0 a 1).
@@ -33,7 +33,6 @@ var since := 99.0  ## Segundos desde a ignição.
 var back := Node2D.new()
 var front := Node2D.new()
 var _car_view: CarView
-var _colors := BLUE
 var _left := 0.0  ## Segundos de impulso que restam.
 var _boosts := 0
 var _time := 0.0
@@ -52,9 +51,10 @@ func _init(car_view: CarView) -> void:
 func update_from(car: CarPhysics, delta: float) -> bool:
 	_time += delta
 	since += delta
-	_left = car.turbo_time if car.turbo_time > 0.0 else car.nitro_time
-	var active := car.is_boosting() and not car.is_tumbling()
-	level = move_toward(level, 1.0 if active else 0.0, (ATTACK if active else RELEASE) * delta)
+	_left = car.nitro_time
+	var active := car.is_nitro_active() and not car.is_tumbling()
+	var target := 1.0 if active else DRAFT_LEVEL if car.draft_time > 0.0 else 0.0
+	level = move_toward(level, target, (ATTACK if target > level else RELEASE) * delta)
 	if not active:
 		_left = 0.0
 	var ignited := car.boost_count != _boosts and active
@@ -62,16 +62,9 @@ func update_from(car: CarPhysics, delta: float) -> bool:
 	if ignited:
 		since = 0.0
 		level = maxf(level, 0.3)
-	if active:
-		_colors = ORANGE if car.turbo_time > 0.0 else BLUE
 	back.queue_redraw()
 	front.queue_redraw()
 	return ignited
-
-
-## Cores do impulso atual, do miolo para fora.
-func colors() -> Array[Color]:
-	return _colors
 
 
 ## Abertura da câmera: multiplica o tamanho de tudo na estrada.
@@ -127,7 +120,7 @@ func _draw_lines() -> void:
 		var from := reach * lerpf(0.3 + 0.15 * sky, 0.95, t * t)
 		var length := reach * lerpf(0.12, 0.42, t)
 		var alpha := lerpf(0.95, 0.55, sky) * level * smoothstep(0.0, 0.3, t)
-		var color := Color.WHITE if i % 3 else _colors[1]
+		var color := Color.WHITE if i % 3 else COLORS[1]
 		var a := _vanish + dir * from
 		# Fino e apagado perto do horizonte, forte na ponta de fora.
 		back.draw_polyline_colors(
@@ -148,7 +141,7 @@ func _draw_trails() -> void:
 		if away.y <= 0.1:
 			continue
 		var to := from + away * ((_screen.y + 8.0 - from.y) / away.y)
-		for ring: Array in [[1.0, _colors[3], 0.35], [0.45, _colors[1], 0.6]]:
+		for ring: Array in [[1.0, COLORS[3], 0.35], [0.45, COLORS[1], 0.6]]:
 			var w: float = TRAIL_WIDTH * k * ring[0]
 			var near := Color(ring[1], ring[2] * level * flicker)
 			var points := PackedVector2Array(
@@ -172,7 +165,7 @@ func _draw_front() -> void:
 	var k := _car_view.car_scale
 	var burst := 1.0 + 1.1 * maxf(0.0, 1.0 - since / BURST_TIME)
 	for pipe in _pipes():
-		draw_flame(front, foot + pipe * k, k * burst, _colors, _time + pipe.x)
+		draw_flame(front, foot + pipe * k, k * burst, _time + pipe.x)
 
 
 ## O fogo falha (pisca) no fim do impulso.
@@ -195,21 +188,19 @@ func _draw_ring(t: float) -> void:
 	var points := PackedVector2Array()
 	for i in 41:
 		points.append(center + Vector2.from_angle(TAU * i / 40.0) * Vector2(radius, radius * 0.5))
-	front.draw_polyline(points, Color(_colors[2], 0.7 * (1.0 - t)), (4.0 * (1.0 - t) + 1.0) * px)
-	front.draw_polyline(points, Color(_colors[0], 0.9 * (1.0 - t)), px)
+	front.draw_polyline(points, Color(COLORS[2], 0.7 * (1.0 - t)), (4.0 * (1.0 - t) + 1.0) * px)
+	front.draw_polyline(points, Color(COLORS[0], 0.9 * (1.0 - t)), px)
 
 
 ## Jato de um escapamento em [param at]: camadas em gota, em linhas de pixels
 ## inteiros, que tremem com [param time].
-static func draw_flame(
-	ci: CanvasItem, at: Vector2, k: float, colors: Array[Color], time: float
-) -> void:
+static func draw_flame(ci: CanvasItem, at: Vector2, k: float, time: float) -> void:
 	var wave := 0.85 + 0.15 * sin(time * 71.0) + 0.12 * sin(time * 113.0)
 	for layer: Array in [[1.0, 3, 0.45], [0.78, 2, 0.95], [0.52, 1, 0.97], [0.28, 0, 0.97]]:
 		var grow: float = layer[0]
 		var half := FLAME_SIZE.x * k * grow
 		var tail := FLAME_SIZE.y * k * grow * wave
-		var color := Color(colors[layer[1]], layer[2])
+		var color := Color(COLORS[layer[1]], layer[2])
 		var top := roundi(-half * 0.8)
 		for y in range(top, maxi(top + 1, roundi(tail))):
 			# Redondo em cima e em ponta embaixo.
@@ -221,9 +212,9 @@ static func draw_flame(
 
 ## Fogo do nitro de outro carro, visto na estrada.
 static func draw_on_car(
-	ci: CanvasItem, foot: Vector2, scale: float, model: int, lean: float, turbo: bool, time: float
+	ci: CanvasItem, foot: Vector2, scale: float, model: int, lean: float, time: float
 ) -> void:
 	if scale * CarSprite.BASE_WIDTH < 5.0:
 		return
 	for pipe in CarSprite.points("exhausts", model, lean):
-		draw_flame(ci, foot + pipe * scale, scale, ORANGE if turbo else BLUE, time + pipe.x)
+		draw_flame(ci, foot + pipe * scale, scale, time + pipe.x)

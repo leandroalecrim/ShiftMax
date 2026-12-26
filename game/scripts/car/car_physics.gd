@@ -51,11 +51,9 @@ const NITRO_DURATION := 3.0
 const NITRO_SPEED := 1.24  ## Multiplicador da velocidade máxima (referência: 165/132 mph).
 ## Com nitro a aceleração é constante (referência: de 132 a 165 mph em ~1,7 s).
 const NITRO_ACCEL := MAX_SPEED * 0.15
+const DRAFT_ACCEL := MAX_SPEED * 0.1  ## Aceleração mínima no embalo do vácuo.
 const DEFAULT_NITRO_CHARGES := 3
 const MAX_NITRO_CHARGES := 8  ## Limite com as cargas pegas na pista (referência).
-## Faixa de turbo na pista: o mesmo empurrão do nitro, sem gastar carga
-## (referência: 200 quadros).
-const TURBO_DURATION := 200.0 / 60.0
 const KMH_AT_MAX_SPEED := 212.0  ## Referência: carro de fábrica a 132 mph.
 ## Perda de velocidade máxima com dano total. Na referência o dano quase não
 ## tira desempenho (é aviso); aqui tira um pouco para o conserto valer a pena.
@@ -85,13 +83,31 @@ const FLIP_KEEP := 0.37
 const SPIN_DAMAGE := 0.12
 const FLIP_DAMAGE := 0.27
 
+## Aquaplanagem: passando rápido numa poça, os pneus flutuam um instante. O
+## volante responde menos e o carro escorrega de leve para o lado.
+const AQUA_SPEED := 0.6  ## Fração da máxima a partir da qual acontece.
+const AQUA_TIME := 0.7  ## Segundos até os pneus voltarem a pegar.
+const AQUA_STEER := 0.65  ## Quanto do volante se perde.
+const AQUA_DRIFT := 0.3  ## Meias larguras por segundo.
+const AQUA_RAIN_TIRES := 0.75  ## Os pneus de chuva cortam um quarto do efeito.
+
+## Atoleiro (terra com chuva): às vezes as rodas afundam e patinam. Balançar o
+## volante ajuda a sair mais depressa.
+const STICK_CHANCE := 0.4
+const STICK_TIME := 1.7
+const STICK_SPEED := 0.05  ## Fração da máxima enquanto está preso.
+const STICK_DECEL := 1.6  ## Frações da máxima perdidas por segundo ao afundar.
+const STICK_WIGGLE := 0.3  ## Segundos ganhos a cada volante virado do meio ao fim.
+
 var position := 0.0
 var x := 0.0
 var speed := 0.0
 var nitro_charges := DEFAULT_NITRO_CHARGES
 var nitro_time := 0.0
-var turbo_time := 0.0  ## Segundos que restam do turbo da pista (0 = sem turbo).
-var boost_count := 0  ## Impulsos (nitro ou turbo) já começados nesta corrida.
+var boost_count := 0  ## Impulsos de nitro já começados nesta corrida.
+var draft := 1.0  ## Multiplica a velocidade máxima no vácuo (veja [Slipstream]).
+var draft_time := 0.0  ## Segundos que restam do embalo do vácuo.
+var draft_count := 0  ## Embalos do vácuo já começados nesta corrida.
 var offroad := false
 var crashed := false  ## Bateu em algo neste quadro.
 var steer := 0.0  ## Direção suavizada (move o carro e anima o desenho).
@@ -107,6 +123,11 @@ var jolt_kind := ""  ## O que o carro pegou por último (veja [RoadHazard] e [Ci
 var curb := CityCurb.NONE  ## Contato com o meio-fio: raspando ou em cima da calçada.
 var surface := ""  ## Piso embaixo do carro (veja [RoadSurface]; "" = asfalto).
 var patch := ""  ## Mancha embaixo do carro (veja [RoadHazard]; "" = nenhuma).
+var aqua := 0.0  ## Aquaplanagem: 1 = acabou de flutuar, 0 = pneus no chão.
+var aqua_dir := 1.0  ## Lado para onde o carro escorrega.
+var stuck := 0.0  ## Segundos que faltam para sair do atoleiro (0 = livre).
+var stick_chance := STICK_CHANCE
+var flood := 0.0  ## Fundura da água da rua alagada embaixo do carro (0 a 1).
 var ground_grip := 1.0  ## Aderência do piso e da mancha.
 var nudge := 0.0  ## Velocidade lateral de um empurrão (batida), que se esvai.
 var gearbox := Gearbox.new()
@@ -120,6 +141,7 @@ var rain_tires := false  ## Pneus de chuva montados (escolha antes da corrida).
 var surface_dry := 1.0  ## Aderência do piso com pneus de seco (depende do clima).
 var surface_rain := 0.88  ## Aderência do piso com pneus de chuva.
 var nitro_capacity := DEFAULT_NITRO_CHARGES  ## Cargas por corrida (upgrade de nitro).
+var _entered_water := false  ## Acabou de entrar na parte funda de um alagamento.
 
 
 ## Aderência atual: pneu montado × piso do clima.
@@ -127,12 +149,19 @@ func current_grip() -> float:
 	return ground_grip * (wet_grip * surface_rain if rain_tires else grip * surface_dry)
 
 
-func _read_ground(seg: Dictionary) -> void:
+func _read_ground(seg: Dictionary, track: Track) -> void:
+	var last_patch := patch
+	var last_flood := flood
 	surface = seg.get("surface", "")
 	patch = RoadHazard.patch_at(seg, x)
 	ground_grip = float(RoadSurface.info(seg).get("grip", 1.0))
 	if patch != "":
 		ground_grip *= RoadHazard.PATCHES[patch].grip
+	if patch == RoadSurface.BOG and last_patch != patch and randf() < stick_chance:
+		stuck = STICK_TIME
+	flood = RoadFlood.depth_at(track, seg, x)
+	ground_grip *= lerpf(1.0, RoadFlood.GRIP, flood)
+	_entered_water = flood >= RoadFlood.FLOAT and last_flood < RoadFlood.FLOAT
 
 
 ## Ajusta o piso ao clima ([param weather] de `data/weather.json`).
@@ -146,25 +175,10 @@ func set_weather(weather: Dictionary) -> void:
 func refill_nitro() -> void:
 	nitro_charges = nitro_capacity
 	nitro_time = 0.0
-	turbo_time = 0.0
 
 
 func is_nitro_active() -> bool:
 	return nitro_time > 0.0
-
-
-## Com o empurrão do nitro ou do turbo da pista.
-func is_boosting() -> bool:
-	return nitro_time > 0.0 or turbo_time > 0.0
-
-
-## Passou na faixa de turbo. Falso se o turbo anterior ainda está ativo.
-func start_turbo() -> bool:
-	if turbo_time > 0.0:
-		return false
-	turbo_time = TURBO_DURATION
-	boost_count += 1
-	return true
 
 
 ## Pegou uma carga de nitro. Falso se já tem o máximo.
@@ -278,6 +292,8 @@ func is_tumbling() -> bool:
 func skid_level(braking: bool, accelerating: bool) -> float:
 	var pct := speed_percent()
 	var level := 0.0
+	if stuck > 0.0:
+		return 0.8  # As rodas patinam na lama.
 	if accelerating and pct < 0.25 and speed > 1.0:
 		level = lerpf(0.8, 0.3, pct / 0.25)
 	if braking and pct > 0.35:
@@ -295,7 +311,7 @@ func speed_kmh() -> int:
 ## entre a câmera ([member position]) e o carro.
 func update(dt: float, input: CarInput, track: Track, player_z: float) -> void:
 	var seg := track.find_segment(position + player_z)
-	_read_ground(seg)
+	_read_ground(seg, track)
 	jolted = false
 	hazard_cooldown = maxf(hazard_cooldown - dt, 0.0)
 	var percent := speed_percent()
@@ -312,13 +328,15 @@ func update(dt: float, input: CarInput, track: Track, player_z: float) -> void:
 			held.gear_down = input.gear_down
 			input = held
 	# O volante gira até o comando em vez de saltar (curvas e trocas de faixa suaves).
+	var from_steer := steer
 	steer = move_toward(steer, clampf(input.steer, -1.0, 1.0), STEER_RESPONSE * dt)
 	crashed = false
 	crash_cooldown = maxf(crash_cooldown - dt, 0.0)
 
 	position = fposmod(position + speed * dt, track.length())
 	var from_x := x
-	x += dx * steer
+	_aquaplane(dt, seg)
+	x += dx * steer * (1.0 - AQUA_STEER * aqua) + aqua_dir * AQUA_DRIFT * aqua * percent * dt
 	x -= dx * percent * seg.curve * CENTRIFUGAL / current_grip()
 	if nudge != 0.0:
 		x += nudge * dt
@@ -328,21 +346,19 @@ func update(dt: float, input: CarInput, track: Track, player_z: float) -> void:
 			else 0.0
 		)
 
-	if input.nitro and nitro_charges > 0 and not is_boosting():
+	if input.nitro and nitro_charges > 0 and not is_nitro_active():
 		nitro_charges -= 1
 		nitro_time = NITRO_DURATION
 		boost_count += 1
 	var top_speed := MAX_SPEED * power * (1.0 - DAMAGE_SPEED_LOSS * damage)
 	top_speed *= corner_factor(seg.curve)
 	top_speed *= float(RoadSurface.info(seg).get("speed", 1.0))
-	var boosting := is_boosting()
+	var boosting := is_nitro_active()
 	if boosting:
-		# O nitro não gasta enquanto o turbo da pista empurra.
-		if turbo_time > 0.0:
-			turbo_time = maxf(turbo_time - dt, 0.0)
-		else:
-			nitro_time = maxf(nitro_time - dt, 0.0)
+		nitro_time = maxf(nitro_time - dt, 0.0)
 		top_speed *= NITRO_SPEED
+	else:
+		top_speed *= draft
 
 	# O carro perde o embalo aos poucos na subida; a queda rápida é só da curva.
 	var corner_top := top_speed
@@ -369,6 +385,8 @@ func update(dt: float, input: CarInput, track: Track, player_z: float) -> void:
 			gain = NITRO_ACCEL * power
 		else:
 			gain = _accel(speed / top_speed) * power * accel_mult
+			if draft_time > 0.0:
+				gain = maxf(gain, DRAFT_ACCEL * power)
 		gain *= gearbox.accel_factor(speed, top_speed)
 		speed = minf(speed + gain * input.accelerate * dt, gear_top)
 	else:
@@ -389,14 +407,47 @@ func update(dt: float, input: CarInput, track: Track, player_z: float) -> void:
 		if speed > limit:
 			speed = maxf(limit, minf(speed, start_speed - RoadHazard.DRAG * MAX_SPEED * dt))
 
+	if flood > 0.0:
+		var most := lerpf(1.0, RoadFlood.LIMIT, flood) * MAX_SPEED
+		if speed > most:
+			speed = maxf(most, minf(speed, start_speed - RoadFlood.DRAG * MAX_SPEED * dt))
+	_stick(start_speed, absf(steer - from_steer), dt)
+
 	_check_collisions(seg, track, player_z)
 	x = clampf(x, -X_LIMIT, X_LIMIT)
 	speed = clampf(speed, 0.0, MAX_SPEED * NITRO_SPEED)
 
 
+## Preso no atoleiro: quase não anda até o tempo acabar.
+func _stick(start_speed: float, wiggle: float, dt: float) -> void:
+	if stuck <= 0.0:
+		return
+	stuck = maxf(stuck - dt - wiggle * STICK_WIGGLE, 0.0)
+	var crawl := STICK_SPEED * MAX_SPEED
+	if speed > crawl:
+		speed = maxf(crawl, minf(speed, start_speed - STICK_DECEL * MAX_SPEED * dt))
+
+
+## Começa a aquaplanagem numa poça e a desfaz aos poucos fora dela.
+func _aquaplane(dt: float, seg: Dictionary) -> void:
+	aqua = maxf(aqua - dt / AQUA_TIME, 0.0)
+	if not (patch == "puddle" or _entered_water) or speed_percent() < AQUA_SPEED or is_tumbling():
+		return
+	if aqua <= 0.0:
+		# Segue para onde já ia: o lado do volante ou o de fora da curva.
+		if absf(steer) > 0.1:
+			aqua_dir = signf(steer)
+		elif seg.curve != 0.0:
+			aqua_dir = -signf(seg.curve)
+		else:
+			aqua_dir = 1.0 if x < 0.0 else -1.0
+	aqua = AQUA_RAIN_TIRES if rain_tires else 1.0
+
+
 func _check_collisions(seg: Dictionary, track: Track, player_z: float) -> void:
 	if not offroad:
 		return
+	SandDune.check(self, seg.index, track)
 	for obj in seg.scenery:
 		if not SceneryCatalog.is_solid(obj.type):
 			continue

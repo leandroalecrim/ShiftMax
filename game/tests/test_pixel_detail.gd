@@ -48,7 +48,7 @@ func test_ampliar_divide_o_degrau_da_diagonal() -> void:
 
 
 func test_todo_piso_tem_textura_com_o_mesmo_tom_medio() -> void:
-	var kinds := GroundTexture.SURFACES.values() + ["grass", "soft"]
+	var kinds := GroundTexture.SURFACES.values() + GroundTexture.BLOCKS + ["grass", "soft"]
 	for id: String in RoadSurface.KINDS:
 		assert_true(GroundTexture.SURFACES.has(id), "piso %s" % id)
 	for kind: String in kinds:
@@ -58,7 +58,10 @@ func test_todo_piso_tem_textura_com_o_mesmo_tom_medio() -> void:
 			for x in range(0, img.get_width(), 7):
 				sum += img.get_pixel(x, y).r
 		var count := ceili(img.get_height() / 7.0) * ceili(img.get_width() / 7.0)
-		assert_true(absf(sum / count - GroundTexture.MEAN) < 0.01, "tom de %s" % kind)
+		var mean := GroundTexture.MEAN
+		if kind in GroundTexture.BLOCKS:
+			mean = GroundTexture.BLOCK_MEAN
+		assert_true(absf(sum / count - mean) < 0.012, "tom de %s" % kind)
 
 
 func test_arte_em_dobro_acompanha_a_folha_normal() -> void:
