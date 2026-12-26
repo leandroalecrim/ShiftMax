@@ -13,7 +13,9 @@ const KINDS := {
 	"dirt": {"grip": 0.88, "speed": 0.94, "loose": true, "rough": 1.2},
 	"red_dirt": {"grip": 0.88, "speed": 0.94, "loose": true, "rough": 1.2},
 	"sand": {"grip": 0.84, "speed": 0.9, "loose": true, "rough": 1.0},
-	"cobble": {"grip": 0.93, "speed": 0.95, "loose": false, "rough": 1.4},
+	"cobble": {"grip": 0.93, "speed": 0.95, "loose": false, "rough": 2.2},
+	"wet_dirt": {"grip": 0.74, "speed": 0.8, "loose": true, "rough": 1.6},
+	"wet_red_dirt": {"grip": 0.74, "speed": 0.8, "loose": true, "rough": 1.6},
 	"wood": {"grip": 0.95, "speed": 0.97, "loose": false, "rough": 1.4},
 }
 ## Cor clara, cor escura e cor das marcas (trilhos, juntas) de cada piso.
@@ -24,19 +26,28 @@ const COLORS := {
 	"red_dirt_light": Color("b5653a"),
 	"red_dirt_dark": Color("ab5d34"),
 	"red_dirt_mark": Color("8c4826"),
+	"wet_dirt_light": Color("8a6238"),
+	"wet_dirt_dark": Color("805a32"),
+	"wet_dirt_mark": Color("553a1f"),
+	"wet_red_dirt_light": Color("8c452a"),
+	"wet_red_dirt_dark": Color("823e25"),
+	"wet_red_dirt_mark": Color("562616"),
 	"sand_light": Color("d2b67c"),
 	"sand_dark": Color("c8ab70"),
 	"sand_mark": Color("a5854e"),
-	"cobble_light": Color("aaa49b"),
-	"cobble_dark": Color("9c968d"),
-	"cobble_mark": Color("4e4a48"),
+	"cobble_light": Color("efe7d8"),
+	"cobble_dark": Color("e8e0d1"),
+	"cobble_mark": Color("4a4542"),
 	"wood_light": Color("b48a5a"),
 	"wood_dark": Color("a47a4c"),
 	"wood_mark": Color("54391f"),
 }
 const FIRST := 100  ## Segmentos de asfalto depois da largada.
 const LAST := 150  ## Segmentos de asfalto no fim da volta, onde fica o grid.
-const COBBLE_COLUMNS := 18
+const COBBLE_COLUMNS := 16
+const BOG := "bog"  ## Atoleiro (veja [RoadHazard]).
+const BOG_EVERY := 90  ## Segmentos de lama para cada atoleiro.
+const BOG_ROOM := 14  ## Segmentos livres de obstáculos em volta dele.
 const NEAR_BAND := 1.5  ## Altura do segmento, em pixels, a partir da qual há detalhe.
 
 
@@ -45,6 +56,8 @@ const NEAR_BAND := 1.5  ## Altura do segmento, em pixels, a partir da qual há d
 ## seguinte cobre o anterior (pontes numa estrada de terra).
 static func install(track: Track, plan: Array) -> void:
 	var count := track.segments.size()
+	# Cada cidade usa um desenho de bloco no calçamento: de seis ou de oito lados.
+	var octagon := absi(hash(track.track_name)) % 2 == 0
 	for entry: Array in plan:
 		var id := String(entry[0])
 		if not KINDS.has(id):
@@ -63,11 +76,46 @@ static func install(track: Track, plan: Array) -> void:
 			var from := maxi(FIRST, int(middle - size / 2.0))
 			for k in range(from, mini(from + size, count - LAST)):
 				track.segments[k]["surface"] = id
+				track.segments[k]["octagon"] = octagon
+
+
+## Encharca a terra de uma corrida com chuva: vira lama, com atoleiros. Chamar
+## de novo na mesma pista (corrida recomeçada) não muda nada.
+static func soak(track: Track, seed_value: int) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash("%d atoleiros" % seed_value)
+	var next := rng.randi_range(20, BOG_EVERY)
+	for seg in track.segments:
+		var id: String = seg.get("surface", "")
+		if not id in ["dirt", "red_dirt"]:
+			continue
+		seg.surface = "wet_" + id
+		next -= 1
+		var size := RoadHazard.size_of(BOG)
+		if next > 0 or seg.index < FIRST or seg.index > track.segments.size() - LAST:
+			continue
+		if _has_room(track, seg.index, size):
+			RoadHazard.add(track, BOG, seg.index, RoadHazard.LANES[rng.randi_range(0, 3)])
+			next = rng.randi_range(BOG_EVERY / 2, BOG_EVERY * 3 / 2)
+
+
+static func _has_room(track: Track, at: int, size: int) -> bool:
+	for k in range(at - BOG_ROOM, at + size + BOG_ROOM):
+		if track.segments[k % track.segments.size()].has("hazards"):
+			return false
+	return track.segments[at + size].has("surface")
+
+
+## O carro está em terra encharcada: espirra lama.
+static func is_muddy(car: CarPhysics) -> bool:
+	return not car.offroad and car.surface.begins_with("wet_")
 
 
 ## Cores do chão que não vêm da paleta do tema: pisos, obstáculos e calçadas.
 static func ground_colors() -> Dictionary:
-	return COLORS.merged(RoadHazard.COLORS).merged(CityCurb.COLORS)
+	return COLORS.merged(RoadHazard.COLORS).merged(Pothole.COLORS).merged(CityCurb.COLORS).merged(
+		RoadFlood.COLORS
+	)
 
 
 static func info(seg: Dictionary) -> Dictionary:
@@ -84,6 +132,8 @@ static func is_loose(car: CarPhysics) -> bool:
 static func pave(road: RoadRenderer, item: Dictionary, color: Color) -> void:
 	if PixelDetail.is_high():
 		var kind: String = GroundTexture.SURFACES[item.seg.get("surface", "")]
+		if kind == "cobble" and item.seg.get("octagon", false):
+			kind = "octagon"
 		road.ground_texture.add(kind, item, road.camera_depth, color)
 	else:
 		road.strip(item, -1.0, 1.0, -1.0, 1.0, color)
@@ -102,7 +152,7 @@ static func draw(road: RoadRenderer, item: Dictionary, fog: float, light: float)
 	pave(road, item, base.lerp(mark, 0.45) if plank else base)
 	match id:
 		"cobble":
-			_draw_cobble(road, item, mark, near)
+			_draw_cobble(road, item, base, mark, near)
 		"wood":
 			# Duas trilhas de tábua corrida e guarda-rodas.
 			for x: float in [-0.5, 0.5]:
@@ -132,14 +182,21 @@ static func _draw_tracks(
 		road.strip(item, x, x + 0.03, x, x + 0.03, mark if i % 2 == 0 else base.lightened(0.2))
 
 
-## Pedras em xadrez, com as juntas escuras.
-static func _draw_cobble(road: RoadRenderer, item: Dictionary, mark: Color, near: bool) -> void:
+## Guias dos lados e, na definição clássica, os blocos em fileiras alternadas,
+## cada um num tom (na alta eles vêm da textura).
+static func _draw_cobble(
+	road: RoadRenderer, item: Dictionary, base: Color, mark: Color, near: bool
+) -> void:
+	if near and not PixelDetail.is_high():
+		road.strip(item, -1.0, 1.0, -1.0, 1.0, mark)
+		var index: int = item.seg.index
+		var size := 2.0 / COBBLE_COLUMNS
+		var body := {"p1": RoadPatches.point_at(item, 0.12), "p2": item.p2}
+		for i in COBBLE_COLUMNS + index % 2:
+			var x := -1.0 + size * (i - 0.5 * (index % 2))
+			var from := maxf(x + size * 0.08, -1.0)
+			var to := minf(x + size * 0.92, 1.0)
+			var tone := base.lerp(mark, 0.12 + 0.17 * (absi(hash(Vector2i(index, i))) % 4))
+			road.strip(body, from, to, from, to, tone)
 	for side: float in [-1.0, 1.0]:
 		road.strip(item, side - 0.03, side + 0.03, side - 0.03, side + 0.03, mark)
-	if not near:
-		return
-	var size := 2.0 / COBBLE_COLUMNS
-	var tone := Color(mark, 0.7)
-	for i in range(item.seg.index % 2, COBBLE_COLUMNS, 2):
-		var x := -1.0 + i * size
-		road.strip(item, x, x + size, x, x + size, tone)

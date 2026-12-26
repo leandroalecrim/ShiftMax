@@ -14,7 +14,8 @@ var player_name := "VOCÊ"
 var car_id := Cars.DEFAULT_ID
 var owned_cars: Array[String] = [Cars.DEFAULT_ID]  ## Carros comprados (e o inicial).
 var paints := {}  ## {id do carro: id da pintura}; sem entrada = cor de fábrica.
-var region_index := 0
+var route: Array[String] = []  ## Ids dos estados na ordem desta campanha.
+var region_index := 0  ## Estado atual, como índice de `Championship.regions`.
 var race_index := 0
 var money := 0
 var damage := 0.0
@@ -33,6 +34,8 @@ static func new_career(
 	s.car_id = car
 	s.owned_cars = [car]
 	s.money = int(championship.rules.get("starting_money", 0))
+	s.route = championship.route.duplicate()
+	s.region_index = championship.index_of(s.route[0])
 	s.start_region()
 	return s
 
@@ -146,12 +149,12 @@ func finish_region(championship: Championship) -> bool:
 	if not is_qualified(championship):
 		restore_checkpoint()
 		return false
-	region_index += 1
-	if region_index >= championship.region_count():
+	var next := championship.stage_of(self) + 1
+	if next >= route.size():
 		champion = true
-		region_index = championship.region_count() - 1
 		race_index = championship.races_per_region()
 	else:
+		region_index = championship.index_of(route[next])
 		start_region()
 	return true
 
@@ -211,6 +214,7 @@ func _snapshot() -> Dictionary:
 		"car_id": car_id,
 		"owned_cars": owned_cars.duplicate(),
 		"paints": paints.duplicate(),
+		"route": route.duplicate(),
 		"region_index": region_index,
 		"race_index": race_index,
 		"money": money,
@@ -235,6 +239,9 @@ func _read(d: Dictionary) -> void:
 	paints = {}
 	for id in d.get("paints", {}):
 		paints[id] = String(d.paints[id])
+	route = []
+	for id in d.get("route", []):
+		route.append(String(id))
 	region_index = int(d.get("region_index", 0))
 	race_index = int(d.get("race_index", 0))
 	money = int(d.get("money", 0))

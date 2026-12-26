@@ -7,10 +7,8 @@ extends RefCounted
 ## cadeado e preço, e não podem ser escolhidos (só comprados na
 ## concessionária do campeonato).
 
-const TEXT := UiKit.ICE
-const DIM := Color(1, 1, 1, 0.55)
-const ACCENT := Color("ff8052")  # vermelho-alaranjado claro, legível no escuro
-const BAR_BG := Color(1, 1, 1, 0.15)
+const ACCENT := Color("ff8052")  # vermelho-alaranjado claro, usado na entrega do carro
+const FLOOR_Y := 88.0  ## Onde começa o piso da garagem, no fundo da tela.
 const STATS := [["Velocidade", "top"], ["Aceleração", "accel"], ["Aderência", "grip"]]
 
 var player := 1
@@ -77,19 +75,14 @@ func tick(delta: float) -> void:
 
 func draw(ci: CanvasItem, size: Vector2, title: String) -> void:
 	var car := Cars.get_car(car_id())
-	_center(ci, Vector2(size.x / 2, 14), title, 8, DIM)
-	# Vitrine do carro: moldura com piso e holofote.
-	var stage := Rect2(40, 24, size.x - 80, 92)
-	UiKit.panel(ci, stage)
-	ci.draw_rect(Rect2(stage.position.x, stage.end.y - 22, stage.size.x, 22), Color("15171c"))
-	# Piso em movimento (como numa esteira): as rodas giram junto.
+	var cx := size.x / 2
+	if dealer:
+		MenuBackdrop.title(ci, title)
+	else:
+		UiKit.plate(ci, Vector2(cx, 12), title, 8)
+	# O carro na vaga; as rodas giram e ele balança se está liberado.
+	MenuBackdrop.parking(ci, cx - 88, cx + 88, FLOOR_Y + 3, 122)
 	var unlocked := is_unlocked()
-	var roll := 0.0 if not unlocked else fmod(_time * 24.0, 4.0)
-	for i in 6:
-		ci.draw_rect(
-			Rect2(stage.position.x, stage.end.y - 22 + i * 4 + roll, stage.size.x, 1),
-			Color("22262e")
-		)
 	var bob := roundf(sin(_time * 3.0) * 1.0) if unlocked else 0.0
 	if not unlocked:
 		Tint.color = Color("0b0c10")
@@ -97,7 +90,7 @@ func draw(ci: CanvasItem, size: Vector2, title: String) -> void:
 	CarSprite.draw(
 		ci,
 		size.x / 2,
-		stage.end.y - 8 + bob,
+		112 + bob,
 		1.3,
 		body_colors.get(car_id(), Cars.color_of(car_id(), alt_color)),
 		sin(_time * 0.8) * 0.9,
@@ -108,38 +101,41 @@ func draw(ci: CanvasItem, size: Vector2, title: String) -> void:
 	)
 	Tint.reset()
 	if not unlocked:
-		_draw_lock(ci, Vector2(size.x / 2, stage.end.y - 40), car)
-	var plate := UiKit.plate(ci, Vector2(size.x / 2, 30), String(car.name).to_upper(), 8)
+		_draw_lock(ci, Vector2(size.x / 2, 78), car)
+	var plate := UiKit.plate(ci, Vector2(cx, 40), String(car.name).to_upper(), 16)
 	if row == 0:
 		var pulse := 1.0 if fmod(_time, 0.6) < 0.3 else 0.0
-		_center(ci, Vector2(plate.position.x - 10 - pulse, 34), "<", 8, ACCENT)
-		_center(ci, Vector2(plate.end.x + 10 + pulse, 34), ">", 8, ACCENT)
-	_center(ci, Vector2(size.x / 2, 130), String(car.description), 8, TEXT)
-	var y := 146.0
-	for stat in STATS:
-		var value := float(car.get(stat[1], 1.0))
-		_text(ci, Vector2(64, y), String(stat[0]).to_upper(), 8, TEXT)
-		var bar := Rect2(150, y - 7, 104, 7)
-		ci.draw_rect(bar.grow(1), UiKit.INK)
-		ci.draw_rect(bar, UiKit.BAR_BOTTOM)
-		# 0,8 a 1,2 vira 0 a 100%; segmentos de 4 px como num medidor.
-		var fill := clampf((value - 0.8) / 0.4, 0.05, 1.0)
-		var segs := roundi(fill * 26)
-		for k in segs:
-			ci.draw_rect(
-				Rect2(bar.position.x + k * 4, bar.position.y + 1, 3, 5),
-				ACCENT.lerp(Color("ff6a1a"), k / 26.0)
-			)
-		y += 12
+		var y := plate.get_center().y + 4
+		UiKit.hint(ci, Vector2(plate.position.x - 12 - pulse, y), "<", UiKit.YELLOW)
+		UiKit.hint(ci, Vector2(plate.end.x + 13 + pulse, y), ">", UiKit.YELLOW)
+	UiKit.hint(ci, Vector2(cx, 133), String(car.description))
+	_draw_stats(ci, Rect2(cx - 112, 139, 224, 42), car)
 	if dealer:
 		_draw_dealer_bar(ci, size)
 		return
 	var gear := "MANUAL" if manual else "AUTOMÁTICO"
-	UiKit.bar(ci, Rect2(size.x / 2 - 70, 186, 140, 13), "CÂMBIO: %s" % gear, row == 1, _time)
+	UiKit.bar(ci, Rect2(size.x / 2 - 70, 186, 140, 13), "CÂMBIO: %s" % gear, row == 1)
 	var hint := "←→ troca   ↑↓ linha   START confirma"
 	if _denied > 0.0:
 		hint = "Compre este carro na concessionária do campeonato"
-	_center(ci, Vector2(size.x / 2, size.y - 6), hint, 8, UiKit.BAD if _denied > 0.0 else DIM)
+	UiKit.hint(ci, Vector2(cx, size.y - 6), hint, UiKit.BAD if _denied > 0.0 else UiKit.ICE)
+
+
+## Placa com o desempenho; as barras são tracejadas como as faixas da pista.
+func _draw_stats(ci: CanvasItem, rect: Rect2, car: Dictionary) -> void:
+	UiKit.board(ci, rect)
+	for i in STATS.size():
+		var y := rect.position.y + 13 + i * 12
+		UiKit.label(
+			ci, Vector2(rect.position.x + 12, y), String(STATS[i][0]).to_upper(), 8, UiKit.ICE
+		)
+		# 0,8 a 1,2 vira 0 a 100%.
+		var fill := clampf((float(car.get(STATS[i][1], 1.0)) - 0.8) / 0.4, 0.05, 1.0)
+		var cells := 13
+		for k in cells:
+			var on := k < roundi(fill * cells)
+			var cell := Rect2(rect.end.x - 116 + k * 8, y - 5, 6, 3)
+			ci.draw_rect(cell, UiKit.YELLOW if on else UiKit.GREEN_DARK)
 
 
 ## Ação da concessionária: comprar, usar ou "em uso", mais o saldo.
@@ -150,13 +146,13 @@ func _draw_dealer_bar(ci: CanvasItem, size: Vector2) -> void:
 		label = "EM USO"
 	elif is_unlocked():
 		label = "USAR ESTE CARRO"
-	UiKit.bar(ci, Rect2(size.x / 2 - 70, 186, 140, 13), label, true, _time)
-	var hint := "Saldo: %s" % money(dealer_money)
-	var color := DIM
+	UiKit.bar(ci, Rect2(size.x / 2 - 70, 186, 140, 13), label, true, car_id() != dealer_current)
+	UiKit.money_sign(ci, size.x - 9, 7, money(dealer_money))
 	if _denied > 0.0:
-		hint = "Saldo insuficiente: faltam %s" % money(price - dealer_money)
-		color = UiKit.BAD
-	_center(ci, Vector2(size.x / 2, size.y - 6), hint, 8, color)
+		var hint := "Saldo insuficiente: faltam %s" % money(price - dealer_money)
+		UiKit.hint(ci, Vector2(size.x / 2, size.y - 6), hint, UiKit.BAD)
+	else:
+		UiKit.hint(ci, Vector2(size.x / 2, size.y - 6), "←→ troca   ENTER confirma   ESC volta")
 
 
 ## Cadeado e preço sobre o carro bloqueado.
@@ -171,7 +167,7 @@ func _draw_lock(ci: CanvasItem, c: Vector2, car: Dictionary) -> void:
 	ci.draw_rect(Rect2(body.position.x, body.position.y, body.size.x, 2), Color("f5d36b"))
 	ci.draw_rect(Rect2(c.x - 1, c.y + 1, 2, 5), UiKit.INK)
 	var price := int(car.get("price", 0))
-	_center(ci, Vector2(c.x, c.y + 22), money(price), 8, ACCENT)
+	UiKit.plate(ci, Vector2(c.x, c.y + 20), money(price), 8, UiKit.Sign.YELLOW)
 
 
 ## Dinheiro no formato do jogo ($12.000).
@@ -182,13 +178,3 @@ static func money(value: int) -> String:
 		out = "." + digits.right(3) + out
 		digits = digits.left(digits.length() - 3)
 	return ("-$" if value < 0 else "$") + digits + out
-
-
-static func _text(ci: CanvasItem, pos: Vector2, text: String, font_size: int, color: Color) -> void:
-	PixelFont.draw_outlined(ci, pos, text, font_size, color)
-
-
-static func _center(
-	ci: CanvasItem, pos: Vector2, text: String, font_size: int, color: Color
-) -> void:
-	PixelFont.draw_outlined(ci, pos, text, font_size, color, 0)

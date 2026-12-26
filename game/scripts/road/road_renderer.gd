@@ -645,9 +645,16 @@ func _draw_segment(item: Dictionary, size: Vector2, fog := 0.0) -> void:
 		_quad(x1l - r1 * 1.6, p1.y, x1l - r1, x2l - r2, p2.y, x2l - r2 * 1.6, gravel)
 		_quad(x1r + r1, p1.y, x1r + r1 * 1.6, x2r + r2 * 1.6, p2.y, x2r + r2, gravel)
 	if paved:
-		RoadPaint.draw(self, item, lanes, fog, light)
+		if seg.has("crossing"):
+			RoadCrossing.draw_ground(self, item, fog, light)
+		else:
+			RoadPaint.draw(self, item, lanes, fog, light)
+		if seg.has("cracks"):
+			RoadCracks.draw(self, item, fog, light)
 	if seg.has("hazards"):
 		RoadHazard.draw_ground(self, item, fog, light)
+	if seg.has("flood") and _track.flood > 0.0:
+		RoadFlood.draw(self, item, _track, fog, light)
 	if heat > 0.0 and paved:
 		HotSun.draw_mirage(self, item)
 	if light > 0.0:
@@ -826,6 +833,8 @@ func _draw_scenery(item: Dictionary, size: Vector2) -> void:
 		_draw_bonus(item, bonus, px_per_unit)
 	if seg.has("hazards"):
 		RoadHazard.draw_solids(self, item, px_per_unit)
+	if seg.has("walkers"):
+		RoadCrossing.draw_people(self, item, px_per_unit)
 	if seg.index == 0 and p1.y <= item.clip + 1.0:
 		# Pórtico da linha de chegada, na frente dos carros deste segmento.
 		FinishGate.draw(self, p1.x, p1.w, p1.y, px_per_unit)
@@ -837,7 +846,9 @@ func _draw_scenery(item: Dictionary, size: Vector2) -> void:
 		# Objetos com a base escondida atrás de um morro não são desenhados.
 		if bottom > item.clip + 1.0:
 			continue
-		SceneryCatalog.draw(self, obj.type, center_x, bottom, px_per_unit, obj.offset < 0.0)
+		var left: bool = obj.offset < 0.0
+		var pose := SandDune.pose(obj)
+		SceneryCatalog.draw(self, obj.type, center_x, bottom, px_per_unit, left, pose)
 
 
 ## Bônus flutuando na pista.

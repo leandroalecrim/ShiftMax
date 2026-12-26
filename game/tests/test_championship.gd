@@ -85,7 +85,8 @@ func test_qualified_player_advances_region() -> void:
 	assert_true(s.is_region_complete(c))
 	assert_eq(s.player_region_place(), 3)
 	assert_true(s.finish_region(c), "3º lugar classifica")
-	assert_eq(s.region_index, 1)
+	assert_eq(s.region_index, c.index_of(c.route[1]))
+	assert_eq(c.stage_of(s), 1)
 	assert_eq(s.race_index, 0)
 	assert_true(s.points.is_empty(), "pontos zeram na nova região")
 	# O 10º ainda classifica.
@@ -116,7 +117,7 @@ func test_failed_region_restores_checkpoint() -> void:
 func test_winning_last_region_makes_champion() -> void:
 	var c := _champ()
 	var s := CareerState.new_career(c)
-	s.region_index = c.region_count() - 1
+	s.region_index = c.index_of(c.route[-1])
 	s.start_region()
 	for i in 4:
 		s.apply_race_result(c, _order(s.player_name, 1))
