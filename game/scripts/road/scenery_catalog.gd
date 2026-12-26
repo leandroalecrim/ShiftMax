@@ -47,7 +47,7 @@ const TYPES := {
 	"house_pink": {"w": 1300.0, "h": 1250.0, "solid": true},
 	"raft": {"w": 1500.0, "h": 1500.0, "solid": true},
 	"parasol": {"w": 800.0, "h": 760.0, "solid": false, "shadow": true},
-	"dune": {"w": 2200.0, "h": 620.0, "solid": false},
+	"dune": {"w": 2200.0, "h": 620.0, "hit": 1500.0, "solid": false},
 	"party_flags": {"w": 1700.0, "h": 1300.0, "solid": true},
 	"red_rock": {"w": 900.0, "h": 700.0, "solid": true, "shadow": true},
 	"donkey": {"w": 470.0, "h": 415.0, "solid": true, "shadow": true},
@@ -122,6 +122,12 @@ const TYPES := {
 	"manhole_closed": {"w": 600.0, "h": 230.0, "solid": false},
 	"sign_bump": {"w": 460.0, "h": 860.0, "solid": true},
 	"sign_works": {"w": 460.0, "h": 860.0, "solid": true},
+	"sign_crossing": {"w": 460.0, "h": 860.0, "solid": true},
+	# Pedestres (veja RoadCrossing).
+	"ped_fan": {"w": 360.0, "h": 500.0, "solid": false, "shadow": true},
+	"ped_dress": {"w": 360.0, "h": 500.0, "solid": false, "shadow": true},
+	"ped_student": {"w": 360.0, "h": 500.0, "solid": false, "shadow": true},
+	"ped_office": {"w": 360.0, "h": 500.0, "solid": false, "shadow": true},
 }
 
 const ATLAS_PATH := "res://assets/sprites/scenery.png"

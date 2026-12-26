@@ -6,6 +6,10 @@ const PLAYER_COLOR := Color("1e9bd7")
 const SMOKE := Color(0.35, 0.35, 0.35, 0.6)
 const JOLT_HOP := 5.0  ## Pixels.
 const JOLT_TIME := 0.22  ## Segundos.
+const RATTLE_TIME := 0.55  ## Segundos que o carro treme depois de um bueiro aberto.
+const RATTLE := 5.0  ## Pixels do carro no começo do tremor...
+const RATTLE_SCREEN := 2.5  ## ...e da tela.
+const AQUA_SWAY := 0.4  ## Quanto o carro balança na aquaplanagem.
 const CAR_UNITS := CarPhysics.CAR_WIDTH * Track.ROAD_WIDTH  ## Largura em unidades de mundo.
 const STEP_SPEED := 220.0  ## Pixels por segundo ao subir e descer da calçada.
 const SMOKE_FROM := 0.5  ## Dano a partir do qual sai fumaça.
@@ -37,6 +41,7 @@ var _braking := false
 var _bounce := 0.0
 var _jolt := 0.0  ## Pulo do carro depois de um buraco (1 = acabou de cair).
 var _jolt_power := 1.0
+var _rattle := 0.0  ## Tremor do bueiro aberto (1 = acabou de cair nele).
 var _lift := 0.0  ## Altura da calçada embaixo do carro, em pixels.
 var _wheel := 0  ## Fase do giro das rodas.
 var _time := 0.0
@@ -57,7 +62,10 @@ func _ready() -> void:
 ## Atualiza a animação a partir do estado da física.
 func update_from(car: CarPhysics, braking: bool, delta: float) -> void:
 	_time += delta
-	_steer = lerpf(_steer, car.steer, minf(delta * CarSprite.LEAN_SMOOTH, 1.0))
+	var sway := sin(_time * 13.0) * AQUA_SWAY * car.aqua + car.aqua_dir * 0.25 * car.aqua
+	_steer = lerpf(
+		_steer, clampf(car.steer + sway, -1.0, 1.0), minf(delta * CarSprite.LEAN_SMOOTH, 1.0)
+	)
 	_braking = braking
 	_wheel = CarSprite.wheel_phase(car.position)
 	_damage = car.damage
@@ -72,8 +80,13 @@ func update_from(car: CarPhysics, braking: bool, delta: float) -> void:
 	if car.jolted:
 		_jolt = 1.0
 		_jolt_power = car.jolt_power
+		if car.jolt_kind == SandDune.TYPE:
+			_sand_burst(_particle_base())
+		if car.jolt_kind == RoadHazard.MANHOLE:
+			_rattle = 1.0
 	if car.crashed:
 		shake = 3.0
+	var struggle := roundf(sin(_time * 55.0) * 1.5 * PixelDetail.factor) if car.stuck > 0.0 else 0.0
 	var px := float(PixelDetail.factor)
 	var step := 0.0
 	if car.curb == CityCurb.SIDEWALK:
@@ -83,12 +96,21 @@ func update_from(car: CarPhysics, braking: bool, delta: float) -> void:
 	if car.speed > 1.0 and _tumble == CarPhysics.Tumble.NONE:
 		_bounce = roundf(sin(_time * 40.0) * shake * car.speed_percent() * px)
 		_bounce -= roundf(sin(_jolt * PI) * JOLT_HOP * _jolt_power * px)
+		_bounce += roundf(sin(_time * 95.0) * RATTLE * _rattle * _rattle * px)
+	_bounce += struggle
+	_rattle = move_toward(_rattle, 0.0, delta / RATTLE_TIME)
 	_bounce -= roundf(_lift)
 	_jolt = move_toward(_jolt, 0.0, delta / (JOLT_TIME * sqrt(_jolt_power)))
 	_emit(car, braking, delta)
 	particles.step(delta, -_steer * car.speed_percent() * 140.0)
 	_last_speed = car.speed
 	queue_redraw()
+
+
+## Tremor da tela depois de cair num bueiro aberto, em pixels.
+func screen_shake() -> Vector2:
+	var k := RATTLE_SCREEN * _rattle * _rattle * PixelDetail.factor
+	return Vector2(0.0, roundf(sin(_time * 83.0) * k))
 
 
 ## Meio da base do carro, no chão, em pixels deste nó.
@@ -151,6 +173,14 @@ func _emit(car: CarPhysics, braking: bool, delta: float) -> void:
 	var loose := RoadSurface.is_loose(car) and not wet
 	if car.patch != "" and pct > 0.1:
 		_splash(base, RoadHazard.COLORS[car.patch], pct)
+	if car.stuck > 0.0:
+		_splash(base, RoadHazard.COLORS.bog.lightened(0.15), 0.9)
+	elif RoadSurface.is_muddy(car) and particles.chance(pct * 0.6):
+		_splash(base, RoadSurface.COLORS[car.surface + "_light"], pct * 0.8)
+	if car.flood > 0.1 and pct > 0.25:
+		_water_wings(base, clampf(pct * (0.6 + 0.5 * car.flood), 0.0, 1.0))
+	if car.aqua > 0.3:
+		_water_wings(base, car.aqua)
 	while _emit_clock >= 1.0 / 60.0:
 		_emit_clock -= 1.0 / 60.0
 		# Fumaça de pneu: arrancada forte, freada em alta e curva fechada.
@@ -255,6 +285,42 @@ func _scrape(base: Vector2, side: float, pct: float) -> void:
 		true,
 		260.0 if spark else 0.0
 	)
+
+
+## A areia do monte que voa por cima e pelos lados do carro.
+func _sand_burst(base: Vector2) -> void:
+	var p := particles
+	var k := _particle_scale()
+	for i in 46:
+		var out := p.randf_range(-1.0, 1.0)
+		var clump := i % 3 == 0
+		p.emit(
+			base + Vector2(out * 48.0, p.randf_range(-34, 0)) * k,
+			Vector2(out * p.randf_range(60, 190), p.randf_range(-190, -40)) * k,
+			p.randf_range(0.45, 1.0),
+			(12.0 if clump else 4.0) * k,
+			(20.0 if clump else 2.0) * k,
+			SandDune.SAND,
+			true,
+			150.0 if clump else 340.0
+		)
+
+
+## Lençóis de água que se abrem dos dois lados do carro na aquaplanagem.
+func _water_wings(base: Vector2, level: float) -> void:
+	var p := particles
+	var k := _particle_scale()
+	for out: float in [-1.0, 1.0]:
+		p.emit(
+			base + Vector2(out * p.randf_range(34, 46), p.randf_range(-6, 0)) * k,
+			Vector2(out * p.randf_range(110, 230), p.randf_range(-120, -50)) * level * k,
+			p.randf_range(0.3, 0.5),
+			5.0 * k,
+			2.0 * k,
+			CarParticles.SPRAY,
+			true,
+			330.0
+		)
 
 
 ## Lama, água, areia ou grão que os pneus levantam ao passar numa mancha.

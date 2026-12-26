@@ -17,14 +17,14 @@ const PATCHES := {
 	"puddle": {"size": 9, "half": 0.38, "grip": 0.5, "limit": 0.8, "shore": false},
 	"sand_drift": {"size": 14, "half": 0.5, "grip": 0.75, "limit": 0.55, "shore": true},
 	"grain": {"size": 11, "half": 0.3, "grip": 0.5, "limit": 0.9, "shore": false},
+	"bog": {"size": 10, "half": 0.32, "grip": 0.5, "limit": 0.4, "shore": false},
 }
 const COLORS := {
 	"mud": Color("5e4026"),
 	"puddle": Color("6f8ea6"),
 	"sand_drift": Color("e6d09c"),
 	"grain": Color("d9b45a"),
-	"pothole": Color("26242a"),
-	"pothole_rim": Color("918c86"),
+	"bog": Color("4a321d"),
 	"speed_bump": Color("4a4a52"),
 	"speed_bump_mark": Color("f0b820"),
 }
@@ -55,8 +55,12 @@ const SIGNS := {
 	"stray_dog": "",
 }
 const MANHOLE_HALF := 0.11
+# Água parada no atoleiro: posição, primeira linha, quantas linhas e meia largura.
+const BOG_POOLS := [[-0.1, 1, 5, 0.09], [0.08, 3, 6, 0.07], [-0.05, 6, 3, 0.05]]
+const MANHOLE_SIZE := 3
 const MANHOLE_KEEP := 0.8
 const MANHOLE_DAMAGE := 0.035
+const MANHOLE_JOLT := 2.2
 const LID_JOLT := 0.35
 const LID_COOLDOWN := 0.3  ## Curto, para não livrar o carro do obstáculo seguinte.
 const BUMP_SIZE := 4
@@ -68,10 +72,6 @@ const BUMP_STRIPES := 10
 const ROADWORK_HALF := 0.14
 const ROADWORK_KEEP := 0.6
 const ROADWORK_DAMAGE := 0.05
-const POTHOLE_HALF := 0.12
-const POTHOLE_SIZE := 3
-const POTHOLE_KEEP := 0.86  ## Velocidade que sobra depois do buraco.
-const POTHOLE_DAMAGE := 0.02
 const ROCK_HALF := 0.12
 const ROCK_KEEP := 0.625
 const ROCK_DAMAGE := 0.09
@@ -80,7 +80,6 @@ const ANIMAL_KEEP := 0.55
 const ANIMAL_DAMAGE := 0.05
 const URBAN := [MANHOLE, LID, BUMP, ROADWORK, "stray_dog"]  ## Procuram as ruas de prédios.
 const HALVES := {
-	POTHOLE: POTHOLE_HALF,
 	MANHOLE: MANHOLE_HALF,
 	LID: MANHOLE_HALF,
 	BUMP: EDGE,
@@ -158,7 +157,9 @@ static func size_of(kind: String) -> int:
 		return PATCHES[kind].size
 	if kind == BUMP:
 		return BUMP_SIZE
-	return POTHOLE_SIZE if kind in [POTHOLE, MANHOLE] else 1
+	if kind == POTHOLE:
+		return Pothole.MAX_SIZE
+	return MANHOLE_SIZE if kind == MANHOLE else 1
 
 
 static func half_of(kind: String) -> float:
@@ -166,11 +167,15 @@ static func half_of(kind: String) -> float:
 		return PATCHES[kind].half
 	if ANIMALS.has(kind):
 		return ANIMALS[kind].half
+	if kind == POTHOLE:
+		return Pothole.MAX_HALF
 	return HALVES[kind]
 
 
 static func add(track: Track, kind: String, index: int, x: float) -> Dictionary:
 	var item := {"kind": kind, "index": index, "size": size_of(kind), "x": x, "half": half_of(kind)}
+	if kind == POTHOLE:
+		Pothole.shape(item)
 	if ANIMALS.has(kind):
 		item.merge({"home": x, "dir": -1.0 if x > 0.0 else 1.0, "scared": 0.0, "safe": 0.0})
 		item["gait"] = fposmod(index * 0.37, 1.0)  # Cada um num ponto do passo.
@@ -280,7 +285,7 @@ static func _hit(item: Dictionary, racer: Racer) -> void:
 	var away := 1.0 if car.x >= item.x else -1.0
 	car.jolt_kind = item.kind
 	if item.kind in [POTHOLE, MANHOLE, LID, BUMP]:
-		_run_over(item.kind, car, impact)
+		_run_over(item, car, impact)
 		return
 	car.crashed = true
 	car.push_sideways(away * 0.12)
@@ -305,12 +310,13 @@ static func _hit(item: Dictionary, racer: Racer) -> void:
 
 
 ## O que o carro atravessa sem bater.
-static func _run_over(kind: String, car: CarPhysics, impact: float) -> void:
+static func _run_over(item: Dictionary, car: CarPhysics, impact: float) -> void:
+	var kind: String = item.kind
 	match kind:
 		POTHOLE:
-			_jolt(car, POTHOLE_KEEP, POTHOLE_DAMAGE, 1.0)
+			_jolt(car, Pothole.keep(item), Pothole.damage(item), Pothole.power(item))
 		MANHOLE:
-			_jolt(car, MANHOLE_KEEP, MANHOLE_DAMAGE, 1.4)
+			_jolt(car, MANHOLE_KEEP, MANHOLE_DAMAGE, MANHOLE_JOLT)
 		LID:  # Não atrapalha: um tranco leve e o barulho.
 			car.hazard_cooldown = LID_COOLDOWN
 			_jolt(car, 1.0, 0.0, LID_JOLT)
@@ -385,7 +391,7 @@ static func _pick_place(
 		var score := absf(curve - 2.0) if slippery else rng.randf()
 		if _needs_view(kind):
 			score = curve
-			if curve > MAX_CURVE or not _is_visible(track, at):
+			if curve > MAX_CURVE or not is_visible_from_afar(track, at):
 				continue
 		if kind in URBAN and not track.segments[at].has("street"):
 			score += 100.0
@@ -397,7 +403,7 @@ static func _pick_place(
 
 ## Dá para ver o segmento [param at] de [constant SIGHT] segmentos atrás, sem um
 ## morro na frente.
-static func _is_visible(track: Track, at: int) -> bool:
+static func is_visible_from_afar(track: Track, at: int) -> bool:
 	var from := at - SIGHT
 	var eye: float = track.segments[from].y1 + RoadRenderer.CAMERA_HEIGHT
 	var goal: float = track.segments[at].y1
@@ -417,19 +423,26 @@ static func draw_ground(road: RoadRenderer, item: Dictionary, fog: float, light:
 		if hazard.kind == BUMP:
 			_draw_bump(road, item, row, fog, light)
 			continue
+		if hazard.kind == POTHOLE:
+			Pothole.draw(road, item, hazard, row, fog, light)
+			continue
 		var near := _outline(hazard, row)
 		var far := _outline(hazard, row + 1)
 		var color := road.lit(hazard.kind, fog, light)
-		if hazard.kind == POTHOLE:
-			# Borda de asfalto quebrado e o fundo escuro.
-			_blob(road, item, hazard.x, near, far, road.lit("pothole_rim", fog, light))
-			_blob(road, item, hazard.x, near * 0.78, far * 0.78, color)
-			continue
 		if hazard.kind == "sand_drift" and item.seg.get("surface", "") == "sand":
 			color = road.lit("sand_mark", fog, light)  # Areia fofa numa pista de areia.
 		_blob(road, item, hazard.x, near, far, Color(color, PATCH_ALPHA))
 		if hazard.kind == "puddle":
 			_blob(road, item, hazard.x - 0.04, near * 0.6, far * 0.6, color.lightened(0.18))
+		elif hazard.kind == "bog":
+			# Sulcos fundos e a água que ficou neles.
+			_blob(road, item, hazard.x, near * 0.72, far * 0.72, color.darkened(0.3))
+			for pool: Array in BOG_POOLS:
+				var wide := Vector2(_pool_half(pool, row), _pool_half(pool, row + 1))
+				if wide != Vector2.ZERO:
+					var shine := road.lit("puddle", fog, light).lerp(color, 0.45)
+					var edges := [Vector2(wide.x, wide.x * 0.7), Vector2(wide.y, wide.y * 0.7)]
+					_blob(road, item, hazard.x + pool[0], edges[0], edges[1], shine)
 		elif hazard.kind == "mud":
 			_blob(road, item, hazard.x + 0.03, near * 0.55, far * 0.55, color.darkened(0.2))
 
@@ -447,6 +460,11 @@ static func _draw_bump(
 	for i in BUMP_STRIPES:
 		var x := -EDGE + i * width + slant * row
 		road.strip(item, x, x + width * 0.5, x + slant, x + slant + width * 0.5, mark)
+
+
+## Meia largura da poça [param pool] do atoleiro na borda [param row]: some nas pontas.
+static func _pool_half(pool: Array, row: int) -> float:
+	return pool[3] * maxf(0.0, sin(PI * clampf((row - pool[1]) / float(pool[2]), 0.0, 1.0)))
 
 
 static func _toned(color: Color, tone: float) -> Color:

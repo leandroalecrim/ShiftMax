@@ -8,7 +8,7 @@ func test_todo_tipo_de_cenario_tem_sprite() -> void:
 	)
 	for type: String in SceneryCatalog.TYPES:
 		assert_true(regions.has(type), "sem sprite: " + type)
-	for kind: String in RoadHazard.ANIMALS:
+	for kind: String in RoadHazard.ANIMALS.keys() + RoadCrossing.PEOPLE:
 		for i in RoadHazard.GAIT_FRAMES:
 			var region: Array = regions.get("%s_walk%d" % [kind, i], [])
 			assert_eq(region.size(), 4, "sem passo %d: %s" % [i, kind])
