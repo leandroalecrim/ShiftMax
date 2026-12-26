@@ -1,7 +1,7 @@
 class_name RaceNotice
 extends Control
 ## Aviso rápido no centro da tela, logo acima do horizonte: volta completa
-## (com o tempo dela) e posição ganha ou perdida. Mostra um aviso por vez,
+## (com o tempo dela) e posição ganha ou perdida (com o nome do rival). Mostra um aviso por vez,
 ## sem fundo, e some sozinho; a volta passa na frente da posição.
 
 enum Kind { NONE, LAP, UP, DOWN }
@@ -40,7 +40,7 @@ func update_from(race: Race, racer: Racer, delta: float) -> void:
 		_clear()  # O quadro de resultado já mostra tudo.
 	else:
 		_check_lap(race, racer)
-		_check_position(race.position_of(racer), race.clock, delta)
+		_check_position(race, racer, delta)
 	modulate.a = opacity()
 	queue_redraw()
 
@@ -73,18 +73,23 @@ func _check_lap(race: Race, racer: Racer) -> void:
 	_show(Kind.LAP, text, RaceOverlay.format_time(racer.last_lap_time), LAP_TIME)
 
 
-func _check_position(place: int, clock: float, delta: float) -> void:
+func _check_position(race: Race, racer: Racer, delta: float) -> void:
+	var order := race.standings()
+	var place := order.find(racer) + 1
 	if place != _candidate:
 		_candidate = place
 		_candidate_time = 0.0
 	_candidate_time += delta
 	if place == _position or _candidate_time < SETTLE:
 		return
-	if clock < QUIET_START or kind == Kind.LAP:
+	if race.clock < QUIET_START or kind == Kind.LAP:
 		return  # Espera a vez; a mudança continua pendente.
 	var change := Kind.UP if place < _position else Kind.DOWN
 	_position = place
-	_show(change, RaceOverlay.ordinal(place), "", POSITION_TIME)
+	# Quem ficou logo atrás (ganhou a posição dele) ou logo à frente.
+	var other := place if change == Kind.UP else place - 2
+	var who := order[other].name if other >= 0 and other < order.size() else ""
+	_show(change, RaceOverlay.ordinal(place), who, POSITION_TIME)
 
 
 func _show(p_kind: Kind, p_title: String, p_detail: String, duration: float) -> void:
@@ -109,6 +114,7 @@ func _draw() -> void:
 	var color := UiKit.GOOD if kind == Kind.UP else UiKit.BAD
 	var font := PixelFont.get_display_font()
 	var width := font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+	PixelFont.draw_outlined(self, pos - Vector2(0, 15), detail, 8, TEXT, 0)
 	# Seta (11 pixels), espaço (4) e posição, centralizados juntos.
 	var left := pos + Vector2(-floorf((width + 15.0) / 2.0), 0)
 	UiKit.bold_outlined(self, left + Vector2(15, 0), title, 16, color)

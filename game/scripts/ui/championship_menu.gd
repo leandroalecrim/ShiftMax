@@ -3,8 +3,8 @@ extends Control
 ## corrida, oficina, concessionária (com a entrega do carro novo,
 ## [NewCarCutscene]), resultado, classificação, pódio da região
 ## ([PodiumCutscene]) ou fim de campanha ([CampaignEndCutscene], quando não se
-## classifica), fim de região (com a viagem ao próximo estado, [TravelCutscene]) e
-## a cena de campeão ([ChampionCutscene]).
+## classifica), fim de região (com a viagem ao próximo estado, [TravelCutscene]),
+## adversários do estado ([RivalsView]) e a cena de campeão ([ChampionCutscene]).
 ##
 ## Cima/baixo (setas ou WASD) escolhe, esquerda/direita alterna, Enter/Start/A
 ## confirma e Esc/B volta. Nos boxes e na oficina o mouse também serve. Todo
@@ -24,6 +24,7 @@ enum Screen {
 	CAMPAIGN_END,
 	REGION_END,
 	TRAVEL,
+	RIVALS,
 	CHAMPION,
 }
 
@@ -50,12 +51,23 @@ const LOT_FLOORS := {
 	Screen.GARAGE: GarageView.FLOOR_Y,
 	Screen.DEALER: CarPicker.FLOOR_Y,
 }
-const PIT_OPTIONS: Array[String] = ["CORRER", "PNEUS", "OFICINA", "CARROS", "SAIR"]
+const PIT_OPTIONS: Array[String] = ["CORRER", "PNEUS", "OFICINA", "CARROS", "RIVAIS", "SAIR"]
 const PIT_TIRES := 1  ## Índice da opção PNEUS (esquerda/direita alterna).
-const PIT_ARROWS: Array[String] = ["up", "swap", "tune", "right", "exit"]
-const PIT_BAR := Vector2(150, 22)  ## Tamanho das placas dos boxes.
-const PIT_STEP := 29.0  ## Distância vertical entre as placas.
+const PIT_RIVALS := 4
+const PIT_ARROWS: Array[String] = ["up", "swap", "tune", "right", "right", "exit"]
+const PIT_BAR := Vector2(150, 20)  ## Tamanho das placas dos boxes.
+const PIT_STEP := 27.0  ## Distância vertical entre as placas.
 const PIT_TOP := 44.0
+## Telas que se redesenham a cada quadro sem ter uma cena própria.
+const REDRAWN := [
+	Screen.PITS,
+	Screen.HUB,
+	Screen.GARAGE,
+	Screen.SLOTS,
+	Screen.RESULT,
+	Screen.STANDINGS,
+	Screen.RIVALS,
+]
 ## WASD também navega nos menus do campeonato (setas já vêm em ui_*).
 const WASD := {
 	KEY_W: Vector2i.UP, KEY_S: Vector2i.DOWN, KEY_A: Vector2i.LEFT, KEY_D: Vector2i.RIGHT
@@ -76,6 +88,7 @@ var travel: TravelCutscene
 var new_car: NewCarCutscene  ## Só existe durante a entrega de um carro.
 var campaign_end: CampaignEndCutscene  ## Só existe durante a cena.
 var _new_slot := 0
+var _from_pits := false  ## Os adversários foram abertos pelos boxes.
 var _time := 0.0
 var _screen_time := 0.0  ## Segundos desde a última troca de tela.
 var _pano := Backdrop.new()
@@ -104,10 +117,11 @@ func _exit_tree() -> void:
 func _go(next: Screen) -> void:
 	screen = next
 	TouchControls.tap_anywhere = (
-		next in [Screen.NEW_CAR, Screen.PODIUM, Screen.TRAVEL, Screen.CAMPAIGN_END]
+		next in [Screen.NEW_CAR, Screen.PODIUM, Screen.TRAVEL, Screen.CAMPAIGN_END, Screen.RIVALS]
 	)
 	TouchControls.direct_touch = next == Screen.GARAGE
 	selected = 0
+	_from_pits = false
 	_screen_time = 0.0
 	slot_new_game = false
 	var song: String = SCREEN_SONGS.get(next, "garage")
@@ -169,7 +183,7 @@ func _advance_podium() -> void:
 func _process(delta: float) -> void:
 	_time += delta
 	_screen_time += delta
-	if screen in [Screen.PITS, Screen.HUB, Screen.GARAGE, Screen.SLOTS, Screen.RESULT]:
+	if screen in REDRAWN:
 		queue_redraw()
 	if screen == Screen.GARAGE:
 		garage_view.tick(delta)
@@ -326,7 +340,10 @@ func _confirm() -> void:
 					_go(Screen.GARAGE)
 				3:
 					_open_dealer()
-				4:
+				PIT_RIVALS:
+					_go(Screen.RIVALS)
+					_from_pits = true
+				5:
 					_exit_to_menu()
 		Screen.HUB:
 			get_tree().change_scene_to_file(RACE)
@@ -348,9 +365,11 @@ func _confirm() -> void:
 				_go_hub_or_region_end()
 		Screen.TRAVEL:
 			if travel.finished():
-				_go(Screen.PITS)
+				_go(Screen.RIVALS)
 			else:
 				travel.skip()
+		Screen.RIVALS:
+			_leave_rivals()
 		Screen.CHAMPION:
 			if cutscene.finished():
 				_exit_to_menu()
@@ -362,7 +381,7 @@ func _back() -> void:
 	match screen:
 		Screen.HUB:
 			_go(Screen.PITS)
-		Screen.PODIUM, Screen.TRAVEL, Screen.CAMPAIGN_END:
+		Screen.PODIUM, Screen.TRAVEL, Screen.CAMPAIGN_END, Screen.RIVALS:
 			_confirm()
 		Screen.SLOTS, Screen.PITS:
 			_exit_to_menu()
@@ -374,7 +393,7 @@ func _car_input(event: InputEvent) -> void:
 			Settings.manual_gearbox[0] = picker.manual
 			Settings.save()
 			Session.start_career(_new_slot, picker.car_id())
-			_go(Screen.PITS)
+			_go(Screen.RIVALS)
 		"back":
 			_go(Screen.SLOTS)
 			selected = _new_slot
@@ -435,6 +454,13 @@ func _advance_new_car() -> void:
 		return
 	new_car = null
 	_go(Screen.DEALER)
+
+
+## Aberta pelos boxes, a tela dos adversários volta para a mesma opção.
+func _leave_rivals() -> void:
+	var option := PIT_RIVALS if _from_pits else 0
+	_go(Screen.PITS)
+	selected = option
 
 
 func _toggle_tires() -> void:
@@ -503,7 +529,13 @@ func _draw() -> void:
 		Screen.RESULT:
 			_draw_result(size)
 		Screen.STANDINGS:
-			_draw_standings(size)
+			StandingsView.draw(self, size, Session.career, Session.championship)
+		Screen.RIVALS:
+			var now := Rivals.conditions(
+				Session.current_race(), Session.current_weather(), Session.current_period()
+			)
+			var mine := Dealer.car_color(Session.career)
+			RivalsView.draw(self, size, Session.current_region(), now, mine)
 		Screen.PODIUM:
 			podium.draw(self, size)
 		Screen.CAMPAIGN_END:
@@ -806,44 +838,6 @@ func result_status() -> String:
 	if c.is_region_complete(champ):
 		return "VOCÊ SE CLASSIFICOU" if qualified else "NÃO SE CLASSIFICOU"
 	return "VOCÊ ESTÁ CLASSIFICADO" if qualified else "FORA DA CLASSIFICAÇÃO"
-
-
-func _draw_standings(size: Vector2) -> void:
-	var c := Session.career
-	var region := Session.current_region()
-	var races := Session.championship.races_per_region()
-	var box := Rect2(size.x / 2 - 140, 8, 280, 192)
-	UiKit.board(self, box)
-	HighwayShield.draw(self, box.position + Vector2(27, 25), String(region.id))
-	UiKit.label(self, box.position + Vector2(54, 21), "CLASSIFICAÇÃO", 16, TEXT)
-	var after := "%s, após a corrida %d de %d" % [region.name, c.race_index, races]
-	UiKit.label(self, box.position + Vector2(54, 36), after, 8, UiKit.MIST)
-	draw_rect(Rect2(box.position + Vector2(9, 49), Vector2(box.size.x - 18, 1)), TEXT)
-	var rows := c.region_standings()
-	var top := Session.championship.qualify_position()
-	var player_place := c.player_region_place()
-	var y := 69.0
-	for i in mini(10, rows.size()):
-		_standing_row(box, y, i + 1, rows[i], top)
-		y += 12
-	if player_place > 10:
-		_standing_row(box, y, player_place, rows[player_place - 1], top)
-	UiKit.hint(self, Vector2(size.x / 2, size.y - 6), "START / ENTER: continuar")
-
-
-## Linha da classificação: a do jogador numa faixa amarela, e um tracejado
-## embaixo do último que se classifica.
-func _standing_row(box: Rect2, y: float, place: int, row: Array, top: int) -> void:
-	var is_player: bool = row[0] == Session.career.player_name
-	if is_player:
-		UiKit.row_band(self, Rect2(box.position.x + 16, y - 9, box.size.x - 32, 11))
-	var color := UiKit.INK if is_player else (TEXT if place <= top else UiKit.MIST)
-	if place == top:
-		for i in int((box.size.x - 40) / 12.0):
-			draw_rect(Rect2(box.position.x + 20 + i * 12, y + 2, 7, 1), UiKit.YELLOW)
-	UiKit.label(self, Vector2(box.position.x + 42, y), "%dº" % place, 8, color, 1)
-	UiKit.label(self, Vector2(box.position.x + 54, y), String(row[0]), 8, color)
-	UiKit.label(self, Vector2(box.end.x - 26, y), "%d pts" % int(row[1]), 8, color, 1)
 
 
 func _draw_region_end(size: Vector2) -> void:
