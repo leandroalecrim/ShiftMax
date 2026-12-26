@@ -5,6 +5,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 ## [Não lançado]
 
 ### Adicionado
+- Número de voltas mais variado: as corridas vão de 2 a 6 voltas (quase todas tinham 3), sempre com quatro quantidades diferentes em cada estado. As pistas mais demoradas tendem a ter menos voltas. Valores no campo `laps` de `championship.json`.
 - Elementos típicos das cidades, começando pela Bahia. Salvador ganha a baiana de acarajé no tabuleiro, o trio elétrico e uma rua coberta de fitinhas coloridas, por baixo da qual o carro passa; Lençóis, sobrados coloridos nos trechos de calçamento e caldeirões de rio entre as pedras; Ilhéus, cacaueiros carregados e barcaças de secar cacau; Porto Seguro, o marco de pedra (um só por volta) e gradis cobertos de fitinhas. A passagem, o monumento e o casario por piso são campos novos que servem para qualquer corrida (`passage`, `landmarks` e `surface_scenery`). Código em `LocalScenery`, arte em `tools/art/scenery_typical.py`.
 - Montes de areia que se desfazem: quem sai da pista e bate num monte não para, mas perde até metade da velocidade; a areia voa, o monte desaba na frente do carro, com som próprio, e fica baixo até o fim da corrida. Sem dano. Código em `SandDune`.
 - Lama nas pistas de terra com chuva: o piso fica mais escuro e escorregadio, com máxima menor, e aparecem atoleiros onde o carro pode ficar preso por até 1,7 s. Balançar o volante solta mais rápido.
