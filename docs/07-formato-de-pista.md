@@ -97,3 +97,13 @@ Nesses trechos a zebra dá lugar a sarjeta, meio-fio e calçada com altura (`Cit
 - **Encostar** no meio-fio raspa o pneu: o degrau segura o carro e ele perde 22% da máxima por segundo, até 60%. Se chegar de lado com força, há uma batida leve (6% da velocidade e 1% de dano).
 - **Subir** na calçada tira 20% da velocidade e dá 3% de dano. Em cima dela o carro cai até 42% da máxima e pode bater no que está lá. Descer não pune.
 - **Bueiros da calçada** (`drains` no segmento), sorteados pela semente dos dois lados: boca de lobo simples ou dupla, com o vão no meio-fio e tampão retangular de concreto, e grelha de ferro na sarjeta com tampão de ferro. A água corre pela sarjeta até eles. São só visuais.
+
+### Elementos típicos do lugar
+
+O que é próprio de uma cidade entra nas listas `scenery`, `street_props` ou `street_buildings` do tema. Três campos cobrem o que não cabe num sorteio (`LocalScenery`):
+
+- `"passage": ["ribbons", 48]` na corrida: desenhos que atravessam a pista por 48 segmentos, no trecho mais reto (de rua, se houver ruas). Não têm colisão. Os tipos ficam em `LocalScenery.PASSAGES`.
+- `"landmarks": [["discovery_mark", 0.9]]` na corrida: um monumento por volta, à direita, na fração da volta indicada, sem nada na frente dele.
+- `"surface_scenery": {"cobble": [["townhouse_ochre", 3], ...]}` no tema: nos trechos com aquele piso, o cenário solto dá lugar a esta lista, dos dois lados.
+
+Os desenhos estão em `tools/art/scenery_typical.py`, sem marcas nem letreiros.
