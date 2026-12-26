@@ -74,7 +74,7 @@ Valores em `game/data/upgrades.json` (nível 0 = de fábrica):
 | Nitro | Cargas por corrida 4 / 5 / 6 | $10k, $20k, $35k |
 | Carroceria | Reduz o dano em 30% / 55% | $15k, $35k |
 
-- Antes de cada corrida o jogo mostra a **previsão do tempo**, para escolher o pneu.
+- Antes de cada corrida o jogo mostra a **previsão do tempo** e já monta o pneu certo; o jogador pode trocar.
 
 ## 2.8 Clima e horário
 Dados em `game/data/weather.json`; o clima de cada corrida sai dos pesos do tema da região (pela semente) ou do campo `weather` da corrida.
@@ -90,7 +90,7 @@ Dados em `game/data/weather.json`; o clima de cada corrida sai dos pesos do tema
 | Neblina | 95% / 88% | Visibilidade bem curta |
 | Noite | 100% / 88% | Céu estrelado, escuridão pela distância, faróis |
 
-- No campeonato, a tela da região mostra a **previsão** e o jogador escolhe o **pneu** (seco ou chuva). Os níveis de upgrade de cada pneu multiplicam a aderência.
+- No campeonato, a tela da região mostra a **previsão** e o jogo monta sozinho o **pneu** certo para o clima: chuva em chuva, tempestade e neve; seco nos demais. Nos boxes, em PNEUS, o jogador pode trocar; a troca vale só para aquela corrida e a seguinte volta ao automático. Os níveis de upgrade de cada pneu multiplicam a aderência.
 - A chuva muda de intensidade durante a corrida (campo `storm` do clima: faixa de 0 a 1 e chance de raios). Muda o que se vê e se ouve, não a aderência.
 - O sol forte (campo `heat` do clima) some se a corrida anoitece, mas o asfalto continua quente: a aderência não muda. Fora da pista o carro levanta mais poeira.
 - A escuridão da noite varia de corrida para corrida (campo `darkness` da noite em `game/data/time_of_day.json`): noite clara, noite e noite escura. Quanto mais escura, mais postes de energia iluminam a pista (`PowerLine`); a partir da noite escura, dos dois lados. Na transição da última volta, os postes acendem ao anoitecer e apagam ao amanhecer.

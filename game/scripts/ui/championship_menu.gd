@@ -418,7 +418,7 @@ func _advance_new_car() -> void:
 
 
 func _toggle_tires() -> void:
-	Session.rain_tires = not Session.rain_tires
+	Session.tires_swapped = not Session.tires_swapped
 	queue_redraw()
 
 
@@ -607,10 +607,10 @@ func _draw_hub(size: Vector2) -> void:
 	# Clima e pneus.
 	var weather := Session.current_weather()
 	_info_box(Rect2(132, 167, 82, 30), "CLIMA", "w_" + weather, Weather.display_name(weather))
-	var tire_icon := "wet_tires" if Session.rain_tires else "dry_tires"
-	_info_box(
-		Rect2(224, 167, 82, 30), "PNEUS", tire_icon, "CHUVA" if Session.rain_tires else "SECO"
-	)
+	var rain := Session.uses_rain_tires()
+	var tire_icon := "wet_tires" if rain else "dry_tires"
+	var tire_title := "PNEUS" if Session.tires_swapped else "PNEUS AUTO"
+	_info_box(Rect2(224, 167, 82, 30), tire_title, tire_icon, "CHUVA" if rain else "SECO")
 	var blink := fmod(_time, 1.0) < 0.6
 	PixelFont.draw_outlined(
 		self,
@@ -640,10 +640,15 @@ func _draw_pits(size: Vector2) -> void:
 		_pit_rects.append(rect)
 		var label := PIT_OPTIONS[i]
 		if i == PIT_TIRES:
-			label = "PNEUS: %s" % ("CHUVA" if Session.rain_tires else "SECO")
+			label = "PNEUS: %s" % ("CHUVA" if Session.uses_rain_tires() else "SECO")
 		UiKit.bar(self, rect, "", i == selected, _time)
 		var base := floorf(rect.get_center().y) + 5.0
 		UiKit.bold_outlined(self, Vector2(rect.get_center().x, base), label, 16, PIT_GOLD, 0)
+	if selected == PIT_TIRES or Session.tires_swapped:
+		var hint := "Pneu automático, escolhido pelo clima"
+		if Session.tires_swapped:
+			hint = "Pneu trocado por você, só para esta corrida"
+		PixelFont.draw_outlined(self, Vector2(size.x / 2, size.y - 20), hint, 8, TEXT, 0)
 	# Uma linha discreta com o que pesa na escolha (clima para os pneus).
 	var weather := Weather.display_name(Session.current_weather())
 	var info := (
