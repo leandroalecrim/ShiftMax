@@ -3,16 +3,10 @@ extends RefCounted
 ## Trechos de rua nas cidades grandes: calçada e prédios colados dos dois lados,
 ## com o que se vê nelas (ponto de ônibus, orelhão, banca, caçamba...).
 ##
-## [method install] marca `street` nos segmentos do trecho (o [RoadRenderer]
-## desenha a calçada) e troca o cenário solto do tema pelo da rua. Balizadores
-## e placas continuam.
+## [method install] marca `street` nos segmentos do trecho, com a calçada e o
+## meio-fio de [CityCurb], e troca o cenário solto do tema pelo da rua. As placas
+## continuam; os balizadores saem, porque o meio-fio já marca a beira.
 
-const COLORS := {
-	"sidewalk_light": Color("b9b4aa"),
-	"sidewalk_dark": Color("aca79d"),
-	"curb": Color("e6e2d8"),
-	"lot": Color("8b877e"),
-}
 ## [[tipo, peso], ...] quando o tema não traz `street_buildings`/`street_props`.
 const BUILDINGS := [["apartment", 4], ["shop_house", 4], ["office_tower", 2], ["mural_building", 1]]
 const PROPS := [
@@ -27,8 +21,7 @@ const PROPS := [
 ]
 const FIRST := 60  ## Segmentos livres depois da largada.
 const LAST := 60  ## Segmentos livres antes da chegada.
-const CURB := 1.14  ## Começo da calçada, em meias larguras.
-const FRONT := 1.85  ## Alinhamento das fachadas (fim da calçada).
+const FRONT := 1.85  ## Alinhamento das fachadas (fim da calçada), em meias larguras.
 const PROP_AT := 1.36  ## Beira de dentro do que fica na calçada.
 const LOT := 4.5  ## Até onde vai o chão cimentado atrás das fachadas.
 const BUILDING_GAP := [9, 11]  ## Segmentos entre um prédio e o seguinte.
@@ -36,8 +29,6 @@ const PROP_GAP := [14, 30]
 const CORNER := 0.12  ## Chance de faltar um prédio (esquina ou terreno).
 const INSIDE_CURVE := 2.5  ## Curva a partir da qual o lado de dentro recua...
 const INSIDE_SETBACK := 1.1  ## ...isto, para não tapar a pista.
-const JOINT := 3  ## Segmentos entre as juntas da calçada.
-const NEAR_BAND := 1.5  ## Altura em pixels a partir da qual há detalhe.
 
 
 ## [param plan] = [trechos, segmentos de cada um] ([] = sem ruas).
@@ -46,6 +37,8 @@ static func install(track: Track, plan: Array, theme: Dictionary, seed_value: in
 		return
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash("%d ruas" % seed_value)
+	var curb_rng := RandomNumberGenerator.new()
+	curb_rng.seed = hash("%d meio-fio" % seed_value)
 	var stretches := int(plan[0])
 	var size := int(plan[1])
 	var count := track.segments.size()
@@ -58,13 +51,14 @@ static func install(track: Track, plan: Array, theme: Dictionary, seed_value: in
 			var seg := track.segments[k]
 			seg["street"] = true
 			seg.scenery = seg.scenery.filter(func(obj): return _stays(obj.type))
+		CityCurb.install(track, curb_rng, from, to, FRONT)
 		for side: float in [-1.0, 1.0]:
 			_add_buildings(track, rng, theme.get("street_buildings", BUILDINGS), side, from, to)
 			_add_props(track, rng, theme.get("street_props", PROPS), side, from, to)
 
 
 static func _stays(type: String) -> bool:
-	return type.begins_with("post") or type.begins_with("sign_") or type == "cone_marker"
+	return type.begins_with("sign_")
 
 
 static func _add_buildings(
@@ -92,7 +86,7 @@ static func _add_props(
 	while at < to:
 		var type := _pick(rng, pool)
 		# O poste do semáforo fica no meio-fio, com o braço sobre a pista.
-		var x := 1.02 if type == "traffic_light" else PROP_AT + _half(type)
+		var x := CityCurb.AT + 0.03 if type == "traffic_light" else PROP_AT + _half(type)
 		track.add_scenery(at, type, side * x)
 		at += rng.randi_range(PROP_GAP[0], PROP_GAP[1])
 
@@ -111,26 +105,3 @@ static func _pick(rng: RandomNumberGenerator, pool: Array) -> String:
 		if pick <= 0.0:
 			return String(entry[0])
 	return String(pool[0][0])
-
-
-## Desenha o chão dos dois lados: meio-fio, calçada e o cimentado dos prédios.
-static func draw_ground(road: RoadRenderer, item: Dictionary, fog: float, light: float) -> void:
-	var seg: Dictionary = item.seg
-	var walk := road.lit("sidewalk_dark" if seg.dark else "sidewalk_light", fog, light)
-	var lot := road.lit("lot", fog, light)
-	var curb := road.lit("curb", fog, light)
-	var near: bool = item.p1.y - item.p2.y >= NEAR_BAND * PixelDetail.factor
-	for side: float in [-1.0, 1.0]:
-		_band(road, item, side, FRONT, LOT, lot)
-		_band(road, item, side, CURB, FRONT, walk)
-		_band(road, item, side, CURB, CURB + 0.05, curb)
-		if near and seg.index % JOINT == 0:
-			_band(road, item, side, CURB + 0.05, FRONT, walk.darkened(0.12))
-
-
-static func _band(
-	road: RoadRenderer, item: Dictionary, side: float, from: float, to: float, color: Color
-) -> void:
-	var a := minf(side * from, side * to)
-	var b := maxf(side * from, side * to)
-	road.strip(item, a, b, a, b, color)
