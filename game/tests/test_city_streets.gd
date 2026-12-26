@@ -96,3 +96,57 @@ func test_ruas_iguais_a_cada_vez() -> void:
 	var b := champ.build_track(0, 0)
 	for k in a.segments.size():
 		assert_eq(a.segments[k].scenery, b.segments[k].scenery)
+
+
+## Um jogador na rua, da posição [param from_x], com o volante em [param steer]
+## por [param ticks] tiques. Guarda em [param events] o que ele pegou.
+func _along_curb(from_x: float, steer: float, ticks: int, events: Array) -> CarPhysics:
+	var track := _track()
+	CityCurb.install(track, RandomNumberGenerator.new(), 0, 600, CityStreets.FRONT)
+	var car := CarPhysics.new()
+	car.position = 10.0 * Track.SEGMENT_LENGTH
+	car.x = from_x
+	car.speed = CarPhysics.MAX_SPEED
+	car.gearbox.gear = car.gearbox.gear_count()
+	var input := CarInput.new()
+	input.accelerate = 1.0
+	input.steer = steer
+	for i in ticks:
+		car.update(DT, input, track, 0.0)
+		if car.jolted:
+			events.append(car.jolt_kind)
+	return car
+
+
+func test_encostar_no_meio_fio_raspa_e_freia() -> void:
+	var free := _along_curb(0.5, 0.0, 60, [])
+	var events := []
+	var scraping := _along_curb(0.98, 0.0, 60, events)
+	assert_eq(scraping.curb, CityCurb.SCRAPE)
+	assert_eq(events, [], "encostar de leve não é batida")
+	assert_true(scraping.speed < free.speed - CarPhysics.MAX_SPEED * 0.15)
+
+
+func test_subir_na_calcada_bate_e_pune_mais() -> void:
+	var events := []
+	var car := _along_curb(0.8, 1.0, 60, events)
+	assert_eq(events, ["curb_touch", "curb"])
+	assert_eq(car.curb, CityCurb.SIDEWALK)
+	assert_true(car.damage > 0.0 and not car.is_tumbling())
+	assert_true(car.speed < CarPhysics.MAX_SPEED * 0.65)
+
+
+func test_descer_da_calcada_nao_machuca() -> void:
+	var events := []
+	var car := _along_curb(1.05, -1.0, 40, events)
+	assert_eq(events, ["curb_drop"])
+	assert_eq(car.damage, 0.0)
+	assert_eq(car.curb, CityCurb.NONE)
+
+
+func test_calcada_tem_os_dois_tipos_de_bueiro() -> void:
+	var kinds := {}
+	for seg in Championship.load_file().build_track(0, 0).segments:
+		for drain: Array in seg.get("drains", []):
+			kinds[drain[1]] = true
+	assert_eq(kinds.size(), 2)

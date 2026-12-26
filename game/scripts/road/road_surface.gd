@@ -67,7 +67,7 @@ static func install(track: Track, plan: Array) -> void:
 
 ## Cores do chão que não vêm da paleta do tema: pisos, obstáculos e calçadas.
 static func ground_colors() -> Dictionary:
-	return COLORS.merged(RoadHazard.COLORS).merged(CityStreets.COLORS)
+	return COLORS.merged(RoadHazard.COLORS).merged(CityCurb.COLORS)
 
 
 static func info(seg: Dictionary) -> Dictionary:

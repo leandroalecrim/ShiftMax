@@ -29,12 +29,17 @@ const SKID_RELEASE := 6.0
 const SKID_TIRES_AFTER := 0.7
 const SKID_TIRES_TIME := 1.5
 const SKID_TIRED := 0.45
+const SCRAPE_DB := 3.0  ## Pneu raspando no meio-fio.
+const WALK_DB := -2.0  ## Rodando na calçada.
 const SILENT_DB := -80.0
 ## Som próprio de cada solavanco e o volume dele: [arquivo, dB]. Os outros
 ## (buraco e lombada) usam a queda da capotagem.
 const JOLTS := {
 	RoadHazard.MANHOLE: ["manhole_open", -2.0],
 	RoadHazard.LID: ["manhole_lid", -1.0],
+	"curb": ["curb_hit", 0.0],
+	"curb_touch": ["curb_hit", -5.0],
+	"curb_drop": ["curb_drop", -4.0],
 }
 
 var volume_db := -12.0  ## Abaixo da música. Em 2 jogadores, cada carro toca mais baixo.
@@ -48,6 +53,8 @@ var _load_loops: Array[AudioStreamPlayer] = []
 var _coast_loops: Array[AudioStreamPlayer] = []
 var _skid_loops := {}
 var _offroad: AudioStreamPlayer
+var _scrape: AudioStreamPlayer
+var _sidewalk: AudioStreamPlayer
 var _last_gear := 1
 var _last_speed := 0.0
 var _skid_time := 0.0
@@ -76,6 +83,8 @@ func _ready() -> void:
 	for surface: String in ["road", "wet", "dirt"]:
 		_skid_loops[surface] = _loop("skid_" + surface)
 	_offroad = _loop("offroad")
+	_scrape = _loop("curb_scrape")
+	_sidewalk = _loop("sidewalk")
 
 
 func _loop(sfx: String) -> AudioStreamPlayer:
@@ -97,10 +106,16 @@ func update_from(
 	_update_engine(car, running, throttle, delta)
 	_update_skid(car, braking, delta)
 	var rough := car.offroad or car.surface != "" or car.patch != ""
-	var off := rough and car.speed > 100.0 and car.tumble != CarPhysics.Tumble.FLIP
+	var walking := car.curb == CityCurb.SIDEWALK
+	var off := rough and not walking and car.speed > 100.0 and car.tumble != CarPhysics.Tumble.FLIP
 	# No piso solto da pista o ronco é mais baixo que na grama.
 	var ground_db := volume_db if car.offroad else volume_db + SURFACE_DB
 	_offroad.volume_db = ground_db if off else SILENT_DB
+	var moving := clampf(car.speed_percent() * 2.5, 0.0, 1.0)
+	_set_gain(_scrape, volume_db + SCRAPE_DB, moving if car.curb == CityCurb.SCRAPE else 0.0)
+	_set_gain(_sidewalk, volume_db + WALK_DB, moving if walking else 0.0)
+	# As juntas das placas batem mais rápido conforme a velocidade.
+	_sidewalk.pitch_scale = lerpf(0.6, 1.4, clampf(car.speed_percent(), 0.0, 1.0))
 	_play_events(car, running)
 	_last_speed = car.speed
 
@@ -178,7 +193,12 @@ func _update_skid(car: CarPhysics, braking: bool, delta: float) -> void:
 	var tired := clampf((_skid_time - SKID_TIRES_AFTER) / SKID_TIRES_TIME, 0.0, 1.0)
 	target *= lerpf(1.0, SKID_TIRED, tired)
 	skid = move_toward(skid, target, (SKID_ATTACK if target > skid else SKID_RELEASE) * delta)
-	var gains := skid_gains(car.offroad or RoadSurface.is_loose(car), wet, snow, spinning)
+	var gains := skid_gains(
+		(car.offroad and car.curb != CityCurb.SIDEWALK) or RoadSurface.is_loose(car),
+		wet,
+		snow,
+		spinning
+	)
 	for surface: String in _skid_loops:
 		var p: AudioStreamPlayer = _skid_loops[surface]
 		# O pneu canta mais grave conforme o carro perde velocidade.
