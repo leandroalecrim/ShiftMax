@@ -24,6 +24,7 @@ var overlay: RaceOverlay
 var notice: RaceNotice
 var popup: BonusPopup
 var boost: BoostFx
+var wind: SlipstreamFx
 var mini_map: MiniMap
 var weather_fx: WeatherOverlay
 var hot_sun: HotSun
@@ -73,6 +74,8 @@ func setup(p_race: Race, p_racer: Racer, number: int, view_size: Vector2i) -> vo
 	car_view.color = racer.color
 	car_view.model = racer.model
 	boost = BoostFx.new(car_view)
+	wind = SlipstreamFx.new()
+	viewport.add_child(wind.node)
 	viewport.add_child(boost.back)
 	viewport.add_child(car_view)
 	viewport.add_child(boost.front)
@@ -196,6 +199,8 @@ func refresh(delta: float) -> void:
 	if boost.update_from(car, delta):
 		InputSetup.rumble(player_number, 0.7, 0.35)
 		car_view.burst(BoostFx.COLORS)
+	wind.update_from(racer.slipstream, delta)
+	engine_sound.update_wind(car, racer.slipstream, delta)
 	if popup.update_from(racer, delta):
 		_celebrate_bonus()
 	var length := track.length()
@@ -243,12 +248,29 @@ func render(delta: float, alpha: float) -> void:
 	car_view.car_scale = road.player_car_scale() * boost.lunge()
 	car_view.position = Vector2(0, -roundf(road.car_rise(zoom))) + road.position
 	boost.place(road.vanishing_point() + road.position, Vector2(_viewport.size))
+	_place_wind(position, alpha)
 	_update_heat(delta)
 	var light := road.lamp_light_at(position + racer.offset)
 	if light != _lamp_light:
 		_lamp_light = light
 		_apply_light()
 	weather_fx.step(delta)
+
+
+## Liga o vento do vácuo à traseira do rival e ao carro do jogador.
+func _place_wind(camera: float, alpha: float) -> void:
+	var leader := racer.slipstream.leader
+	if leader == null:
+		return
+	var length := race.track.length()
+	var depth := fposmod(leader.render_z(alpha, length) - camera, length)
+	var from := road.ground_point(depth, leader.render_x(alpha))
+	var foot := car_view.position + car_view.base_point()
+	var size := car_view.car_scale
+	var shift := road.position
+	wind.place(
+		Vector3(from.x + shift.x, from.y + shift.y, from.z * size), Vector3(foot.x, foot.y, size)
+	)
 
 
 ## Brilho do sol e ar tremendo, na posição atual da câmera.

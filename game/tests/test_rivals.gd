@@ -33,6 +33,16 @@ func test_textos_cabem_no_cartao() -> void:
 				assert_true(UiKit.text_width(text, 8) <= room, "não cabe: %s" % text)
 
 
+func test_pilotos_do_campeonato_vem_de_estados_sem_corrida() -> void:
+	var c := _champ()
+	var campaign := c.regions.map(func(r): return String(r.id))
+	for r: Dictionary in Rivals.national().rivals:
+		assert_eq(String(r.state).length(), 2, r.name)
+		assert_true(not r.state in campaign, "%s já tem pilotos da casa" % r.state)
+		assert_true(not String(r.city).is_empty(), r.name)
+	assert_eq(Rivals.home_of("ninguém"), "")
+
+
 func test_pilotos_da_casa_tem_cores_distintas_entre_si() -> void:
 	for state: String in Rivals.states().states:
 		var seen := []

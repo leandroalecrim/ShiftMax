@@ -78,7 +78,7 @@ Cada corrida de `championship.json` pode ter dois campos com o que é típico da
   - Bichos (`donkey`, `zebu`, `hereford`, `caiman`, `capybara`, `anteater`, `maned_wolf`, `coati`, `stray_dog`): têm o tamanho proporcional ao carro, atravessam devagar e correm para o acostamento quando um carro chega perto (0,6 s antes), voltando depois. Se ainda assim houver batida, o carro perde velocidade e o bicho sai ileso.
 - Pedra e bicho só aparecem onde dá para ver de longe e desviar, com uma placa amarela antes. Sempre sobra pelo menos uma faixa livre, e os rivais também desviam.
 - **`dryness`** (`RoadCracks`): de 0 (úmido) a 1 (sertão), quanto o clima do lugar racha o asfalto; sem o campo, 0,25. As rachaduras são sorteadas pela semente, os remendos as cobrem e só mudam o visual.
-- **Blocos**: `cobble` sai com hexágonos ou octógonos, sempre o mesmo em cada pista, e faz o carro tremer de leve.
+- **Blocos**: `cobble` sai com hexágonos ou octógonos, sempre o mesmo em cada pista, e faz o carro tremer de leve. As peças que faltam (`BlockGaps`) são sorteadas pelo nome da pista e só mudam o visual.
 - **Lama** (`RoadSurface.soak`): com chuva, `dirt` e `red_dirt` viram `wet_dirt` e `wet_red_dirt`, mais lentos e escorregadios, e ganham atoleiros (`bog`), com 40% de chance de prender o carro por até 1,7 s. Não se escrevem na corrida.
 - **Alagamento** (`RoadFlood`): também não tem campo. Com a chuva acima de 62% da intensidade, o ponto mais baixo de cada trecho de rua enche das sarjetas para o meio, e esvazia quando ela alivia.
 - **Montes de areia** (`SandDune`): o `dune` do cenário não para o carro; tira de 15% a 50% da velocidade, conforme quanto pegou, e fica desfeito até o fim da corrida.

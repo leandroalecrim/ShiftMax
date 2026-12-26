@@ -1,6 +1,6 @@
 class_name BoostFx
 extends RefCounted
-## Impulso do nitro, visto pela câmera do jogador.
+## Impulso do nitro (e, mais fraco e sem fogo, do vácuo), visto pela câmera do jogador.
 ##
 ## Na ignição o carro salta à frente, um anel de choque se abre e o fogo sai
 ## grande dos escapamentos. Durante o impulso a câmera abre o ângulo (o carro
@@ -15,6 +15,7 @@ const LUNGE := 0.13  ## Quanto o carro salta à frente na ignição.
 const LUNGE_TIME := 0.55
 const ATTACK := 5.0  ## Por segundo: entrada do efeito.
 const RELEASE := 1.6
+const DRAFT_LEVEL := 0.5  ## Força do efeito no embalo do vácuo.
 const RING_TIME := 0.28
 const BURST_TIME := 0.35  ## Fogo maior logo depois da ignição.
 const SPUTTER := 0.35  ## Segundos finais em que o fogo falha.
@@ -52,7 +53,8 @@ func update_from(car: CarPhysics, delta: float) -> bool:
 	since += delta
 	_left = car.nitro_time
 	var active := car.is_nitro_active() and not car.is_tumbling()
-	level = move_toward(level, 1.0 if active else 0.0, (ATTACK if active else RELEASE) * delta)
+	var target := 1.0 if active else DRAFT_LEVEL if car.draft_time > 0.0 else 0.0
+	level = move_toward(level, target, (ATTACK if target > level else RELEASE) * delta)
 	if not active:
 		_left = 0.0
 	var ignited := car.boost_count != _boosts and active

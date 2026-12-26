@@ -31,6 +31,8 @@ const SKID_TIRES_TIME := 1.5
 const SKID_TIRED := 0.45
 const SCRAPE_DB := 3.0  ## Pneu raspando no meio-fio.
 const WALK_DB := -2.0  ## Rodando na calçada.
+const WIND_DB := -4.0  ## Vento do vácuo, no máximo.
+const WIND_RESPONSE := 4.0  ## Por segundo: entrada e saída do vento.
 const SILENT_DB := -80.0
 ## Som próprio de cada solavanco e o volume dele: [arquivo, dB]. Os outros
 ## (buraco e lombada) usam a queda da capotagem.
@@ -58,6 +60,9 @@ var _skid_loops := {}
 var _offroad: AudioStreamPlayer
 var _scrape: AudioStreamPlayer
 var _sidewalk: AudioStreamPlayer
+var _wind: AudioStreamPlayer
+var _wind_level := 0.0
+var _drafts := 0  ## Embalos já ouvidos ([member CarPhysics.draft_count]).
 var _last_gear := 1
 var _last_speed := 0.0
 var _skid_time := 0.0
@@ -89,6 +94,7 @@ func _ready() -> void:
 	_offroad = _loop("offroad")
 	_scrape = _loop("curb_scrape")
 	_sidewalk = _loop("sidewalk")
+	_wind = _loop("draft_wind")
 
 
 func _loop(sfx: String) -> AudioStreamPlayer:
@@ -126,6 +132,18 @@ func update_from(
 	_sidewalk.pitch_scale = lerpf(0.6, 1.4, clampf(car.speed_percent(), 0.0, 1.0))
 	_play_events(car, running)
 	_last_speed = car.speed
+
+
+## Vento do vácuo: sobe de volume e de tom conforme enche, e um sopro quando
+## o embalo começa.
+func update_wind(car: CarPhysics, slipstream: Slipstream, delta: float) -> void:
+	var target := lerpf(0.2, 1.0, slipstream.charge) if slipstream.leader else 0.0
+	_wind_level = move_toward(_wind_level, target, WIND_RESPONSE * delta)
+	_wind.pitch_scale = lerpf(0.8, 1.25, slipstream.charge)
+	_set_gain(_wind, volume_db + WIND_DB, _wind_level)
+	if car.draft_count != _drafts:
+		Audio.play("draft_boost", 1.0, volume_db + EVENT_DB)
+	_drafts = car.draft_count
 
 
 func _update_engine(car: CarPhysics, running: bool, throttle: float, delta: float) -> void:
