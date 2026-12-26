@@ -383,7 +383,7 @@
 			"scenery": [["zebu", 4], ["carnauba", 2], ["tree", 3], ["bush", 2]],
 			"scenery_gap": [7, 18],
 			"scenery_offset": [1.7, 4.2],
-			"weather": [["clear", 6], ["storm", 2], ["night", 1]]
+			"weather": [["hot_sun", 3], ["clear", 3], ["storm", 2], ["night", 1]]
 		},
 		"serra_de_natividade": {
 			"_comment": "Casario e a igreja de pedra inacabada no pé da serra; casas coloridas, pedras e árvores do cerrado. De junho a agosto não chove.",
@@ -405,7 +405,7 @@
 			"scenery": [["house_yellow", 2], ["house_blue", 1], ["house_pink", 1], ["tree", 3], ["rock", 2], ["shrub_dry", 2]],
 			"scenery_gap": [7, 18],
 			"scenery_offset": [1.7, 4.2],
-			"weather": [["clear", 7], ["storm", 2], ["night", 1]]
+			"weather": [["hot_sun", 5], ["clear", 2], ["storm", 2], ["night", 1]]
 		},
 		"jalapao": {
 			"_comment": "Mesas de pedra e dunas douradas; capim dourado, dunas e pedras vermelhas. Dias de 34 graus e chuva zero em julho: sol forte.",
@@ -427,7 +427,7 @@
 			"scenery": [["golden_grass", 5], ["dune", 2], ["red_rock", 3], ["carnauba", 2]],
 			"scenery_gap": [8, 20],
 			"scenery_offset": [1.9, 4.4],
-			"weather": [["clear", 9], ["storm", 1], ["night", 1]]
+			"weather": [["hot_sun", 6], ["clear", 3], ["storm", 1], ["night", 1]]
 		},
 		"lago_de_palmas": {
 			"_comment": "Avenidas largas, a serra e a ponte comprida sobre o lago. Pôr do sol e noite quente; chove de outubro a abril.",
@@ -448,7 +448,7 @@
 			"scenery": [["lamp", 4], ["carnauba", 3], ["bush", 2], ["tree", 2]],
 			"scenery_gap": [7, 18],
 			"scenery_offset": [1.7, 4.2],
-			"weather": [["night", 5], ["clear", 4], ["storm", 2]]
+			"weather": [["night", 5], ["hot_sun", 2], ["clear", 2], ["storm", 2]]
 		},
 		"castanhais": {
 			"_comment": "Castanheiras acima da mata e o encontro de dois rios barrentos. Mais de 300 mm em janeiro e março; céu fechado antes da chuva.",
@@ -492,7 +492,7 @@
 			"scenery": [["parasol", 4], ["coconut", 3], ["straw_hut", 2], ["raft", 1]],
 			"scenery_gap": [7, 18],
 			"scenery_offset": [1.7, 4.2],
-			"weather": [["clear", 6], ["rain", 3], ["storm", 1]]
+			"weather": [["hot_sun", 3], ["clear", 3], ["rain", 3], ["storm", 1]]
 		},
 		"ver_o_peso": {
 			"_comment": "Mercado de ferro, casario e barcos de vela na baía. A chuva da tarde passa de 390 mm em março e abril.",
@@ -537,7 +537,7 @@
 			"scenery": [["straw_hut", 3], ["coconut", 2], ["acai", 2], ["bush", 3]],
 			"scenery_gap": [8, 20],
 			"scenery_offset": [1.9, 4.4],
-			"weather": [["clear", 7], ["rain", 2], ["cloudy", 1]]
+			"weather": [["hot_sun", 5], ["clear", 2], ["rain", 2], ["cloudy", 1]]
 		},
 		"festival_dos_bois": {
 			"_comment": "Noite de festival em junho: arquibancada vermelha de um lado, azul do outro, e as alegorias dos dois bois.",
@@ -649,7 +649,7 @@
 			"scenery": [["soy", 5], ["silo", 2], ["harvester", 1], ["tree", 2]],
 			"scenery_gap": [7, 18],
 			"scenery_offset": [1.7, 4.2],
-			"weather": [["clear", 6], ["storm", 2], ["cloudy", 1], ["night", 1]]
+			"weather": [["hot_sun", 4], ["clear", 2], ["storm", 2], ["cloudy", 1], ["night", 1]]
 		},
 		"transpantaneira": {
 			"_comment": "Planície alagada com tuiuiús, jacarés, capivaras e palmeiras. A cheia acompanha a chuva de dezembro a março (185 a 245 mm).",
@@ -672,7 +672,7 @@
 			"scenery": [["jabiru", 3], ["caiman", 2], ["capybara", 2], ["lily_pads", 3], ["carnauba", 3]],
 			"scenery_gap": [8, 20],
 			"scenery_offset": [1.7, 4.2],
-			"weather": [["rain", 4], ["clear", 4], ["storm", 2], ["cloudy", 1]]
+			"weather": [["rain", 4], ["hot_sun", 2], ["clear", 2], ["storm", 2], ["cloudy", 1]]
 		},
 		"chapada_dos_guimaraes": {
 			"_comment": "Paredão vermelho com a queda comprida; pedras, cupinzeiros e árvores do cerrado. A neblina sobe o paredão nas frentes frias do meio do ano.",
@@ -715,7 +715,7 @@
 			"scenery": [["lamp", 4], ["tree", 3], ["ipe_yellow", 1], ["bush", 2]],
 			"scenery_gap": [7, 18],
 			"scenery_offset": [1.7, 4.2],
-			"weather": [["night", 5], ["clear", 4], ["storm", 2]]
+			"weather": [["night", 5], ["hot_sun", 2], ["clear", 2], ["storm", 2]]
 		},
 		"tres_lagoas": {
 			"_comment": "Fileiras de eucalipto e a fábrica de celulose, na terra vermelha. Inverno seco (17 mm em julho) e verão de 32 graus.",
@@ -738,7 +738,7 @@
 			"scenery": [["eucalyptus", 6], ["termite_mound", 1], ["bush", 3], ["lamp", 1]],
 			"scenery_gap": [6, 14],
 			"scenery_offset": [1.7, 4.2],
-			"weather": [["cloudy", 4], ["clear", 4], ["rain", 2], ["night", 1]]
+			"weather": [["cloudy", 4], ["hot_sun", 2], ["clear", 2], ["rain", 2], ["night", 1]]
 		},
 		"corumba": {
 			"_comment": "O casario do porto no barranco claro do rio Paraguai; casas coloridas, barcos e pedras. Setembro e outubro passam de 33 graus.",
@@ -760,7 +760,7 @@
 			"scenery": [["house_yellow", 2], ["house_blue", 2], ["house_pink", 1], ["carnauba", 3], ["capybara", 1]],
 			"scenery_gap": [7, 18],
 			"scenery_offset": [1.7, 4.2],
-			"weather": [["clear", 7], ["storm", 1], ["night", 1]]
+			"weather": [["hot_sun", 5], ["clear", 2], ["storm", 1], ["night", 1]]
 		},
 		"aguas_de_bonito": {
 			"_comment": "Rio transparente com cascatinhas ao pé da serra; mata, pedras e ipês. No inverno a água fica mais clara e a madrugada chega a 15 graus.",
@@ -805,7 +805,7 @@
 			"scenery": [["ipe_purple", 4], ["ipe_yellow", 3], ["lamp", 2], ["bush", 2]],
 			"scenery_gap": [7, 18],
 			"scenery_offset": [1.7, 4.2],
-			"weather": [["storm", 4], ["clear", 4], ["rain", 2], ["night", 1]]
+			"weather": [["storm", 4], ["hot_sun", 2], ["clear", 2], ["rain", 2], ["night", 1]]
 		},
 		"chapada_dos_veadeiros": {
 			"_comment": "O morro da Baleia e a vereda de buritis; lobo-guará, cupinzeiros e pedras no campo. Um milímetro de chuva em julho e até 386 em novembro.",
@@ -893,7 +893,7 @@
 			"scenery": [["ipe_yellow", 3], ["tree", 3], ["lamp", 3], ["bush", 2]],
 			"scenery_gap": [7, 18],
 			"scenery_offset": [1.7, 4.2],
-			"weather": [["clear", 6], ["storm", 2], ["night", 2]]
+			"weather": [["hot_sun", 4], ["clear", 2], ["storm", 2], ["night", 2]]
 		},
 		"canions_de_capitolio": {
 			"_comment": "Água verde da represa entre paredões e cascatas; pedras, barcos e mata rala. Inverno de sol com 11 mm em julho e verão de 280 mm.",
@@ -1072,7 +1072,7 @@
 			"scenery": [["coconut", 4], ["kiosk", 2], ["parasol", 3], ["lamp", 2]],
 			"scenery_gap": [7, 18],
 			"scenery_offset": [1.7, 4.2],
-			"weather": [["clear", 6], ["storm", 2], ["night", 2]]
+			"weather": [["hot_sun", 3], ["clear", 3], ["storm", 2], ["night", 2]]
 		},
 		"mantiqueira": {
 			"_comment": "Araucárias, chalés e hortênsias aos pés da Pedra do Baú. A cidade mais alta do país: madrugadas de 5 graus, geada no inverno e neblina no verão.",
@@ -1637,7 +1637,7 @@
 				{
 					"name": "Natividade",
 					"theme": "serra_de_natividade",
-					"weather": "clear",
+					"weather": "hot_sun",
 					"layout": [[115, 350], [112, 284], [110, 240], [162, 228], [188, 222], [240, 210], [236, 158], [234, 132], [230, 80], [290, 76], [320, 74], [380, 70], [387, 130], [393, 170], [400, 230], [452, 238], [478, 242], [530, 250], [537, 190], [543, 140], [550, 80], [610, 80], [660, 80], [720, 80], [727, 140], [733, 190], [740, 250], [796, 258], [824, 262], [880, 270], [876, 322], [874, 348], [870, 400], [810, 395], [710, 385], [650, 380], [642, 428], [638, 452], [630, 500], [689, 511], [791, 529], [850, 540], [846, 588], [844, 612], [840, 660], [780, 660], [520, 660], [460, 660], [452, 612], [448, 588], [440, 540], [472, 492], [488, 468], [520, 420], [476, 392], [454, 378], [410, 350], [362, 378], [338, 392], [290, 420], [293, 480], [297, 560], [300, 620], [240, 627], [180, 633], [120, 640], [119, 580]],
 					"seed": 5629,
 					"length": 1700,
@@ -1647,7 +1647,7 @@
 				{
 					"name": "Mateiros",
 					"theme": "jalapao",
-					"weather": "clear",
+					"weather": "hot_sun",
 					"layout": [[470, 80], [730, 88], [790, 90], [839, 124], [871, 146], [920, 180], [892, 224], [878, 246], [850, 290], [791, 282], [689, 268], [630, 260], [602, 300], [588, 320], [560, 360], [612, 390], [648, 410], [700, 440], [759, 431], [841, 419], [900, 410], [915, 468], [925, 512], [940, 570], [889, 601], [841, 629], [790, 660], [731, 650], [619, 630], [560, 620], [528, 572], [512, 548], [480, 500], [432, 516], [408, 524], [360, 540], [348, 584], [342, 606], [330, 650], [270, 647], [210, 643], [150, 640], [123, 586], [107, 554], [80, 500], [131, 469], [159, 451], [210, 420], [269, 409], [311, 401], [370, 390], [378, 342], [382, 318], [390, 270], [330, 273], [270, 277], [210, 280], [161, 246], [129, 224], [80, 190], [112, 146], [128, 124], [160, 80], [220, 80]],
 					"seed": 5666,
 					"length": 1700,
@@ -1702,7 +1702,7 @@
 				{
 					"name": "Santarém",
 					"theme": "alter_do_chao",
-					"weather": "clear",
+					"weather": "hot_sun",
 					"layout": [[580, 650], [430, 643], [370, 640], [354, 596], [346, 574], [330, 530], [381, 499], [429, 471], [480, 440], [460, 396], [450, 374], [430, 330], [375, 354], [325, 376], [270, 400], [239, 451], [221, 479], [190, 530], [138, 518], [112, 512], [60, 500], [67, 440], [73, 400], [80, 340], [134, 313], [186, 287], [240, 260], [292, 236], [318, 224], [370, 200], [354, 156], [346, 134], [330, 90], [388, 75], [422, 65], [480, 50], [524, 91], [556, 119], [600, 160], [584, 208], [576, 232], [560, 280], [612, 300], [638, 310], [690, 330], [732, 288], [758, 262], [800, 220], [792, 164], [788, 136], [780, 80], [836, 80], [864, 80], [920, 80], [931, 139], [949, 241], [960, 300], [916, 341], [884, 369], [840, 410], [784, 418], [756, 422], [700, 430], [708, 470], [712, 490], [720, 530], [780, 533], [840, 537], [900, 540], [892, 584], [888, 606], [880, 650], [820, 650]],
 					"seed": 5851,
 					"length": 1700,
@@ -1765,7 +1765,7 @@
 				{
 					"name": "Sinop",
 					"theme": "lavouras_de_sinop",
-					"weather": "clear",
+					"weather": "hot_sun",
 					"layout": [[420, 640], [150, 640], [90, 640], [87, 580], [83, 510], [80, 450], [140, 446], [180, 444], [240, 440], [244, 396], [246, 374], [250, 330], [190, 326], [150, 324], [90, 320], [88, 260], [82, 140], [80, 80], [140, 78], [360, 72], [420, 70], [424, 122], [426, 148], [430, 200], [482, 204], [508, 206], [560, 210], [564, 154], [566, 126], [570, 70], [630, 72], [860, 78], [920, 80], [922, 140], [928, 270], [930, 330], [870, 330], [760, 330], [700, 330], [696, 378], [694, 402], [690, 450], [750, 453], [860, 457], [920, 460], [917, 520], [913, 580], [910, 640], [850, 640]],
 					"seed": 6036,
 					"length": 1700,
@@ -1821,7 +1821,7 @@
 				{
 					"name": "Corumbá",
 					"theme": "corumba",
-					"weather": "clear",
+					"weather": "hot_sun",
 					"layout": [[520, 650], [240, 650], [180, 650], [140, 606], [120, 584], [80, 540], [108, 492], [122, 468], [150, 420], [207, 438], [253, 452], [310, 470], [358, 438], [382, 422], [430, 390], [406, 346], [394, 324], [370, 280], [310, 277], [250, 273], [190, 270], [146, 230], [124, 210], [80, 170], [124, 130], [146, 110], [190, 70], [250, 72], [370, 78], [430, 80], [476, 119], [514, 151], [560, 190], [552, 246], [548, 274], [540, 330], [584, 366], [606, 384], [650, 420], [699, 386], [731, 364], [780, 330], [749, 279], [731, 251], [700, 200], [728, 152], [742, 128], [770, 80], [829, 91], [871, 99], [930, 110], [935, 170], [945, 270], [950, 330], [917, 380], [883, 430], [850, 480], [882, 520], [898, 540], [930, 580], [898, 608], [882, 622], [850, 650], [790, 650]],
 					"seed": 6221,
 					"length": 1800,
@@ -1886,7 +1886,7 @@
 				},
 				{
 					"name": "Goiânia",
-					"weather": "clear",
+					"weather": "hot_sun",
 					"layout": [[90, 305], [90, 248], [90, 210], [146, 206], [174, 204], [230, 200], [238, 148], [242, 122], [250, 70], [310, 74], [360, 76], [420, 80], [432, 128], [438, 152], [450, 200], [498, 196], [522, 194], [570, 190], [586, 138], [594, 112], [610, 60], [669, 70], [731, 80], [790, 90], [790, 150], [790, 180], [790, 240], [848, 255], [882, 265], [940, 280], [940, 340], [940, 380], [940, 440], [880, 444], [850, 446], [790, 450], [783, 510], [777, 550], [770, 610], [712, 625], [678, 635], [620, 650], [600, 598], [590, 572], [570, 520], [514, 520], [486, 520], [430, 520], [418, 572], [412, 598], [400, 650], [340, 650], [290, 650], [230, 650], [222, 614], [218, 596], [210, 560], [162, 556], [138, 554], [90, 550], [90, 490]],
 					"seed": 6443,
 					"length": 1800,
