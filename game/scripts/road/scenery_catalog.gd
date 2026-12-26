@@ -59,6 +59,20 @@ const TYPES := {
 	"lily_pads": {"w": 1700.0, "h": 260.0, "solid": false},
 	"boi_red": {"w": 1000.0, "h": 1300.0, "hit": 400.0, "solid": true},
 	"boi_blue": {"w": 1000.0, "h": 1300.0, "hit": 400.0, "solid": true},
+	# Centro-Oeste.
+	"silo": {"w": 1200.0, "h": 2000.0, "solid": true},
+	"soy": {"w": 1300.0, "h": 300.0, "solid": false},
+	"harvester": {"w": 1900.0, "h": 1200.0, "solid": true, "shadow": true},
+	"termite_mound": {"w": 560.0, "h": 760.0, "solid": true, "shadow": true},
+	"jabiru": {"w": 640.0, "h": 1150.0, "hit": 300.0, "solid": true, "shadow": true},
+	"caiman": {"w": 1500.0, "h": 300.0, "solid": true, "shadow": true},
+	"capybara": {"w": 900.0, "h": 600.0, "solid": true, "shadow": true},
+	"ipe_yellow": {"w": 1300.0, "h": 1900.0, "hit": 300.0, "solid": true},
+	"ipe_purple": {"w": 1300.0, "h": 1900.0, "hit": 300.0, "solid": true},
+	"eucalyptus": {"w": 640.0, "h": 2700.0, "hit": 260.0, "solid": true},
+	"water_slide": {"w": 1900.0, "h": 1700.0, "solid": true},
+	"house_white": {"w": 1300.0, "h": 1250.0, "solid": true},
+	"maned_wolf": {"w": 900.0, "h": 950.0, "solid": true, "shadow": true},
 }
 
 const ATLAS_PATH := "res://assets/sprites/scenery.png"

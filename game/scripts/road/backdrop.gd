@@ -24,7 +24,7 @@ extends RefCounted
 ## estilo "snow_peaks" tem uma colina arredondada verde-escura à esquerda,
 ## picos altos e escarpados cobertos de neve ao centro e à direita, uma faixa
 ## de árvores escuras na base e uma pequena construção vermelha. Os fundos
-## das regiões do Brasil ficam em [BackdropNordeste] e [BackdropNorte].
+## das regiões do Brasil ficam nas classes que herdam de [BackdropRegion].
 
 const TILE_W := 512
 const FAR_H := 40
@@ -108,7 +108,7 @@ func _build_city(
 ) -> bool:
 	var look := _HarborLook.new(palette, fog * 0.3, fog_color)
 	var empty := Image.create(TILE_W, 1, false, Image.FORMAT_RGBA8)
-	for region: GDScript in [BackdropNordeste, BackdropNorte]:
+	for region: GDScript in [BackdropNordeste, BackdropNorte, BackdropCentroOeste]:
 		if style in region.STYLES:
 			var pair: Array[Image] = region.new().layers(style, self, look, rng)
 			far = ImageTexture.create_from_image(pair[0])

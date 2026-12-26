@@ -10,7 +10,8 @@ func _champ() -> Championship:
 func _backdrops() -> Array[GDScript]:
 	var ne: GDScript = BackdropNordeste
 	var no: GDScript = BackdropNorte
-	return [ne, ne, ne, ne, no, no, no]
+	var co: GDScript = BackdropCentroOeste
+	return [ne, ne, ne, ne, no, no, no, co, co, co]
 
 
 func test_pelotas_has_gray_flats_scenery() -> void:

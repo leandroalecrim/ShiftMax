@@ -628,44 +628,272 @@
 			"scenery_offset": [1.7, 4.2],
 			"weather": [["storm", 5], ["rain", 3], ["clear", 2], ["night", 1]]
 		},
-		"cerrado": {
-			"_comment": "Provisório até a região ganhar cenários próprios.",
+		"lavouras_de_sinop": {
+			"_comment": "Soja em fileiras, silos e colheitadeiras na borda da mata. Quase 310 mm em janeiro e 33 graus na seca, de junho a agosto.",
+			"backdrop": "lavoura",
+			"grass_detail": true,
+			"period": "day",
+			"solid_near_grass": true,
+			"bottom_bar": true,
+			"post_type": "post_dark",
 			"palette": {
-				"grass_light": "a8b058",
-				"grass_dark": "98a04c",
-				"hills_near": "6f8a50",
-				"hills_far": "8fa07c",
-				"sky_top": "2b7bd6",
-				"sky_horizon": "d6e8f0"
+				"grass_light": "6cae40",
+				"grass_dark": "5c9a36",
+				"rumble_light": "e8e8e8",
+				"rumble_dark": "d0402f",
+				"hills_far": "7f9e98",
+				"hills_near": "6f8f88",
+				"sky_top": "2f84d8",
+				"sky_horizon": "d4eaf0"
 			},
-			"scenery": [["tree", 3], ["bush", 4], ["red_rock", 2], ["shrub_dry", 2]],
-			"weather": [["clear", 6], ["storm", 2], ["night", 1]]
+			"scenery": [["soy", 5], ["silo", 2], ["harvester", 1], ["tree", 2]],
+			"scenery_gap": [7, 18],
+			"scenery_offset": [1.7, 4.2],
+			"weather": [["clear", 6], ["storm", 2], ["cloudy", 1], ["night", 1]]
 		},
-		"amazonia": {
-			"_comment": "Provisório até a região ganhar cenários próprios.",
+		"transpantaneira": {
+			"_comment": "Planície alagada com tuiuiús, jacarés, capivaras e palmeiras. A cheia acompanha a chuva de dezembro a março (185 a 245 mm).",
+			"backdrop": "pantanal",
+			"grass_detail": true,
+			"period": "day",
+			"solid_near_grass": true,
+			"bottom_bar": true,
+			"post_type": "post_dark",
 			"palette": {
-				"grass_light": "3fa24a",
-				"grass_dark": "338c3d",
-				"hills_near": "25683a",
-				"hills_far": "4f9068",
-				"sky_top": "3f7fb8",
-				"sky_horizon": "bcdce4"
+				"grass_light": "82a848",
+				"grass_dark": "74983e",
+				"rumble_light": "e8e8e8",
+				"rumble_dark": "c8762f",
+				"hills_far": "7f9e98",
+				"hills_near": "6f8f88",
+				"sky_top": "4f84b0",
+				"sky_horizon": "cfdedc"
 			},
-			"scenery": [["tree", 6], ["carnauba", 2], ["shrub", 3], ["bush", 2]],
-			"weather": [["rain", 4], ["storm", 2], ["clear", 3], ["night", 1]]
+			"scenery": [["jabiru", 3], ["caiman", 2], ["capybara", 2], ["lily_pads", 3], ["carnauba", 3]],
+			"scenery_gap": [8, 20],
+			"scenery_offset": [1.7, 4.2],
+			"weather": [["rain", 4], ["clear", 4], ["storm", 2], ["cloudy", 1]]
 		},
-		"pantanal": {
-			"_comment": "Provisório até a região ganhar cenários próprios.",
+		"chapada_dos_guimaraes": {
+			"_comment": "Paredão vermelho com a queda comprida; pedras, cupinzeiros e árvores do cerrado. A neblina sobe o paredão nas frentes frias do meio do ano.",
+			"backdrop": "veu_de_noiva",
+			"period": "morning",
+			"solid_near_grass": true,
+			"bottom_bar": true,
+			"post_type": "post",
 			"palette": {
-				"grass_light": "7cb050",
-				"grass_dark": "6c9e44",
-				"hills_near": "4f8a5a",
-				"hills_far": "7fa890",
-				"sky_top": "2f86d4",
-				"sky_horizon": "cfe8ee"
+				"grass_light": "a2a650",
+				"grass_dark": "929644",
+				"rumble_light": "e8e8e8",
+				"rumble_dark": "c4622f",
+				"hills_far": "7f9e98",
+				"hills_near": "6f8f88",
+				"sky_top": "4a88cc",
+				"sky_horizon": "e2ddc8"
 			},
-			"scenery": [["carnauba", 3], ["tree", 3], ["bush", 3]],
-			"weather": [["clear", 5], ["rain", 2], ["fog", 1], ["night", 1]]
+			"scenery": [["red_rock", 4], ["termite_mound", 3], ["tree", 2], ["shrub_dry", 3]],
+			"scenery_gap": [7, 18],
+			"scenery_offset": [1.7, 4.2],
+			"weather": [["fog", 3], ["cloudy", 3], ["clear", 4], ["storm", 2]]
+		},
+		"noite_de_cuiaba": {
+			"_comment": "Torres, a arena iluminada e a beira do rio, numa das capitais mais quentes do país: 33 graus em setembro e noites abafadas.",
+			"backdrop": "cuiaba",
+			"solid_near_grass": true,
+			"bottom_bar": true,
+			"post_type": "post_blue",
+			"palette": {
+				"grass_light": "7aa44c",
+				"grass_dark": "6b9441",
+				"rumble_light": "e8e8e8",
+				"rumble_dark": "e0a030",
+				"hills_far": "7f9e98",
+				"hills_near": "6f8f88",
+				"sky_top": "2f78c8",
+				"sky_horizon": "eedcb8"
+			},
+			"scenery": [["lamp", 4], ["tree", 3], ["ipe_yellow", 1], ["bush", 2]],
+			"scenery_gap": [7, 18],
+			"scenery_offset": [1.7, 4.2],
+			"weather": [["night", 5], ["clear", 4], ["storm", 2]]
+		},
+		"tres_lagoas": {
+			"_comment": "Fileiras de eucalipto e a fábrica de celulose, na terra vermelha. Inverno seco (17 mm em julho) e verão de 32 graus.",
+			"backdrop": "eucaliptos",
+			"dirt_detail": true,
+			"period": "day",
+			"solid_near_grass": true,
+			"bottom_bar": true,
+			"post_type": "post",
+			"palette": {
+				"grass_light": "b0814e",
+				"grass_dark": "a07343",
+				"rumble_light": "e8e8e8",
+				"rumble_dark": "2f8a5a",
+				"hills_far": "7f9e98",
+				"hills_near": "6f8f88",
+				"sky_top": "5a8cc0",
+				"sky_horizon": "d6dedc"
+			},
+			"scenery": [["eucalyptus", 6], ["termite_mound", 1], ["bush", 3], ["lamp", 1]],
+			"scenery_gap": [6, 14],
+			"scenery_offset": [1.7, 4.2],
+			"weather": [["cloudy", 4], ["clear", 4], ["rain", 2], ["night", 1]]
+		},
+		"corumba": {
+			"_comment": "O casario do porto no barranco claro do rio Paraguai; casas coloridas, barcos e pedras. Setembro e outubro passam de 33 graus.",
+			"backdrop": "porto_geral",
+			"period": "afternoon",
+			"solid_near_grass": true,
+			"bottom_bar": true,
+			"post_type": "post",
+			"palette": {
+				"grass_light": "b4a462",
+				"grass_dark": "a49556",
+				"rumble_light": "e8e8e8",
+				"rumble_dark": "2f68c8",
+				"hills_far": "7f9e98",
+				"hills_near": "6f8f88",
+				"sky_top": "2a80d6",
+				"sky_horizon": "ecdcb4"
+			},
+			"scenery": [["house_yellow", 2], ["house_blue", 2], ["house_pink", 1], ["carnauba", 3], ["capybara", 1]],
+			"scenery_gap": [7, 18],
+			"scenery_offset": [1.7, 4.2],
+			"weather": [["clear", 7], ["storm", 1], ["night", 1]]
+		},
+		"aguas_de_bonito": {
+			"_comment": "Rio transparente com cascatinhas ao pé da serra; mata, pedras e ipês. No inverno a água fica mais clara e a madrugada chega a 15 graus.",
+			"backdrop": "rio_claro",
+			"grass_detail": true,
+			"period": "morning",
+			"solid_near_grass": true,
+			"bottom_bar": true,
+			"post_type": "post_blue",
+			"palette": {
+				"grass_light": "58a848",
+				"grass_dark": "4a963d",
+				"rumble_light": "e8e8e8",
+				"rumble_dark": "2f9ab4",
+				"hills_far": "7f9e98",
+				"hills_near": "6f8f88",
+				"sky_top": "3a90d8",
+				"sky_horizon": "cdeaea"
+			},
+			"scenery": [["tree", 4], ["rock", 2], ["ipe_purple", 1], ["shrub", 3], ["capybara", 1]],
+			"scenery_gap": [7, 18],
+			"scenery_offset": [1.7, 4.2],
+			"weather": [["clear", 5], ["rain", 3], ["fog", 1], ["cloudy", 1]]
+		},
+		"cidade_dos_ipes": {
+			"_comment": "Avenida de ipês floridos em Campo Grande, com torres ao fundo. O temporal de fim de tarde é de outubro a março.",
+			"backdrop": "ipes",
+			"period": "afternoon",
+			"solid_near_grass": true,
+			"bottom_bar": true,
+			"post_type": "post",
+			"palette": {
+				"grass_light": "64a84a",
+				"grass_dark": "55963e",
+				"rumble_light": "e8e8e8",
+				"rumble_dark": "9a4ab0",
+				"hills_far": "7f9e98",
+				"hills_near": "6f8f88",
+				"sky_top": "5a7ea0",
+				"sky_horizon": "c8d2d4"
+			},
+			"scenery": [["ipe_purple", 4], ["ipe_yellow", 3], ["lamp", 2], ["bush", 2]],
+			"scenery_gap": [7, 18],
+			"scenery_offset": [1.7, 4.2],
+			"weather": [["storm", 4], ["clear", 4], ["rain", 2], ["night", 1]]
+		},
+		"chapada_dos_veadeiros": {
+			"_comment": "O morro da Baleia e a vereda de buritis; lobo-guará, cupinzeiros e pedras no campo. Um milímetro de chuva em julho e até 386 em novembro.",
+			"backdrop": "veadeiros",
+			"period": "day",
+			"solid_near_grass": true,
+			"bottom_bar": true,
+			"post_type": "post",
+			"palette": {
+				"grass_light": "b0b456",
+				"grass_dark": "a0a44a",
+				"rumble_light": "e8e8e8",
+				"rumble_dark": "c4622f",
+				"hills_far": "7f9e98",
+				"hills_near": "6f8f88",
+				"sky_top": "2f84d8",
+				"sky_horizon": "e4e6d0"
+			},
+			"scenery": [["carnauba", 3], ["termite_mound", 3], ["maned_wolf", 1], ["rock", 3], ["shrub_dry", 2]],
+			"scenery_gap": [8, 20],
+			"scenery_offset": [1.7, 4.2],
+			"weather": [["clear", 7], ["storm", 2], ["fog", 1]]
+		},
+		"aguas_quentes": {
+			"_comment": "Hotéis e toboáguas de Caldas Novas à noite, com vapor nas piscinas. As madrugadas de junho e julho caem a 15 graus.",
+			"backdrop": "termas",
+			"period": "night",
+			"solid_near_grass": true,
+			"bottom_bar": true,
+			"post_type": "post_blue",
+			"palette": {
+				"grass_light": "74aa56",
+				"grass_dark": "659a48",
+				"rumble_light": "e8e8e8",
+				"rumble_dark": "2fa0c8",
+				"hills_far": "7f9e98",
+				"hills_near": "6f8f88",
+				"sky_top": "2f84d0",
+				"sky_horizon": "e4ddc8"
+			},
+			"scenery": [["water_slide", 2], ["coconut", 3], ["parasol", 2], ["lamp", 3]],
+			"scenery_gap": [8, 20],
+			"scenery_offset": [1.7, 4.2],
+			"weather": [["night", 5], ["clear", 4], ["storm", 1]]
+		},
+		"pirenopolis": {
+			"_comment": "A matriz e as casas brancas de janela azul ao pé da serra; ladeiras de pedra. Chove 291 mm em dezembro.",
+			"backdrop": "pirineus",
+			"grass_detail": true,
+			"solid_near_grass": true,
+			"bottom_bar": true,
+			"post_type": "post",
+			"palette": {
+				"grass_light": "6caa4e",
+				"grass_dark": "5d9942",
+				"rumble_light": "e8e8e8",
+				"rumble_dark": "2f6ab0",
+				"hills_far": "7f9e98",
+				"hills_near": "6f8f88",
+				"sky_top": "5f86a8",
+				"sky_horizon": "cdd8d6"
+			},
+			"scenery": [["house_white", 5], ["tree", 3], ["ipe_yellow", 1], ["bush", 2], ["rock", 1]],
+			"scenery_gap": [6, 15],
+			"scenery_offset": [1.7, 4.2],
+			"weather": [["rain", 4], ["clear", 4], ["cloudy", 2], ["night", 1]]
+		},
+		"goiania": {
+			"_comment": "Torres, parque com lago e o relógio art déco no fim da tarde; ipês e árvores na avenida. Setembro chega a 32 graus.",
+			"backdrop": "art_deco",
+			"period": "afternoon",
+			"solid_near_grass": true,
+			"bottom_bar": true,
+			"post_type": "post",
+			"palette": {
+				"grass_light": "7cb250",
+				"grass_dark": "6da044",
+				"rumble_light": "e8e8e8",
+				"rumble_dark": "e0a030",
+				"hills_far": "7f9e98",
+				"hills_near": "6f8f88",
+				"sky_top": "3a80cc",
+				"sky_horizon": "f0dcb8"
+			},
+			"scenery": [["ipe_yellow", 3], ["tree", 3], ["lamp", 3], ["bush", 2]],
+			"scenery_gap": [7, 18],
+			"scenery_offset": [1.7, 4.2],
+			"weather": [["clear", 6], ["storm", 2], ["night", 2]]
 		},
 		"litoral": {
 			"_comment": "Provisório até a região ganhar cenários próprios.",
@@ -756,31 +984,6 @@
 			"scenery_gap": [9, 26],
 			"scenery_offset": [1.7, 4.5],
 			"weather": [["clear", 5], ["cloudy", 2], ["rain", 1], ["night", 1]]
-		},
-		"mesa": {
-			"_comment": "Laterais de terra em faixas marrom e bege, zebras roxas e cinza-claro, pilhas de pneus, pedras e marcadores escuros; ao fundo, céu lavanda, um monólito de rocha e árvores de copa achatada.",
-			"backdrop": "mesa",
-			"dirt_detail": true,
-			"solid_near_grass": true,
-			"bottom_bar": true,
-			"post_type": "post_dark",
-			"palette": {
-				"grass_light": "d9a06a",
-				"grass_dark": "c17f4c",
-				"rumble_light": "cfd1d8",
-				"rumble_dark": "6a4fc8",
-				"lane": "dfe2e6",
-				"road_light": "74737a",
-				"road_dark": "6c6b72",
-				"hills_far": "7f9e98",
-				"hills_near": "6f8f88",
-				"sky_top": "a3b4ea",
-				"sky_horizon": "c8cff2"
-			},
-			"scenery": [["rock", 3], ["tire_stack", 2], ["shrub_dry", 2], ["post_dark", 2]],
-			"scenery_gap": [8, 22],
-			"scenery_offset": [1.6, 4.2],
-			"weather": [["clear", 6], ["cloudy", 1], ["night", 1]]
 		},
 		"midnight": {
 			"_comment": "Rodovia à noite quase reta, zebras azuis e cinza-claro, faixas que se apagam ao longe, laterais escuras e pilhas de pneus com faixas claras e escuras só à direita; ao fundo, céu azul-marinho, encosta escura com pontos índigo à direita e silhuetas pequenas à esquerda.",
@@ -1263,62 +1466,91 @@
 		{
 			"id": "mt",
 			"name": "Mato Grosso",
-			"theme": "cerrado",
+			"theme": "noite_de_cuiaba",
 			"races": [
 				{
 					"name": "Sinop",
-					"theme": "amazonia",
-					"seed": 2036,
-					"length": 1560,
-					"curviness": 0.63,
-					"hilliness": 0.0,
+					"theme": "lavouras_de_sinop",
+					"weather": "clear",
+					"layout": [[420, 640], [150, 640], [90, 640], [87, 580], [83, 510], [80, 450], [140, 446], [180, 444], [240, 440], [244, 396], [246, 374], [250, 330], [190, 326], [150, 324], [90, 320], [88, 260], [82, 140], [80, 80], [140, 78], [360, 72], [420, 70], [424, 122], [426, 148], [430, 200], [482, 204], [508, 206], [560, 210], [564, 154], [566, 126], [570, 70], [630, 72], [860, 78], [920, 80], [922, 140], [928, 270], [930, 330], [870, 330], [760, 330], [700, 330], [696, 378], [694, 402], [690, 450], [750, 453], [860, 457], [920, 460], [917, 520], [913, 580], [910, 640], [850, 640]],
+					"seed": 6036,
+					"length": 1700,
+					"hilliness": 0.2,
 					"laps": 3
 				},
 				{
 					"name": "Poconé",
-					"theme": "pantanal",
-					"seed": 2073,
-					"length": 1300,
-					"curviness": 0.68,
-					"hilliness": 0.14,
+					"theme": "transpantaneira",
+					"weather": "rain",
+					"layout": [[110, 310], [110, 170], [110, 110], [162, 90], [188, 80], [240, 60], [264, 112], [276, 138], [300, 190], [348, 158], [372, 142], [420, 110], [444, 162], [456, 188], [480, 240], [528, 204], [552, 186], [600, 150], [624, 202], [636, 228], [660, 280], [709, 246], [741, 224], [790, 190], [844, 215], [886, 235], [940, 260], [926, 318], [914, 372], [900, 430], [845, 406], [815, 394], [760, 370], [736, 422], [724, 448], [700, 500], [652, 464], [628, 446], [580, 410], [556, 462], [544, 488], [520, 540], [472, 504], [448, 486], [400, 450], [376, 502], [364, 528], [340, 580], [300, 556], [280, 544], [240, 520], [228, 572], [222, 598], [210, 650], [170, 634], [150, 626], [110, 610], [110, 550]],
+					"seed": 6073,
+					"length": 1700,
+					"hilliness": 0.2,
 					"laps": 3
 				},
 				{
 					"name": "Chapada dos Guimarães",
-					"theme": "mesa",
-					"_layout": "Traçado desenhado pelo Leandro (visto de cima, sentido horário, começa na largada).",
-					"layout": [[560, 615], [430, 622], [280, 627], [215, 612], [202, 560], [203, 440], [222, 398], [280, 388], [545, 383], [620, 350], [700, 250], [770, 150], [840, 92], [1060, 88], [1118, 110], [1135, 160], [1132, 220], [1095, 270], [1085, 330], [1082, 400], [1050, 460], [980, 520], [860, 555], [700, 575], [640, 585], [605, 608]],
-					"seed": 1037,
-					"length": 1500,
-					"curviness": 0.75,
-					"hilliness": 0.4,
+					"theme": "chapada_dos_guimaraes",
+					"weather": "fog",
+					"layout": [[520, 80], [800, 88], [860, 90], [884, 145], [906, 195], [930, 250], [879, 281], [851, 299], [800, 330], [836, 378], [854, 402], [890, 450], [864, 504], [826, 586], [800, 640], [740, 643], [680, 647], [620, 650], [608, 591], [602, 559], [590, 500], [630, 460], [650, 440], [690, 400], [665, 346], [645, 304], [620, 250], [568, 250], [542, 250], [490, 250], [475, 308], [465, 342], [450, 400], [477, 454], [503, 506], [530, 560], [490, 600], [470, 620], [430, 660], [370, 654], [300, 646], [240, 640], [218, 584], [202, 546], [180, 490], [228, 454], [252, 436], [300, 400], [288, 352], [282, 328], [270, 280], [210, 287], [170, 293], [110, 300], [95, 242], [85, 208], [70, 150], [118, 122], [142, 108], [190, 80], [250, 80]],
+					"seed": 6110,
+					"length": 1700,
+					"hilliness": 0.6,
 					"laps": 3
 				},
-				{"name": "Cuiabá", "seed": 2147, "length": 1430, "curviness": 0.78, "hilliness": 0.43, "laps": 3}
+				{
+					"name": "Cuiabá",
+					"weather": "night",
+					"layout": [[430, 640], [300, 640], [240, 640], [224, 608], [216, 592], [200, 560], [239, 514], [271, 476], [310, 430], [252, 414], [148, 386], [90, 370], [98, 318], [102, 292], [110, 240], [170, 243], [270, 247], [330, 250], [353, 195], [387, 115], [410, 60], [466, 60], [494, 60], [550, 60], [572, 116], [598, 184], [620, 240], [680, 235], [820, 225], [880, 220], [892, 272], [898, 298], [910, 350], [854, 373], [746, 417], [690, 440], [732, 482], [768, 518], [810, 560], [790, 592], [780, 608], [760, 640], [700, 640]],
+					"seed": 6147,
+					"length": 1700,
+					"hilliness": 0.25,
+					"laps": 3
+				}
 			]
 		},
 		{
 			"id": "ms",
 			"name": "Mato Grosso do Sul",
-			"theme": "pantanal",
+			"theme": "cidade_dos_ipes",
 			"races": [
 				{
 					"name": "Três Lagoas",
-					"theme": "cerrado",
-					"seed": 2184,
-					"length": 1170,
-					"curviness": 0.67,
-					"hilliness": 0.57,
+					"theme": "tres_lagoas",
+					"weather": "cloudy",
+					"layout": [[110, 380], [103, 260], [100, 200], [142, 158], [178, 122], [220, 80], [279, 91], [321, 99], [380, 110], [388, 169], [392, 201], [400, 260], [448, 268], [472, 272], [520, 280], [533, 221], [547, 159], [560, 100], [618, 85], [662, 75], [720, 60], [768, 95], [822, 135], [870, 170], [851, 227], [839, 263], [820, 320], [764, 336], [736, 344], [680, 360], [688, 404], [692, 426], [700, 470], [760, 473], [820, 477], [880, 480], [904, 532], [916, 558], [940, 610], [885, 634], [855, 646], [800, 670], [742, 655], [658, 635], [600, 620], [576, 565], [564, 535], [540, 480], [484, 464], [456, 456], [400, 440], [372, 488], [358, 512], [330, 560], [298, 600], [282, 620], [250, 660], [198, 652], [172, 648], [120, 640], [118, 580]],
+					"seed": 6184,
+					"length": 1700,
+					"hilliness": 0.2,
 					"laps": 3
 				},
-				{"name": "Corumbá", "seed": 2221, "length": 1560, "curviness": 0.72, "hilliness": 0.71, "laps": 4},
-				{"name": "Bonito", "seed": 2258, "length": 1300, "curviness": 0.77, "hilliness": 0.86, "laps": 3},
+				{
+					"name": "Corumbá",
+					"theme": "corumba",
+					"weather": "clear",
+					"layout": [[520, 650], [240, 650], [180, 650], [140, 606], [120, 584], [80, 540], [108, 492], [122, 468], [150, 420], [207, 438], [253, 452], [310, 470], [358, 438], [382, 422], [430, 390], [406, 346], [394, 324], [370, 280], [310, 277], [250, 273], [190, 270], [146, 230], [124, 210], [80, 170], [124, 130], [146, 110], [190, 70], [250, 72], [370, 78], [430, 80], [476, 119], [514, 151], [560, 190], [552, 246], [548, 274], [540, 330], [584, 366], [606, 384], [650, 420], [699, 386], [731, 364], [780, 330], [749, 279], [731, 251], [700, 200], [728, 152], [742, 128], [770, 80], [829, 91], [871, 99], [930, 110], [935, 170], [945, 270], [950, 330], [917, 380], [883, 430], [850, 480], [882, 520], [898, 540], [930, 580], [898, 608], [882, 622], [850, 650], [790, 650]],
+					"seed": 6221,
+					"length": 1800,
+					"hilliness": 0.4,
+					"laps": 3
+				},
+				{
+					"name": "Bonito",
+					"theme": "aguas_de_bonito",
+					"weather": "clear",
+					"layout": [[600, 110], [654, 110], [690, 110], [739, 144], [801, 186], [850, 220], [890, 264], [910, 286], [950, 330], [892, 345], [858, 355], [800, 370], [851, 401], [879, 419], [930, 450], [889, 494], [861, 526], [820, 570], [763, 590], [677, 620], [620, 640], [560, 637], [490, 633], [430, 630], [414, 578], [406, 552], [390, 500], [354, 492], [336, 488], [300, 480], [273, 534], [257, 566], [230, 620], [172, 635], [138, 645], [80, 660], [89, 601], [101, 529], [110, 470], [142, 434], [158, 416], [190, 380], [152, 334], [128, 306], [90, 260], [86, 200], [84, 150], [80, 90], [136, 106], [164, 114], [220, 130], [247, 184], [263, 216], [290, 270], [311, 214], [329, 166], [350, 110], [410, 110]],
+					"seed": 6258,
+					"length": 1700,
+					"hilliness": 0.55,
+					"laps": 3
+				},
 				{
 					"name": "Campo Grande",
-					"seed": 2295,
-					"length": 1040,
-					"curviness": 0.82,
-					"hilliness": 0.0,
+					"weather": "storm",
+					"layout": [[880, 345], [880, 540], [880, 600], [822, 614], [768, 626], [710, 640], [694, 584], [686, 556], [670, 500], [614, 500], [586, 500], [530, 500], [522, 556], [518, 584], [510, 640], [450, 637], [390, 633], [330, 630], [333, 570], [337, 510], [340, 450], [280, 443], [240, 437], [180, 430], [176, 490], [174, 520], [170, 580], [126, 572], [104, 568], [60, 560], [65, 500], [75, 380], [80, 320], [138, 305], [172, 295], [230, 280], [223, 220], [217, 180], [210, 120], [266, 104], [294, 96], [350, 80], [367, 138], [383, 192], [400, 250], [448, 270], [472, 280], [520, 300], [552, 256], [568, 234], [600, 190], [584, 146], [576, 124], [560, 80], [620, 78], [820, 72], [880, 70], [880, 130]],
+					"seed": 6295,
+					"length": 1800,
+					"hilliness": 0.25,
 					"laps": 3
 				}
 			]
@@ -1326,40 +1558,46 @@
 		{
 			"id": "go",
 			"name": "Goiás",
-			"theme": "cerrado",
+			"theme": "goiania",
 			"races": [
 				{
 					"name": "Alto Paraíso",
-					"seed": 2332,
-					"length": 1430,
-					"curviness": 0.71,
-					"hilliness": 0.14,
-					"laps": 4
+					"theme": "chapada_dos_veadeiros",
+					"weather": "clear",
+					"layout": [[460, 90], [640, 82], [700, 80], [752, 110], [788, 130], [840, 160], [809, 211], [791, 239], [760, 290], [812, 318], [838, 332], [890, 360], [908, 417], [922, 463], [940, 520], [894, 559], [846, 601], [800, 640], [746, 613], [714, 597], [660, 570], [680, 514], [690, 486], [710, 430], [659, 399], [631, 381], [580, 350], [532, 382], [508, 398], [460, 430], [491, 481], [509, 509], [540, 560], [512, 600], [498, 620], [470, 660], [410, 653], [360, 647], [300, 640], [273, 586], [257, 554], [230, 500], [270, 456], [290, 434], [330, 390], [294, 350], [276, 330], [240, 290], [182, 305], [148, 315], [90, 330], [74, 274], [66, 246], [50, 190], [94, 150], [116, 130], [160, 90], [220, 90]],
+					"seed": 6332,
+					"length": 1700,
+					"hilliness": 0.7,
+					"laps": 3
 				},
 				{
 					"name": "Caldas Novas",
-					"seed": 2369,
-					"length": 1170,
-					"curviness": 0.76,
-					"hilliness": 0.29,
+					"theme": "aguas_quentes",
+					"weather": "night",
+					"layout": [[120, 320], [120, 150], [120, 90], [180, 89], [820, 81], [880, 80], [904, 120], [916, 140], [940, 180], [904, 216], [886, 234], [850, 270], [790, 268], [390, 252], [330, 250], [310, 286], [300, 304], [280, 340], [316, 372], [334, 388], [370, 420], [430, 416], [790, 394], [850, 390], [886, 434], [904, 456], [940, 500], [908, 550], [882, 590], [850, 640], [790, 640], [630, 640], [570, 640], [554, 600], [546, 580], [530, 540], [478, 536], [452, 534], [400, 530], [380, 574], [370, 596], [350, 640], [290, 640], [180, 640], [120, 640], [120, 580]],
+					"seed": 6369,
+					"length": 1800,
+					"hilliness": 0.35,
 					"laps": 3
 				},
 				{
 					"name": "Pirenópolis",
-					"seed": 2406,
-					"length": 1560,
-					"curviness": 0.81,
-					"hilliness": 0.43,
+					"theme": "pirenopolis",
+					"weather": "rain",
+					"layout": [[580, 640], [400, 648], [340, 650], [332, 598], [328, 572], [320, 520], [260, 520], [190, 520], [130, 520], [122, 464], [118, 436], [110, 380], [170, 377], [270, 373], [330, 370], [334, 318], [336, 292], [340, 240], [288, 212], [262, 198], [210, 170], [238, 126], [252, 104], [280, 60], [340, 63], [410, 67], [470, 70], [474, 130], [476, 160], [480, 220], [540, 224], [580, 226], [640, 230], [648, 171], [652, 139], [660, 80], [720, 83], [790, 87], [850, 90], [874, 145], [886, 175], [910, 230], [860, 262], [820, 288], [770, 320], [808, 366], [832, 394], [870, 440], [861, 499], [849, 581], [840, 640], [780, 640]],
+					"seed": 6406,
+					"length": 1700,
+					"hilliness": 0.7,
 					"laps": 3
 				},
 				{
 					"name": "Goiânia",
-					"theme": "cidade",
-					"seed": 2443,
-					"length": 1300,
-					"curviness": 0.86,
-					"hilliness": 0.57,
-					"laps": 4
+					"weather": "clear",
+					"layout": [[90, 305], [90, 248], [90, 210], [146, 206], [174, 204], [230, 200], [238, 148], [242, 122], [250, 70], [310, 74], [360, 76], [420, 80], [432, 128], [438, 152], [450, 200], [498, 196], [522, 194], [570, 190], [586, 138], [594, 112], [610, 60], [669, 70], [731, 80], [790, 90], [790, 150], [790, 180], [790, 240], [848, 255], [882, 265], [940, 280], [940, 340], [940, 380], [940, 440], [880, 444], [850, 446], [790, 450], [783, 510], [777, 550], [770, 610], [712, 625], [678, 635], [620, 650], [600, 598], [590, 572], [570, 520], [514, 520], [486, 520], [430, 520], [418, 572], [412, 598], [400, 650], [340, 650], [290, 650], [230, 650], [222, 614], [218, 596], [210, 560], [162, 556], [138, 554], [90, 550], [90, 490]],
+					"seed": 6443,
+					"length": 1800,
+					"hilliness": 0.3,
+					"laps": 3
 				}
 			]
 		},

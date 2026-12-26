@@ -449,6 +449,155 @@ def amazonas(a):
     a.p([(258, 7), (250, 12), (252, 21), (258, 16)], "2a2c34")
 
 
+def mato_grosso(a):
+    """Paredão com a queda do Véu de Noiva e dois tuiuiús do Pantanal."""
+    r = "c8623c"
+    a.p([(0, G), (0, 14), (30, 10), (52, 16), (86, 12), (96, 30), (100, 66), (124, G)], r)
+    a.p([(86, 12), (96, 30), (100, 66), (124, G), (84, G), (80, 40)], sh(r, -0.3))
+    for x in range(3, 84, 8):
+        x += a.rng.randint(0, 4)
+        a.r(x, 18, a.rng.randint(2, 4), 48, sh(r, a.rng.choice([-0.24, 0.16, -0.12])))
+    for y in (30, 44, 55):
+        a.l([(0, y), (30, y - 3), (60, y + 2), (92, y - 2)], sh(r, -0.3))
+    a.p([(0, 14), (30, 10), (52, 16), (86, 12), (90, 19), (52, 21), (30, 15), (0, 19)], "6a9a48")
+    a.r(43, 17, 7, 66, "f2f9fb")  # queda
+    a.r(43, 17, 2, 66, "ffffff")
+    a.r(47, 20, 1, 60, "bcd8e4")
+    a.p([(0, G), (0, 68), (34, 78), (62, 80), (98, 66), (126, G)], "4a8a44")
+    a.e(34, 78, 60, 88, "dceef2")
+    for i in range(34):
+        x, y = a.rng.randint(2, 112), a.rng.randint(76, G)
+        if a.img.getpixel((x, y))[3]:
+            a.e(x - 4, y - 3, x + 4, y + 3, a.rng.choice(["5a9a4c", "3c7638"]))
+    a.p([(196, G), (206, 96), (319, 94), (319, G)], "8aaa48")  # brejo
+    a.r(214, 98, 88, 3, "5a9cc0")
+    a.r(222, 98, 60, 1, "a8dcea")
+    for x, k in ((212, 1.0), (262, 0.8)):
+        def q(dx, dy):
+            return (x + dx * k, G - 4 - dy * k)
+        for dx in (16, 24):
+            a.l([q(dx, 0), q(dx, 40)], "24262e", 2)
+            a.l([q(dx, 0), q(dx + 5, 0)], "24262e", 2)
+        a.p([q(-2, 34), q(10, 52), q(32, 60), q(38, 48), q(30, 36), q(12, 32)], "f4f2ea")
+        a.p([q(-2, 34), q(12, 32), q(30, 36), q(34, 42), q(12, 40)], "bcb8ac")
+        a.p([q(28, 54), q(33, 66), q(41, 66), q(39, 50)], "d8323a")
+        a.p([q(32, 64), q(33, 80), q(41, 80), q(41, 64)], "24262e")
+        a.e(*q(30, 90), *q(43, 77), "24262e")
+        a.p([q(40, 88), q(62, 76), q(62, 73), q(40, 80)], "3a3d48")
+        a.r(round(q(37, 86)[0]), round(q(37, 86)[1]), 2, 2, "f4f4f0")
+    for x in range(200, 318, 9):
+        a.l([(x, G), (x + a.rng.randint(-3, 3), G - a.rng.randint(8, 16))], "a8bc5c", 2)
+
+
+def mato_grosso_do_sul(a):
+    """Ipê-roxo com araras-azuis e a onça-pintada na beira do rio."""
+    a.p([(0, G), (0, 92), (60, 88), (124, G)], "6a9a48")
+    for i in range(62):
+        w = 5 + max(0, i - 44) // 4
+        a.r(48 - w // 2 + round(3 * math.sin(i / 14)), 40 + i, w, 1, "6a5444")
+        a.r(48 - w // 2 + round(3 * math.sin(i / 14)) + w - 2, 40 + i, 2, 1, "4a3a30")
+    for x1, y1 in ((16, 38), (82, 36), (34, 22), (66, 20)):
+        a.l([(48, 56), (x1, y1)], "5a4638", 4)
+    p = "b45ac0"
+    for x, y, r in ((16, 38, 17), (84, 36, 17), (32, 22, 19), (68, 20, 19), (50, 34, 18), (50, 14, 14)):
+        a.e(x - r, y - r * 0.8, x + r, y + r * 0.8, p)
+        a.e(x - r + 2, y - r * 0.8 + 1, x + r * 0.4, y + r * 0.2, sh(p, 0.16))
+    for _ in range(170):
+        x, y = a.rng.randint(0, 102), a.rng.randint(0, 52)
+        if a.img.getpixel((x, y))[3]:
+            a.r(x, y, 2, 2, sh(p, a.rng.choice([0.45, 0.3, -0.2, -0.3])))
+    for x, y in ((24, 46), (76, 44)):  # araras-azuis
+        b = "2a48c0"
+        a.p([(x, y), (x + 9, y + 2), (x + 8, y + 22), (x + 5, y + 36), (x + 2, y + 22)], b)
+        a.p([(x + 5, y + 2), (x + 9, y + 2), (x + 8, y + 22), (x + 5, y + 34)], sh(b, -0.3))
+        a.e(x - 1, y - 6, x + 10, y + 7, b)
+        a.p([(x - 1, y - 3), (x - 6, y + 2), (x - 3, y + 6), (x + 1, y + 2)], "24262e")
+        a.r(x + 2, y - 2, 3, 3, "f4d040")
+        a.r(x + 3, y - 1, 1, 1, INK)
+        a.r(x, y + 3, 2, 2, "f4d040")
+    o = "dc9a3c"  # onça sentada de frente
+    a.p([(232, G), (228, 78), (240, 58), (280, 58), (292, 78), (290, G)], o)
+    a.p([(268, 58), (280, 58), (292, 78), (290, G), (276, G)], sh(o, -0.22))
+    a.p([(250, 62), (270, 62), (274, G), (246, G)], "f6ecd8")
+    for x in (238, 270):
+        a.r(x, 84, 13, 20, o)
+        a.r(x + 10, 84, 3, 20, sh(o, -0.22))
+        a.r(x, 100, 13, 4, "f6ecd8")
+    for x in (232, 272):
+        a.e(x, 10, x + 17, 26, o)
+        a.e(x + 4, 13, x + 13, 23, "3a2c24")
+    a.e(230, 14, 290, 66, o)
+    a.p([(268, 18), (284, 26), (290, 42), (282, 58), (268, 64)], sh(o, -0.16))
+    a.e(244, 42, 276, 66, "f6ecd8")
+    for x in (240, 268):
+        a.e(x, 32, x + 12, 41, "f4e48a")
+        a.r(x + 5, 33, 3, 8, INK)
+        a.l([(x - 1, 32), (x + 12, 31)], "3a2c24", 2)
+    a.p([(254, 45), (266, 45), (260, 52)], "c86a5a")
+    a.l([(260, 52), (260, 57)], "3a2c24", 2)
+    a.l([(252, 60), (260, 57), (268, 60)], "3a2c24", 2)
+    spots = [(244, 24), (252, 19), (260, 23), (268, 19), (276, 24), (236, 34), (284, 36), (236, 46), (284, 48),
+             (260, 31), (234, 72), (240, 80), (284, 74), (286, 86), (242, 92), (274, 91), (278, 66), (238, 64)]
+    for x, y in spots:
+        a.e(x - 3, y - 2, x + 3, y + 2, "3a2c24")
+        a.r(x - 1, y, 2, 1, sh(o, -0.2))
+    for x in range(204, 318, 6):
+        h = a.rng.randint(8, 20)
+        a.l([(x, G), (x + a.rng.randint(-4, 4), G - h)], a.rng.choice(["5a9a48", "86b04e", "3f7a3c"]), 3)
+
+
+def goias(a):
+    """Matriz de Pirenópolis, ipê-amarelo e o relógio art déco de Goiânia."""
+    w, t = "f6f2e6", "b0552f"
+    a.block(24, 48, 56, w, side=0.06)
+    a.p([(20, 48), (52, 26), (84, 48)], t)
+    a.p([(28, 47), (52, 31), (76, 47)], w)
+    a.e(47, 35, 57, 45, "2f6ab0")
+    for x in (2, 78):
+        a.block(x, 30, 24, w)
+        a.p([(x - 3, 30), (x + 12, 14), (x + 26, 30)], t)
+        a.p([(x + 12, 14), (x + 26, 30), (x + 12, 30)], sh(t, -0.25))
+        a.r(x + 11, 6, 2, 9, "5a4a3a")
+        a.r(x + 8, 8, 8, 2, "5a4a3a")
+        a.arch(x + 8, 36, 8, 13, "2f6ab0")
+        a.r(x + 8, 62, 8, 12, "2f6ab0")
+        a.r(x, 54, 24, 2, sh(w, -0.18))
+    for x in (32, 48, 64):
+        a.r(x - 1, 57, 10, 15, "2f6ab0")
+        a.r(x + 1, 59, 6, 11, "dceaf4")
+        a.r(x + 3, 59, 1, 11, "2f6ab0")
+    a.arch(44, 80, 16, 24, "8a5230")
+    a.r(51, 86, 2, 18, sh("8a5230", -0.35))
+    c = "efe4c8"  # relógio art déco
+    a.block(262, 92, 46, sh(c, -0.12))
+    a.block(268, 82, 34, c)
+    for i, (x, y, ww) in enumerate(((272, 58, 26), (275, 36, 20), (278, 18, 14))):
+        a.block(x, y, ww, c, 104 - y if not i else None)
+        for k in range(x + 5, x + ww - 4, 4):
+            a.r(k, y + 4, 1, 90 - y, sh(c, -0.3))
+        a.r(x - 1, y, ww + 2, 2, sh(c, 0.4))
+    a.r(276, 20, 18, 18, sh(c, 0.3))
+    a.e(277, 21, 292, 36, "2a3040")
+    a.e(279, 23, 290, 34, "fdf6dc")
+    a.l([(285, 28), (285, 24)], INK)
+    a.l([(285, 28), (288, 30)], INK)
+    a.r(282, 10, 6, 9, c)
+    a.r(284, 2, 2, 9, "8a9098")
+    y = "f0c42e"  # ipê-amarelo
+    a.l([(226, G), (228, 74), (224, 56)], "5a4638", 5)
+    a.l([(228, 74), (244, 54)], "5a4638", 3)
+    a.l([(227, 78), (210, 60)], "5a4638", 3)
+    for cx, cy, r in ((210, 58, 13), (246, 54, 13), (222, 42, 16), (238, 40, 15), (229, 58, 13)):
+        a.e(cx - r, cy - r * 0.8, cx + r, cy + r * 0.8, y)
+        a.e(cx - r + 2, cy - r * 0.8 + 1, cx + r * 0.3, cy, sh(y, 0.25))
+    for _ in range(110):
+        x, yy = a.rng.randint(196, 260), a.rng.randint(28, 70)
+        if a.img.getpixel((x, yy))[3]:
+            a.r(x, yy, 2, 2, sh(y, a.rng.choice([0.5, -0.16, -0.26])))
+    for _ in range(16):
+        a.r(a.rng.randint(204, 256), G - a.rng.randint(0, 2), 3, 1, y)
+
+
 def rio(a):
     """Cristo no alto do morro e o Pão de Açúcar com o bondinho."""
     a.p([(0, G), (0, 80), (18, 66), (34, 46), (48, 42), (60, 50), (80, 78), (112, G)], "3f7f4a")
@@ -492,13 +641,7 @@ def araucaria(a, x, h):
 def landscape(kind):
     """Painel provisório: cidade de um lado e a vegetação da região do outro."""
     def draw(a):
-        if kind == "cerrado":
-            a.p([(0, G), (0, 60), (12, 46), (78, 46), (92, 62), (118, G)], "c07a50")
-            a.p([(78, 46), (92, 62), (118, G), (76, G)], "8f5638")
-            a.r(12, 44, 66, 3, "7a9a4a")
-            for x, h in ((20, 24), (52, 30), (90, 22)):
-                a.tree(x, h, "7a9a48")
-        elif kind == "sul":
+        if kind == "sul":
             a.e(-40, 76, 130, 150, "4a9a56")
             for x, h in ((16, 62), (48, 78), (82, 56)):
                 araucaria(a, x, h)
@@ -512,7 +655,7 @@ def landscape(kind):
     return draw
 
 
-PROVISIONAL = {k: landscape(k) for k in ("cerrado", "sul", "serra")}
+PROVISIONAL = {k: landscape(k) for k in ("sul", "serra")}
 
 # Ordem dos estados em championship.json: (id, desenho, cores da bandeira).
 REGIONS = [
@@ -523,9 +666,9 @@ REGIONS = [
     ("to", tocantins, ["2c5ab4", "f4f4f4", "ffc83c"]),
     ("pa", para, ["d8343c", "f4f4f4", "2c5ab4"]),
     ("am", amazonas, ["f4f4f4", "d8343c", "2c5ab4"]),
-    ("mt", PROVISIONAL["cerrado"], ["2c5ab4", "f4f4f4", "2a9a4a"]),
-    ("ms", PROVISIONAL["cerrado"], ["2a9a4a", "f4f4f4", "2c5ab4"]),
-    ("go", PROVISIONAL["cerrado"], ["2a9a4a", "ffd83c", "2c5ab4"]),
+    ("mt", mato_grosso, ["2c5ab4", "f4f4f4", "2a9a4a"]),
+    ("ms", mato_grosso_do_sul, ["2a9a4a", "f4f4f4", "2c5ab4"]),
+    ("go", goias, ["2a9a4a", "ffd83c", "2c5ab4"]),
     ("mg", PROVISIONAL["serra"], ["f4f4f4", "d8343c", "f4f4f4"]),
     ("rj", rio, ["2c6ab8", "f4f4f4", "2c6ab8"]),
     ("sp", PROVISIONAL["serra"], ["22222a", "f4f4f4", "d8343c"]),

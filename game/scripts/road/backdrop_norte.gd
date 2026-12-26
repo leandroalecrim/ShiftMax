@@ -26,8 +26,6 @@ const STYLES := [
 	"cachoeiras",
 	"manaus"
 ]
-const JUNGLE := Color("2f7a42")
-const WOOD := Color("7a5234")
 const RED := Color("d8323a")
 const BLUE := Color("2f62c8")
 
@@ -65,19 +63,6 @@ func _pair(style: String) -> Array[Image]:
 # --- Matas --------------------------------------------------------------------
 
 
-func _woods(h: int, haze: float) -> Image:
-	var img := _image(h)
-	_canopy(img, h / 2, h - 2, JUNGLE, haze)
-	return img
-
-
-func _range(h: int, c: Color) -> Image:
-	var img := _image(h)
-	_ridge(img, _wave([1, 2, 5]), h / 3, h * 2 / 3 - 1, c, 0.35)
-	_ridge(img, _wave([2, 3, 7]), 6, h / 2, c.darkened(0.1), 0.12)
-	return img
-
-
 ## Castanheiras: tronco reto e claro, copa muito acima da mata.
 func _nut_forest() -> Image:
 	var h := 58
@@ -107,39 +92,6 @@ func _river_bank(water: Color, boats: int) -> Image:
 		_riverboat(img, i * W / boats + _rng.randi_range(30, 150), 14)
 	_fill(img, 0, 17, W, 3, _look.tone(Color("5a8a42")))
 	return img
-
-
-## Faixa de copas baixas que termina em [param bottom].
-func _canopy_strip(img: Image, bottom: int, tall: int) -> void:
-	var x := 0
-	while x < W:
-		var r := _rng.randi_range(2, 3)
-		_crown(img, x, bottom - _rng.randi_range(2, tall - r), r, JUNGLE, 0.08)
-		x += _rng.randi_range(3, 6)
-
-
-func _flow(img: Image, top: int, tall: int, c: Color) -> void:
-	_fill(img, 0, top, W, tall, _look.tone(c, 0.05))
-	for i in 80:
-		var tone := c.lightened(0.3) if _rng.randf() < 0.6 else c.darkened(0.15)
-		var y := _rng.randi_range(top, top + tall - 1)
-		_fill(img, _rng.randi() % W, y, _rng.randi_range(3, 9), 1, _look.tone(tone, 0.05))
-
-
-## Barco regional: casco comprido e dois andares abertos com redes.
-func _riverboat(img: Image, x: int, y: int) -> void:
-	var white := _look.tone(Color("f4f4ee"))
-	var trim := _look.tone([BLUE, Color("2a8a5a"), RED][_rng.randi() % 3])
-	_fill(img, x, y, 26, 2, white)
-	_fill(img, x + 2, y + 2, 22, 1, trim)
-	for deck in 2:
-		var top := y - 4 - deck * 4
-		_fill(img, x + 2 + deck * 2, top, 22 - deck * 5, 1, white)
-		_fill(img, x + 3 + deck * 2, top + 1, 20 - deck * 5, 3, _look.tone(Color("4a5a66")))
-		for i in range(3 + deck * 2, 22 - deck * 3, 4):
-			_fill(img, x + i, top + 1, 1, 3, white)
-			_put(img, x + i + 1, top + 2, _window())
-	_fill(img, x + 1, y - 1, 24, 1, trim)
 
 
 ## Árvores dentro d'água e casas flutuantes de madeira.
@@ -269,16 +221,6 @@ func _zebu(img: Image, x: int, y: int) -> void:
 		_fill(img, x + leg, y - 2, 1, 2, dark)
 
 
-## Buriti: palmeira de copa redonda em leque.
-func _buriti(img: Image, x: int, bottom: int, tall: int) -> void:
-	_fill(img, x, bottom - tall, 2, tall, _look.tone(Color("8a765a")))
-	var leaf := _look.tone(LEAF)
-	for k in 9:
-		var a := TAU * k / 9.0
-		for i in 6:
-			_put(img, x + int(cos(a) * i), bottom - tall + int(sin(a) * i * 0.8), leaf)
-
-
 ## A igreja de pedra sem telhado, entre casas baixas e mangueiras.
 func _ruins() -> Image:
 	var h := 36
@@ -293,14 +235,6 @@ func _ruins() -> Image:
 	for left in [104, 360]:
 		_stone_church(img, left, h - 34)
 	return img
-
-
-func _canopy_low(img: Image, tall: int) -> void:
-	var h := img.get_height()
-	_fill(img, 0, h - 5, W, 5, _look.tone(Color("7f9a4e")))
-	for i in 60:
-		var r := _rng.randi_range(2, 4)
-		_crown(img, _rng.randi() % W, h - _rng.randi_range(3, tall), r, Color("5a8a48"), 0.06)
 
 
 func _stone_church(img: Image, x: int, y: int) -> void:
@@ -358,12 +292,6 @@ func _lake_city() -> Image:
 		x += w + _rng.randi_range(3, 18)
 	_canopy_edge(img, 7)
 	return img
-
-
-func _canopy_edge(img: Image, tall: int) -> void:
-	var h := img.get_height()
-	for x in range(0, W, 5):
-		_crown(img, x, h - _rng.randi_range(1, tall - 3), 3, LEAF, 0.1)
 
 
 ## Ponte baixa e comprida sobre o lago, com postes.

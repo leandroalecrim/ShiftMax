@@ -246,21 +246,6 @@ func test_porto_alegre_has_harbor_scenery() -> void:
 		assert_true(SceneryCatalog.TYPES.has(type), "sprite existe: %s" % type)
 
 
-func test_chapada_has_mesa_scenery() -> void:
-	var c := _champ()
-	var theme := c.theme_for(7, 2)
-	assert_eq(theme.get("backdrop", ""), "mesa")
-	assert_true(theme.get("dirt_detail", false), "laterais de terra")
-	assert_eq(c.theme_for(0, 0), c.theme_for(0))
-	var found := {}
-	for seg in c.build_track(7, 2).segments:
-		for obj in seg.scenery:
-			found[obj.type] = true
-	for type in ["tire_stack", "rock", "post_dark"]:
-		assert_true(found.has(type), "tem %s" % type)
-		assert_true(SceneryCatalog.TYPES.has(type), "sprite existe: %s" % type)
-
-
 func test_belo_horizonte_has_midnight_scenery() -> void:
 	var c := _champ()
 	var theme := c.theme_for(10, 3)
@@ -283,7 +268,7 @@ func test_belo_horizonte_has_midnight_scenery() -> void:
 
 func test_races_follow_drawn_layout() -> void:
 	_check_layout(15, 3, -PI / 2.0)  # Porto Alegre: largada para cima
-	_check_layout(7, 2, PI)  # Chapada dos Guimarães: largada para a esquerda
+	_check_layout(7, 2, 0.0)  # Chapada dos Guimarães: largada para a direita
 	_check_layout(10, 3, 0.0)  # Belo Horizonte: largada para a direita
 	_check_layout(5, 2, -PI / 2.0)  # Belém: largada para cima
 	_check_layout(0, 0, PI * 0.76)  # Salvador: largada descendo a orla
