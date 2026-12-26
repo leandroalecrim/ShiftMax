@@ -8,7 +8,7 @@ var championship: Championship
 var catalog: Upgrades
 var career: CareerState  ## null na corrida rápida.
 var last_result := {}  ## {place, points, prize, bonus} da última corrida do campeonato.
-var rain_tires := false  ## Pneu escolhido para a próxima corrida.
+var tires_swapped := false  ## O jogador trocou o pneu automático da próxima corrida.
 
 ## Corrida rápida: jogadores, pista (0 = circuito de teste; depois as 64 do
 ## campeonato), clima ("random" sorteia) e carro de cada jogador.
@@ -29,11 +29,13 @@ func in_championship() -> bool:
 
 func start_career(slot: int, car_id := Cars.DEFAULT_ID) -> void:
 	career = CareerState.new_career(championship, slot, car_id)
+	tires_swapped = false
 	career.save()
 
 
 func continue_career(slot: int) -> bool:
 	career = CareerState.load_slot(slot)
+	tires_swapped = false
 	return career != null
 
 
@@ -58,6 +60,12 @@ func current_weather() -> String:
 	return championship.weather_for(career.region_index, career.race_index)
 
 
+## Pneu da próxima corrida (true = chuva): o que combina com o clima, a não
+## ser que o jogador troque. A troca vale só para essa corrida.
+func uses_rain_tires() -> bool:
+	return Weather.is_wet(current_weather()) != tires_swapped
+
+
 ## Período do dia da corrida atual (largada e chegada), fixo pela semente.
 func current_period() -> Dictionary:
 	return DayTime.for_theme(current_theme(), int(current_race().get("seed", 0)), current_weather())
@@ -75,6 +83,7 @@ func rival_power_scale() -> float:
 ## dinheiro das moedas da pista.
 func record_race(finish_order: Array, car_damage: float, bonus := 0) -> void:
 	last_result = career.apply_race_result(championship, finish_order, car_damage, bonus)
+	tires_swapped = false
 	career.save()
 
 
