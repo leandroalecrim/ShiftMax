@@ -2,7 +2,7 @@ class_name WeatherOverlay
 extends Node2D
 ## Partículas do clima por cima da estrada: chuva (na intensidade da
 ## [RainStorm] da corrida, com o clarão dos raios) e neve. Tudo em coordenadas
-## de tela, sem texturas.
+## de pixels do jogo (o nó amplia na definição alta), sem texturas.
 
 const MIN_DROPS := 18.0  ## Pingos numa tela de 320x224 na garoa...
 const MAX_DROPS := 170.0  ## ...e na chuva mais forte.
@@ -46,7 +46,9 @@ func setup(p_kind: String, seed_value := 1) -> void:
 
 
 func _size() -> Vector2:
-	return get_viewport_rect().size if is_inside_tree() else Vector2(320, 224)
+	if not is_inside_tree():
+		return Vector2(320, 224)
+	return get_viewport_rect().size / PixelDetail.factor
 
 
 func intensity() -> float:
@@ -60,6 +62,7 @@ func drop_count(size: Vector2) -> int:
 
 
 func step(dt: float) -> void:
+	scale = Vector2.ONE * PixelDetail.factor
 	if _drops.is_empty():
 		return
 	var size := _size()

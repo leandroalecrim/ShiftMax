@@ -22,6 +22,8 @@ Saídas:
   game/assets/sprites/car_flip.png       linha = modelo, coluna = ângulo da
                                          cambalhota (0 = normal)
   game/assets/sprites/car_flip_mips.png
+  game/assets/sprites/car_{spin,flip}_<modelo>_hd.png  os mesmos quadros em
+                                         dobro, em grade de HD_COLUMNS colunas
   game/data/car_flip.json                quadro, âncora, lift e sombra por quadro
 
 Nos dois JSON, "shadow" guarda, por quadro, o contorno da sombra no chão
@@ -122,9 +124,28 @@ def ground_points(tris):
     return list(pts)
 
 
+HD_COLUMNS = 4  # em fila, a folha em dobro passaria do limite de textura (8192)
+
+
+def frame_globals(w, h, anchor, scale=1):
+    """O renderizador de make_cars lê o quadro, a âncora e a escala dos globais."""
+    mc.FW, mc.FH, mc.BASE_WIDTH = w * scale, h * scale, 80.0 * scale
+    mc.ANCHOR = (anchor[0] * scale, anchor[1] * scale)
+
+
+def save_hd(kind, name, frames):
+    """Grade com os quadros em dobro de um modelo."""
+    h, w = frames[0].shape[:2]
+    rows = math.ceil(len(frames) / HD_COLUMNS)
+    grid = np.zeros((h * rows, w * HD_COLUMNS, 4), np.uint8)
+    for i, frame in enumerate(frames):
+        y, x = i // HD_COLUMNS * h, i % HD_COLUMNS * w
+        grid[y : y + h, x : x + w] = frame
+    Image.fromarray(grid, "RGBA").save(mc.ROOT / f"assets/sprites/car_{kind}_{name}_hd.png", optimize=True)
+
+
 def build_sheet():
-    # O renderizador de make_cars lê o tamanho do quadro e a âncora dos globais.
-    mc.FW, mc.FH, mc.ANCHOR = FW, FH, ANCHOR
+    frame_globals(FW, FH, ANCHOR)
     sheet = np.zeros((FH * len(mc.MODELS), FW * STEPS, 4), np.uint8)
     anchors, shadows = {}, {}
     for mi, (name, build) in enumerate(mc.MODELS):
@@ -137,6 +158,9 @@ def build_sheet():
         shadows[name] = [footprint(pts, yaw) for yaw in YAWS]
         for col, yaw in enumerate(YAWS):
             sheet[mi * FH : (mi + 1) * FH, col * FW : (col + 1) * FW] = mc.render(mesh, yaw)
+        frame_globals(FW, FH, ANCHOR, mc.HD)
+        save_hd("spin", name, [mc.render(mesh, yaw) for yaw in YAWS])
+        frame_globals(FW, FH, ANCHOR)
         print(f"{name}: centro a {zc:.2f} m do eixo traseiro")
     meta = {
         "frame": [FW, FH],
@@ -174,7 +198,7 @@ def rotate_tris(tris, axis, angle, center):
 
 
 def build_flip_sheet():
-    mc.FW, mc.FH, mc.ANCHOR = FLIP_FW, FLIP_FH, FLIP_ANCHOR
+    frame_globals(FLIP_FW, FLIP_FH, FLIP_ANCHOR)
     sheet = np.zeros((FLIP_FH * len(mc.MODELS), FLIP_FW * FLIP_STEPS, 4), np.uint8)
     t = math.radians(FLIP_TILT)
     axis = (math.cos(t), math.sin(t), 0.0)
@@ -191,7 +215,7 @@ def build_flip_sheet():
         ys = [p[1] for tr in mesh.tris for p in tr[:3]]
         center = np.array([0.0, (min(ys) + max(ys)) / 2.0, 0.0])
         base = list(mesh.tris)
-        row, shade = [], []
+        row, shade, hd = [], [], []
         for i in range(FLIP_STEPS):
             # Positivo = bico para baixo (para a frente) com o eixo inclinado.
             ang = 2 * math.pi * i / FLIP_STEPS
@@ -200,6 +224,10 @@ def build_flip_sheet():
             row.append(round(max(0.0, -low) * ppm, 1))
             shade.append(footprint(ground_points(mesh.tris)))
             sheet[mi * FLIP_FH : (mi + 1) * FLIP_FH, i * FLIP_FW : (i + 1) * FLIP_FW] = mc.render(mesh, 0.0)
+            frame_globals(FLIP_FW, FLIP_FH, FLIP_ANCHOR, mc.HD)
+            hd.append(mc.render(mesh, 0.0))
+            frame_globals(FLIP_FW, FLIP_FH, FLIP_ANCHOR)
+        save_hd("flip", name, hd)
         mesh.tris = base
         lifts[name] = row
         shadows[name] = shade

@@ -92,7 +92,7 @@ func shake() -> Vector2:
 	if since >= SHAKE_TIME:
 		return Vector2.ZERO
 	var k := 2.5 * (1.0 - since / SHAKE_TIME)
-	return Vector2(0.0, roundf(sin(since * 71.0 + 1.0) * k))
+	return Vector2(0.0, roundf(sin(since * 71.0 + 1.0) * k * PixelDetail.factor))
 
 
 ## Informa onde a pista some ([param vanish]) numa tela de [param screen] pixels.
@@ -133,7 +133,7 @@ func _draw_lines() -> void:
 		back.draw_polyline_colors(
 			PackedVector2Array([a, a + dir * length]),
 			PackedColorArray([Color(color, alpha * 0.25), Color(color, alpha)]),
-			2.0 if t > 0.6 else 1.0
+			(2.0 if t > 0.6 else 1.0) * PixelDetail.factor
 		)
 
 
@@ -191,11 +191,12 @@ func _draw_ring(t: float) -> void:
 	var k := _car_view.car_scale
 	var center := _foot() + Vector2(0, -14.0 * k)
 	var radius := lerpf(14.0, 78.0, 1.0 - pow(1.0 - t, 2.0)) * k
+	var px := float(PixelDetail.factor)
 	var points := PackedVector2Array()
 	for i in 41:
 		points.append(center + Vector2.from_angle(TAU * i / 40.0) * Vector2(radius, radius * 0.5))
-	front.draw_polyline(points, Color(_colors[2], 0.7 * (1.0 - t)), 4.0 * (1.0 - t) + 1.0)
-	front.draw_polyline(points, Color(_colors[0], 0.9 * (1.0 - t)), 1.0)
+	front.draw_polyline(points, Color(_colors[2], 0.7 * (1.0 - t)), (4.0 * (1.0 - t) + 1.0) * px)
+	front.draw_polyline(points, Color(_colors[0], 0.9 * (1.0 - t)), px)
 
 
 ## Jato de um escapamento em [param at]: camadas em gota, em linhas de pixels

@@ -30,6 +30,7 @@ func update_from(road: RoadRenderer, delta: float) -> void:
 	_band = Rect2(0, roundf(horizon - size.y * ABOVE), size.x, roundf(size.y * (ABOVE + BELOW)))
 	var shader_material := material as ShaderMaterial
 	shader_material.set_shader_parameter("strength", level)
+	shader_material.set_shader_parameter("pixel", float(PixelDetail.factor))
 	shader_material.set_shader_parameter(
 		"clock", floorf(_clock * STEPS_PER_SECOND) / STEPS_PER_SECOND
 	)

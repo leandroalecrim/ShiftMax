@@ -23,6 +23,9 @@ const THUNDER_DELAY := Vector2(0.2, 2.8)  ## Atraso do raio mais perto e do mais
 const BOLT_TIME := 0.4  ## Segundos em que o risco do raio aparece.
 const BOLT_MAX_DISTANCE := 0.65  ## Mais longe, só o céu clareia.
 const BOLT_STEPS := 12
+const SKY_FLASH := Color(0.8, 0.86, 1.0, 0.6)
+const BOLT_COLOR := Color(1.0, 1.0, 1.0)
+const BOLT_GLOW := Color(0.62, 0.72, 1.0, 0.45)
 
 var intensity := 0.5
 var has_lightning := false
@@ -130,3 +133,22 @@ func _make_bolt() -> Array[PackedVector2Array]:
 			branch.append(tip)
 		lines.append(branch)
 	return lines
+
+
+## Clarão no céu ([param sky]) e o risco do raio, atrás do fundo da pista.
+func draw_lightning(ci: CanvasItem, sky: Rect2) -> void:
+	var level := flash()
+	if level <= 0.0:
+		return
+	ci.draw_rect(sky, Color(SKY_FLASH, SKY_FLASH.a * level))
+	var alpha := minf(1.0, level * 2.0)
+	var px := float(PixelDetail.factor)
+	var lines := bolt()
+	for i in lines.size():
+		var points := PackedVector2Array()
+		for p in lines[i]:
+			points.append((sky.position + p * sky.size).round())
+		var trunk := i == 0
+		var glow := Color(BOLT_GLOW, BOLT_GLOW.a * alpha)
+		ci.draw_polyline(points, glow, (5.0 if trunk else 3.0) * px)
+		ci.draw_polyline(points, Color(BOLT_COLOR, alpha), (2.0 if trunk else 1.0) * px)
