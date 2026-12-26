@@ -41,12 +41,13 @@ def pixel_size(kind):
     return max(3, round(w / unit)), max(3, round(h / unit))
 
 
-def draw(c, kind, w, h, hexc, ramp, shade):
-    """Desenha [kind] no Canvas; False se não é um objeto de cidade."""
+def draw(c, kind, w, h, hexc, ramp, shade, walk):
+    """Desenha [kind] no Canvas; False se não é um objeto de cidade. [walk] põe
+    as pernas do bicho no passo c.phase."""
     if kind in BUILDINGS:
         _building(c, kind, w, h, hexc, shade)
     elif kind in PROPS:
-        _prop(c, kind, w, h, hexc, ramp, shade)
+        _prop(c, kind, w, h, hexc, ramp, shade, walk)
     else:
         return False
     return True
@@ -329,7 +330,7 @@ def _manhole(c, w, h, hexc, shade):
                 c.set(x, y, shade(hexc("94694a") if rust else iron, max(-0.9, min(0.7, tone))))
 
 
-def _prop(c, kind, w, h, hexc, ramp, shade):
+def _prop(c, kind, w, h, hexc, ramp, shade, walk):
     m = w / 2
     steel, dark = ramp(hexc("9aa2aa")), ramp(hexc("3a3f47"))
 
@@ -450,7 +451,9 @@ def _prop(c, kind, w, h, hexc, ramp, shade):
     elif kind == "stray_dog":
         # Vira-lata caramelo, correndo para a direita.
         fur, pale = ramp(hexc("c98a45")), ramp(hexc("e9c795"))
-        for x0, x1, col in ((0.24, 0.12, fur[4]), (0.3, 0.36, fur[3]), (0.62, 0.54, fur[4]), (0.68, 0.8, fur[3])):
+        if c.phase is not None:
+            c = walk(c, kind, w, h, fur[3], fur[4])
+        for x0, x1, col in () if c.phase is not None else ((0.24, 0.12, fur[4]), (0.3, 0.36, fur[3]), (0.62, 0.54, fur[4]), (0.68, 0.8, fur[3])):
             c.line(w * x0, h * 0.62, w * x1, h * 0.94, col, 4)
         c.poly([(w * 0.14, h * 0.4), (w * 0.3, h * 0.33), (w * 0.62, h * 0.33), (w * 0.76, h * 0.4), (w * 0.72, h * 0.66), (w * 0.48, h * 0.62), (w * 0.2, h * 0.66)], fur[2])
         c.poly([(w * 0.16, h * 0.4), (w * 0.3, h * 0.33), (w * 0.62, h * 0.33), (w * 0.6, h * 0.41)], fur[1])

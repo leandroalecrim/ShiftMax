@@ -8,6 +8,12 @@ func test_todo_tipo_de_cenario_tem_sprite() -> void:
 	)
 	for type: String in SceneryCatalog.TYPES:
 		assert_true(regions.has(type), "sem sprite: " + type)
+	for kind: String in RoadHazard.ANIMALS:
+		for i in RoadHazard.GAIT_FRAMES:
+			var region: Array = regions.get("%s_walk%d" % [kind, i], [])
+			assert_eq(region.size(), 4, "sem passo %d: %s" % [i, kind])
+			# O passo é desenhado no mesmo retângulo do bicho parado.
+			assert_eq(region.slice(2), (regions[kind] as Array).slice(2), kind)
 
 
 func test_fonte_tem_acentos_e_simbolos() -> void:

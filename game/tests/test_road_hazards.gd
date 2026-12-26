@@ -91,6 +91,21 @@ func test_bicho_foge_antes_do_carro_chegar_e_depois_volta() -> void:
 		assert_true(absf(animal.x) < 1.0, "%s voltou" % kind)
 
 
+func test_bicho_anda_com_as_pernas_e_para_na_beira() -> void:
+	var track := _track()
+	var animal := RoadHazard.add(track, "donkey", 200, -0.5)
+	var nobody: Array[Racer] = []
+	var seen := {}
+	for i in int(1.0 / RoadHazard.GAIT_WALK / DT) + 1:
+		RoadHazard.step(track, nobody, DT)
+		seen[RoadHazard.pose(animal)] = true
+	assert_eq(seen.size(), RoadHazard.GAIT_FRAMES, "uma passada mostra todos os quadros")
+	animal.scared = 1.0
+	animal.x = RoadHazard.VERGE
+	assert_eq(RoadHazard.pose(animal), "")
+	assert_eq(RoadHazard.pose(RoadHazard.add(track, RoadHazard.ROCK, 210, 0.25)), "")
+
+
 func test_bicho_nao_se_assusta_com_carro_longe() -> void:
 	var track := _track()
 	var animal := RoadHazard.add(track, "capybara", 200, 0.25)
