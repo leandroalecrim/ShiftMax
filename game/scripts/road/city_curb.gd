@@ -5,15 +5,18 @@ extends RefCounted
 ##
 ## [method install] guarda em cada segmento da rua `curb` (altura na borda de
 ## perto e na de longe), `drains` (bueiros da calçada, [lado, tipo]) e `water`
-## (lados em que corre água na sarjeta).
+## (lados em que corre água na sarjeta) e `paving` (piso de cada lado).
 
 enum { NONE, SCRAPE, SIDEWALK }  ## Contato do carro (veja [member CarPhysics.curb]).
 
 const COLORS := {
-	"sidewalk_light": Color("b9b4aa"),
-	"sidewalk_dark": Color("aca79d"),
-	"curb": Color("f4f1e8"),
-	"curb_bare": Color("d9b23a"),
+	"walk_slabs": Color("aca79c"),
+	"walk_cement": Color("9b9891"),
+	"walk_tiles": Color("a07f70"),
+	"walk_stones": Color("bdb8ab"),
+	"walk_dirt": Color("8a745a"),
+	"walk_weed": Color("5f7d3c"),
+	"curb": Color("b4afa4"),
 	"curb_face": Color("716c66"),
 	"gutter": Color("7f7c7b"),
 	"lot": Color("8b877e"),
@@ -25,10 +28,15 @@ const COLORS := {
 const HEIGHT := 130.0  ## Do degrau, em unidades de mundo (o carro tem 500 de largura).
 const RAMP := 3  ## Segmentos em que ele nasce e some, nas pontas da rua.
 const AT := 1.09  ## Onde fica, em meias larguras; antes dele, a sarjeta.
-const TOP := 0.05  ## Largura do topo pintado.
+const TOP := 0.05  ## Largura do topo das pedras do meio-fio.
 const DRAIN_GAP := [16, 34]  ## Segmentos entre um bueiro de calçada e o seguinte.
 const WATER_RUN := 9  ## Segmentos de água correndo até o bueiro.
 const SLABS := 3  ## Placas de concreto na largura da calçada.
+## Cada dono faz a sua calçada: o piso muda de um lote para o outro. O peso é
+## a chance de cada um.
+const PAVINGS := [["slabs", 5], ["cement", 4], ["stones", 2], ["tiles", 2], ["dirt", 1]]
+const LOT_SIZE := [7, 18]  ## Segmentos de cada lote.
+const UNEVEN := [0.78, 1.12]  ## Variação da altura, em fração de HEIGHT.
 const NEAR_BAND := 3.0  ## Altura do segmento, em pixels, a partir da qual há detalhe.
 
 ## Física. Os pneus encostam em TOUCH e sobem o degrau quando o carro passa de
@@ -50,13 +58,27 @@ const WALK_LIMIT := 0.42
 static func install(
 	track: Track, rng: RandomNumberGenerator, from: int, to: int, front: float
 ) -> void:
+	var rise := 1.0
 	for k in range(from, to):
 		var near := clampf(minf(k - from, to - k) / float(RAMP), 0.0, 1.0)
 		var far := clampf(minf(k + 1 - from, to - k - 1) / float(RAMP), 0.0, 1.0)
 		var seg := track.segments[k]
-		seg["curb"] = Vector2(near, far) * HEIGHT
+		# Terreno desnivelado: cada emenda numa altura, igual para os vizinhos.
+		var next := rng.randf_range(UNEVEN[0], UNEVEN[1])
+		seg["curb"] = Vector2(near * rise, far * next) * HEIGHT
+		rise = next
 		seg["walk_end"] = front
 	for side: float in [-1.0, 1.0]:
+		var lot := from
+		while lot < to:
+			var paving := CityStreets.pick(rng, PAVINGS)
+			var end := mini(lot + rng.randi_range(LOT_SIZE[0], LOT_SIZE[1]), to)
+			for k in range(lot, end):
+				var seg := track.segments[k]
+				if not seg.has("paving"):
+					seg["paving"] = {}
+				seg.paving[side] = paving
+			lot = end
 		var at := from + RAMP + rng.randi_range(2, DRAIN_GAP[1])
 		while at < to - RAMP - 2:
 			var kind := rng.randi_range(0, 2)
@@ -152,44 +174,157 @@ static func _flat(
 ## chão todo, porque o que está em pé tapa o que vem atrás.
 static func draw(road: RoadRenderer, item: Dictionary, fog: float, light: float) -> void:
 	var seg: Dictionary = item.seg
-	var walk := road.lit("sidewalk_dark" if seg.dark else "sidewalk_light", fog, light)
 	var lot := road.lit("lot", fog, light)
-	var face := road.lit("curb_face", fog, light)
-	# Pintado de branco e de amarelo, um trecho de cada.
-	var top := road.lit("curb_bare" if seg.dark else "curb", fog, light)
 	var near: bool = item.p1.y - item.p2.y >= NEAR_BAND * PixelDetail.factor
 	var p1: Dictionary = item.p1
 	var camera: float = (road.get_viewport_rect().size.x / 2.0 - p1.x) / maxf(p1.w, 1.0)
 	for side: float in [-1.0, 1.0]:
 		var slab := Slab.new(road, item, side)
+		var paving: String = seg.paving[side]
+		var walk := road.lit("walk_" + paving, fog, light)
 		slab.top(seg.walk_end, CityStreets.LOT, 0.0, 1.0, lot)
 		slab.top(AT + TOP, seg.walk_end, 0.0, 1.0, walk)
 		if near:
-			_draw_slabs(slab, seg, walk)
-		slab.top(AT, AT + TOP, 0.0, 1.0, top)
-		# Do outro lado do degrau a frente dele não se vê.
-		if side * camera < AT:
-			slab.face(0.0, 1.0, 0.0, 1.0, face)
-			slab.face(0.0, 1.0, 0.8, 1.0, top.darkened(0.12))
+			_draw_paving(slab, seg, paving, walk)
+			_draw_wear(slab, seg, road, fog, light)
+		_draw_stone(slab, seg, road, fog, light, near, side * camera < AT)
 		if near:
 			for drain: Array in seg.get("drains", []):
 				if drain[0] == side:
 					_draw_drain(slab, drain[1], road, fog, light)
 
 
-## Placas de concreto de tons pouco diferentes, com as juntas.
-static func _draw_slabs(slab: Slab, seg: Dictionary, walk: Color) -> void:
-	var joint := walk.darkened(0.22)
+## Sorteio fixo de um detalhe do segmento, de 0 a 1.
+static func _roll(seg: Dictionary, side: float, what: int) -> float:
+	return absi(hash(Vector3i(seg.index, int(side), what))) % 1000 / 1000.0
+
+
+## Pedra do meio-fio: concreto cru, cada uma num tom, com a emenda, cantos
+## lascados e, de vez em quando, uma faltando. [param seen]: a frente aparece.
+static func _draw_stone(
+	slab: Slab,
+	seg: Dictionary,
+	road: RoadRenderer,
+	fog: float,
+	light: float,
+	near: bool,
+	seen: bool
+) -> void:
+	var tone := 0.84 + 0.22 * _roll(seg, slab.side, 1)
+	var top := road.lit("curb", fog, light) * Color(tone, tone, tone)
+	var face := road.lit("curb_face", fog, light) * Color(tone, tone, tone)
+	var dirt := road.lit("walk_dirt", fog, light)
+	if near and not seg.has("drains") and _roll(seg, slab.side, 2) < 0.07:
+		top = dirt.darkened(0.1)  # Pedra arrancada: só a terra.
+		face = dirt.darkened(0.35)
+	slab.top(AT, AT + TOP, 0.0, 1.0, top)
+	if seen:
+		slab.face(0.0, 1.0, 0.0, 1.0, face)
+	if not near:
+		return
+	slab.top(AT, AT + TOP, 0.0, 0.05, face.darkened(0.3))
+	if not seen:
+		return
+	slab.face(0.0, 0.05, 0.0, 1.0, face.darkened(0.35))
+	slab.face(0.0, 1.0, 0.0, 0.22, face.darkened(0.2))  # Sujeira da enxurrada.
+	if _roll(seg, slab.side, 3) < 0.4:  # Canto lascado.
+		var t := 0.1 + 0.6 * _roll(seg, slab.side, 4)
+		var size := 0.1 + 0.14 * _roll(seg, slab.side, 5)
+		slab.face(t, t + size, 0.62, 1.0, face.darkened(0.12))
+		slab.shape([AT, t, AT + TOP * 0.7, t + size * 0.4, AT, t + size], face.lightened(0.12))
+
+
+## Desenho próprio de cada piso.
+static func _draw_paving(slab: Slab, seg: Dictionary, paving: String, walk: Color) -> void:
 	var from := AT + TOP
-	var width: float = (seg.walk_end - from) / SLABS
-	for i in SLABS:
-		var h := absi(hash(seg.index * 13 + i * 5 + int(slab.side) * 3)) % 5
-		if h < 2:
-			var tone := walk.darkened(0.06) if h == 0 else walk.lightened(0.09)
-			slab.top(from + i * width, from + (i + 1) * width, 0.0, 1.0, tone)
-		if i > 0:
-			slab.top(from + i * width, from + i * width + 0.008, 0.0, 1.0, joint)
-	slab.top(from, seg.walk_end, 0.0, 0.05, joint)
+	var width: float = seg.walk_end - from
+	var joint := walk.darkened(0.25)
+	match paving:
+		"slabs":  # Placas de concreto, desencontradas e em tons diferentes.
+			for i in SLABS:
+				var x := from + width * i / SLABS
+				var tone := 0.86 + 0.24 * _roll(seg, slab.side, 10 + i)
+				var color := walk * Color(tone, tone, tone)
+				var t := 0.35 * _roll(seg, slab.side, 20 + i)
+				slab.top(x, x + width / SLABS, t, 1.0, color)
+				slab.top(x, x + width / SLABS, t, t + 0.06, joint)
+				slab.top(x, x + 0.009, 0.0, 1.0, joint)
+		"cement":  # Cimentado com manchas de reparo.
+			if _roll(seg, slab.side, 10) < 0.4:
+				var x := from + width * 0.6 * _roll(seg, slab.side, 11)
+				var tone := walk.lightened(0.1) if seg.index % 2 == 0 else walk.darkened(0.12)
+				slab.shape([x, 0.1, x + 0.3, 0.0, x + 0.26, 0.8, x + 0.05, 0.95], tone)
+			if seg.index % 4 == 0:
+				slab.top(from, seg.walk_end, 0.0, 0.05, joint)
+		"tiles":  # Ladrilho de cerâmica, com peças trocadas.
+			for i in 7:
+				var x := from + width * i / 7.0
+				var tone := 0.8 + 0.32 * _roll(seg, slab.side, 10 + i)
+				var color := walk * Color(tone, tone, tone)
+				slab.top(x, x + width / 7.0, 0.0, 0.5, color)
+				slab.top(x, x + 0.007, 0.0, 1.0, joint)
+			slab.top(from, seg.walk_end, 0.47, 0.52, joint)
+			slab.top(from, seg.walk_end, 0.0, 0.05, joint)
+		"stones":  # Mosaico de pedrinhas, gasto e com falhas.
+			for i in 16:
+				var x := from + (width - 0.05) * _roll(seg, slab.side, 60 + i)
+				var t := 0.82 * _roll(seg, slab.side, 80 + i)
+				var color := walk.lightened(0.16) if i % 3 == 0 else walk.darkened(0.1 + 0.02 * i)
+				slab.top(x, x + 0.026, t, t + 0.15, color)
+		"dirt":  # Sem calçamento: terra batida com restos de cimento.
+			for i in 3:
+				var x := from + (width - 0.15) * _roll(seg, slab.side, 10 + i)
+				var t := 0.6 * _roll(seg, slab.side, 20 + i)
+				var color := walk.darkened(0.15) if i % 2 == 0 else walk.lightened(0.12)
+				slab.shape([x, t + 0.1, x + 0.1, t, x + 0.15, t + 0.25, x + 0.03, t + 0.35], color)
+
+
+## O desgaste, em qualquer piso: rachaduras, buracos na calçada e mato.
+static func _draw_wear(
+	slab: Slab, seg: Dictionary, road: RoadRenderer, fog: float, light: float
+) -> void:
+	if seg.has("drains"):
+		return
+	var from := AT + TOP
+	var width: float = seg.walk_end - from
+	var dirt := road.lit("walk_dirt", fog, light)
+	var kind := _roll(seg, slab.side, 40)
+	var x := from + 0.04 + (width - 0.35) * _roll(seg, slab.side, 41)
+	if kind < 0.16:  # Falta um pedaço: a borda quebrada na sombra e a terra.
+		slab.shape(
+			[x, 0.2, x + 0.16, 0.02, x + 0.29, 0.3, x + 0.25, 0.85, x + 0.08, 0.95, x - 0.02, 0.6],
+			dirt.darkened(0.5)
+		)
+		slab.shape(
+			[
+				x + 0.02,
+				0.24,
+				x + 0.16,
+				0.08,
+				x + 0.27,
+				0.32,
+				x + 0.23,
+				0.7,
+				x + 0.08,
+				0.78,
+				x,
+				0.55
+			],
+			dirt
+		)
+	elif kind < 0.45:  # Rachadura em zigue-zague.
+		var crack := road.lit("curb_face", fog, light).darkened(0.35)
+		var at := x
+		for i in 4:
+			var next := at + 0.13 * (_roll(seg, slab.side, 42 + i) - 0.35)
+			var t := i * 0.25
+			slab.shape([at, t, at + 0.01, t, next + 0.01, t + 0.25, next, t + 0.25], crack)
+			at = next
+	if _roll(seg, slab.side, 50) < 0.22:  # Mato na emenda do meio-fio ou no muro.
+		var weed := road.lit("walk_weed", fog, light)
+		var foot := from if _roll(seg, slab.side, 51) < 0.6 else float(seg.walk_end) - 0.05
+		var t := 0.7 * _roll(seg, slab.side, 52)
+		slab.tuft(foot, t, weed)
 
 
 ## Bueiro da calçada. "inlet" é a boca de lobo: o vão na frente do meio-fio e,
@@ -242,6 +377,27 @@ class Slab:
 	## Em cima da calçada, de [param from] a [param to].
 	func top(from: float, to: float, t1: float, t2: float, color: Color) -> void:
 		_area(from, to, t1, t2, 1.0, color)
+
+	## Polígono convexo em cima da calçada; [param at] = [x, t, x, t, ...].
+	func shape(at: Array, color: Color) -> void:
+		var points := PackedVector2Array()
+		for i in range(0, at.size(), 2):
+			points.append(_at(_edge(at[i + 1]), at[i], 1.0))
+		for i in range(1, points.size() - 1, 2):
+			var last := mini(i + 2, points.size() - 1)
+			_road.quad_points(points[0], points[i], points[i + 1], points[last], color)
+
+	## Moita de mato em pé, em [param x] e [param t].
+	func tuft(x: float, t: float, color: Color) -> void:
+		var edge := _edge(t)
+		var foot := _at(edge, x, 1.0)
+		var size := edge.z * 0.02
+		for i in 5:
+			var base := foot + Vector2((i - 2) * size * 0.8, 0.0)
+			var tip := base + Vector2((i - 2) * size * 0.7, -size * (2.6 if i % 2 == 0 else 1.7))
+			var blade := color.lightened(0.18) if i % 2 == 0 else color.darkened(0.15)
+			var half := Vector2(size * 0.5, 0.0)
+			_road.quad_points(base - half, base + half, tip, tip, blade)
 
 	## No chão, ao pé do degrau.
 	func flat(from: float, to: float, t1: float, t2: float, color: Color) -> void:

@@ -83,7 +83,7 @@ Cada corrida de `championship.json` pode ter dois campos com o que é típico da
 
 `"streets": [3, 280]` na corrida cria 3 trechos de 280 segmentos com calçada e prédios colados dos dois lados (`CityStreets`). Neles o cenário solto do tema dá lugar aos prédios e ao que fica na calçada; as placas continuam e os balizadores saem. O tema pode trocar as listas `[[tipo, peso], ...]` com `street_buildings` e `street_props`. Lombada, bueiro, obra e vira-lata procuram esses trechos. Os desenhos estão em `tools/art/scenery_city.py`; os prédios mostram a fachada da rua à esquerda e são espelhados do outro lado, por isso não têm letreiros.
 
-Nesses trechos a zebra dá lugar a sarjeta, meio-fio pintado e calçada com altura (`CityCurb`), que valem também para os rivais:
+Nesses trechos a zebra dá lugar a sarjeta, meio-fio e calçada com altura (`CityCurb`), irregulares e sem pintura. O piso muda de um lote para o outro, com os pesos de `PAVINGS`. O degrau vale também para os rivais:
 
 - **Encostar** no meio-fio raspa o pneu: o degrau segura o carro e ele perde 22% da máxima por segundo, até 60%. Se chegar de lado com força, há uma batida leve (6% da velocidade e 1% de dano).
 - **Subir** na calçada tira 20% da velocidade e dá 3% de dano. Em cima dela o carro cai até 42% da máxima e pode bater no que está lá. Descer não pune.

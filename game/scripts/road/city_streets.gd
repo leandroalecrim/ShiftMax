@@ -67,9 +67,9 @@ static func _add_buildings(
 	var at := from + rng.randi_range(0, 4)
 	var last := ""
 	while at < to:
-		var type := _pick(rng, pool)
+		var type := pick(rng, pool)
 		if type == last:
-			type = _pick(rng, pool)  # Menos repetição lado a lado.
+			type = pick(rng, pool)  # Menos repetição lado a lado.
 		last = type
 		if rng.randf() >= CORNER:
 			var front := FRONT
@@ -84,7 +84,7 @@ static func _add_props(
 ) -> void:
 	var at := from + rng.randi_range(4, PROP_GAP[1])
 	while at < to:
-		var type := _pick(rng, pool)
+		var type := pick(rng, pool)
 		# O poste do semáforo fica no meio-fio, com o braço sobre a pista.
 		var x := CityCurb.AT + 0.03 if type == "traffic_light" else PROP_AT + _half(type)
 		track.add_scenery(at, type, side * x)
@@ -95,7 +95,7 @@ static func _half(type: String) -> float:
 	return SceneryCatalog.TYPES[type].w / Track.ROAD_WIDTH / 2.0
 
 
-static func _pick(rng: RandomNumberGenerator, pool: Array) -> String:
+static func pick(rng: RandomNumberGenerator, pool: Array) -> String:
 	var total := 0.0
 	for entry: Array in pool:
 		total += float(entry[1])
