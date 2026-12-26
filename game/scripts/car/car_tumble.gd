@@ -33,9 +33,8 @@ const SHADOW_LAYERS := [Vector2(1.12, 0.18), Vector2(1.0, 0.2), Vector2(0.78, 0.
 ## Altura (pixels na escala 1) em que a sombra fica mais clara e espalhada.
 const SHADOW_FADE_HEIGHT := 90.0
 
-## Quadros em dobro (definição alta), um arquivo por modelo, em grade.
+## Quadros em dobro (definição alta), um arquivo por modelo.
 const HD_PATH := "res://assets/sprites/car_%s_%s_hd.png"
-const HD_COLUMNS := 4
 
 static var _hd_sheets := {}
 static var _spin_sheet: Texture2D
@@ -129,11 +128,16 @@ static func draw(
 	var points: Array = outline[col] if col < outline.size() else []
 	draw_shadow(ci, ground, s, points, height, p.mirror)
 	var origin := ground - Vector2(0.0, height) * s
-	var src := Rect2(Vector2(col * size.x, row * size.y), size)
+	var frames := int(m.get("frames", 1))
+	var columns := int(m.get("columns", frames))
+	# Cada modelo ocupa um bloco de linhas da grade.
+	var cell := Vector2(col % columns, row * ceili(frames / float(columns)) + col / columns)
+	var src := Rect2(cell * size, size)
 	var sheet: Texture2D
 	if close and PixelDetail.is_high():
 		sheet = hd_sheet("flip" if flip else "spin", name)
-		var cell := Vector2(col % HD_COLUMNS, col / HD_COLUMNS)
+		columns = int(m.get("hd_columns", frames))
+		cell = Vector2(col % columns, col / columns)
 		src = Rect2(cell * size * CarSprite.HD_SCALE, size * CarSprite.HD_SCALE)
 	else:
 		sheet = flip_sheet() if flip else spin_sheet()
