@@ -635,42 +635,17 @@ func _draw_segment(item: Dictionary, size: Vector2, fog := 0.0) -> void:
 	else:
 		RoadSurface.draw(self, item, fog, light)
 
-	# Linha de bordo contínua e faixa escura de acostamento junto à zebra.
-	var e1: float = p1.w / 36.0
-	var e2: float = p2.w / 36.0
-	var edge := lit("lane", fog, light)
-	var x1l: float = p1.x - p1.w
-	var x2l: float = p2.x - p2.w
-	if paved:
-		_quad(x1l + e1, p1.y, x1l + e1 * 2.0, x2l + e2 * 2.0, p2.y, x2l + e2, edge)
-	var x1r: float = p1.x + p1.w
-	var x2r: float = p2.x + p2.w
-	if paved:
-		_quad(x1r - e1 * 2.0, p1.y, x1r - e1, x2r - e2, p2.y, x2r - e2 * 2.0, edge)
+	# Faixa escura de acostamento junto à zebra e a pintura do asfalto.
 	var gravel := _fogged(palette.grass_dark.darkened(0.25), fog)
 	if not street:
+		var x1l: float = p1.x - p1.w
+		var x2l: float = p2.x - p2.w
+		var x1r: float = p1.x + p1.w
+		var x2r: float = p2.x + p2.w
 		_quad(x1l - r1 * 1.6, p1.y, x1l - r1, x2l - r2, p2.y, x2l - r2 * 1.6, gravel)
 		_quad(x1r + r1, p1.y, x1r + r1 * 1.6, x2r + r2 * 1.6, p2.y, x2r + r2, gravel)
-
-	if paved and not dark and lanes > 1:
-		var l1: float = p1.w / maxf(32.0, 8.0 * lanes)
-		var l2: float = p2.w / maxf(32.0, 8.0 * lanes)
-		var lane_w1: float = p1.w * 2.0 / lanes
-		var lane_w2: float = p2.w * 2.0 / lanes
-		var lx1: float = p1.x - p1.w + lane_w1
-		var lx2: float = p2.x - p2.w + lane_w2
-		for lane in range(1, lanes):
-			_quad(
-				lx1 - l1 / 2.0,
-				p1.y,
-				lx1 + l1 / 2.0,
-				lx2 + l2 / 2.0,
-				p2.y,
-				lx2 - l2 / 2.0,
-				lit("lane", fog, light)
-			)
-			lx1 += lane_w1
-			lx2 += lane_w2
+	if paved:
+		RoadPaint.draw(self, item, lanes, fog, light)
 	if seg.has("hazards"):
 		RoadHazard.draw_ground(self, item, fog, light)
 	if heat > 0.0 and paved:
