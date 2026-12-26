@@ -151,3 +151,25 @@ func test_rivals_cross_tunnels_and_bridges() -> void:
 			race.update(DT, {})
 		for racer in race.racers:
 			assert_near(racer.car.damage, 0.0, 0.08, "%s bateu em %s" % [racer.name, kind])
+
+
+func test_tunnel_is_drawn_to_the_end_of_the_view() -> void:
+	var track := Track.new()
+	track.add_section(0, 900, 0, 0.0, 0.0)
+	var zone := {"kind": RoadWorks.TUNNEL, "style": "hill", "water": "", "from": 100, "to": 600}
+	RoadWorks.install(track, [zone] as Array[Dictionary])
+	var road := RoadRenderer.new()
+	# O fim do que está à vista cai em pontos diferentes dos grupos de segmentos.
+	for start in range(200, 200 + TunnelArt.STEP):
+		road.projected.clear()
+		for n in 80:
+			var near := road._project_point(0.0, 0.0, n * 200.0 + 100.0, 1000.0, 0.0)
+			var far := road._project_point(0.0, 0.0, n * 200.0 + 300.0, 1000.0, 0.0)
+			var seg := track.segments[start + n]
+			road.projected.append({"seg": seg, "p1": near, "p2": far, "clip": 224.0})
+		for n in range(80 - TunnelArt.STEP, 80):
+			road._ground_count = 0
+			TunnelArt.draw(road, n, road.projected[n], 0.0)
+			if road.projected[n].seg.index % TunnelArt.STEP == 0:
+				assert_true(road._ground_count >= 66, "paredes no segmento %d" % n)
+	road.free()

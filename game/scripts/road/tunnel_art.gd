@@ -54,14 +54,16 @@ static func draw(road: RoadRenderer, n: int, item: Dictionary, fog: float) -> vo
 	var zone: Dictionary = seg.works
 	var step: int = seg.index - zone.from
 	var end := item
+	if n == road.projected.size() - 1:
+		_close_end(road, item, zone, fog)
 	if n > FAR and step % STEP != 0:
 		# A não ser no começo do trecho visível, o grupo já cobre este segmento.
 		if n - step % STEP > FAR:
 			return
 	elif n > FAR:
-		end = RoadWorks.ahead(road, n, mini(STEP, zone.to - seg.index) - 1)
-	if n == road.draw_distance - 1:
-		_close_end(road, item, zone, fog)
+		# O grupo para no fim do túnel ou do que está à vista.
+		var last := mini(n + mini(STEP, zone.to - seg.index), road.projected.size()) - 1
+		end = road.projected[last]
 	_draw_tube(road, item, end, zone, step, fog)
 	if step == 0:
 		_draw_mouth(road, n, item, zone, fog)
