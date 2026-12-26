@@ -1,9 +1,9 @@
 class_name PodiumCutscene
 extends RefCounted
 ## Pódio da região: os três primeiros da classificação, quando o jogador se
-## classifica no fim de um país.
+## classifica no fim de um estado.
 ##
-## Dia de festa com dois marcos do país ao fundo, bandeirinhas nas cores dele e
+## Dia de festa com dois marcos do estado ao fundo, bandeirinhas nas cores dele e
 ## a torcida. Os degraus sobem do piso um a um (3º, 2º e 1º), cada um com o
 ## carro girando e o piloto na frente. Quando o campeão chega ao topo, um
 ## clarão abre o título, os pilotos estouram espumante e cai confete. Depois de
@@ -309,7 +309,7 @@ func _draw_landmarks(ci: CanvasItem, full: Vector2, horizon: float, tone: Color)
 		)
 
 
-## Torcida em três fileiras, com bandeiras do país, atrás da grade.
+## Torcida em três fileiras, com bandeiras do estado, atrás da grade.
 func _draw_crowd(ci: CanvasItem, full: Vector2, horizon: float, night: bool) -> void:
 	var cheer := 1.0 if time >= PARTY_AT else 0.35
 	var dim := 0.45 if night else 0.0
@@ -341,7 +341,7 @@ func _draw_flag(ci: CanvasItem, at: Vector2, h: int, dim: float) -> void:
 
 
 func _draw_plaza(ci: CanvasItem, full: Vector2, y: float) -> void:
-	# Grade com painéis nas cores do país.
+	# Grade com painéis nas cores do estado.
 	ci.draw_rect(Rect2(0, y - 9, full.x, 10), UiKit.INK)
 	var x := fposmod(full.x / 2.0, 32.0) - 32.0
 	var i := 0
@@ -366,7 +366,7 @@ func _draw_plaza(ci: CanvasItem, full: Vector2, y: float) -> void:
 		gap *= 1.45
 
 
-## Bandeirinhas nas cores do país, de ponta a ponta no alto.
+## Bandeirinhas nas cores do estado, de ponta a ponta no alto.
 func _draw_bunting(ci: CanvasItem, full: Vector2, top: float) -> void:
 	var span := 160.0
 	var count := ceili(full.x / span) + 1
@@ -531,7 +531,7 @@ func _draw_title(ci: CanvasItem, size: Vector2) -> void:
 func subtitle() -> String:
 	match player_place:
 		1:
-			return "Você venceu a região!"
+			return "Você venceu o estadual!"
 		2, 3:
 			return "Você subiu ao pódio em %dº lugar!" % player_place
 	return "Você: %dº lugar, classificado!" % player_place

@@ -1,0 +1,55 @@
+class_name BrazilMap
+extends RefCounted
+## Mapa do Brasil da tela de fim de região e da viagem ([TravelCutscene]).
+##
+## Cada região do país tem uma cor; os estados já vencidos ficam dourados e um
+## deles pode piscar. Arte e pontos de tools/art/make_brazil_map.py.
+
+const MAP_PATH := "res://assets/ui/brazil_map.png"
+const STATES_PATH := "res://assets/ui/brazil_states.png"
+const META_PATH := "res://data/brazil_map.json"
+const DONE := Color("ffd75a")
+const FOCUS := 0.6  ## Altura da tela em que fica o ponto seguido pela câmera.
+
+static var _meta := {}
+
+
+static func meta() -> Dictionary:
+	if _meta.is_empty():
+		_meta = JSON.parse_string(FileAccess.get_file_as_string(META_PATH))
+	return _meta
+
+
+## Ponto da rota (a capital) do estado [param id], em pixels do mapa.
+static func center(id: String) -> Vector2:
+	var p: Array = meta()[id].center
+	return Vector2(p[0], p[1])
+
+
+## Canto do mapa numa tela de tamanho [param full] com a câmera em [param at],
+## sem mostrar além das bordas.
+static func origin(full: Vector2, at: Vector2) -> Vector2:
+	var size := UiKit.texture(MAP_PATH).get_size()
+	var corner := Vector2(full.x / 2.0, full.y * FOCUS) - at
+	return corner.clamp((full - size).min(Vector2.ZERO), Vector2.ZERO).round()
+
+
+## Desenha o mapa com a câmera em [param at] e devolve o canto dele na tela.
+## [param done]: estados vencidos; [param blink]: estado que pisca.
+static func draw(
+	ci: CanvasItem, full: Vector2, at: Vector2, done: Array[String], blink: String, time: float
+) -> Vector2:
+	var corner := origin(full, at)
+	ci.draw_texture(UiKit.texture(MAP_PATH), corner)
+	for id in done:
+		_tint(ci, corner, id, Color(DONE, 0.62))
+	if blink != "":
+		_tint(ci, corner, blink, Color(UiKit.WHITE, 0.3 + 0.3 * sin(time * 7.0)))
+	return corner
+
+
+static func _tint(ci: CanvasItem, corner: Vector2, id: String, color: Color) -> void:
+	var state: Dictionary = meta()[id]
+	var src := Rect2(state.src[0], state.src[1], state.src[2], state.src[3])
+	var at := corner + Vector2(state.at[0], state.at[1])
+	ci.draw_texture_rect_region(UiKit.texture(STATES_PATH), Rect2(at, src.size), src, color)

@@ -44,7 +44,7 @@ var _sounds := true
 var _dark := false
 
 
-## [param p_place] é a cidade; [param p_detail], a linha de cima (país e corrida).
+## [param p_place] é a cidade; [param p_detail], a linha de cima (estado e corrida).
 func _init(
 	p_place: String,
 	p_detail: String,

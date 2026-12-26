@@ -58,7 +58,7 @@ const CUES := [
 	[END, "logo_hit", 1.0, 0.0],
 ]
 
-const LINES: Array[String] = ["16 REGIÕES. 64 CORRIDAS.", "UM CAMPEÃO MUNDIAL."]
+const LINES: Array[String] = ["16 ESTADOS. 64 CORRIDAS.", "UM CAMPEÃO BRASILEIRO."]
 
 const BAND_H := 224.0
 const BAR_H := 22.0  ## Tarja de cinema, dentro da faixa.

@@ -55,3 +55,4 @@ Placas de curva: coloque `sign_right` do lado **esquerdo** (offset negativo) ant
 - **Câmera:** `RoadRenderer` inclina junto com a estrada, então o fundo desce na subida e sobe na descida, até 70% da altura do horizonte.
 - **Velocidade:** `CarPhysics.hill_factor()` tira até 25% da máxima na subida e dá até 6% na descida. O efeito é total em inclinação de 0,6 e vale também para os rivais.
 - **Pistas do campeonato:** `hilliness` (em `championship.json`) controla o relevo. Nas pistas com traçado desenhado (`layout`), 0,3 dá ladeiras de até ~25% e 0,8 de até ~50%, com os últimos 130 segmentos planos para o grid.
+- **Traçados desenhados:** os cantos ficam em `tools/tracks/make_layouts.py`, que arredonda, confere (volta de 360°, sem cruzar, reta para o grid, nada de anel) e grava o campo `layout`. Use `--preview arquivo.png` para ver todos.

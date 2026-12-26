@@ -15,4 +15,4 @@ A referência de design (*Top Gear 2*, Mega Drive) é usada **apenas para estuda
 ## Na prática
 - ROMs e material extraído ficam **fora** do repositório. O `.gitignore` ignora `*.bin`, `*.gen`, `*.smd`, `*.zip` e a pasta `referencia/` como proteção extra.
 - Toda arte/áudio novo entra com autor e licença registrados em `CREDITS.md`.
-- Paletas e pistas são desenhadas pela equipe a partir dos temas de cada país do nosso jogo.
+- Paletas e pistas são desenhadas pela equipe a partir dos temas de cada cidade do nosso jogo.

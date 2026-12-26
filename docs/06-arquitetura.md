@@ -15,8 +15,8 @@
     /road              renderizador pseudo-3D e segmentos
     /car               física, input, nitro, dano
     /ai                rivais
-    /championship      países, pontos, economia, save
-  /data                pistas, carros, países (JSON/Resources)
+    /championship      estados, pontos, economia, save
+  /data                pistas, carros, estados (JSON/Resources)
   /assets              arte e áudio ORIGINAIS
 /docs                  documentação de design
 /tools                 scripts auxiliares (ex.: editor de pista)

@@ -4,7 +4,7 @@ extends RefCounted
 ##
 ## Noite de festa: céu com estrelas, holofotes varrendo, arquibancada com
 ## flashes de câmera e o palco. O carro do jogador entra pela direita e freia
-## no centro; um clarão abre o título "CAMPEÃO MUNDIAL" (letra por letra), a
+## no centro; um clarão abre o título "CAMPEÃO BRASILEIRO" (letra por letra), a
 ## taça sobe do piso ao lado do carro, os fogos estouram no céu, cai confete
 ## e aparece o resumo da campanha. Depois de [constant END] segundos, o aviso
 ## para continuar pisca. Confirmar antes disso pula para o fim da cena.
@@ -31,7 +31,7 @@ const STATS_AT := 5.0  ## Primeira linha do resumo.
 const STATS_STEP := 0.3
 const END := 6.6  ## A partir daqui o aviso de continuar aparece.
 
-const TITLE := "CAMPEÃO MUNDIAL"
+const TITLE := "CAMPEÃO BRASILEIRO"
 const TITLE_SIZE := 32
 const FLOOR_Y := 192.0  ## Onde as rodas tocam o palco (conteúdo 320x224).
 const CAR_X := 0.62  ## Centro do carro parado, em fração da largura.
@@ -403,13 +403,13 @@ func _draw_title(ci: CanvasItem, size: Vector2) -> void:
 
 
 func _subtitle() -> String:
-	return "Você venceu as %d regiões!" % championship.region_count()
+	return "Você venceu os %d estados!" % championship.region_count()
 
 
 func stats() -> Array:
 	return [
 		["CARRO", String(Cars.get_car(career.car_id).name)],
-		["REGIÕES", "%d / %d" % [championship.region_count(), championship.region_count()]],
+		["ESTADOS", "%d / %d" % [championship.region_count(), championship.region_count()]],
 		["SALDO FINAL", CarPicker.money(career.money)],
 	]
 

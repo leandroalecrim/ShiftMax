@@ -26,7 +26,7 @@ func test_sons_da_abertura_existem_e_estao_em_ordem() -> void:
 func test_chamada_da_abertura_bate_com_o_campeonato() -> void:
 	var c := Championship.load_file()
 	var races := c.region_count() * c.races_per_region()
-	assert_eq(IntroCutscene.LINES[0], "%d REGIÕES. %d CORRIDAS." % [c.region_count(), races])
+	assert_eq(IntroCutscene.LINES[0], "%d ESTADOS. %d CORRIDAS." % [c.region_count(), races])
 
 
 func test_conta_giros_cai_na_troca_de_marcha() -> void:
