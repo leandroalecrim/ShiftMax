@@ -89,10 +89,10 @@ func start_race() -> void:
 	var weather := Weather.get_weather(weather_id)
 	for r in race.racers:
 		r.car.set_weather(weather)
-		# Rivais e a corrida rápida usam o pneu certo; no campeonato, o jogador escolhe.
+		# Rivais e a corrida rápida usam o pneu certo; no campeonato, o jogador pode trocar.
 		r.car.rain_tires = Weather.is_wet(weather_id)
 	if champ:
-		players[0].car.rain_tires = Session.rain_tires
+		players[0].car.rain_tires = Session.uses_rain_tires()
 
 	_storm = RainStorm.for_weather(weather, randi())
 	var screen := Display.size
