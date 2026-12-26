@@ -16,9 +16,15 @@ const DISPLAY_SHEET_PATH := "res://assets/fonts/display_font.png"
 const DISPLAY_META_PATH := "res://data/display_font.json"
 const DISPLAY_SIZE := 16
 const DISPLAY_SPACING := 2
+## Fonte miúda (tools/art/make_small_font.py) para o que importa menos no HUD.
+## Só tem os caracteres do câmbio e dos tempos. Tamanho base 6 em 1x.
+const SMALL_SHEET_PATH := "res://assets/fonts/small_font.png"
+const SMALL_META_PATH := "res://data/small_font.json"
+const SMALL_SIZE := 6
 
 static var _font: FontFile
 static var _display: FontFile
+static var _small: FontFile
 
 
 ## Fonte pronta (criada na primeira chamada).
@@ -34,6 +40,13 @@ static func get_display_font() -> FontFile:
 	if _display == null:
 		_display = _build(DISPLAY_META_PATH, DISPLAY_SHEET_PATH, DISPLAY_SIZE, DISPLAY_SPACING, 6)
 	return _display
+
+
+## Fonte miúda, de 5 pixels de altura.
+static func get_small_font() -> FontFile:
+	if _small == null:
+		_small = _build(SMALL_META_PATH, SMALL_SHEET_PATH, SMALL_SIZE, 1, 3)
+	return _small
 
 
 ## Faz da fonte pixelada a fonte padrão de todo o jogo.
@@ -71,6 +84,7 @@ static func _build(
 
 
 ## Texto com contorno de 1 pixel, no estilo dos placares de 16 bits.
+## [param font] troca a fonte normal por outra daqui.
 ## [param align] -1 = esquerda, 0 = centro, 1 = direita (a partir de [param pos]).
 static func draw_outlined(
 	ci: CanvasItem,
@@ -79,9 +93,9 @@ static func draw_outlined(
 	font_size: int,
 	color: Color,
 	align := -1,
-	outline := Color("101018")
+	outline := Color("101018"),
+	font: FontFile = get_font()
 ) -> void:
-	var font := get_font()
 	if align != -1:
 		var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
 		pos.x -= w if align == 1 else floorf(w / 2.0)
@@ -100,3 +114,10 @@ static func draw_outlined(
 	]:
 		ci.draw_string(font, pos + off, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, outline)
 	ci.draw_string(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)
+
+
+## O mesmo que [method draw_outlined], com a fonte miúda.
+static func draw_small(
+	ci: CanvasItem, pos: Vector2, text: String, color: Color, align := -1
+) -> void:
+	draw_outlined(ci, pos, text, SMALL_SIZE, color, align, Color("101018"), get_small_font())

@@ -90,10 +90,10 @@ func _draw() -> void:
 	var unit_x := bar_end - _text_width("km/h", 8)
 	_draw_speed(Vector2(unit_x - 3, speed_y))
 	PixelFont.draw_outlined(self, Vector2(unit_x, speed_y), "km/h", 8, ACCENT)
-	# A marcha em destaque vai de 10 pixels acima a 3 abaixo da linha de base.
-	var gear_y := speed_y + 2 + gap + 10
+	# A marcha em destaque vai de 7 pixels acima a 2 abaixo da linha de base.
+	var gear_y := speed_y + 2 + gap + 7
 	_draw_gearbox(Vector2(pos.x, gear_y))
-	var body_y := gear_y + 3 + gap
+	var body_y := gear_y + 2 + gap
 	_draw_body(Vector2(pos.x - 1, body_y))
 	_draw_nitro(Vector2(pos.x + BODY_SIZE.x + 6, body_y + 4))
 	if _offroad and _blink < 0.3:
@@ -118,29 +118,30 @@ func _draw_speed(end: Vector2) -> void:
 
 
 ## Seta de troca, modo (AUTO/MAN) e as marchas lado a lado, com a atual
-## destacada.
+## destacada. Em letra miúda: importa menos que a velocidade.
 func _draw_gearbox(pos: Vector2) -> void:
-	_draw_shift_arrow(pos + Vector2(0, -7))
+	_draw_shift_arrow(pos + Vector2(0, -6))
+	var font := PixelFont.get_small_font()
 	var mode := "MAN" if _manual else "AUTO"
-	PixelFont.draw_outlined(self, pos + Vector2(12, 0), mode, 8, ACCENT)
-	var x := pos.x + 14 + _text_width(mode, 8) + 4
+	PixelFont.draw_small(self, pos + Vector2(10, 0), mode, ACCENT)
+	var x := pos.x + 10 + _small_width(mode) + 6
 	for g in range(1, _gear_count + 1):
 		var label := str(g)
-		var w := _text_width(label, 8)
+		var w := _small_width(label)
 		if g == _gear:
-			draw_rect(Rect2(x - 2, pos.y - 10, w + 4, 13), OUTLINE)
-			draw_rect(Rect2(x - 1, pos.y - 9, w + 2, 11), ACCENT if not _shifting else TEXT)
+			draw_rect(Rect2(x - 3, pos.y - 7, w + 5, 9), OUTLINE)
+			draw_rect(Rect2(x - 2, pos.y - 6, w + 3, 7), ACCENT if not _shifting else TEXT)
 			draw_string(
-				PixelFont.get_font(),
+				font,
 				Vector2(x, pos.y),
 				label,
 				HORIZONTAL_ALIGNMENT_LEFT,
 				-1,
-				8,
+				PixelFont.SMALL_SIZE,
 				OUTLINE
 			)
 		else:
-			PixelFont.draw_outlined(self, Vector2(x, pos.y), label, 8, DIM)
+			PixelFont.draw_small(self, Vector2(x, pos.y), label, DIM)
 		x += w + 6
 
 
@@ -151,15 +152,15 @@ func _draw_shift_arrow(top_left: Vector2) -> void:
 	if _manual and _gear < _gear_count and _rpm >= SHIFT_HINT_AT:
 		lit = _blink < 0.25
 	var color := BAR_GREEN if lit else BAR_OFF
-	var tip := top_left + Vector2(3.5, 0)
-	var head := PackedVector2Array([tip, tip + Vector2(4, 4), tip + Vector2(-4, 4)])
-	var outline := PackedVector2Array(
-		[tip + Vector2(0, -1), tip + Vector2(5.5, 4.5), tip + Vector2(-5.5, 4.5)]
-	)
-	draw_colored_polygon(outline, OUTLINE)
-	draw_rect(Rect2(top_left + Vector2(1, 3), Vector2(5, 6)), OUTLINE)
-	draw_colored_polygon(head, color)
-	draw_rect(Rect2(top_left + Vector2(2, 4), Vector2(3, 4)), color)
+	# Linhas da seta: (começo, largura), de cima para baixo.
+	var rows: Array[Vector2i] = [
+		Vector2i(2, 1), Vector2i(1, 3), Vector2i(0, 5), Vector2i(2, 1), Vector2i(2, 1)
+	]
+	for y in rows.size():
+		var row := Rect2(top_left + Vector2(rows[y].x, y + 1), Vector2(rows[y].y, 1))
+		draw_rect(row.grow(1), OUTLINE)
+	for y in rows.size():
+		draw_rect(Rect2(top_left + Vector2(rows[y].x, y + 1), Vector2(rows[y].y, 1)), color)
 
 
 ## Contorno do carro visto de cima (frente à direita): o traço de cada parte
@@ -215,3 +216,8 @@ func _draw_nitro(pos: Vector2) -> void:
 
 static func _text_width(text: String, font_size: int) -> float:
 	return PixelFont.get_font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+
+
+static func _small_width(text: String) -> float:
+	var font := PixelFont.get_small_font()
+	return font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, PixelFont.SMALL_SIZE).x
