@@ -1,5 +1,21 @@
 {
-	"_comment": "Climas do Shift Max. grip: aderência do piso com pneus de seco (dry) e de chuva (rain). fog: cor e densidade da neblina pela distância. tint: escurece toda a paleta. palette: cores trocadas. blend: cores da paleta puxadas para outra ([cor, quanto de 0 a 1]). heat: sol forte (0 a 1), com o sol no céu, brilho, miragens e ar tremendo. particles: rain, storm, snow ou nada. storm: faixa de intensidade da chuva (0 a 1), que varia durante a corrida, e a chance de a corrida ter raios.",
+	"_comment": "Climas do Shift Max. grip: aderência do piso com pneus de seco (dry) e de chuva (rain). fog: cor e densidade da neblina pela distância. tint: escurece toda a paleta. palette: cores trocadas. blend: cores da paleta puxadas para outra ([cor, quanto de 0 a 1]). heat: sol forte (0 a 1), com o sol no céu, brilho, miragens e ar tremendo. particles: rain, storm, snow ou nada. storm: faixa de intensidade da chuva (0 a 1), que varia durante a corrida, e a chance de a corrida ter raios. wind: ventania (0 a 1), com folhas, poeira e rajadas que empurram os carros. change: mudança de céu durante a corrida. chance: corridas em que algo muda; laps: duração da mudança, em voltas; grip: quanto da perda de aderência vale quando a chuva pega todos no meio da corrida; kinds: from (climas) e at (períodos) dizem quando cada uma pode acontecer, weather ou period para o que ela muda, e weight o peso no sorteio (o da chuva cresce com a chuva nos pesos do tema).",
+	"change": {
+		"chance": 0.6,
+		"laps": [0.6, 0.9],
+		"grip": 0.7,
+		"kinds": {
+			"cloud": {"weight": 2, "from": ["clear", "hot_sun"], "weather": "cloudy", "notice": "O TEMPO FECHOU"},
+			"rain": {"weight": 6, "from": ["clear", "hot_sun", "cloudy", "windy"], "weather": "rain", "notice": "COMEÇOU A CHOVER"},
+			"wind": {"weight": 2, "from": ["clear", "hot_sun", "cloudy"], "weather": "windy", "notice": "VENTANIA!"},
+			"open": {"weight": 4, "from": ["cloudy", "rain", "fog", "windy"], "weather": "clear", "notice": "O TEMPO ABRIU"},
+			"ease": {"weight": 4, "from": ["storm"], "weather": "cloudy", "notice": "A TEMPESTADE PASSOU"},
+			"sunrise": {"weight": 2, "at": ["morning"], "period": "day", "notice": "O SOL SUBIU"},
+			"dusk": {"weight": 3, "at": ["day"], "period": "afternoon", "notice": "ENTARDECENDO"},
+			"nightfall": {"weight": 3, "at": ["afternoon"], "period": "night", "notice": "ANOITECENDO"},
+			"dawn": {"weight": 3, "at": ["night"], "period": "morning", "notice": "AMANHECENDO"}
+		}
+	},
 	"weathers": {
 		"clear": {
 			"name": "Sol",
@@ -27,6 +43,14 @@
 			"fog": {"color": "b4bcc4", "density": 1.5},
 			"tint": {"color": "5a6570", "amount": 0.15},
 			"palette": {"sky_top": "6f7f91", "sky_horizon": "b4bcc4"}
+		},
+		"windy": {
+			"name": "Ventania",
+			"grip": {"dry": 1.0, "rain": 0.88},
+			"fog": {"density": 1.4},
+			"tint": {"color": "8a7a60", "amount": 0.08},
+			"blend": {"sky_top": ["7d8a96", 0.35], "sky_horizon": ["d8c8a4", 0.45]},
+			"wind": 1.0
 		},
 		"rain": {
 			"name": "Chuva",

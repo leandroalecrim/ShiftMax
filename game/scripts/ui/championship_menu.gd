@@ -621,9 +621,10 @@ func _draw_hub(size: Vector2) -> void:
 	var course := ("%d × %.1f km" % [int(race.laps), km]).replace(".", ",")
 	var place := c.player_region_place()
 	var pts := int(c.points.get(c.player_name, 0))
+	var when := Session.current_period()
 	var rows := [
 		["VOLTAS", course],
-		["HORÁRIO", DayTime.label(Session.current_period())],
+		["HORÁRIO", DayTime.full_name(String(when.from), DayTime.darkness_of(when))],
 		["PONTOS", "%dº  %d pts" % [place, pts] if pts > 0 else "-"],
 	]
 	for i in rows.size():
@@ -697,8 +698,19 @@ func _draw_pits(size: Vector2) -> void:
 	if Session.tires_swapped:
 		hint = "Pneu trocado por você, só para esta corrida"
 	elif selected == PIT_TIRES:
-		hint = "Pneu automático, escolhido pelo clima"
+		hint = "Pneu automático. " + _change_forecast()
 	UiKit.hint(self, Vector2(size.x / 2, size.y - 6), hint)
+
+
+## Previsão que importa para o pneu: chance de chover ou de a chuva parar.
+func _change_forecast() -> String:
+	var weather := Session.current_weather()
+	var when := String(Session.current_period().from)
+	var odds := SkyChange.odds(Session.current_theme(), weather, when)
+	if Weather.is_wet(weather):
+		var stops := float(odds.get("open", 0.0)) + float(odds.get("ease", 0.0))
+		return "Chance de a chuva parar: %d%%" % roundi(stops * 100)
+	return "Chance de chover na corrida: %d%%" % roundi(float(odds.get("rain", 0.0)) * 100)
 
 
 ## Caixa com título, ícone 24x24 e legenda.

@@ -92,6 +92,14 @@ func add(
 	_colors[kind] = colors
 
 
+## Reserva o lugar de [param kind] embaixo das texturas pedidas depois: num túnel
+## ou numa ponte a pista vem antes do gramado.
+func start_with(kind: String) -> void:
+	_points[kind] = PackedVector2Array()
+	_uvs[kind] = PackedVector2Array()
+	_colors[kind] = PackedColorArray()
+
+
 ## Desenha o que foi juntado em [param ci] (que precisa repetir texturas).
 func flush(ci: CanvasItem) -> void:
 	for kind: String in _points:

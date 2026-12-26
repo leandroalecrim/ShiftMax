@@ -405,9 +405,11 @@ static func _pick_place(
 	var earthy := kind == POTHOLE and rng.randf() < 0.6
 	var best := -1
 	var best_score := INF
-	for i in TRIES * (4 if kind in URBAN or kind in RoadDebris.URBAN else 1):
+	for i in TRIES * (8 if kind in URBAN or kind in RoadDebris.URBAN else 1):
 		var at := rng.randi_range(FIRST, last)
 		if used.has(at) or used.has(at + size) or not _suits(track, kind, at, size):
+			continue
+		if RoadWorks.touches(track, at - SIGN_AHEAD, at + size + 2):
 			continue
 		var curve := absf(track.segments[at].curve)
 		var score := absf(curve - 2.0) if slippery else rng.randf()
@@ -442,7 +444,7 @@ static func is_visible_from_afar(track: Track, at: int) -> bool:
 
 ## Desenha no chão as manchas e os buracos do segmento.
 static func draw_ground(road: RoadRenderer, item: Dictionary, fog: float, light: float) -> void:
-	var count := road.segment_count()
+	var count := road._track.segments.size()
 	for hazard: Dictionary in item.seg.hazards:
 		if is_solid(hazard.kind) or hazard.kind in [MANHOLE, LID, BUMP]:
 			continue

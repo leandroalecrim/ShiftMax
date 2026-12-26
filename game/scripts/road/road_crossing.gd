@@ -65,6 +65,11 @@ static func _place(track: Track, rng: RandomNumberGenerator, from: int, to: int)
 		if _fits(track, at):
 			_add(track, rng, at)
 			return
+	# Rua apertada: o sorteio não achou, então procura um por um.
+	for at in range(from + 4, to - SIZE - 4):
+		if _fits(track, at):
+			_add(track, rng, at)
+			return
 
 
 static func _fits(track: Track, at: int) -> bool:

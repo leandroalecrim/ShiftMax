@@ -7,6 +7,7 @@ extends Node
 ## Tudo fica abaixo da música: no auge, a chuva soa uns 7 dB mais baixa que ela, e
 ## o trovão mais próximo não passa dos seus trechos fortes.
 
+const SHELTERED := 0.2  ## Volume da chuva ouvida de dentro de um túnel.
 const NEAR_DISTANCE := 0.4  ## Até aqui o trovão é um estalo.
 
 var _storm: RainStorm
@@ -36,8 +37,9 @@ func _loop(sfx: String) -> AudioStreamPlayer:
 
 
 func _process(_delta: float) -> void:
-	_light.volume_linear = light_volume(_storm.intensity)
-	_heavy.volume_linear = heavy_volume(_storm.intensity)
+	var open := lerpf(1.0, SHELTERED, Audio.shelter)
+	_light.volume_linear = light_volume(_storm.intensity) * _storm.amount * open
+	_heavy.volume_linear = heavy_volume(_storm.intensity) * open
 
 
 static func light_volume(intensity: float) -> float:

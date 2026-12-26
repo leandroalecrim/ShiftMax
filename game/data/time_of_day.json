@@ -1,8 +1,7 @@
 {
-	"_comment": "Períodos do dia do Shift Max, aplicados por cima do clima. tint: tinge toda a paleta. palette: cores do céu (só onde o clima não troca). fog: cor e densidade mínima da neblina. night: 0 a 1, acende faróis, postes e lanternas. order: sequência das transições na última volta. weights: chance de cada período começar a corrida. darkness (na noite): multiplicadores para [noite mais clara, noite mais escura], com 1 na noite normal; light é a luz que sobra na paleta, sky o brilho do céu, stars o das estrelas e fog a densidade da escuridão. transition_chance: corridas que mudam de período na última volta.",
+	"_comment": "Períodos do dia do Shift Max, aplicados por cima do clima. tint: tinge toda a paleta. palette: cores do céu (só onde o clima não troca). fog: cor e densidade mínima da neblina. night: 0 a 1, acende faróis, postes e lanternas. order: sequência do dia. weights: chance de cada período começar a corrida. darkness (na noite): multiplicadores para [noite mais clara, noite mais escura], com 1 na noite normal; light é a luz que sobra na paleta, sky o brilho do céu, stars o das estrelas e fog a densidade da escuridão. A mudança de período durante a corrida fica em change, em weather.json.",
 	"order": ["morning", "day", "afternoon", "night"],
 	"weights": {"morning": 2, "day": 4, "afternoon": 3, "night": 1},
-	"transition_chance": 0.4,
 	"periods": {
 		"morning": {
 			"name": "Manhã",

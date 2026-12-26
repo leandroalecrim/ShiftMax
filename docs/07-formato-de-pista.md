@@ -57,6 +57,22 @@ Placas de curva: coloque `sign_right` do lado **esquerdo** (offset negativo) ant
 - **Pistas do campeonato:** `hilliness` (em `championship.json`) controla o relevo. Nas pistas com traçado desenhado (`layout`), 0,3 dá ladeiras de até ~25% e 0,8 de até ~50%, com os últimos 130 segmentos planos para o grid.
 - **Traçados desenhados:** os cantos ficam em `tools/tracks/make_layouts.py`, que arredonda, confere (volta de 360°, sem cruzar, reta para o grid, nada de anel) e grava o campo `layout`. Use `--preview arquivo.png` para ver todos.
 
+## Ladeiras, túneis e pontes
+
+Dois campos da corrida em `championship.json`, só para pistas com `layout` (`RoadWorks`):
+
+```json
+"steep": [3, 0.9],
+"works": [["tunnel", "hill", 180], ["bridge", "cable", 200, "river_dark"]]
+```
+
+- **`steep`**: `[quantas, inclinação]`. Cada ladeira tem de 84 a 120 segmentos, sobe e desce (uma em cada três é um vale) e fica onde há menos curva. 0,9 = 90%, contra os ~50% do `hilliness` mais alto. A velocidade segue a regra dos morros.
+- **`works`**: `[tipo, estilo, segmentos]` e, nas pontes, a cor da água. O lugar é o trecho livre mais reto, fora de ruas, pisos especiais, monumentos e grid; a obra encolhe até 60% para fugir de curva fechada. O relevo fica plano nela, e o que se aplainou é devolvido no resto da volta.
+  - `tunnel` (`TunnelArt`): `hill` (morro com boca de concreto), `rock` (aberto na pedra) ou `city` (passagem sob uma avenida).
+  - `bridge` (`BridgeArt`): `beam` (concreto), `cable` (estaiada) ou `steel` (treliça por cima da pista). Água: `river`, `river_muddy`, `river_dark` ou `sea`.
+- Dentro delas não há obstáculo, cenário nem poste de energia, e o carro não sai da pista: encostar na parede ou na mureta raspa, com 25% de queda por segundo até 60% da máxima. Quem chega fora da pista bate de frente na boca do túnel ou na cabeceira da ponte.
+- O túnel não tem chuva nem sol, acende os faróis e dá eco aos sons (`Audio.set_shelter`).
+
 ## Pisos e obstáculos do lugar
 
 Cada corrida de `championship.json` pode ter dois campos com o que é típico da cidade. A mesma semente dá sempre os mesmos lugares.
@@ -111,3 +127,9 @@ O que é próprio de uma cidade entra nas listas `scenery`, `street_props` ou `s
 - `"surface_scenery": {"cobble": [["townhouse_ochre", 3], ...]}` no tema: nos trechos com aquele piso, o cenário solto dá lugar a esta lista, dos dois lados.
 
 Os desenhos ficam em `tools/art/typical_<região>.py`, sem marcas nem letreiros, e saem num atlas por estado (`game/assets/sprites/typical/<uf>.png`). `SceneryCatalog.prepare` carrega só os atlas que a pista usa e solta os outros. Para um elemento novo: a função e o tamanho no arquivo da região, `python3 tools/art/make_scenery.py` e uma linha em `SceneryCatalog.TYPES`.
+
+O atlas "flora" (`tools/art/typical_flora.py`) guarda as plantas de cada bioma, que se repetem entre cidades vizinhas: buriti e árvore do cerrado, umbuzeiro na caatinga, samaúma e embaúba na Amazônia, manacá, bananeira e jerivá na Mata Atlântica, figueira no Sul.
+
+### Postes de energia
+
+`"power_line"` na corrida diz se há rede aérea de dia (`PowerLine`): `"street"` põe postes de concreto nos trechos de rua e `"road"`, postes de madeira na beira da estrada, sempre à direita. Sem o campo não há rede, como nas vilas de areia, nos parques e nos centros históricos. A rede para nas passagens e nos pisos de pedra, areia e madeira. À noite valem os postes com luz, em qualquer corrida.

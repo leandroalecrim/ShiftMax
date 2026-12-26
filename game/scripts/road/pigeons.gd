@@ -43,6 +43,8 @@ static func install(track: Track, seed_value: int) -> void:
 static func _fits(track: Track, at: int) -> bool:
 	if at < 20 or at + SIZE >= track.segments.size():
 		return false
+	if RoadWorks.touches(track, at, at + SIZE):
+		return false
 	for k in range(at, at + SIZE):
 		var seg := track.segments[k]
 		if not seg.has("street") or seg.has("hazards") or seg.has("crossing"):

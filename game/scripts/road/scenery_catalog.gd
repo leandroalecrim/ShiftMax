@@ -9,22 +9,12 @@ extends RefCounted
 ## Os bichos seguem a escala do carro (500 unidades de largura = ~1,8 m).
 const TYPES := {
 	"tree": {"w": 900.0, "h": 1800.0, "solid": true},
-	"pine": {"w": 700.0, "h": 2000.0, "solid": true},
 	"bush": {"w": 700.0, "h": 350.0, "solid": false},
 	"post": {"w": 80.0, "h": 500.0, "solid": true},
 	"sign_left": {"w": 700.0, "h": 800.0, "solid": true},
 	"sign_right": {"w": 700.0, "h": 800.0, "solid": true},
 	"rock": {"w": 600.0, "h": 400.0, "solid": true},
-	"building": {"w": 1800.0, "h": 2800.0, "solid": true},
-	"palm": {"w": 900.0, "h": 2200.0, "solid": true},
-	"cactus": {"w": 400.0, "h": 900.0, "solid": true},
-	"snow_pine": {"w": 700.0, "h": 2000.0, "solid": true},
 	"lamp": {"w": 100.0, "h": 1400.0, "solid": true},
-	"barn": {"w": 1600.0, "h": 1300.0, "solid": true},
-	"windmill": {"w": 900.0, "h": 2000.0, "solid": true},
-	"pyramid": {"w": 3200.0, "h": 2000.0, "solid": true},
-	"pagoda": {"w": 1400.0, "h": 2600.0, "solid": true},
-	"neon": {"w": 1200.0, "h": 1400.0, "solid": true},
 	"tire_stack": {"w": 520.0, "h": 620.0, "solid": true, "shadow": true},
 	"tire_stack_red": {"w": 520.0, "h": 620.0, "solid": true, "shadow": true},
 	"shrub": {"w": 1300.0, "h": 900.0, "solid": false, "shadow": true},
@@ -35,8 +25,6 @@ const TYPES := {
 	"lamp_arm": {"w": 420.0, "h": 1500.0, "solid": true},
 	"post_pair": {"w": 260.0, "h": 520.0, "solid": true},
 	"cone_marker": {"w": 320.0, "h": 440.0, "solid": true},
-	"snow_rock": {"w": 700.0, "h": 420.0, "solid": true, "shadow": true},
-	"snow_post": {"w": 110.0, "h": 560.0, "solid": true},
 	"power_pole": {"w": 1100.0, "h": 2600.0, "hit": 110.0, "solid": true},
 	# Nordeste.
 	"coconut": {"w": 1200.0, "h": 2500.0, "hit": 300.0, "solid": true},
@@ -93,7 +81,6 @@ const TYPES := {
 	# Sul.
 	"coati": {"w": 210.0, "h": 200.0, "solid": true, "shadow": true},
 	"apple_tree": {"w": 1200.0, "h": 1400.0, "hit": 260.0, "solid": true, "shadow": true},
-	"araucaria_snow": {"w": 1500.0, "h": 2400.0, "hit": 260.0, "solid": true},
 	"balloon": {"w": 1700.0, "h": 2600.0, "hit": 500.0, "solid": true, "shadow": true},
 	"tall_mill": {"w": 2000.0, "h": 2500.0, "hit": 1000.0, "solid": true},
 	"hereford": {"w": 610.0, "h": 422.0, "solid": true, "shadow": true},
@@ -101,7 +88,6 @@ const TYPES := {
 	"topiary": {"w": 900.0, "h": 1000.0, "solid": true, "shadow": true},
 	"christmas_tree": {"w": 1100.0, "h": 1900.0, "hit": 300.0, "solid": true, "shadow": true},
 	"flower_bed": {"w": 1300.0, "h": 420.0, "solid": false, "shadow": true},
-	"snow_mound": {"w": 1100.0, "h": 460.0, "solid": true, "shadow": true},
 	# Ruas das cidades (veja CityStreets).
 	"apartment": {"w": 1700.0, "h": 3600.0, "solid": true},
 	"office_tower": {"w": 1800.0, "h": 4400.0, "solid": true},
@@ -236,6 +222,19 @@ const TYPES := {
 	"swan_boats": {"w": 1500.0, "h": 720.0, "solid": false},
 	"stone_gate": {"w": 6000.0, "h": 3100.0, "gap": 1.12, "solid": false},
 	"green_tunnel": {"w": 6400.0, "h": 3000.0, "gap": 1.28, "solid": false},
+	# Plantas de cada bioma e poste de estrada (atlas "flora").
+	"buriti": {"w": 1300.0, "h": 2300.0, "hit": 220.0, "solid": true},
+	"jeriva": {"w": 1200.0, "h": 2300.0, "hit": 200.0, "solid": true},
+	"cerrado_tree": {"w": 1300.0, "h": 1250.0, "hit": 300.0, "solid": true, "shadow": true},
+	"embauba": {"w": 1200.0, "h": 2200.0, "hit": 200.0, "solid": true},
+	"samauma": {"w": 2300.0, "h": 3300.0, "hit": 1100.0, "solid": true},
+	"manaca": {"w": 1050.0, "h": 1350.0, "hit": 260.0, "solid": true, "shadow": true},
+	"banana_tree": {"w": 1100.0, "h": 1200.0, "hit": 600.0, "solid": true, "shadow": true},
+	"flamboyant": {"w": 1800.0, "h": 1450.0, "hit": 300.0, "solid": true, "shadow": true},
+	"umbu_tree": {"w": 1600.0, "h": 1050.0, "hit": 340.0, "solid": true, "shadow": true},
+	"fig_tree": {"w": 2000.0, "h": 1500.0, "hit": 640.0, "solid": true, "shadow": true},
+	"crown_cactus": {"w": 420.0, "h": 420.0, "solid": true, "shadow": true},
+	"rural_pole": {"w": 760.0, "h": 2600.0, "hit": 80.0, "solid": true},
 	"sign_crossing": {"w": 460.0, "h": 860.0, "solid": true},
 	# Largados na pista (veja RoadDebris), barreira caída e pombas (veja Pigeons).
 	"tire_scrap": {"w": 440.0, "h": 130.0, "solid": false},
@@ -260,7 +259,6 @@ const GAP_WALL := 0.6  ## Largura do que ladeia uma passagem, em meias larguras.
 const LAMP_LIGHT := Color("ffe9a0")
 ## Luminária do poste de energia, em frações do sprite a partir do centro e do topo.
 const POLE_LAMP := Rect2(-0.47, 0.235, 0.15, 0.012)
-const NEON_COLORS: Array[Color] = [Color("ff4fd8"), Color("3ff2ff"), Color("ffe14d")]
 
 static var _regions := {}
 static var _atlas_of := {}  ## tipo -> estado ("" = atlas comum).
@@ -338,16 +336,6 @@ static func draw(
 			ci.draw_rect(lamp, LAMP_LIGHT)
 		"power_pole":
 			_draw_pole_lamp(ci, cx, bottom, w, h, flip)
-		"neon":
-			if w > 4.0:
-				for i in 3:
-					var bar := Rect2(
-						dest.position.x + w * 0.1,
-						dest.position.y + h * (0.06 + i * 0.14),
-						w * 0.8,
-						h * 0.08
-					)
-					ci.draw_rect(bar, NEON_COLORS[i])
 
 
 ## Sombra oval no chão, um pouco deslocada para a direita (luz da esquerda).

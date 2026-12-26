@@ -67,28 +67,41 @@ static func install(track: Track, plan: Array) -> void:
 			for seg in track.segments:
 				seg["surface"] = id
 			continue
-		var stretches := int(entry[1])
-		var size := int(entry[2])
-		var room := count - FIRST - LAST
-		for i in stretches:
-			# Um trecho no meio de cada fatia da volta.
-			var middle := FIRST + room * (i + 0.5) / stretches
-			var from := maxi(FIRST, int(middle - size / 2.0))
-			for k in range(from, mini(from + size, count - LAST)):
+		for r in stretches(entry, count):
+			for k in range(r.x, r.y):
 				track.segments[k]["surface"] = id
 				track.segments[k]["octagon"] = octagon
 	BlockGaps.install(track)
 
 
+## Começo e fim (sem incluir) dos trechos de um piso: um no meio de cada fatia da
+## volta. Vazio se ele cobre a volta inteira.
+static func stretches(entry: Array, count: int) -> Array[Vector2i]:
+	var list: Array[Vector2i] = []
+	if entry.size() < 3:
+		return list
+	var size := int(entry[2])
+	var room := count - FIRST - LAST
+	for i in int(entry[1]):
+		var middle := FIRST + room * (i + 0.5) / int(entry[1])
+		var from := maxi(FIRST, int(middle - size / 2.0))
+		list.append(Vector2i(from, mini(from + size, count - LAST)))
+	return list
+
+
 ## Encharca a terra de uma corrida com chuva: vira lama, com atoleiros. Chamar
-## de novo na mesma pista (corrida recomeçada) não muda nada.
-static func soak(track: Track, seed_value: int) -> void:
+## de novo na mesma pista não muda nada. Com [param hidden] (recebe o índice do
+## segmento), só mexe onde ela devolve verdadeiro: quando a chuva começa no meio da
+## corrida, a lama aparece longe dos olhos do jogador.
+static func soak(track: Track, seed_value: int, hidden := Callable()) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash("%d atoleiros" % seed_value)
 	var next := rng.randi_range(20, BOG_EVERY)
 	for seg in track.segments:
 		var id: String = seg.get("surface", "")
 		if not id in ["dirt", "red_dirt"]:
+			continue
+		if hidden.is_valid() and not hidden.call(seg.index):
 			continue
 		seg.surface = "wet_" + id
 		next -= 1
@@ -98,6 +111,19 @@ static func soak(track: Track, seed_value: int) -> void:
 		if _has_room(track, seg.index, size):
 			RoadHazard.add(track, BOG, seg.index, RoadHazard.LANES[rng.randi_range(0, 3)])
 			next = rng.randi_range(BOG_EVERY / 2, BOG_EVERY * 3 / 2)
+
+
+## Desfaz [method soak]: a corrida recomeçou com o tempo seco.
+static func dry(track: Track) -> void:
+	for seg in track.segments:
+		seg.surface = String(seg.get("surface", "")).trim_prefix("wet_")
+		if seg.surface == "":
+			seg.erase("surface")
+		if seg.has("hazards"):
+			seg.hazards = seg.hazards.filter(func(h: Dictionary) -> bool: return h.kind != BOG)
+			if seg.hazards.is_empty():
+				seg.erase("hazards")
+	track.hazards = track.hazards.filter(func(h: Dictionary) -> bool: return h.kind != BOG)
 
 
 static func _has_room(track: Track, at: int, size: int) -> bool:
@@ -115,7 +141,7 @@ static func is_muddy(car: CarPhysics) -> bool:
 ## Cores do chão que não vêm da paleta do tema: pisos, obstáculos e calçadas.
 static func ground_colors() -> Dictionary:
 	return COLORS.merged(RoadHazard.COLORS).merged(Pothole.COLORS).merged(CityCurb.COLORS).merged(
-		RoadFlood.COLORS.merged(BlockGaps.COLORS)
+		RoadFlood.COLORS.merged(BlockGaps.COLORS).merged(RoadWorks.COLORS)
 	)
 
 

@@ -28,9 +28,11 @@ var boost: BoostFx
 var wind: SlipstreamFx
 var mini_map: MiniMap
 var weather_fx: WeatherOverlay
+var wind_fx: WindFx
 var hot_sun: HotSun
 var shimmer: HeatShimmer
 var engine_sound: EngineSound
+var indoor := 0.0  ## Quanto o carro está dentro de um túnel (0 a 1).
 var _sky_offset := 0.0
 var _sky_prev := 0.0
 var _viewport: SubViewport
@@ -39,7 +41,7 @@ var _split := false
 var _was_crashed := false
 var _shiver := 0.0  ## Segundos até a próxima vibração do calçamento ou do atoleiro.
 var _was_floating := false  ## Aquaplanando no quadro anterior.
-var _period_changes := false
+var _sky: SkyChange
 var _lamp_light := 0.0  ## Luz de poste sobre o carro do jogador (0 a 1).
 
 
@@ -83,6 +85,8 @@ func setup(p_race: Race, p_racer: Racer, number: int, view_size: Vector2i) -> vo
 	car_view.car_scale = road.player_car_scale()
 	weather_fx = WeatherOverlay.new()
 	viewport.add_child(weather_fx)
+	wind_fx = WindFx.new()
+	viewport.add_child(wind_fx)
 	hot_sun = HotSun.new()
 	viewport.add_child(hot_sun)
 	engine_sound = EngineSound.new(racer.model)
@@ -133,22 +137,23 @@ func _resize_viewport(view_size: Vector2i) -> void:
 	size = view_size * PixelDetail.factor
 
 
-## Troca as cores do tema ([param theme_palette]), aplica o clima e o
-## período do dia ([param period], com `from` e `to`; veja [DayTime]).
-## [param theme] traz o fundo e o detalhe do chão do tema.
-func set_look(theme_palette: Dictionary, weather: Dictionary, period := {}, theme := {}) -> void:
+## Aplica as cores, o fundo e o detalhe do chão do tema com o clima e o período
+## do dia da corrida, da largada à chegada ([param sky]).
+func set_look(theme: Dictionary, sky: SkyChange) -> void:
+	_sky = sky
 	road.set_theme_style(theme)
-	road.set_look(theme_palette, weather, period)
+	road.set_look(
+		theme.get("palette", {}),
+		Weather.get_weather(sky.from_weather),
+		sky.period(),
+		Weather.get_weather(sky.to_weather)
+	)
 	weather_fx.rain_color = Color(str(theme.get("rain_color", WeatherOverlay.RAIN_COLOR.to_html())))
-	weather_fx.setup(String(weather.get("particles", "")), player_number)
-	var fx := String(weather.get("particles", ""))
-	car_view.wet = fx in ["rain", "storm"]
+	var fx := sky.particles()
+	weather_fx.setup(fx, player_number)
 	car_view.snow = fx == "snow"
-	car_view.dry_heat = road.heat > 0.0
-	engine_sound.wet = car_view.wet
 	engine_sound.snow = car_view.snow
 	car_view.dust_color = road.palette.grass_dark.lerp(Color("b89a6a"), 0.6)
-	_period_changes = period.get("to", period.get("from")) != period.get("from")
 	_apply_light()
 
 
@@ -158,21 +163,28 @@ func set_storm(storm: RainStorm) -> void:
 	weather_fx.storm = storm
 
 
+## Usa as rajadas da corrida ([param gusts]; null se não venta).
+func set_wind(gusts: WindGusts) -> void:
+	wind_fx.gusts = gusts
+
+
 ## Atualiza escurecimento do carro e faróis com o visual atual da estrada.
 func _apply_light() -> void:
 	car_view.dim_color = road.fog_color
 	car_view.dim_amount = road.sprite_dim * 0.5 * road.shade_left(_lamp_light)
-	car_view.light_level = road.headlight_level()
+	car_view.dim_amount = lerpf(car_view.dim_amount, 0.12, indoor)
+	car_view.light_level = maxf(road.headlight_level(), indoor)
 	car_view.headlights = car_view.light_level > 0.02
 	car_view.night_level = road.night_level
+	car_view.dry_heat = road.heat > 0.0
+	wind_fx.dim = road.sprite_dim
 
 
-## Avança a transição de período na última volta.
-func _update_time_of_day() -> void:
-	if not _period_changes:
-		return
-	var length := race.track.length()
-	var t := DayTime.blend(racer.distance(length), race.laps, length)
+## Acompanha a mudança de clima ou de período da corrida.
+func _update_sky() -> void:
+	car_view.wet = _sky.is_wet()
+	engine_sound.wet = car_view.wet
+	var t := _sky.blend()
 	# Passos de 1/256: imperceptíveis, sem recalcular a cada quadro à toa.
 	t = roundf(t * 256.0) / 256.0
 	if t != road.time_blend:
@@ -185,13 +197,14 @@ func _update_time_of_day() -> void:
 func refresh(delta: float) -> void:
 	var track := race.track
 	var car := racer.car
-	_update_time_of_day()
+	_update_sky()
 	var seg := track.find_segment(car.position + racer.offset)
 	_sky_prev = _sky_offset
 	_sky_offset += SKY_SPEED * seg.curve * car.speed_percent()
 	car_view.rain_intensity = weather_fx.intensity()
 	car_view.update_from(car, racer.braking, delta)
 	weather_fx.speed_factor = car.speed_percent()
+	wind_fx.speed_factor = car.speed_percent()
 	var running := race.state != Race.State.COUNTDOWN
 	engine_sound.update_from(car, running, racer.throttle, racer.braking, delta)
 	hud.update_from(car, car.nitro_capacity)
@@ -259,10 +272,18 @@ func render(delta: float, alpha: float) -> void:
 	_place_wind(position, alpha)
 	_update_heat(delta)
 	var light := road.lamp_light_at(position + racer.offset)
-	if light != _lamp_light:
+	var inside := RoadWorks.indoor(race.track.find_segment(position + racer.offset))
+	if light != _lamp_light or inside != indoor:
 		_lamp_light = light
+		indoor = inside
 		_apply_light()
+	weather_fx.shelter = indoor
+	weather_fx.modulate.a = 1.0 - indoor
+	wind_fx.modulate.a = 1.0 - indoor
+	hot_sun.modulate.a = 1.0 - indoor
+	shimmer.visible = shimmer.visible and indoor <= 0.0
 	weather_fx.step(delta)
+	wind_fx.step(delta)
 
 
 ## Liga o vento do vácuo à traseira do rival e ao carro do jogador.
@@ -309,6 +330,7 @@ func render_cutscene(delta: float, shot: Dictionary) -> void:
 	car_view.position = (Vector2(at.x, at.y + road.position.y) - foot).round()
 	car_view.light_level = road.headlight_level() * shot.lamps
 	weather_fx.step(delta)
+	wind_fx.step(delta)
 
 
 ## Liga ([param active]) ou desliga o modo da cena de pré-largada, sem HUD.

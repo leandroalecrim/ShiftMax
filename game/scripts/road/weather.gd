@@ -6,12 +6,14 @@ const DEFAULT_PATH := "res://data/weather.json"
 const CLEAR := "clear"
 const CLOUDY := "cloudy"
 const HOT_SUN := "hot_sun"
+const WINDY := "windy"
 ## Climas de sol: à noite são só céu limpo.
 const SUNNY := [CLEAR, HOT_SUN]
 ## Pneu recomendado por clima: chuva, tempestade e neve pedem pneu de chuva.
 const WET := ["rain", "storm", "snow"]
 
 static var _cache := {}
+static var _change := {}  ## Campo `change` (veja [SkyChange]).
 
 
 static func all(path := DEFAULT_PATH) -> Dictionary:
@@ -19,9 +21,16 @@ static func all(path := DEFAULT_PATH) -> Dictionary:
 		var data = JSON.parse_string(FileAccess.get_file_as_string(path))
 		if typeof(data) == TYPE_DICTIONARY:
 			_cache = data.get("weathers", {})
+			_change = data.get("change", {})
 		else:
 			push_error("Climas inválidos: %s" % path)
 	return _cache
+
+
+## Regras da mudança de céu durante a corrida (veja [SkyChange]).
+static func change_rules() -> Dictionary:
+	all()
+	return _change
 
 
 static func ids() -> Array[String]:
