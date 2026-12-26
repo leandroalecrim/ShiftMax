@@ -143,14 +143,14 @@ func music_path(song: String) -> String:
 
 
 ## Momento da corrida para a música: pesado na chuva, na tempestade e na noite
-## muito escura, alegre com o céu aberto. Vazio é o tempo nublado de dia, que
-## usa [constant RACE_SONGS].
+## muito escura, alegre com o céu aberto. Vazio é o tempo nublado ou de ventania, de
+## dia, que usa [constant RACE_SONGS].
 static func mood_for(weather_id: String, period_id: String, darkness := 0.5) -> String:
 	if weather_id in WEATHER_MOODS:
 		return weather_id
 	if period_id == DayTime.NIGHT:
 		return "deep_night" if darkness >= DayTime.DARKNESS_STEPS[1] else "night"
-	if weather_id == Weather.CLOUDY:
+	if weather_id in [Weather.CLOUDY, Weather.WINDY]:
 		return ""
 	if weather_id == Weather.HOT_SUN:
 		return "sunny"

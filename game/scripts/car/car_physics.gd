@@ -21,6 +21,10 @@ const DECEL := -MAX_SPEED / 14.0  ## Sem acelerar: ~7% da máxima por segundo.
 ## a curva fecha). CORNER_LOSS é a perda na curva mais fechada.
 const CORNER_LOSS := 0.25
 const CORNER_MAX_CURVE := 6.0
+## Os pneus cantam quando a curva pede esta parte do volante só para o carro
+## não escapar (veja [member corner_load]), e cantam mais forte até o máximo.
+const CORNER_SKID_LOAD := 0.54
+const CORNER_SKID_FULL := 0.68
 ## Morros: a subida segura e a descida empurra um pouco (na referência, até 44%
 ## a menos subindo e 6% a mais descendo; aqui a subida pesa menos).
 ## A perda e o ganho chegam ao máximo na inclinação HILL_MAX_SLOPE.
@@ -91,6 +95,8 @@ const AQUA_STEER := 0.65  ## Quanto do volante se perde.
 const AQUA_DRIFT := 0.3  ## Meias larguras por segundo.
 const AQUA_RAIN_TIRES := 0.75  ## Os pneus de chuva cortam um quarto do efeito.
 
+const WIND_DRIFT := 0.16  ## Meias larguras por segundo numa rajada forte, em alta.
+
 ## Atoleiro (terra com chuva): às vezes as rodas afundam e patinam. Balançar o
 ## volante ajuda a sair mais depressa.
 const STICK_CHANCE := 0.4
@@ -110,6 +116,9 @@ var draft_time := 0.0  ## Segundos que restam do embalo do vácuo.
 var draft_count := 0  ## Embalos do vácuo já começados nesta corrida.
 var offroad := false
 var crashed := false  ## Bateu em algo neste quadro.
+## Esforço lateral na curva: fração do volante que só segura o carro na pista.
+## Cresce com a velocidade e com o aperto da curva e cai com a aderência.
+var corner_load := 0.0
 var steer := 0.0  ## Direção suavizada (move o carro e anima o desenho).
 var crash_cooldown := 0.0  ## Segundos até um obstáculo poder punir de novo.
 var tumble := Tumble.NONE  ## Animação de batida em andamento.
@@ -127,6 +136,7 @@ var aqua := 0.0  ## Aquaplanagem: 1 = acabou de flutuar, 0 = pneus no chão.
 var aqua_dir := 1.0  ## Lado para onde o carro escorrega.
 var stuck := 0.0  ## Segundos que faltam para sair do atoleiro (0 = livre).
 var stick_chance := STICK_CHANCE
+var wind := 0.0  ## Vento de lado (-1 a 1; veja [WindGusts]).
 var flood := 0.0  ## Fundura da água da rua alagada embaixo do carro (0 a 1).
 var ground_grip := 1.0  ## Aderência do piso e da mancha.
 var nudge := 0.0  ## Velocidade lateral de um empurrão (batida), que se esvai.
@@ -288,7 +298,7 @@ func is_tumbling() -> bool:
 
 
 ## Quanto os pneus derrapam (0 = nada, 1 = tudo): arrancada, freada em alta
-## ou curva fechada em alta. [param accelerating] é se o carro ganha velocidade.
+## volante no fim em alta ou curva fechada. [param accelerating] é se o carro ganha velocidade.
 func skid_level(braking: bool, accelerating: bool) -> float:
 	var pct := speed_percent()
 	var level := 0.0
@@ -299,8 +309,16 @@ func skid_level(braking: bool, accelerating: bool) -> float:
 	if braking and pct > 0.35:
 		level = maxf(level, clampf(remap(pct, 0.35, 0.9, 0.5, 1.0), 0.5, 1.0))
 	if absf(steer) > 0.8 and pct > 0.75:
-		level = maxf(level, remap(absf(steer), 0.8, 1.0, 0.3, 0.75))
+		level = maxf(level, remap(absf(steer), 0.8, 1.0, 0.2, 0.4))
+	if is_cornering_hard():
+		var t := clampf(inverse_lerp(CORNER_SKID_LOAD, CORNER_SKID_FULL, corner_load), 0.0, 1.0)
+		level = maxf(level, lerpf(0.55, 1.0, t))
 	return level
+
+
+## Verdadeiro numa curva tão fechada, para a velocidade, que os pneus cantam.
+func is_cornering_hard() -> bool:
+	return corner_load > CORNER_SKID_LOAD and speed_percent() > 0.4
 
 
 func speed_kmh() -> int:
@@ -338,6 +356,8 @@ func update(dt: float, input: CarInput, track: Track, player_z: float) -> void:
 	_aquaplane(dt, seg)
 	x += dx * steer * (1.0 - AQUA_STEER * aqua) + aqua_dir * AQUA_DRIFT * aqua * percent * dt
 	x -= dx * percent * seg.curve * CENTRIFUGAL / current_grip()
+	x += wind * WIND_DRIFT * (1.0 - RoadWorks.indoor(seg)) * percent * dt
+	corner_load = percent * absf(seg.curve) * CENTRIFUGAL / (STEER_RATE * current_grip())
 	if nudge != 0.0:
 		x += nudge * dt
 		nudge = (

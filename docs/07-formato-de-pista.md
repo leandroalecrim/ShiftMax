@@ -123,3 +123,9 @@ O que é próprio de uma cidade entra nas listas `scenery`, `street_props` ou `s
 - `"surface_scenery": {"cobble": [["townhouse_ochre", 3], ...]}` no tema: nos trechos com aquele piso, o cenário solto dá lugar a esta lista, dos dois lados.
 
 Os desenhos ficam em `tools/art/typical_<região>.py`, sem marcas nem letreiros, e saem num atlas por estado (`game/assets/sprites/typical/<uf>.png`). `SceneryCatalog.prepare` carrega só os atlas que a pista usa e solta os outros. Para um elemento novo: a função e o tamanho no arquivo da região, `python3 tools/art/make_scenery.py` e uma linha em `SceneryCatalog.TYPES`.
+
+O atlas "flora" (`tools/art/typical_flora.py`) guarda as plantas de cada bioma, que se repetem entre cidades vizinhas: buriti e árvore do cerrado, umbuzeiro na caatinga, samaúma e embaúba na Amazônia, manacá, bananeira e jerivá na Mata Atlântica, figueira no Sul.
+
+### Postes de energia
+
+`"power_line"` na corrida diz se há rede aérea de dia (`PowerLine`): `"street"` põe postes de concreto nos trechos de rua e `"road"`, postes de madeira na beira da estrada, sempre à direita. Sem o campo não há rede, como nas vilas de areia, nos parques e nos centros históricos. A rede para nas passagens e nos pisos de pedra, areia e madeira. À noite valem os postes com luz, em qualquer corrida.

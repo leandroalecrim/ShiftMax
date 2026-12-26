@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Gera os sons de tempo ruim das corridas (tudo original, sintetizado): o
-aguaceiro em laço e os trovões de perto e de longe.
+aguaceiro e a ventania em laço e os trovões de perto e de longe.
 
 Fica fora do make_audio.py, com sorteio próprio, para não mudar o ruído dos
 outros efeitos.
 
 Uso: python3 tools/audio/make_weather.py   (precisa de numpy)
-Saída: game/assets/audio/sfx/{rain_heavy,thunder_near,thunder_far}.wav
+Saída: game/assets/audio/sfx/{rain_heavy,thunder_near,thunder_far,wind}.wav
 """
 import os
 
@@ -74,7 +74,19 @@ def thunder_far():
     write(os.path.join(ROOT, "sfx", "thunder_far.wav"), out, 0.9)
 
 
+def wind():
+    # Sopro grave e um assobio que sobe e desce, com ondas que fecham o laço.
+    d = 8.0
+    t = t_axis(d)
+    wave = lambda turns, phase: 0.5 + 0.5 * np.sin(2 * np.pi * turns * t / d + phase)
+    body = band_noise(d, 110, 700, -0.5) * (0.65 + 0.35 * wave(3, 0.4))
+    low = band_noise(d, 480, 760) * wave(2, 0.0)
+    high = band_noise(d, 820, 1250) * wave(3, 2.1) * wave(1, 1.0)
+    write(os.path.join(ROOT, "sfx", "wind.wav"), body + 0.4 * low + 0.3 * high, 0.8)
+
+
 if __name__ == "__main__":
     rain_heavy()
     thunder_near()
     thunder_far()
+    wind()

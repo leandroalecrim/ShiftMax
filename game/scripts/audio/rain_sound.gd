@@ -38,7 +38,7 @@ func _loop(sfx: String) -> AudioStreamPlayer:
 
 func _process(_delta: float) -> void:
 	var open := lerpf(1.0, SHELTERED, Audio.shelter)
-	_light.volume_linear = light_volume(_storm.intensity) * open
+	_light.volume_linear = light_volume(_storm.intensity) * _storm.amount * open
 	_heavy.volume_linear = heavy_volume(_storm.intensity) * open
 
 

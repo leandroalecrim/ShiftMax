@@ -72,9 +72,12 @@ func test_cada_cidade_tem_algo_que_so_ela_tem() -> void:
 						assert_true(free > 1.0, "%s na pista de %s" % [obj.type, track.track_name])
 	var cities := {}
 	for type: String in seen:
+		if SceneryCatalog.atlas_of(type) == "flora":
+			continue  # Plantas do bioma se repetem entre cidades vizinhas.
 		assert_eq(seen[type].size(), 1, "%s em mais de uma cidade" % type)
 		cities[seen[type].keys()[0]] = true
 	assert_eq(cities.size(), 64)
+	seen[PowerLine.ROAD_TYPE] = {}  # Entra só na corrida, com a hora do dia.
 	for type: String in SceneryCatalog.TYPES:
 		assert_true(SceneryCatalog.atlas_of(type) == "" or seen.has(type), "%s sem uso" % type)
 

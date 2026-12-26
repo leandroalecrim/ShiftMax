@@ -20,6 +20,8 @@ var map_heading := 0.0
 var segments: Array[Dictionary] = []
 ## Lados com postes de energia (-1 e 1; vazio sem postes). Veja [PowerLine].
 var pole_sides: Array[float] = []
+## Por onde a rede de energia passa ("street", "road" ou "" = sem rede).
+var power_line := ""
 ## Obstáculos sobre a pista. Veja [RoadHazard].
 var hazards: Array[Dictionary] = []
 ## Faixas de pedestres, com quem atravessa. Veja [RoadCrossing].

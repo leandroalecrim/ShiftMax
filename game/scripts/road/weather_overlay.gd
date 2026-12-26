@@ -56,15 +56,24 @@ func intensity() -> float:
 	return storm.intensity if storm else 0.5
 
 
+## Quanto da chuva está caindo (0 a 1; veja [member RainStorm.amount]).
+func amount() -> float:
+	return storm.amount if storm else 1.0
+
+
 ## Quantos pingos aparecem agora numa tela de tamanho [param size].
 func drop_count(size: Vector2) -> int:
 	var area := clampf(size.x * size.y / (320.0 * 224.0), 0.5, MAX_AREA)
-	return mini(_drops.size(), int(lerpf(MIN_DROPS, MAX_DROPS, intensity()) * area))
+	var drops := lerpf(MIN_DROPS * amount(), MAX_DROPS, intensity())
+	return mini(_drops.size(), int(drops * area))
 
 
 func step(dt: float) -> void:
 	scale = Vector2.ONE * PixelDetail.factor
 	if _drops.is_empty():
+		return
+	visible = amount() > 0.0
+	if not visible:
 		return
 	var size := _size()
 	var snow := kind == "snow"

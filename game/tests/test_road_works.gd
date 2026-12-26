@@ -138,6 +138,31 @@ func test_night_poles_stay_out_of_works() -> void:
 		assert_true(track.segments[k].scenery.is_empty(), "poste no segmento %d" % k)
 
 
+func test_day_poles_stay_out_of_works() -> void:
+	var track := _tube(RoadWorks.BRIDGE)
+	track.power_line = "road"
+	PowerLine.install(track, {"from": DayTime.DAY, "to": DayTime.DAY})
+	assert_true(track.segments.any(func(seg): return seg.has("wire")), "a estrada tem rede")
+	for k in range(100, 200):
+		assert_true(not track.segments[k].has("wire"), "fio no segmento %d" % k)
+		assert_true(track.segments[k].scenery.is_empty(), "poste no segmento %d" % k)
+
+
+func test_wind_does_not_push_inside_a_tunnel() -> void:
+	var drift := {}
+	for kind: String in [RoadWorks.TUNNEL, RoadWorks.BRIDGE]:
+		var track := _tube(kind)
+		var car := CarPhysics.new()
+		car.wind = 1.0
+		car.position = 140.0 * Track.SEGMENT_LENGTH
+		car.speed = CarPhysics.MAX_SPEED * 0.8
+		for i in 10:
+			car.update(DT, CarInput.new(), track, PLAYER_Z)
+		drift[kind] = car.x
+	assert_near(drift[RoadWorks.TUNNEL], 0.0, 0.0001, "o túnel protege do vento")
+	assert_true(drift[RoadWorks.BRIDGE] > 0.0, "a ponte não protege")
+
+
 func test_rivals_cross_tunnels_and_bridges() -> void:
 	for kind: String in [RoadWorks.TUNNEL, RoadWorks.BRIDGE]:
 		var track := _tube(kind)

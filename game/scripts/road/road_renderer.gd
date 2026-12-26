@@ -59,7 +59,7 @@ var stars := false
 var sprite_dim := 0.0
 ## Quanto é noite (0 a 1): estrelas, postes acesos e lanternas brilhando.
 var night_level := 0.0
-## Transição de período em andamento (0 = largada, 1 = chegada).
+## Mudança de céu em andamento (0 = largada, 1 = chegada).
 var time_blend := 0.0
 ## Fundo do tema ("" = serras; veja os estilos das classes [BackdropRegion]).
 var backdrop_style := ""
@@ -114,7 +114,7 @@ var _cars_by_segment := {}
 var _backdrop := Backdrop.new()
 var _backdrop_to := Backdrop.new()
 var _backdrop_key := ""
-## Visual completo (paleta, neblina etc.) do período de largada e de chegada.
+## Visual completo (paleta, neblina etc.) do céu da largada e do da chegada.
 var _look_from := {}
 var _look_to := {}
 ## Paleta sem o escuro da noite, amarelada: a cor da pista sob um poste.
@@ -175,17 +175,18 @@ func apply_weather(weather: Dictionary) -> void:
 
 
 ## Monta o visual de tema + clima + período do dia. [param period] tem
-## `from`, `to` e `darkness` (veja [DayTime]); com períodos diferentes, use
-## [method set_time_blend] para a transição.
-func set_look(theme_palette: Dictionary, weather: Dictionary, period: Dictionary) -> void:
-	# O clima "noite" vira o período da noite com céu limpo (sem escurecer duas vezes).
-	if String(weather.get("id", "")) == DayTime.NIGHT:
-		weather = Weather.get_weather(Weather.CLEAR)
+## `from`, `to` e `darkness` (veja [DayTime]) e [param to_weather] é o clima do
+## fim (vazio = o mesmo). Use [method set_time_blend] para a transição.
+func set_look(
+	theme_palette: Dictionary, weather: Dictionary, period: Dictionary, to_weather := {}
+) -> void:
 	var darkness := DayTime.darkness_of(period)
 	var from_id := String(period.get("from", DayTime.DAY))
 	_look_from = _compose(theme_palette, weather, DayTime.get_period(from_id), darkness)
 	var to_id := String(period.get("to", period.get("from", DayTime.DAY)))
-	_look_to = _compose(theme_palette, weather, DayTime.get_period(to_id), darkness)
+	if to_weather.is_empty():
+		to_weather = weather
+	_look_to = _compose(theme_palette, to_weather, DayTime.get_period(to_id), darkness)
 	_backdrop_key = ""
 	set_time_blend(0.0)
 
@@ -205,6 +206,7 @@ func set_time_blend(t: float) -> void:
 	fog_color = (a.fog_color as Color).lerp(b.fog_color, u)
 	fog_density = lerpf(a.fog_density, b.fog_density, u)
 	sprite_dim = lerpf(a.sprite_dim, b.sprite_dim, u)
+	heat = lerpf(a.heat, b.heat, u)
 	night_level = lerpf(a.night, b.night, u)
 	stars = lerpf(a.stars, b.stars, u) > 0.01
 
@@ -234,6 +236,9 @@ func headlight_level() -> float:
 func _compose(
 	theme_palette: Dictionary, weather: Dictionary, period: Dictionary, darkness: float
 ) -> Dictionary:
+	# O clima "noite" vira o período da noite com céu limpo (sem escurecer duas vezes).
+	if String(weather.get("id", "")) == DayTime.NIGHT:
+		weather = Weather.get_weather(Weather.CLEAR)
 	_set_palette(theme_palette)
 	apply_weather(weather)
 	var weather_palette: Dictionary = weather.get("palette", {})
@@ -284,6 +289,7 @@ func _compose(
 		"fog_color": fog_color,
 		"fog_density": fog_density,
 		"sprite_dim": 1.0 - (1.0 - sprite_dim) * (1.0 - amount),
+		"heat": heat,
 		"night": night,
 		"stars": star_glow if (bool(period.get("stars", false)) or stars) and clear_sky else 0.0,
 		"headlights": maxf(1.0 if bool(weather.get("headlights", false)) else 0.0, night),
@@ -297,7 +303,7 @@ func fog_amount(n: int) -> float:
 	var d := float(n) / float(draw_distance)
 	var density := fog_density
 	if storm:
-		density *= lerpf(RAIN_FOG.x, RAIN_FOG.y, storm.intensity)
+		density *= lerpf(1.0, lerpf(RAIN_FOG.x, RAIN_FOG.y, storm.intensity), storm.amount)
 	return 1.0 - exp(-density * d * d)
 
 
@@ -896,6 +902,12 @@ func _draw_wires(size: Vector2) -> void:
 					continue
 				if RoadWorks.is_tunnel(item.seg):
 					break  # Os fios passam por cima do morro.
+				if not item.seg.has("wire"):  # A rede para aqui e volta adiante.
+					if points.size() > 1:
+						draw_polyline_colors(points, colors, PixelDetail.factor)
+					points.clear()
+					colors.clear()
+					continue
 				var alpha := 0.8 * (1.0 - maxf(fog_amount(i), sprite_dim * 0.5))
 				var k: float = p1.scale * _scale_y(size) * BASE_ASPECT
 				var at := Vector2(p1.x + p1.w * x, p1.y - k * float(item.seg.wire))

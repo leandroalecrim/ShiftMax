@@ -40,8 +40,9 @@ const GRID_FLAT := 130
 ## obstáculos do lugar (veja [RoadSurface] e [RoadHazard]) e `streets`, os
 ## trechos de rua entre prédios (veja [CityStreets]). O campo `passage` da
 ## corrida e `surface_scenery` do tema trazem o que é típico do lugar (veja
-## [LocalScenery]). `works` pede túneis e pontes e `steep`, ladeiras (veja
-## [RoadWorks]); os dois só valem com `layout`.
+## [LocalScenery]) e `power_line`, a rede de energia (veja [PowerLine]).
+## `works` pede túneis e pontes e `steep`, ladeiras (veja [RoadWorks]); os dois
+## só valem com `layout`.
 static func generate(race: Dictionary, theme: Dictionary) -> Track:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(race.get("seed", 1))
@@ -118,6 +119,7 @@ static func generate(race: Dictionary, theme: Dictionary) -> Track:
 	}
 	var track := Track.from_dict(data)
 	track.map_heading = heading
+	track.power_line = str(race.get("power_line", ""))
 	for k in turns.size():
 		track.segments[k]["turn"] = turns[k]
 	RoadSurface.install(track, race.get("surfaces", []))
