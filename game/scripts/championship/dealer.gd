@@ -1,7 +1,8 @@
 class_name Dealer
 extends RefCounted
-## Concessionária do campeonato: só o carro inicial vem liberado; os outros
-## são comprados com o dinheiro dos prêmios e ficam na garagem da carreira.
+## Concessionária e pintura do campeonato: só o carro inicial vem liberado;
+## os outros são comprados com o dinheiro dos prêmios e ficam na garagem da
+## carreira. Cada carro guarda a sua pintura.
 
 
 ## Passa a usar o carro [param id], comprando-o com o dinheiro da carreira
@@ -18,3 +19,28 @@ static func take_car(career: CareerState, id: String) -> bool:
 		career.owned_cars.append(id)
 	career.car_id = id
 	return true
+
+
+## Pintura atual do carro [param id] (vazio = o carro em uso).
+static func paint_of(career: CareerState, id := "") -> String:
+	return String(career.paints.get(id if id != "" else career.car_id, Paints.FACTORY))
+
+
+## Pinta o carro em uso com [param paint] (veja [Paints]). Devolve true se
+## pintou: falta de dinheiro ou a pintura que o carro já tem não mudam nada.
+static func paint_car(career: CareerState, paint: String) -> bool:
+	var price := Paints.price_of(paint)
+	if not paint in Paints.ids() or paint == paint_of(career) or price > career.money:
+		return false
+	career.money -= price
+	if paint == Paints.FACTORY:
+		career.paints.erase(career.car_id)
+	else:
+		career.paints[career.car_id] = paint
+	return true
+
+
+## Cor da carroceria do carro [param id] (vazio = o carro em uso), já pintado.
+static func car_color(career: CareerState, id := "") -> Color:
+	var car := id if id != "" else career.car_id
+	return Paints.color_of(paint_of(career, car), car)

@@ -24,6 +24,7 @@ var owned: Array[String] = []
 var dealer := false
 var dealer_money := 0  ## Saldo mostrado na concessionária.
 var dealer_current := ""  ## Carro em uso na carreira.
+var body_colors := {}  ## {id do carro: Color} dos carros pintados na oficina.
 var _time := 0.0
 var _denied := 0.0  ## Tempo restante do aviso de carro bloqueado.
 
@@ -98,7 +99,7 @@ func draw(ci: CanvasItem, size: Vector2, title: String) -> void:
 		size.x / 2,
 		stage.end.y - 8 + bob,
 		1.3,
-		Cars.color_of(car_id(), alt_color),
+		body_colors.get(car_id(), Cars.color_of(car_id(), alt_color)),
 		sin(_time * 0.8) * 0.9,
 		false,
 		-1.0,
