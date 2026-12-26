@@ -169,7 +169,7 @@ def weather_icon(c, w):
     n = 24
     sky = {
         "clear": "3f8fe8", "hot_sun": "f0a040", "cloudy": "6f9cc8", "rain": "5a6b80", "storm": "353d4c",
-        "snow": "8fa6bf", "fog": "9aa4ad", "night": "141c3d",
+        "snow": "8fa6bf", "fog": "9aa4ad", "night": "141c3d", "windy": "9a9a86",
     }[w]
     top, bot = hexc(sky), shade(hexc(sky), 0.35)
     for y in range(n):
@@ -210,6 +210,16 @@ def weather_icon(c, w):
     if w == "rain":
         for x in (7, 11, 15, 19):
             c.line(x, 15, x - 1, 18, hexc("9fd0ff"))
+    if w == "windy":
+        # Três rajadas que se enrolam na ponta e folhas levadas por elas.
+        gust = hexc("f4f0e2")
+        for x0, x1, y, up in ((3, 15, 7, True), (5, 19, 11, True), (3, 13, 15, False)):
+            c.line(x0, y, x1, y, gust)
+            d = -1 if up else 1
+            for dx, dy in ((1, 1), (2, 2), (1, 3), (0, 3)):
+                c.set(x1 + dx, y + d * dy, gust)
+        for x, y in ((5, 4), (18, 15), (10, 13), (20, 6)):
+            c.rect(x, y, x + 1, y, hexc("8a5a2a"))
     if w == "storm":
         c.poly([(13, 13), (10, 18), (12, 18), (10, 22), (15, 16), (13, 16), (15, 13)], sun[1])
     if w == "snow":
@@ -228,7 +238,7 @@ def weather_icon(c, w):
 ICONS = [
     "engine", "gearbox", "dry_tires", "wet_tires", "nitro", "body", "repair", "back",
     "w_clear", "w_cloudy", "w_rain", "w_storm", "w_snow", "w_fog", "w_night",
-    "w_hot_sun",
+    "w_hot_sun", "w_windy",
 ]
 
 

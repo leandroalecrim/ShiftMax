@@ -28,8 +28,12 @@ const BOLT_COLOR := Color(1.0, 1.0, 1.0)
 const BOLT_GLOW := Color(0.62, 0.72, 1.0, 0.45)
 
 var intensity := 0.5
+## Quanto da chuva está caindo (0 = ainda não começou ou já parou). Muda quando
+## o tempo vira no meio da corrida (veja [SkyChange]) e multiplica a intensidade.
+var amount := 1.0
 var has_lightning := false
 var _range := Vector2(0.5, 0.5)
+var _level := 0.5  ## Intensidade com a chuva toda.
 var _target := 0.5
 var _hold := 0.0
 var _strike_in := FIRST_STRIKE
@@ -52,12 +56,14 @@ func _init(config: Dictionary, seed_value: int) -> void:
 	_range = Vector2(config.intensity[0], config.intensity[1])
 	has_lightning = _rng.randf() < float(config.get("lightning", 0.0))
 	intensity = _rng.randf_range(_range.x, _range.y)
+	_level = intensity
 	_target = intensity
 	_hold = _rng.randf_range(HOLD.x, HOLD.y)
 
 
 func step(dt: float) -> void:
-	_step_intensity(dt)
+	_step_level(dt)
+	intensity = _level * amount
 	_age += dt
 	for i in range(_pending.size() - 1, -1, -1):
 		_pending[i].x -= dt
@@ -70,9 +76,9 @@ func step(dt: float) -> void:
 		strike(_rng.randf())
 
 
-func _step_intensity(dt: float) -> void:
-	intensity = move_toward(intensity, _target, CHANGE_RATE * dt)
-	if intensity != _target:
+func _step_level(dt: float) -> void:
+	_level = move_toward(_level, _target, CHANGE_RATE * dt)
+	if _level != _target:
 		return
 	_hold -= dt
 	if _hold > 0.0:
@@ -80,7 +86,7 @@ func _step_intensity(dt: float) -> void:
 	_hold = _rng.randf_range(HOLD.x, HOLD.y)
 	# Vai sempre para a outra metade da faixa, para a mudança ser notada.
 	var middle := (_range.x + _range.y) / 2.0
-	if intensity < middle:
+	if _level < middle:
 		_target = _rng.randf_range(lerpf(middle, _range.y, 0.4), _range.y)
 	else:
 		_target = _rng.randf_range(_range.x, lerpf(middle, _range.x, 0.4))

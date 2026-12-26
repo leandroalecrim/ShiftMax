@@ -7,15 +7,17 @@ extends Node2D
 ## registra o resultado e volta para a tela do campeonato. Antes da contagem
 ## passa a cena de pré-largada ([GridCutscene]; START pula). Durante a corrida,
 ## Start ou Esc pausa (continuar, recomeçar ou sair); T alterna o
-## câmbio do jogador 1, F3 mostra FPS e custo por quadro e F4 troca o clima
-## da corrida rápida (atalhos de teste).
+## câmbio do jogador 1, F3 mostra FPS e custo por quadro e, na corrida
+## rápida, F4 troca o clima, F5 o horário e F6 força uma mudança de céu
+## (atalhos de teste).
 
 const FIELD_SIZE := 20
 const DIVIDER := 2
 const DIVIDER_COLOR := Color("101010")
 const PLAYER_NAMES: Array[String] = ["Jogador 1", "Jogador 2"]
-const MUSIC_TURN := 0.3  ## Fração da transição de luz em que a música muda.
-const MUSIC_FADE := 3.0  ## Duração da troca, em segundos.
+const MUSIC_FADE := 3.0  ## Duração da troca de música, em segundos.
+const SOAK_EVERY := 0.5  ## Segundos entre um trecho de terra encharcado e outro.
+const SOAK_MARGIN := 8  ## Segmentos de folga além do que o jogador vê.
 const MAIN_MENU := "res://scenes/main_menu.tscn"
 const CHAMPIONSHIP := "res://scenes/championship.tscn"
 
@@ -29,12 +31,18 @@ var views: Array[PlayerView] = []
 var last_update_ms := 0.0
 var last_render_ms := 0.0
 var weather_id := Weather.CLEAR
-## Período do dia da corrida: `from` na largada e `to` no fim da última volta.
+## Período do dia da largada (veja [DayTime]).
 var period := {"from": DayTime.DAY, "to": DayTime.DAY}
+## Clima e período da corrida, da largada à chegada.
+var sky: SkyChange
+var forced_change := ""  ## Teste: mudança de céu certa, em vez do sorteio.
 var _beep := 0
-var _storm: RainStorm  ## Só existe quando chove.
+var _storm: RainStorm  ## Só existe quando chove em algum momento.
+var _wind: WindGusts  ## Só existe quando venta em algum momento.
+var _sky_turned := false  ## Já avisou a mudança e trocou a música.
+var _soak_in := 0.0
 var _finish_played := false
-var _next_song := ""  ## Música do período de chegada (veja [member period]).
+var _next_song := ""  ## Música do período de chegada (veja [member sky]).
 var _perf_label: Label
 var _pause: PauseMenu
 var _divider: ColorRect
@@ -68,9 +76,11 @@ func start_race() -> void:
 
 	var count: int = InputSetup.player_count
 	var champ := Session.in_championship()
-	PowerLine.install(track, period)
-	RoadBonus.install(track, champ)
+	var theme: Dictionary = Session.current_theme() if champ else Session.quick_theme()
 	race = Race.new(track)
+	sky = SkyChange.roll(theme, weather_id, period, race.laps, randi(), forced_change)
+	PowerLine.install(track, sky.period())
+	RoadBonus.install(track, champ)
 	for i in count:
 		var name: String = Session.career.player_name if champ else PLAYER_NAMES[i]
 		var car_id := _car_id(i)
@@ -90,18 +100,14 @@ func start_race() -> void:
 		ref = [Session.career.region_index, Session.career.race_index]
 	var rivals := Rivals.grid_for(Session.championship, ref, weather_id, period)
 	race.add_rivals(rivals, FIELD_SIZE - count, randi(), power_scale)
-	var weather := Weather.get_weather(weather_id)
 	for r in race.racers:
-		r.car.set_weather(weather)
+		r.car.set_weather(sky.weather_now())
 		# Rivais e a corrida rápida usam o pneu certo; no campeonato, o jogador pode trocar.
 		r.car.rain_tires = Weather.is_wet(weather_id)
 	if champ:
 		players[0].car.rain_tires = Session.uses_rain_tires()
 
-	_storm = RainStorm.for_weather(weather, randi())
-	if _storm:
-		RoadSurface.soak(track, track.segments.size())
-		RoadFlood.install(track, _storm.intensity)
+	_install_weather()
 	var screen := Display.size
 	var view_h := _view_height(race_area(screen).size.y, count)
 	for i in count:
@@ -109,9 +115,9 @@ func start_race() -> void:
 		add_child(view)
 		view.setup(race, players[i], i + 1, Vector2i(screen.x, view_h))
 		view.position = Vector2(0, i * (view_h + DIVIDER))
-		var theme: Dictionary = Session.current_theme() if champ else Session.quick_theme()
-		view.set_look(theme.get("palette", {}), weather, period, theme)
+		view.set_look(theme, sky)
 		view.set_storm(_storm)
+		view.set_wind(_wind)
 		if champ:
 			view.overlay.finish_hint = "START / ENTER: continuar"
 		views.append(view)
@@ -134,6 +140,22 @@ func start_race() -> void:
 	_layout(screen)
 	_pause.restart_requested.connect(start_race)
 	_pause.quit_requested.connect(_quit)
+
+
+## Chuva, vento, lama e alagamento da corrida, como estão na largada.
+func _install_weather() -> void:
+	_sky_turned = not sky.changes()
+	_soak_in = 0.0
+	_storm = RainStorm.for_weather(sky.rainy_weather(), randi())
+	_wind = WindGusts.new(randi()) if sky.has_wind() else null
+	RoadSurface.dry(track)
+	track.flood = 0.0
+	if _storm:
+		_storm.amount = sky.rain()
+		_storm.intensity *= _storm.amount
+		if Weather.is_wet(sky.from_weather):
+			RoadSurface.soak(track, track.segments.size())
+		RoadFlood.install(track, _storm.intensity)
 
 
 ## Pré-largada: só na primeira largada (recomeçar vai direto à contagem).
@@ -248,9 +270,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		weather_id = all_ids[(all_ids.find(weather_id) + 1) % all_ids.size()]
 		start_race()
 	elif _key(event, KEY_F5) and not Session.in_championship():
-		# Teste: próximo período de largada, com transição na última volta.
 		var from := DayTime.next(String(period.from))
-		period = {"from": from, "to": DayTime.next(from), "darkness": randf()}
+		period = {"from": from, "to": from, "darkness": randf()}
+		start_race()
+	elif _key(event, KEY_F6) and not Session.in_championship():
+		var options := SkyChange.odds(Session.quick_theme(), weather_id, period.from, true).keys()
+		forced_change = options[(options.find(forced_change) + 1) % options.size()]
 		start_race()
 	elif event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_T:
 		var gearbox := players[0].car.gearbox
@@ -285,8 +310,8 @@ func _start_audio() -> void:
 		var per_region := Session.championship.races_per_region()
 		number = Session.career.region_index * per_region + Session.career.race_index
 	var dark := DayTime.darkness_of(period)
-	var mood := Audio.mood_for(weather_id, String(period.from), dark)
-	var next_mood := Audio.mood_for(weather_id, String(period.to), dark)
+	var mood := Audio.mood_for(sky.from_weather, sky.from_period, dark)
+	var next_mood := Audio.mood_for(sky.to_weather, sky.to_period, dark)
 	Audio.play_music(Audio.race_song(number, mood))
 	_next_song = Audio.race_song(number, next_mood)
 	# Já deixa carregada, para a troca no meio da corrida não engasgar.
@@ -295,6 +320,8 @@ func _start_audio() -> void:
 	_finish_played = false
 	if _storm:
 		add_child(RainSound.new(_storm))
+	if _wind:
+		add_child(WindSound.new(_wind))
 
 
 ## Bipes da contagem, largada e vinheta de chegada.
@@ -310,18 +337,51 @@ func _update_race_audio() -> void:
 	if race.state == Race.State.FINISHED and not _finish_played:
 		_finish_played = true
 		Audio.play_music("finish", false)
-	elif race.state == Race.State.RUNNING and Audio.current_song != _next_song:
-		if _day_progress() > MUSIC_TURN:
-			Audio.fade_to_music(_next_song, MUSIC_FADE)
 
 
-## Quanto da transição de período já passou, pelo jogador mais adiantado.
-func _day_progress() -> float:
+## Avança a mudança de céu pelo jogador mais adiantado e aplica o que ela muda:
+## aderência, chuva, vento, lama, aviso e música.
+func _update_sky(delta: float) -> void:
+	if not sky.changes():
+		return
 	var length := track.length()
-	var best := 0.0
 	for p in players:
-		best = maxf(best, DayTime.blend(p.distance(length), race.laps, length))
-	return best
+		sky.advance(p.distance(length) / length)
+	var now := sky.weather_now()
+	for r in race.racers:
+		r.car.set_weather(now)
+	if _storm:
+		_storm.amount = sky.rain()
+	_soak_in -= delta
+	if sky.soaks() and _soak_in <= 0.0:
+		_soak_in = SOAK_EVERY
+		RoadSurface.soak(track, randi(), _out_of_sight)
+	if not _sky_turned and sky.turned() and race.state == Race.State.RUNNING:
+		_sky_turned = true
+		if Audio.current_song != _next_song:
+			Audio.fade_to_music(_next_song, MUSIC_FADE)
+		for view in views:
+			view.notice.announce_sky(sky.notice())
+
+
+## Se nenhum jogador vê o segmento [param index] agora.
+func _out_of_sight(index: int) -> bool:
+	var count := track.segments.size()
+	for i in players.size():
+		var from: int = track.find_segment(players[i].z(track.length())).index - SOAK_MARGIN
+		if posmod(index - from, count) < views[i].road.draw_distance + SOAK_MARGIN * 2:
+			return false
+	return true
+
+
+## O vento empurra todos os carros para o mesmo lado.
+func _update_wind(delta: float) -> void:
+	if _wind == null:
+		return
+	_wind.level = sky.wind()
+	_wind.step(delta)
+	for r in race.racers:
+		r.car.wind = _wind.push()
 
 
 func _car_id(player_index: int) -> String:
@@ -352,6 +412,8 @@ func _physics_process(delta: float) -> void:
 	var inputs := {}
 	for i in players.size():
 		inputs[players[i]] = CarInput.from_actions("p%d" % (i + 1))
+	_update_sky(delta)
+	_update_wind(delta)
 	race.update(delta, inputs)
 	TouchControls.race_mode = race.state != Race.State.FINISHED
 	_update_race_audio()

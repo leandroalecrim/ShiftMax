@@ -36,7 +36,7 @@ func _loop(sfx: String) -> AudioStreamPlayer:
 
 
 func _process(_delta: float) -> void:
-	_light.volume_linear = light_volume(_storm.intensity)
+	_light.volume_linear = light_volume(_storm.intensity) * _storm.amount
 	_heavy.volume_linear = heavy_volume(_storm.intensity)
 
 

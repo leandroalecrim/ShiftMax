@@ -1,5 +1,5 @@
 extends TestCase
-## Períodos do dia e transição suave na última volta.
+## Períodos do dia e a transição entre eles.
 
 
 func test_todo_periodo_tem_nome_e_o_proximo_fecha_o_ciclo() -> void:
@@ -11,27 +11,15 @@ func test_todo_periodo_tem_nome_e_o_proximo_fecha_o_ciclo() -> void:
 	assert_eq(DayTime.next("afternoon"), "night")
 
 
-func test_sorteio_e_deterministico_e_so_avanca_um_periodo() -> void:
-	var changes := 0
+func test_sorteio_e_deterministico() -> void:
+	var seen := {}
 	for seed_value in 200:
 		var p := DayTime.pick(seed_value)
 		assert_eq(p, DayTime.pick(seed_value), "mesma semente, mesmo período")
-		if p.to != p.from:
-			changes += 1
-			assert_eq(p.to, DayTime.next(p.from))
-	assert_true(changes > 40 and changes < 120, "transições: %d de 200" % changes)
+		assert_eq(p.to, p.from, "quem muda o período é o SkyChange")
+		seen[p.from] = true
+	assert_eq(seen.size(), 4)
 	assert_eq(DayTime.pick(5, "night").from, "night", "clima noite larga à noite")
-
-
-func test_transicao_so_acontece_na_ultima_volta() -> void:
-	var length := 1000.0
-	assert_eq(DayTime.blend(500.0, 3, length), 0.0)
-	assert_eq(DayTime.blend(1999.0, 3, length), 0.0)
-	assert_true(absf(DayTime.blend(2500.0, 3, length) - 0.5) < 0.001)
-	assert_eq(DayTime.blend(3000.0, 3, length), 1.0)
-	assert_eq(DayTime.blend(3500.0, 3, length), 1.0, "depois da chegada fica no fim")
-	# Suave: começa e termina devagar.
-	assert_true(DayTime.blend(2050.0, 3, length) < 0.01)
 
 
 func test_mistura_chega_ao_visual_do_periodo_final() -> void:
