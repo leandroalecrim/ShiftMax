@@ -26,6 +26,8 @@ var popup: BonusPopup
 var boost: BoostFx
 var mini_map: MiniMap
 var weather_fx: WeatherOverlay
+var hot_sun: HotSun
+var shimmer: HeatShimmer
 var engine_sound: EngineSound
 var _sky_offset := 0.0
 var _sky_prev := 0.0
@@ -60,6 +62,8 @@ func setup(p_race: Race, p_racer: Racer, number: int, view_size: Vector2i) -> vo
 		road.horizon_ratio = SPLIT_HORIZON
 		road.draw_distance = SPLIT_DRAW_DISTANCE
 	viewport.add_child(road)
+	shimmer = HeatShimmer.new()
+	viewport.add_child(shimmer)
 	racer.offset = road.player_distance()
 
 	car_view = CarView.new()
@@ -72,6 +76,8 @@ func setup(p_race: Race, p_racer: Racer, number: int, view_size: Vector2i) -> vo
 	car_view.car_scale = road.player_car_scale()
 	weather_fx = WeatherOverlay.new()
 	viewport.add_child(weather_fx)
+	hot_sun = HotSun.new()
+	viewport.add_child(hot_sun)
 	engine_sound = EngineSound.new(racer.model)
 	if split:
 		engine_sound.volume_db = -16.0
@@ -123,6 +129,7 @@ func set_look(theme_palette: Dictionary, weather: Dictionary, period := {}, them
 	var fx := String(weather.get("particles", ""))
 	car_view.wet = fx in ["rain", "storm"]
 	car_view.snow = fx == "snow"
+	car_view.dry_heat = road.heat > 0.0
 	engine_sound.wet = car_view.wet
 	engine_sound.snow = car_view.snow
 	car_view.dust_color = road.palette.grass_dark.lerp(Color("b89a6a"), 0.6)
@@ -214,11 +221,18 @@ func render(delta: float, alpha: float) -> void:
 	car_view.car_scale = road.player_car_scale() * boost.lunge()
 	car_view.position = Vector2(0, -roundf(road.car_rise(zoom))) + road.position
 	boost.place(road.vanishing_point() + road.position, Vector2(_viewport.size))
+	_update_heat(delta)
 	var light := road.lamp_light_at(position + racer.offset)
 	if light != _lamp_light:
 		_lamp_light = light
 		_apply_light()
 	weather_fx.step(delta)
+
+
+## Brilho do sol e ar tremendo, na posição atual da câmera.
+func _update_heat(delta: float) -> void:
+	hot_sun.update_from(road)
+	shimmer.update_from(road, delta)
 
 
 ## Desenha a cena de pré-largada: a câmera recua da primeira fila até a
@@ -234,6 +248,7 @@ func render_cutscene(delta: float, shot: Dictionary) -> void:
 	road.update_view(
 		race.track, fposmod(camera, length), x, _sky_offset + shot.pan, _other_cars(1.0)
 	)
+	_update_heat(delta)
 	# O carro do jogador entra por baixo quando a câmera passa por ele.
 	var at := road.ground_point(target + racer.offset - camera, racer.car.x)
 	car_view.visible = target + racer.offset > camera and at.z < CUTSCENE_MAX_ZOOM

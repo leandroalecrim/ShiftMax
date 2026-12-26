@@ -82,6 +82,7 @@ Dados em `game/data/weather.json`; o clima de cada corrida sai dos pesos do tema
 | Clima | Aderência com pneu de seco / de chuva | Visual |
 |---|---|---|
 | Sol | 100% / 88% | Névoa leve no horizonte |
+| Sol forte | 93% / 70% | Sol grande no céu, brilho quando a pista aponta para ele, cores quentes, miragens e ar tremendo ao longe |
 | Nublado | 100% / 88% | Céu cinza, cores um pouco apagadas |
 | Chuva | 62% / 95% | De garoa a chuva forte, céu escuro, neblina média; trovoada em metade das corridas |
 | Tempestade | 55% / 90% | De chuva forte a aguaceiro, raios e trovões, faróis acesos |
@@ -91,6 +92,7 @@ Dados em `game/data/weather.json`; o clima de cada corrida sai dos pesos do tema
 
 - No campeonato, a tela da região mostra a **previsão** e o jogador escolhe o **pneu** (seco ou chuva). Os níveis de upgrade de cada pneu multiplicam a aderência.
 - A chuva muda de intensidade durante a corrida (campo `storm` do clima: faixa de 0 a 1 e chance de raios). Muda o que se vê e se ouve, não a aderência.
+- O sol forte (campo `heat` do clima) some se a corrida anoitece, mas o asfalto continua quente: a aderência não muda. Fora da pista o carro levanta mais poeira.
 - A escuridão da noite varia de corrida para corrida (campo `darkness` da noite em `game/data/time_of_day.json`): noite clara, noite e noite escura. Quanto mais escura, mais postes de energia iluminam a pista (`PowerLine`); a partir da noite escura, dos dois lados. Na transição da última volta, os postes acendem ao anoitecer e apagam ao amanhecer.
 - Pouca aderência aumenta a força que empurra o carro para fora nas curvas e alonga a frenagem.
 - Os rivais sempre usam o pneu certo. Na corrida rápida, F4 troca o clima (atalho de teste).

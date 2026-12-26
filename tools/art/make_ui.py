@@ -379,7 +379,7 @@ def icon(kind):
 def weather_icon(c, w):
     n = 24
     sky = {
-        "clear": "3f8fe8", "cloudy": "6f9cc8", "rain": "5a6b80", "storm": "353d4c",
+        "clear": "3f8fe8", "hot_sun": "f0a040", "cloudy": "6f9cc8", "rain": "5a6b80", "storm": "353d4c",
         "snow": "8fa6bf", "fog": "9aa4ad", "night": "141c3d",
     }[w]
     top, bot = hexc(sky), shade(hexc(sky), 0.35)
@@ -388,7 +388,7 @@ def weather_icon(c, w):
         for x in range(n):
             col = tuple(round(a + (b - a) * t) for a, b in zip(top, bot))
             c.set(x, y, col)
-    hills = ramp(hexc("3b8f47") if w not in ("snow",) else hexc("e8eef4"))
+    hills = ramp(hexc({"snow": "e8eef4", "hot_sun": "b8803c"}.get(w, "3b8f47")))
     for x in range(n):
         hy = 19 + round(math.sin(x * 0.5) * 1.5)
         c.rect(x, hy, x, n - 1, hills[2] if w != "night" else shade(hills[2], -0.6))
@@ -399,6 +399,13 @@ def weather_icon(c, w):
         for a in range(0, 360, 45):
             r = math.radians(a)
             c.set(12 + math.cos(r) * 8, 10 + math.sin(r) * 8, sun[1])
+    if w == "hot_sun":
+        for a in range(0, 360, 30):
+            r = math.radians(a)
+            for d in (8.5, 9.5):
+                c.set(12 + math.cos(r) * d, 10 + math.sin(r) * d, hexc("fff4c0"))
+        c.ball(12, 10, 6.5, sun)
+        c.ball(12, 10, 4.5, [hexc("fffbe6")] * 5)
     if w == "cloudy":
         c.ball(16, 7, 4, sun)
     if w == "night":
@@ -432,6 +439,7 @@ def weather_icon(c, w):
 ICONS = [
     "engine", "gearbox", "dry_tires", "wet_tires", "nitro", "body", "repair", "back",
     "w_clear", "w_cloudy", "w_rain", "w_storm", "w_snow", "w_fog", "w_night",
+    "w_hot_sun",
 ]
 
 

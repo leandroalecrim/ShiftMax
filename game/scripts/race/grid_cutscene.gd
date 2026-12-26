@@ -63,20 +63,20 @@ func _init(
 	_sounds = sounds
 
 
-## Horário e clima da largada. À noite, "Sol" vira "Céu limpo".
+## Horário e clima da largada. À noite, "Sol" e "Sol forte" viram "Céu limpo".
 static func condition_text(
 	weather_id: String, period_id: String, darkness := DayTime.NORMAL_DARKNESS
 ) -> String:
 	var when := DayTime.full_name(period_id, darkness)
 	if weather_id == DayTime.NIGHT:
 		weather_id = Weather.CLEAR
-	if weather_id == Weather.CLEAR and period_id == DayTime.NIGHT:
+	if weather_id in Weather.SUNNY and period_id == DayTime.NIGHT:
 		return "%s - Céu limpo" % when
 	return "%s - %s" % [when, Weather.display_name(weather_id)]
 
 
 static func icon_for(weather_id: String, period_id: String) -> String:
-	if weather_id == Weather.CLEAR and period_id == DayTime.NIGHT:
+	if weather_id in Weather.SUNNY and period_id == DayTime.NIGHT:
 		return "w_" + DayTime.NIGHT
 	return "w_" + weather_id
 

@@ -55,6 +55,8 @@ func test_chuva_e_noite_escura_sao_pesadas_e_ceu_aberto_e_alegre() -> void:
 	assert_eq(AudioScript.mood_for("night", "morning", 0.9), "morning")
 	assert_eq(AudioScript.mood_for("clear", "day"), "sunny")
 	assert_eq(AudioScript.mood_for("clear", "afternoon"), "afternoon")
+	assert_eq(AudioScript.mood_for("hot_sun", "afternoon"), "sunny")
+	assert_eq(AudioScript.mood_for("hot_sun", "night", 0.4), "night")
 	assert_eq(AudioScript.mood_for("cloudy", "afternoon"), "")
 	assert_eq(AudioScript.mood_for("cloudy", "day"), "")
 

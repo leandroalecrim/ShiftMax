@@ -82,6 +82,8 @@ var night_look := {}
 var keep_sky := false
 ## Chuva da corrida (null sem chuva): fecha a neblina e risca raios no céu.
 var storm: RainStorm
+## Sol forte do clima (0 a 1); à noite não vale (veja [method heat_level]).
+var heat := 0.0
 
 var _track: Track
 var _position := 0.0
@@ -154,6 +156,10 @@ func apply_weather(weather: Dictionary) -> void:
 			continue
 		if palette.has(key):
 			palette[key] = Color(str(overrides[key]))
+	var blends: Dictionary = weather.get("blend", {})
+	for key in blends:
+		palette[key] = palette[key].lerp(Color(str(blends[key][0])), float(blends[key][1]))
+	heat = float(weather.get("heat", 0.0))
 	var fog: Dictionary = weather.get("fog", {})
 	fog_density = float(fog.get("density", 0.0))
 	fog_color = Color(str(fog.color)) if fog.has("color") else palette.sky_horizon
@@ -193,6 +199,21 @@ func set_time_blend(t: float) -> void:
 	sprite_dim = lerpf(a.sprite_dim, b.sprite_dim, u)
 	night_level = lerpf(a.night, b.night, u)
 	stars = lerpf(a.stars, b.stars, u) > 0.01
+
+
+## Força do sol forte agora (0 a 1): some conforme anoitece.
+func heat_level() -> float:
+	return heat * (1.0 - night_level)
+
+
+## Onde o centro do sol está na tela (pode estar fora dela).
+func sun_point() -> Vector2:
+	var size := get_viewport_rect().size
+	var sky := size.y * horizon_ratio
+	return Vector2(
+		roundf(HotSun.sun_x(_sky_offset * size.x, size.x)),
+		roundf(sky * HotSun.SUN_HEIGHT + _frame_pitch)
+	)
 
 
 ## Luz dos faróis do jogador (0 a 1) no visual atual.
@@ -458,6 +479,8 @@ func _draw_sky(size: Vector2) -> void:
 		draw_rect(Rect2(0, -position.y, size.x, above), palette.sky_top)
 	if stars:
 		_draw_stars(size, horizon)
+	if heat_level() > 0.0:
+		HotSun.draw_sun(self, sun_point(), horizon * HotSun.SUN_RADIUS, heat_level())
 	if storm:
 		_draw_lightning(size, horizon + pitch)
 	# Abaixo do horizonte fica o chão distante (visível ao descer de um morro).
@@ -645,11 +668,32 @@ func _draw_segment(item: Dictionary, size: Vector2, fog := 0.0) -> void:
 			)
 			lx1 += lane_w1
 			lx2 += lane_w2
+	if heat > 0.0:
+		_draw_mirage(item)
 	for bonus: Dictionary in seg.get("bonus", []):
 		if bonus.kind == RoadBonus.Kind.TURBO:
 			_draw_turbo_pad(item, bonus, fog * 0.6)
 	if light > 0.0:
 		_draw_lamp_pools(item, fog)
+
+
+## Poça de miragem: o céu refletido no asfalto quente, só ao longe.
+func _draw_mirage(item: Dictionary) -> void:
+	var p1: Dictionary = item.p1
+	var p2: Dictionary = item.p2
+	var pool := HotSun.mirage(item.seg.index, p1.depth)
+	var alpha := pool.z * heat_level()
+	if alpha <= 0.0:
+		return
+	_quad(
+		p1.x + p1.w * pool.x,
+		p1.y,
+		p1.x + p1.w * pool.y,
+		p2.x + p2.w * pool.y,
+		p2.y,
+		p2.x + p2.w * pool.x,
+		Color(palette.sky_top.lerp(palette.sky_horizon, 0.75), alpha)
+	)
 
 
 ## Um segmento da faixa de turbo: placa escura com setas que acendem em
