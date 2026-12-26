@@ -31,9 +31,16 @@ var _colors := {}
 
 
 ## Junta o chão de um segmento entre [param p1] (perto) e [param p2] (longe).
-## [param full_width] cobre a tela de 0 até ele; 0 = só a largura da pista.
+## [param full_width] cobre a tela de 0 até ele; 0 = só a pista, de
+## [param from] a [param to] (±1 = bordas).
 func add(
-	kind: String, item: Dictionary, camera_depth: float, color: Color, full_width := 0.0
+	kind: String,
+	item: Dictionary,
+	camera_depth: float,
+	color: Color,
+	full_width := 0.0,
+	from := -1.0,
+	to := 1.0
 ) -> void:
 	if not _points.has(kind):
 		_points[kind] = PackedVector2Array()
@@ -55,8 +62,8 @@ func add(
 		# Em linhas iguais na tela a profundidade não anda igual: sai da escala.
 		var depth := camera_depth / lerpf(p1.scale, p2.scale, t)
 		var v: float = -(start + (depth - p1.depth) / Track.SEGMENT_LENGTH) / SEGMENTS
-		var left := x - w if full_width <= 0.0 else 0.0
-		var right := x + w if full_width <= 0.0 else full_width
+		var left := x + w * from if full_width <= 0.0 else 0.0
+		var right := x + w * to if full_width <= 0.0 else full_width
 		var far := PackedVector2Array(
 			[
 				Vector2(left, y),
