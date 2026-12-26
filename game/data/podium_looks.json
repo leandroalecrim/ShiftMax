@@ -1,0 +1,37 @@
+{
+	"_comment": "Visual do pódio de cada estado (PodiumLook). party = quem abre a cena, da esquerda para a direita, e sides = quem fica ao fundo e dos lados do pódio (linhas de podium_party.json). steps = cor dos degraus do 1º, 2º e 3º. Estado sem entrada usa o pódio comum.",
+	"ba": {
+		"greeting": "É festa na Bahia!",
+		"party": ["drummer", "baiana", "berimbau"],
+		"sides": ["baiana", "drummer"],
+		"floor": "cobble",
+		"step": "colonial",
+		"steps": ["e9b440", "4f96c8", "dc7c8c"],
+		"fence": "ribbons",
+		"garland": "ribbons",
+		"hats": {"kind": "turban", "every": 4},
+		"driver_hat": "",
+		"skins": ["7a4c34", "8e5a3c", "b97a52", "5e3826"],
+		"shirts": ["f4f1ea", "d0483c", "3a7ad0", "f0c040", "f4f1ea", "e88a3c"],
+		"confetti": ["e8382e", "ffc83c", "2f8ad0", "3aa850", "f4f4f4", "e85aa0", "f2883c"],
+		"confetti_size": [2, 6],
+		"fireworks": false
+	},
+	"rs": {
+		"greeting": "É festa no Rio Grande!",
+		"party": ["accordion", "prenda", "gaucho"],
+		"sides": ["ground_fire", "prenda"],
+		"floor": "grass",
+		"step": "stone",
+		"steps": ["a89686", "a08c7c", "988474"],
+		"fence": "corral",
+		"garland": "lamps",
+		"hats": {"kind": "wide", "every": 2},
+		"driver_hat": "wide",
+		"skins": ["e8b28a", "f0c8a4", "b97a52", "e8b28a"],
+		"shirts": ["7a3a2c", "f4f1ea", "3a4660", "a83a34", "4a6a48", "8a7a5c"],
+		"confetti": ["2a9a4a", "d8343c", "ffd83c", "f4f4f4"],
+		"confetti_size": [3, 2],
+		"fireworks": true
+	}
+}
