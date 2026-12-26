@@ -8,14 +8,15 @@ import random
 
 import scenery_pen
 import typical_bahia
+import typical_flora
 import typical_midwest
 import typical_north
 import typical_northeast
 import typical_south
 import typical_southeast
 
-MODULES = (typical_northeast, typical_north, typical_midwest, typical_southeast, typical_south)
-STATES = {"ba": typical_bahia.SIZES}  # estado -> {tipo: tamanho}
+MODULES = (typical_northeast, typical_north, typical_midwest, typical_southeast, typical_south, typical_flora)
+STATES = {"ba": typical_bahia.SIZES}  # estado (ou "flora") -> {tipo: tamanho}
 for _module in MODULES:
     STATES.update(_module.SIZES)
 # O contorno taparia os vãos entre as fitas e as sombrinhas.
