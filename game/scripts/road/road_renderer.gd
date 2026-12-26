@@ -882,6 +882,12 @@ func _draw_wires(size: Vector2) -> void:
 				var p1: Dictionary = item.p1
 				if p1.depth <= camera_depth:
 					continue
+				if not item.seg.has("wire"):  # A rede para aqui e volta adiante.
+					if points.size() > 1:
+						draw_polyline_colors(points, colors, PixelDetail.factor)
+					points.clear()
+					colors.clear()
+					continue
 				var alpha := 0.8 * (1.0 - maxf(fog_amount(i), sprite_dim * 0.5))
 				var k: float = p1.scale * _scale_y(size) * BASE_ASPECT
 				var at := Vector2(p1.x + p1.w * x, p1.y - k * float(item.seg.wire))
