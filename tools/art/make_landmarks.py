@@ -11,9 +11,6 @@ Saídas:
                                      bandeiras por id; bleeds: se o desenho
                                      sangra na borda esquerda e na direita
 
-Os estados que ainda não ganharam marcos próprios usam um painel provisório com
-a paisagem da região (veja PROVISIONAL).
-
 Luz do alto à esquerda, paleta fechada e contorno escuro de 1 px.
 
 Uso: python3 tools/art/make_landmarks.py [--preview arquivo.png]
@@ -696,9 +693,6 @@ def sao_paulo(a):
         a.r(x, deck + 6, 6, 14, "a8aeb0")
 
 
-# --- Painéis provisórios --------------------------------------------------------
-
-
 def araucaria(a, x, h):
     a.r(x - 1, G - h, 3, h, "6a4a34")
     for k, half in enumerate((13, 10, 7)):
@@ -707,24 +701,140 @@ def araucaria(a, x, h):
         a.l([(x - half, y - 3), (x, y)], "4a9060")
 
 
-def landscape(kind):
-    """Painel provisório: cidade de um lado e a vegetação da região do outro."""
-    def draw(a):
-        if kind == "sul":
-            a.e(-40, 76, 130, 150, "4a9a56")
-            for x, h in ((16, 62), (48, 78), (82, 56)):
-                araucaria(a, x, h)
+def parana(a):
+    """As Cataratas do Iguaçu e a estufa do Jardim Botânico."""
+    rock = "7d6656"
+    a.p([(0, G), (0, 26), (20, 20), (90, 24), (134, 38), (150, G)], rock)
+    a.p([(90, 24), (134, 38), (150, G), (112, G)], sh(rock, -0.25))
+    for x0, x1, y0 in ((4, 26, 22), (32, 60, 21), (66, 86, 24), (92, 108, 29), (114, 126, 36)):
+        for x in range(x0, x1):
+            a.r(x, y0, 1, 38, "f2fafa" if x % 4 else "bcdce8")
+        a.r(x0 - 2, y0 + 38, x1 - x0 + 6, 4, sh(rock, 0.1))
+        for x in range(x0 - 1, x1 + 3):
+            a.r(x, y0 + 41, 1, G - y0 - 40, "f2fafa" if x % 3 else "bcdce8")
+    for x in (0, 27, 61, 87, 109, 127):
+        a.e(x - 4, 12 + x // 9, x + 8, 24 + x // 9, "3f8a44")
+    for i in range(60):
+        a.r(a.rng.randint(0, 146), a.rng.randint(92, G - 1), a.rng.randint(4, 10), 2,
+            a.rng.choice(["ffffff", "e2f2f6"]))
+    a.r(190, 97, 129, G - 97, "6ab04e")
+    for x in (192, 310):
+        araucaria(a, x + 2, 52 if x < 200 else 46)
+    for x0, w, base, rise in ((204, 40, 24, 12), (270, 40, 24, 12), (230, 54, 38, 24)):
+        for px in range(w):
+            u = (px + 0.5) / w * 2 - 1
+            tall = base + round(rise * math.sqrt(1 - u * u))
+            a.r(x0 + px, 97 - tall, 1, tall, "7aa8b4" if px % 6 == 0 else "d4eef4" if u < 0.4 else "b0d4de")
+            a.r(x0 + px, 96 - tall, 1, 2, "ffffff")
+        for y in range(8, base + 1, 8):
+            a.r(x0, 97 - y, w, 1, "7aa8b4")
+    a.r(250, 80, 14, 17, "f8f8f4")
+    a.r(252, 82, 10, 15, "5a8a98")
+    for x in range(196, 316, 10):
+        a.r(x, 99, 8, 2, ("e2485a", "f4d048", "f4f0f0")[x // 10 % 3])
+
+
+def santa_catarina(a):
+    """Moinho e casas de enxaimel, e a ponte Hercílio Luz."""
+    beam = "5a3a28"
+    a.p([(0, G), (0, 82), (40, 70), (100, 76), (134, G)], "4a8a4e")
+    a.p([(34, 40), (54, 40), (62, G), (26, G)], "f2e8d2")
+    a.p([(48, 40), (54, 40), (62, G), (52, G)], "c8bca4")
+    for y, half in ((40, 11), (60, 14), (82, 17)):
+        a.r(44 - half, y, half * 2, 2, beam)
+    a.l([(34, 40), (26, G)], beam, 2)
+    a.l([(54, 40), (62, G)], beam, 2)
+    a.p([(30, 40), (44, 22), (58, 40)], "a8482f")
+    a.p([(44, 22), (58, 40), (46, 40)], "7a3424")
+    a.r(39, 88, 10, G - 88, beam)
+    a.r(41, 66, 7, 8, "5a8aa0")
+    for k in range(4):
+        t = math.pi / 2 * k + 0.5
+        dx, dy = math.cos(t), math.sin(t)
+        q = [(44 + dx * i - dy * j, 34 + dy * i + dx * j) for i, j in ((8, 1), (32, 1), (32, 7), (8, 7))]
+        a.p(q, "f8f4ea")
+        a.l([(44, 34), (44 + dx * 33, 34 + dy * 33)], beam, 2)
+    a.r(76, 74, 42, G - 74, "f2e8d2")
+    a.p([(70, 75), (97, 42), (124, 75)], "a8482f")
+    a.p([(97, 42), (124, 75), (112, 75), (97, 56)], "7a3424")
+    a.p([(80, 74), (97, 53), (114, 74)], "f2e8d2")
+    for x in (76, 96, 116):
+        a.r(x, 74, 2, G - 74, beam)
+    a.r(76, 74, 42, 2, beam)
+    a.r(84, 66, 26, 2, beam)
+    for x in (82, 104):
+        a.r(x, 82, 9, 9, "5a8aa0")
+        a.r(x - 1, 92, 11, 2, "e2485a")
+    s, d = "e4e8e8", "98a0a6"
+    a.r(176, 95, 143, G - 95, "3a9ac0")
+    for x in range(180, 316, 13):
+        a.r(x, 98 + x % 3, 7, 1, "c8f0f4")
+    a.r(176, 80, 143, 4, s)
+    a.r(176, 83, 143, 2, d)
+    for x in range(180, 318, 7):
+        a.l([(x, 85), (x + 3, 89)], d)
+    for i in range(140):
+        if i < 34:
+            top = 58 * i / 34
+        elif i < 106:
+            u = (i - 70) / 36
+            top = 10 + 48 * u * u
         else:
-            a.peak([(0, G), (0, 66), (24, 42), (44, 56), (70, 30), (120, G)], "5a8a68")
-            for x, h in ((12, 30), (40, 38), (76, 32), (98, 24)):
-                a.tree(x, h)
-        for x, y, w, c in ((222, 60, 20, "8d97a8"), (244, 40, 22, "c9b89c"), (268, 52, 20, "a4b0bc"), (290, 34, 24, "b89a80")):
-            a.tower(x, y, w, c)
-        a.tree(214, 26)
-    return draw
+            top = 58 * (140 - i) / 34
+        a.r(178 + i, 80 - round(top), 1, 2, s)
+        if i % 6 == 3:
+            a.r(178 + i, 80 - round(top), 1, round(top), d)
+    for x in (207, 279):
+        a.r(x, 14, 3, 84, s)
+        a.r(x + 8, 14, 3, 84, d)
+        for y in range(16, 90, 11):
+            a.r(x, y, 11, 2, s)
+            a.l([(x + 2, y + 2), (x + 8, y + 10)], d)
+            a.l([(x + 8, y + 2), (x + 2, y + 10)], d)
+        a.r(x - 3, 94, 17, G - 94, "b0a898")
 
 
-PROVISIONAL = {k: landscape(k) for k in ("sul", "serra")}
+def rio_grande_do_sul(a):
+    """O Gasômetro de Porto Alegre e a igreja de pedra da serra."""
+    b = "d8a87c"
+    a.block(4, 50, 86, b)
+    a.r(2, 47, 90, 4, sh(b, 0.25))
+    for x in range(10, 82, 10):
+        a.r(x, 56, 6, 36, "4a3e38")
+        for y in range(58, 90, 6):
+            a.r(x, y, 6, 4, "ffe29a" if (x + y) % 7 == 0 else "6a8aa0")
+    a.r(4, 96, 86, G - 96, sh(b, -0.2))
+    a.p([(103, 2), (113, 2), (118, G), (98, G)], sh(b, -0.05))
+    a.p([(110, 2), (113, 2), (118, G), (112, G)], sh(b, -0.3))
+    for y in range(2, G - 6, 15):
+        half = 5 + y * 5 // G
+        a.r(108 - half, y, half * 2, 2, sh(b, -0.35))
+    c = "a08c7c"
+    for x, h in ((196, 60), (306, 68)):
+        araucaria(a, x, h)
+    a.block(216, 62, 76, c)
+    a.p([(212, 63), (228, 44), (280, 44), (296, 63)], "5a6268")
+    for x in (222, 232, 270, 280):
+        a.r(x, 72, 6, 20, "3a4a5a")
+        a.p([(x, 72), (x + 3, 67), (x + 6, 72)], "3a4a5a")
+        a.r(x + 2, 76, 2, 12, "f0b850")
+    a.block(242, 34, 24, sh(c, 0.1))
+    a.p([(241, 35), (254, 2), (267, 35)], sh(c, -0.12))
+    a.p([(254, 2), (267, 35), (256, 35)], sh(c, -0.35))
+    for x in (240, 265):
+        a.p([(x - 1, 38), (x + 1, 24), (x + 4, 38)], sh(c, -0.1))
+    a.e(247, 42, 260, 55, "3a4a5a")
+    a.e(250, 45, 257, 52, "f0b850")
+    a.r(248, 82, 12, G - 82, "5a3a28")
+    a.p([(248, 82), (254, 75), (260, 82)], "5a3a28")
+    for i in range(70):
+        a.r(a.rng.randint(217, 288), a.rng.randint(64, G - 2), 3, 1, sh(c, -0.16))
+    for x in range(204, 316, 9):
+        if not 242 < x < 262:
+            a.e(x, 95, x + 9, G + 3, "3f8a48")
+            a.r(x + 2, 97, 3, 2, "8a92f0")
+            a.r(x + 5, 99, 3, 2, "c88ad0")
+
 
 # Ordem dos estados em championship.json: (id, desenho, cores da bandeira).
 REGIONS = [
@@ -741,9 +851,9 @@ REGIONS = [
     ("mg", minas, ["f4f4f4", "d8343c", "f4f4f4"]),
     ("rj", rio, ["2c6ab8", "f4f4f4", "2c6ab8"]),
     ("sp", sao_paulo, ["22222a", "f4f4f4", "d8343c"]),
-    ("pr", PROVISIONAL["sul"], ["2a9a4a", "f4f4f4", "2c5ab4"]),
-    ("sc", PROVISIONAL["sul"], ["d8343c", "f4f4f4", "2a9a4a"]),
-    ("rs", PROVISIONAL["sul"], ["2a9a4a", "d8343c", "ffd83c"]),
+    ("pr", parana, ["2a9a4a", "f4f4f4", "2c5ab4"]),
+    ("sc", santa_catarina, ["d8343c", "f4f4f4", "2a9a4a"]),
+    ("rs", rio_grande_do_sul, ["2a9a4a", "d8343c", "ffd83c"]),
 ]
 
 

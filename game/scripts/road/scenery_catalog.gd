@@ -85,6 +85,18 @@ const TYPES := {
 	"kiosk": {"w": 1400.0, "h": 1100.0, "solid": true},
 	"lantern": {"w": 300.0, "h": 1200.0, "hit": 120.0, "solid": true},
 	"granite_rock": {"w": 1100.0, "h": 760.0, "solid": true, "shadow": true},
+	# Sul.
+	"coati": {"w": 800.0, "h": 760.0, "solid": true, "shadow": true},
+	"apple_tree": {"w": 1200.0, "h": 1400.0, "hit": 260.0, "solid": true, "shadow": true},
+	"araucaria_snow": {"w": 1500.0, "h": 2400.0, "hit": 260.0, "solid": true},
+	"balloon": {"w": 1700.0, "h": 2600.0, "hit": 500.0, "solid": true, "shadow": true},
+	"tall_mill": {"w": 2000.0, "h": 2500.0, "hit": 1000.0, "solid": true},
+	"hereford": {"w": 1300.0, "h": 900.0, "solid": true, "shadow": true},
+	"basalt_rock": {"w": 1300.0, "h": 1000.0, "solid": true, "shadow": true},
+	"topiary": {"w": 900.0, "h": 1000.0, "solid": true, "shadow": true},
+	"christmas_tree": {"w": 1100.0, "h": 1900.0, "hit": 300.0, "solid": true, "shadow": true},
+	"flower_bed": {"w": 1300.0, "h": 420.0, "solid": false, "shadow": true},
+	"snow_mound": {"w": 1100.0, "h": 460.0, "solid": true, "shadow": true},
 }
 
 const ATLAS_PATH := "res://assets/sprites/scenery.png"
