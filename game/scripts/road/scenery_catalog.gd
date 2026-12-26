@@ -131,8 +131,10 @@ static func is_solid(type: String) -> bool:
 ## Desenha o objeto [param type] com a base centrada em ([param cx], [param bottom]).
 ## [param k] converte unidades de mundo em pixels nessa distância.
 ## [param flip] espelha o desenho (postes à esquerda, com o braço para a pista).
+## [param pose] é outro desenho do mesmo objeto e tamanho, como um quadro do
+## passo de um bicho (veja [method RoadHazard.pose]); "" = o normal.
 static func draw(
-	ci: CanvasItem, type: String, cx: float, bottom: float, k: float, flip := false
+	ci: CanvasItem, type: String, cx: float, bottom: float, k: float, flip := false, pose := ""
 ) -> void:
 	if not TYPES.has(type):
 		return
@@ -149,7 +151,7 @@ static func draw(
 		_shadow(ci, cx, bottom, w)
 	if flip:
 		dest.size.x = -w  # Largura negativa espelha sem mudar o lugar.
-	var src: Rect2 = _regions[type]
+	var src: Rect2 = _regions.get(pose, _regions[type])
 	ci.draw_texture_rect_region(_texture, dest, src)
 	if Tint.amount > 0.0:
 		var fog := Tint.color

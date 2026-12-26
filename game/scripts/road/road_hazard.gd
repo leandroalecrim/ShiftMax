@@ -58,7 +58,10 @@ const REACTION_MIN := 8.0 * Track.SEGMENT_LENGTH  ## Distância mínima do susto
 const VERGE := 1.5  ## Onde o bicho para de fugir, já fora da pista.
 const SCARE_TIME := 2.5  ## Segundos na beira, depois do último carro.
 const SAFE_TIME := 1.5
-const HOP := 45.0  ## Altura do galope, em unidades de mundo.
+const GAIT_WALK := 1.1  ## Passadas por segundo andando.
+const GAIT_RUN := 3.5  ## Passadas por segundo fugindo ou voltando depressa.
+const GAIT_FRAMES := 8  ## Quadros do passo (tools/art/make_scenery.py).
+const HOP := 22.0  ## Altura do galope, em unidades de mundo.
 const FIRST := 90  ## Segmentos livres depois da largada.
 const LAST := 150  ## Segmentos livres no fim da volta, onde fica o grid.
 const GAP := 24  ## Segmentos entre um obstáculo e o seguinte.
@@ -125,6 +128,7 @@ static func add(track: Track, kind: String, index: int, x: float) -> Dictionary:
 	var item := {"kind": kind, "index": index, "size": size_of(kind), "x": x, "half": half_of(kind)}
 	if ANIMALS.has(kind):
 		item.merge({"home": x, "dir": -1.0 if x > 0.0 else 1.0, "scared": 0.0, "safe": 0.0})
+		item["gait"] = fposmod(index * 0.37, 1.0)  # Cada um num ponto do passo.
 	track.hazards.append(item)
 	for i in item.size:
 		var seg := track.segments[(index + i) % track.segments.size()]
@@ -162,11 +166,27 @@ static func step(track: Track, racers: Array[Racer], dt: float) -> void:
 		if item.scared > 0.0:
 			item.scared -= dt
 			item.x = clampf(item.x + item.dir * pace.run * dt, -VERGE, VERGE)
+			_stride(item, GAIT_RUN * dt)
 			continue
 		if absf(item.x) > ROAM:
 			item.dir = -signf(item.x)
 		var hurry := 5.0 if absf(item.x) > 1.0 else 1.0  # Volta logo do acostamento.
 		item.x += item.dir * pace.walk * hurry * dt
+		_stride(item, (GAIT_RUN if hurry > 1.0 else GAIT_WALK) * dt)
+
+
+static func _stride(item: Dictionary, amount: float) -> void:
+	item.gait = fposmod(item.gait + amount, 1.0)
+
+
+## Desenho do obstáculo agora: o quadro do passo de um bicho que anda, ou ""
+## (parado, ou pedra).
+static func pose(item: Dictionary) -> String:
+	if not item.has("gait"):
+		return ""
+	if item.scared > 0.0 and absf(item.x) >= VERGE:
+		return ""  # Chegou à beira e espera o carro passar.
+	return "%s_walk%d" % [item.kind, mini(int(item.gait * GAIT_FRAMES), GAIT_FRAMES - 1)]
 
 
 ## Carro que está chegando no bicho (null = nenhum).
@@ -366,5 +386,5 @@ static func draw_solids(road: RoadRenderer, item: Dictionary, px_per_unit: float
 		var left: bool = hazard.get("dir", 1.0) < 0.0
 		var ground: float = item.p1.y
 		if hazard.get("scared", 0.0) > 0.0 and absf(hazard.x) < VERGE:
-			ground -= absf(sin(road.anim_time * 16.0)) * HOP * px_per_unit
-		SceneryCatalog.draw(road, hazard.kind, x, ground, px_per_unit, left)
+			ground -= absf(sin(hazard.gait * TAU)) * HOP * px_per_unit
+		SceneryCatalog.draw(road, hazard.kind, x, ground, px_per_unit, left, pose(hazard))
