@@ -21,7 +21,7 @@ PROPS = {
     "food_cart": (640, 760), "graffiti_wall": (1500, 620), "traffic_light": (900, 1560),
     "stray_dog": (280, 230), "roadwork": (580, 360), "warning_branch": (190, 360), "manhole": (720, 340),
     "manhole_closed": (600, 230),
-    "sign_bump": (460, 860), "sign_works": (460, 860),
+    "sign_bump": (460, 860), "sign_works": (460, 860), "sign_crossing": (460, 860),
 }
 SIZES = {**BUILDINGS, **PROPS}
 
@@ -583,8 +583,8 @@ def _prop(c, kind, w, h, hexc, ramp, shade, walk):
         _manhole_closed(c, w, h, hexc, shade)
     elif kind == "warning_branch":
         _warning_branch(c, w, h, hexc, shade)
-    else:  # sign_bump, sign_works
-        board = hexc("f5c21c") if kind == "sign_bump" else hexc("f07a1e")
+    else:  # sign_bump, sign_works, sign_crossing
+        board = hexc("f5c21c") if kind != "sign_works" else hexc("f07a1e")
         r = w / 2 - 1
         c.rect(m - 2, r * 1.8, m + 2, h - 1, steel[2])
         c.rect(m + 1, r * 1.8, m + 2, h - 1, steel[4])
@@ -595,6 +595,15 @@ def _prop(c, kind, w, h, hexc, ramp, shade, walk):
                 t = (x - m) / (r * 0.36)
                 top = r + 6 - (max(0.0, 1 - t * t) ** 0.5) * r * 0.3
                 c.rect(x, top, x, r + 9, INK)
+        elif kind == "sign_crossing":  # pessoa na faixa
+            c.ball(m + r * 0.08, r * 0.5, r * 0.11, [INK] * 5)
+            c.line(m + r * 0.05, r * 0.68, m - r * 0.02, r * 1.0, INK, 5)
+            c.line(m - r * 0.02, r * 1.0, m + r * 0.2, r * 1.3, INK, 4)
+            c.line(m - r * 0.02, r * 1.0, m - r * 0.24, r * 1.28, INK, 4)
+            c.line(m + r * 0.04, r * 0.72, m + r * 0.28, r * 0.92, INK, 3)
+            c.line(m + r * 0.04, r * 0.72, m - r * 0.22, r * 0.94, INK, 3)
+            for x in (-0.36, -0.12, 0.12, 0.36):
+                c.rect(m + r * (x - 0.07), r * 1.42, m + r * (x + 0.05), r * 1.5, INK)
         else:  # homem cavando
             c.ball(m - r * 0.05, r * 0.62, r * 0.11, [INK] * 5)
             c.line(m - r * 0.08, r * 0.76, m - r * 0.22, r * 1.1, INK, 5)

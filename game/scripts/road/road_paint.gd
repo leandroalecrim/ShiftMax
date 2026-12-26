@@ -77,27 +77,27 @@ static func _draw_line(
 	var index: int = item.seg.index
 	var half := width / 2.0
 	if state == GOOD:
-		_stripe(road, item, item.seg, -half, half, -half, half, paint, x)
+		stripe(road, item, item.seg, -half, half, -half, half, paint, x)
 		return
 	# Tinta velha: mais apagada em alguns pedaços da linha que em outros.
-	var worn := 0.2 + 0.3 * _roll(index / 3, line, 1)
+	var worn := 0.2 + 0.3 * roll(index / 3, line, 1)
 	if state == FADED:
-		worn = 0.45 + 0.3 * _roll(index / 3, line, 1)
+		worn = 0.45 + 0.3 * roll(index / 3, line, 1)
 	var color := paint.lerp(ground, worn)
 	var near := 0.0
 	var far := 0.0
 	if state == CROOKED:
-		near = WANDER * (2.0 * _roll(index, line, 2) - 1.0)
-		far = WANDER * (2.0 * _roll(index + 1, line, 2) - 1.0)
+		near = WANDER * (2.0 * roll(index, line, 2) - 1.0)
+		far = WANDER * (2.0 * roll(index + 1, line, 2) - 1.0)
 		color = paint.lerp(ground, worn * 0.5)
 	elif state == REPAINTED:
 		# A linha antiga ainda aparece ao lado da nova.
-		var off := half * (2.6 if _roll(line, 0, 3) < 0.5 else -2.6)
+		var off := half * (2.6 if roll(line, 0, 3) < 0.5 else -2.6)
 		var old := paint.lerp(ground, 0.68)
-		_stripe(road, item, item.seg, off - half, off + half, off - half, off + half, old, x)
+		stripe(road, item, item.seg, off - half, off + half, off - half, off + half, old, x)
 		color = paint.lerp(ground, 0.12)
 	if item.p1.y - item.p2.y < NEAR_BAND * PixelDetail.factor:
-		_stripe(road, item, item.seg, near - half, near + half, far - half, far + half, color, x)
+		stripe(road, item, item.seg, near - half, near + half, far - half, far + half, color, x)
 		return
 	_draw_broken(road, item, line, x, Vector3(near, far, half), state, color)
 
@@ -118,17 +118,17 @@ static func _draw_broken(
 	var index: int = item.seg.index
 	for i in SLICES:
 		var what := 10 + i * 4
-		if _roll(index, line, what) < gone:
+		if roll(index, line, what) < gone:
 			continue
 		var t1 := float(i) / SLICES
 		var t2 := float(i + 1) / SLICES
 		var piece := {"p1": RoadPatches.point_at(item, t1), "p2": RoadPatches.point_at(item, t2)}
 		var mid1 := lerpf(shape.x, shape.y, t1)
 		var mid2 := lerpf(shape.x, shape.y, t2)
-		var left := shape.z * (1.0 - bite * _roll(index, line, what + 1))
-		var right := shape.z * (1.0 - bite * _roll(index, line, what + 2))
-		var slant := shape.z * bite * (_roll(index, line, what + 3) - 0.5)
-		_stripe(
+		var left := shape.z * (1.0 - bite * roll(index, line, what + 1))
+		var right := shape.z * (1.0 - bite * roll(index, line, what + 2))
+		var slant := shape.z * bite * (roll(index, line, what + 3) - 0.5)
+		stripe(
 			road,
 			piece,
 			item.seg,
@@ -143,7 +143,7 @@ static func _draw_broken(
 
 ## Pinta uma faixa do chão, menos onde há remendo. Mesmas medidas de
 ## [method RoadRenderer.strip]; [param where] é o segmento ou um pedaço dele.
-static func _stripe(
+static func stripe(
 	road: RoadRenderer,
 	where: Dictionary,
 	seg: Dictionary,
@@ -173,5 +173,5 @@ static func _stripe(
 
 
 ## Sorteio fixo de um detalhe da linha, de 0 a 1.
-static func _roll(index: int, line: int, what: int) -> float:
+static func roll(index: int, line: int, what: int) -> float:
 	return absi(hash(Vector3i(index, line, what))) % 1000 / 1000.0

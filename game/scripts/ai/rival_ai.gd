@@ -49,6 +49,7 @@ var _dir := 1.0
 var _vx := 0.0  ## Velocidade lateral desejada, suavizada.
 var _path_x := NAN  ## Posição lateral planejada (desliza com [member _vx]); o carro a segue.
 var _turn_timer := 0.0
+var _room := 0.8  ## Até onde vai para os lados.
 var _lift := false
 var _obstacle := {}  ## Obstáculo da pista de que está desviando (veja [RoadHazard]).
 
@@ -89,7 +90,10 @@ func think(me: Racer, others: Array, track: Track, dt: float) -> CarInput:
 	else:
 		want = clampf((target_x - _path_x) * DODGE_GAIN, -DODGE_SPEED, DODGE_SPEED)
 	_vx = move_toward(_vx, want, LATERAL_ACCEL * dt)
-	_path_x = clampf(_path_x + _vx * dt, -0.8, 0.8)
+	# Rua alagada: procura o meio, que é mais alto.
+	var wet := RoadFlood.reach(track, track.find_segment(my_z + car.speed))
+	_room = move_toward(_room, lerpf(0.8, 0.3, wet), dt)
+	_path_x = clampf(_path_x + _vx * dt, -_room, _room)
 
 	# Converte em volante: compensa a centrífuga, pede a velocidade lateral e
 	# corrige o desvio da trajetória planejada (batidas, curvas).

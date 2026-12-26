@@ -8,8 +8,8 @@ Saídas:
 
 Cada objeto é desenhado com 1 pixel = UNIT unidades de mundo, na mesma
 proporção dos tamanhos de SceneryCatalog.TYPES (as ruas das cidades ficam em
-scenery_city.py e os elementos típicos de cada cidade em scenery_typical.py, com
-mais definição). Luz vem do alto à esquerda;
+scenery_city.py, os pedestres em scenery_people.py e os elementos típicos de cada
+cidade em scenery_typical.py, com mais definição). Luz vem do alto à esquerda;
 quase todo objeto ganha contorno escuro de 1 pixel.
 
 Uso: python3 tools/art/make_scenery.py
@@ -22,6 +22,7 @@ from pathlib import Path
 from PIL import Image
 
 import scenery_city
+import scenery_people
 import scenery_typical
 
 ROOT = Path(__file__).resolve().parents[2] / "game"
@@ -152,6 +153,8 @@ def size_of(kind):
         return scenery_city.pixel_size(kind)
     if kind in scenery_typical.SIZES:
         return scenery_typical.pixel_size(kind)
+    if kind in scenery_people.SIZES:
+        return scenery_people.pixel_size(kind)
     w, h = SIZES[kind]
     return max(3, round(w / UNIT)), max(3, round(h / UNIT))
 
@@ -482,10 +485,58 @@ def draw(kind, rng):
         c.rect(0, h * 0.85, w - 1, h - 1, (40, 44, 52))
     elif not (_road_hazard(c, kind, w, h) or _northeast(c, kind, w, h) or _north(c, kind, w, h) or _midwest(c, kind, w, h)
               or _southeast(c, kind, w, h) or _south(c, kind, w, h)
-              or _city(c, kind, w, h) or scenery_typical.draw(c, kind, w, h, hexc, ramp, shade)):
+              or _city(c, kind, w, h) or _people(c, kind, w, h)
+              or scenery_typical.draw(c, kind, w, h, hexc, ramp, shade)):
         raise ValueError(f"sem desenho para {kind}")
     if kind not in scenery_typical.NO_OUTLINE:
         c.outline()
+    return c
+
+
+DUNE_STAGES = 3
+
+
+def _dune(c, w, h, rng, stage):
+    """Duna baixa com crista, lado da sombra e capim de praia. [stage] de 1 a
+    DUNE_STAGES: atropelada, abre um sulco, se espalha e fica baixa."""
+    sand = ramp(hexc("ecd8a8"))
+    height = (1.0, 0.8, 0.5, 0.3)[stage]
+    gap = (0.0, 0.75, 0.85, 0.75)[stage]  # fundura do sulco do carro
+    lumps = [(rng.uniform(0.05, 0.95), rng.uniform(0.03, 0.08), rng.uniform(-0.12, 0.14)) for _ in range(12)]
+    for x in range(w):
+        u = x / (w - 1)
+        # Sobe devagar com o vento, arredonda na crista e cai do outro lado.
+        top = math.sin(u / 0.62 * math.pi / 2) ** 1.6 if u < 0.62 else math.cos((u - 0.62) / 0.38 * math.pi / 2) ** 1.2
+        if stage:
+            top *= height * (1 - gap * math.exp(-(((u - 0.52) / 0.17) ** 2)))
+            top += sum(a * height * math.exp(-(((u - m) / r) ** 2)) for m, r, a in lumps) * min(1, top * 4)
+            top = min(1.0, max(0.0, top))
+        crest = h - 1 - top * (h - 5)
+        for y in range(int(crest), h):
+            edge = 0.66 - (y - crest) / h * 0.3 + 0.03 * math.sin(y * 0.5)
+            shade_side = u > edge or (stage and 0.36 < u < 0.47 and y - crest > 3)
+            i = 3 if shade_side else 1 if y - crest < 9 else 2
+            if (x + y * 3) % 17 == 0:
+                i = min(4, i + 1) if shade_side else max(0, i - 1)
+            c.set(x, y, sand[i])
+    grass = ramp(hexc("6a9a4a"))
+    for _ in range(26 if not stage else 9):
+        x = rng.uniform(w * 0.08, w * (0.5 if not stage else 0.3))
+        c.line(x, h - 2, x + rng.uniform(-3, 3), h - rng.uniform(7, 14), grass[rng.randrange(1, 4)])
+
+
+def dune_frame(stage):
+    w, h = size_of("dune")
+    c = Canvas(w, h)
+    rng = random.Random(70 + stage)
+    _dune(c, w, h, rng, stage)
+    c.outline()
+    sand = ramp(hexc("ecd8a8"))
+    for _ in range((0, 260, 150, 0)[stage]):  # areia no ar, sem contorno
+        u = rng.gauss(0.52, 0.17)
+        y = h * (1 - abs(rng.gauss(0.0, 0.42 if stage == 1 else 0.3)))
+        r = rng.choice((0, 0, 1, 1, 2))
+        c.rect(w * u, y, w * u + r, y + r, sand[rng.choice((0, 1, 2, 2, 3))])
     return c
 
 
@@ -546,6 +597,10 @@ def _walk(c, kind, w, h, near, far, hoof=None):
     return Bob(c, 1 if math.cos(4 * math.pi * c.phase) > 0.0 else 0)
 
 
+def _people(c, kind, w, h):
+    return scenery_people.draw(c, kind, w, h, hexc, ramp, shade)
+
+
 def _city(c, kind, w, h):
     return scenery_city.draw(c, kind, w, h, hexc, ramp, shade, _walk)
 
@@ -555,7 +610,7 @@ def walk_frame(kind, k):
     w, h = size_of(kind)
     c = Canvas(w, h)
     c.phase = k / GAIT_FRAMES
-    if not any(f(c, kind, w, h) for f in (_road_hazard, _north, _midwest, _south, _city)):
+    if not any(f(c, kind, w, h) for f in (_road_hazard, _north, _midwest, _south, _city, _people)):
         raise ValueError(f"sem passo para {kind}")
     c.outline()
     return c
@@ -759,23 +814,7 @@ def _northeast(c, kind, w, h):
         c.rect(w * 0.74, h * 0.86, w * 0.75, h - 1, pole[3])
         c.rect(w * 0.92, h * 0.86, w * 0.93, h - 1, pole[3])
     elif kind == "dune":
-        # Duna baixa com crista, lado da sombra e capim de praia.
-        sand = ramp(hexc("ecd8a8"))
-        for x in range(w):
-            u = x / (w - 1)
-            # Sobe devagar com o vento, arredonda na crista e cai do outro lado.
-            top = math.sin(u / 0.62 * math.pi / 2) ** 1.6 if u < 0.62 else math.cos((u - 0.62) / 0.38 * math.pi / 2) ** 1.2
-            crest = h - 1 - top * (h - 5)
-            for y in range(int(crest), h):
-                shade_side = u > 0.66 - (y - crest) / h * 0.3 + 0.03 * math.sin(y * 0.5)
-                i = 3 if shade_side else 1 if y - crest < 9 else 2
-                if (x + y * 3) % 17 == 0:
-                    i = min(4, i + 1) if shade_side else max(0, i - 1)
-                c.set(x, y, sand[i])
-        grass = ramp(hexc("6a9a4a"))
-        for _ in range(26):
-            x = rng.uniform(w * 0.08, w * 0.5)
-            c.line(x, h - 2, x + rng.uniform(-3, 3), h - rng.uniform(7, 14), grass[rng.randrange(1, 4)])
+        _dune(c, w, h, rng, 0)
     elif kind == "party_flags":
         # Mastros com bandeirinhas de São João e balão.
         wood = ramp(hexc("8a623a"))
@@ -1708,10 +1747,13 @@ def _shrub(c, w, h, rng, leaf="2f8f3a", shadow="226b30", flowers=True):
 
 def main():
     rng = random.Random(1234)
-    sprites = {k: draw(k, rng) for k in [*SIZES, *scenery_city.SIZES, *scenery_typical.SIZES]}
-    for k in GAIT:
+    kinds = [*SIZES, *scenery_city.SIZES, *scenery_people.SIZES, *scenery_typical.SIZES]
+    sprites = {k: draw(k, rng) for k in kinds}
+    for k in [*GAIT, *scenery_people.SIZES]:
         for i in range(GAIT_FRAMES):
             sprites[f"{k}_walk{i}"] = walk_frame(k, i)
+    for stage in range(1, DUNE_STAGES + 1):
+        sprites[f"dune_break{stage}"] = dune_frame(stage)
     # Empacotamento simples em prateleiras.
     sheet_w = 1024  # Mais alto que 4096 não cabe na textura de celulares antigos.
     x = y = shelf = 0

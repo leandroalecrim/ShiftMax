@@ -123,6 +123,10 @@ static func generate(race: Dictionary, theme: Dictionary) -> Track:
 	RoadPatches.install(track, race.get("hazards", []), int(race.get("seed", 1)))
 	RoadPaint.install(track, int(race.get("seed", 1)))
 	RoadHazard.install(track, race.get("hazards", []), int(race.get("seed", 1)))
+	RoadCrossing.install(track, int(race.get("seed", 1)))
+	RoadCracks.install(
+		track, float(race.get("dryness", RoadCracks.USUAL)), int(race.get("seed", 1))
+	)
 	return track
 
 
