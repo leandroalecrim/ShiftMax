@@ -116,7 +116,7 @@ func _go(next: Screen) -> void:
 	if next == Screen.CHAMPION:
 		cutscene = ChampionCutscene.new(Session.career, Session.championship)
 	elif next == Screen.TRAVEL:
-		travel = TravelCutscene.new(region_name, Session.championship, Session.career.region_index)
+		travel = TravelCutscene.new(region_name, Session.championship, Session.career)
 	queue_redraw()
 
 
@@ -544,6 +544,7 @@ func _draw_slots(size: Vector2) -> void:
 		if save == null:
 			_text(Vector2(tx, y + 16), "SLOT %d  -  novo jogo" % (i + 1), 8, color)
 			continue
+		champ.adopt_route(save)
 		var region: String = champ.region(save.region_index).name
 		var info := (
 			"CAMPEÃO!"
@@ -570,7 +571,7 @@ func _draw_hub(size: Vector2) -> void:
 	var region := Session.current_region()
 	var race := Session.current_race()
 	_draw_panorama(Rect2(0, 0, size.x, 72))
-	var region_label := "ESTADO %d/%d" % [c.region_index + 1, champ.region_count()]
+	var region_label := "ESTADO %d/%d" % [champ.stage_of(c) + 1, champ.region_count()]
 	PixelFont.draw_outlined(self, Vector2(6, 11), region_label, 8, UiKit.WHITE)
 	PixelFont.draw_outlined(self, Vector2(size.x - 6, 11), money(c.money), 8, GOOD, 1)
 	var dmg := "DANO %d%%" % roundi(c.damage * 100)
@@ -945,13 +946,11 @@ func _draw_region_end(size: Vector2) -> void:
 ## Ele e os anteriores ficam dourados se o jogador se classificou.
 func _draw_map_backdrop(full: Vector2) -> void:
 	var c := Session.career
-	var here := c.region_index
+	var here := Session.championship.stage_of(c)
 	if region_qualified and not c.champion:
 		here -= 1
-	var done: Array[String] = []
-	for i in here + (1 if region_qualified else 0):
-		done.append(String(Session.championship.region(i).id))
-	var id := String(Session.championship.region(here).id)
+	var done := c.route.slice(0, here + (1 if region_qualified else 0))
+	var id := c.route[here]
 	BrazilMap.draw(self, full, BrazilMap.center(id), done, id, _screen_time)
 	# Sombra atrás do texto, em degraus que somem antes do estado.
 	var shade := floorf(full.y * 0.44)

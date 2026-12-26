@@ -4,7 +4,7 @@ extends SceneTree
 ## Uso: godot --headless --path game -s ../tools/sim/balance.gd
 ## (copie para game/ se o Godot não aceitar o caminho relativo.)
 
-const REGIONS := [0, 3, 6, 9, 12, 15]
+const STAGES := [0, 3, 6, 9, 12, 15]  ## Posições na campanha (`Championship.route`).
 const AVG_PRIZE := 7000  ## Prêmio médio por corrida de quem fica entre os 3-4 primeiros.
 
 
@@ -12,14 +12,16 @@ func _initialize() -> void:
 	var champ := Championship.load_file()
 	var catalog := Upgrades.load_file()
 	for skill in [0.8, 0.95]:
-		for ri in REGIONS:
+		for stage: int in STAGES:
 			var career := CareerState.new_career(champ, 0, "vento")
-			career.money = int(champ.rules.starting_money) + ri * 4 * AVG_PRIZE
+			career.money = int(champ.rules.starting_money) + stage * 4 * AVG_PRIZE
 			_buy_greedy(career, catalog)
-			var place := _race(champ, catalog, career, ri, skill)
+			var place := _race(champ, catalog, career, stage, skill)
 			print(
-				"skill %.2f  região %2d  upgrades %s  sobra $%d  -> %dº"
-				% [skill, ri, career.upgrades, career.money, place]
+				(
+					"skill %.2f  estado %2d  upgrades %s  sobra $%d  -> %dº"
+					% [skill, stage + 1, career.upgrades, career.money, place]
+				)
 			)
 	quit()
 
@@ -35,14 +37,15 @@ func _buy_greedy(career: CareerState, catalog: Upgrades) -> void:
 
 
 func _race(
-	champ: Championship, catalog: Upgrades, career: CareerState, ri: int, skill: float
+	champ: Championship, catalog: Upgrades, career: CareerState, stage: int, skill: float
 ) -> int:
+	var ri := champ.index_of(champ.route[stage])
 	var track := champ.build_track(ri, 0)
 	var race := Race.new(track, int(champ.race(ri, 0).laps))
 	var me := race.add_rival("VOCE", Color.BLUE, 1.0, skill, 0.4, 99)
 	career.apply_to_car(catalog, me.car)
 	race._base_power[me] = me.car.power
-	race.add_rivals_from_file("res://data/rivals.json", 19, 7, champ.rival_power_scale(ri))
+	race.add_rivals_from_file("res://data/rivals.json", 19, 7, champ.rival_power_scale(stage))
 	# O "jogador" larga no fim do grid, como no jogo.
 	race.racers.erase(me)
 	race.racers.append(me)

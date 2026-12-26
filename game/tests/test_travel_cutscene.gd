@@ -1,15 +1,22 @@
 extends TestCase
 
 
+## Carreira que acabou de chegar ao estado de número [param stage] da campanha.
+func _career(c: Championship, stage: int) -> CareerState:
+	var s := CareerState.new_career(c)
+	s.region_index = c.index_of(c.route[stage])
+	return s
+
+
 func test_viagem_chega_ao_cartao_e_pode_ser_pulada() -> void:
 	var c := Championship.load_file()
-	var scene := TravelCutscene.new("Bahia", c, 1, false)
+	var scene := TravelCutscene.new("Bahia", c, _career(c, 1), false)
 	for i in 60:
 		scene.tick(1.0 / 60.0)
 	assert_true(not scene.finished(), "1 s ainda não é o fim")
 	scene.skip()
 	assert_true(scene.finished(), "confirmar pula para o cartão")
-	var other := TravelCutscene.new("Bahia", c, 1, false)
+	var other := TravelCutscene.new("Bahia", c, _career(c, 1), false)
 	for i in int(TravelCutscene.END * 60.0) + 1:
 		other.tick(1.0 / 60.0)
 	assert_true(other.finished(), "a cena termina sozinha")
@@ -27,11 +34,12 @@ func test_sons_da_viagem_existem_e_estao_em_ordem() -> void:
 func test_aviao_voa_entre_as_capitais() -> void:
 	var c := Championship.load_file()
 	for to in range(1, c.region_count()):
-		var from_id := String(c.region(to - 1).id)
-		var scene := TravelCutscene.new(String(c.region(to - 1).name), c, to, false)
+		var from_id := c.route[to - 1]
+		var from := String(c.region(c.index_of(from_id)).name)
+		var scene := TravelCutscene.new(from, c, _career(c, to), false)
 		assert_near(scene.plane_position().distance_to(BrazilMap.center(from_id)), 0.0)
 		scene.time = TravelCutscene.PLANE_ARRIVE
-		var goal := BrazilMap.center(String(c.region(to).id))
+		var goal := BrazilMap.center(c.route[to])
 		assert_near(scene.plane_position().distance_to(goal), 0.0)
 
 
