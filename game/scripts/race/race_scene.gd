@@ -76,7 +76,8 @@ func start_race() -> void:
 		var name: String = Session.career.player_name if champ else PLAYER_NAMES[i]
 		var car_id := _car_id(i)
 		var alt := i == 1 and car_id == _car_id(0)
-		var racer := race.add_player(name, Cars.color_of(car_id, alt), 0.0)
+		var body := Dealer.car_color(Session.career) if champ else Cars.color_of(car_id, alt)
+		var racer := race.add_player(name, body, 0.0)
 		racer.model = Cars.model_of(car_id)
 		if champ:
 			Session.career.apply_to_car(Session.catalog, racer.car)

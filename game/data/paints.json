@@ -1,0 +1,21 @@
+{
+	"_comment": "Pinturas da oficina. price: preço de cada pintura (voltar à cor de fábrica é de graça). A cor de fábrica de cada carro fica em cars.json (color).",
+	"price": 2000,
+	"paints": [
+		{ "id": "vermelho", "name": "Vermelho", "color": "d81e2c" },
+		{ "id": "laranja", "name": "Laranja", "color": "ff8a1e" },
+		{ "id": "amarelo", "name": "Amarelo", "color": "ffd400" },
+		{ "id": "limao", "name": "Limão", "color": "9be22d" },
+		{ "id": "verde", "name": "Verde", "color": "1f8a4c" },
+		{ "id": "turquesa", "name": "Turquesa", "color": "19c0b0" },
+		{ "id": "celeste", "name": "Celeste", "color": "6cc8f4" },
+		{ "id": "azul", "name": "Azul", "color": "1f5fd8" },
+		{ "id": "marinho", "name": "Marinho", "color": "1c2c6e" },
+		{ "id": "roxo", "name": "Roxo", "color": "7a35c8" },
+		{ "id": "rosa", "name": "Rosa", "color": "f0609c" },
+		{ "id": "vinho", "name": "Vinho", "color": "7a1630" },
+		{ "id": "branco", "name": "Branco", "color": "eef1f5" },
+		{ "id": "prata", "name": "Prata", "color": "a8b0bc" },
+		{ "id": "preto", "name": "Preto", "color": "22252c" }
+	]
+}

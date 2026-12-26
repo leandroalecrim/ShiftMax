@@ -74,6 +74,9 @@ Valores em `game/data/upgrades.json` (nível 0 = de fábrica):
 | Nitro | Cargas por corrida 4 / 5 / 6 | $10k, $20k, $35k |
 | Carroceria | Reduz o dano em 30% / 55% | $15k, $35k |
 
+### 2.7.1 Pintura
+A página PINTURA da oficina troca a cor do carro em uso: 15 cores a $2.000 cada, e voltar à cor de fábrica é de graça. É só aparência, não muda o desempenho. Cada carro guarda a sua pintura; voltar ao checkpoint desfaz a pintura e devolve o dinheiro, como nos upgrades. Valores em `game/data/paints.json`.
+
 - Antes de cada corrida o jogo mostra a **previsão do tempo** e já monta o pneu certo; o jogador pode trocar.
 
 ## 2.8 Clima e horário
