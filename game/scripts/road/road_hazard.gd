@@ -25,8 +25,6 @@ const COLORS := {
 	"grain": Color("d9b45a"),
 	"pothole": Color("26242a"),
 	"pothole_rim": Color("918c86"),
-	"manhole": Color("131217"),
-	"manhole_lid": Color("a3a7ae"),
 	"speed_bump": Color("4a4a52"),
 	"speed_bump_mark": Color("f0b820"),
 }
@@ -382,7 +380,7 @@ static func _is_visible(track: Track, at: int) -> bool:
 static func draw_ground(road: RoadRenderer, item: Dictionary, fog: float, light: float) -> void:
 	var count := road.segment_count()
 	for hazard: Dictionary in item.seg.hazards:
-		if is_solid(hazard.kind):
+		if is_solid(hazard.kind) or hazard.kind == MANHOLE:
 			continue
 		var row := posmod(item.seg.index - hazard.index, count)
 		if hazard.kind == BUMP:
@@ -395,16 +393,6 @@ static func draw_ground(road: RoadRenderer, item: Dictionary, fog: float, light:
 			# Borda de asfalto quebrado e o fundo escuro.
 			_blob(road, item, hazard.x, near, far, road.lit("pothole_rim", fog, light))
 			_blob(road, item, hazard.x, near * 0.78, far * 0.78, color)
-			continue
-		if hazard.kind == MANHOLE:
-			# Aro de concreto, o vão escuro e a tampa de ferro arrastada para o lado.
-			_blob(
-				road, item, hazard.x, near * 1.25, far * 1.25, road.lit("pothole_rim", fog, light)
-			)
-			_blob(road, item, hazard.x, near, far, color)
-			var lid := road.lit("manhole_lid", fog, light)
-			_blob(road, item, hazard.x + 0.13, near * 0.95, far * 0.95, lid)
-			_blob(road, item, hazard.x + 0.13, near * 0.65, far * 0.65, lid.darkened(0.15))
 			continue
 		if hazard.kind == "sand_drift" and item.seg.get("surface", "") == "sand":
 			color = road.lit("sand_mark", fog, light)  # Areia fofa numa pista de areia.
@@ -462,8 +450,11 @@ static func draw_solids(road: RoadRenderer, item: Dictionary, px_per_unit: float
 		return
 	for hazard: Dictionary in item.seg.hazards:
 		var x: float = item.p1.x + item.p1.w * hazard.x
-		if hazard.kind == MANHOLE and item.seg.index == hazard.index + 1:
-			SceneryCatalog.draw(road, "warning_branch", x, item.p1.y, px_per_unit)
+		if hazard.kind == MANHOLE and item.seg.index == hazard.index:
+			# O galho fica fincado atrás da borda, sem tapar o buraco.
+			var branch := Vector2(x - 250.0 * px_per_unit, item.p1.y - 150.0 * px_per_unit)
+			SceneryCatalog.draw(road, "warning_branch", branch.x, branch.y, px_per_unit)
+			SceneryCatalog.draw(road, MANHOLE, x, item.p1.y, px_per_unit)
 		if not is_solid(hazard.kind):
 			continue
 		var left: bool = hazard.get("dir", 1.0) < 0.0

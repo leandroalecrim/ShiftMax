@@ -12,13 +12,14 @@ import random
 
 BUILDING_UNIT = 8.0
 PROP_UNIT = 6.0
+FINE_UNIT = 4.0  # o bueiro, que passa bem perto da câmera
 BUILDINGS = {
     "apartment": (1700, 3600), "office_tower": (1800, 4400), "shop_house": (1600, 1750), "mural_building": (1700, 3100),
 }
 PROPS = {
     "bus_stop": (1100, 820), "phone_booth": (330, 640), "newsstand": (900, 760), "dumpster": (820, 420),
     "food_cart": (640, 760), "graffiti_wall": (1500, 620), "traffic_light": (900, 1560),
-    "stray_dog": (280, 230), "roadwork": (580, 360), "warning_branch": (190, 360),
+    "stray_dog": (280, 230), "roadwork": (580, 360), "warning_branch": (190, 360), "manhole": (720, 340),
     "sign_bump": (460, 860), "sign_works": (460, 860),
 }
 SIZES = {**BUILDINGS, **PROPS}
@@ -35,7 +36,7 @@ LIT = (255, 222, 138)
 
 
 def pixel_size(kind):
-    unit = BUILDING_UNIT if kind in BUILDINGS else PROP_UNIT
+    unit = BUILDING_UNIT if kind in BUILDINGS else FINE_UNIT if kind == "manhole" else PROP_UNIT
     w, h = SIZES[kind]
     return max(3, round(w / unit)), max(3, round(h / unit))
 
@@ -257,6 +258,77 @@ def _mural_gable(a, up, height, hexc, shade):
     return base
 
 
+def _manhole(c, w, h, hexc, shade):
+    """Bueiro aberto: aro de concreto, poço de tijolo e a tampa de ferro
+    apoiada na borda, meio levantada. O poço fica no centro do desenho."""
+    cx, cy = w * 0.5, h * 0.66
+    rx, ry = w * 0.32, h * 0.25
+    asphalt, concrete, brick = hexc("3c3b41"), hexc("bdb7ab"), hexc("8a5644")
+    for y in range(h):
+        for x in range(w):
+            dx, dy = (x + 0.5 - cx) / rx, (y + 0.5 - cy) / ry
+            d = math.hypot(dx, dy)
+            angle = math.atan2(dy, dx)
+            # Asfalto quebrado em volta, com a borda irregular.
+            if d < 1.27 + 0.03 * math.sin(angle * 7) + 0.03 * math.sin(angle * 13 + 1):
+                c.set(x, y, shade(asphalt, 0.12 if _noise("asf", x // 2, y // 2) < 0.2 else 0.0))
+            if d < 1.19:  # aro de concreto: claro em cima, com juntas
+                joint = abs(math.sin(angle * 4)) < 0.05
+                c.set(x, y, shade(concrete, -0.4 if joint else 0.25 if dy > 0.3 else -0.05))
+            if d < 1.0:
+                c.set(x, y, shade(concrete, -0.55))
+            # Boca do poço: o fundo desce, então a parede de trás aparece em cima.
+            if d < 0.93:
+                depth = (y + 0.5 - (cy - ry * 0.93 * math.sqrt(max(0.0, 1 - (dx / 0.93) ** 2)))) / ry
+                if depth < 0.85:
+                    row = int(depth / 0.17)
+                    seam = depth % 0.17 < 0.045 or (dx * 5 + row * 0.5) % 1.0 < 0.1
+                    c.set(x, y, shade(brick, -0.25 - 0.75 * depth - (0.2 if seam else 0.0)))
+                else:
+                    c.set(x, y, (10, 10, 14))
+    # Tampa: disco inclinado, com espessura, apoiado na borda direita.
+    tx, ty, a, b, tilt = w * 0.73, h * 0.46, w * 0.245, h * 0.3, -0.42
+    iron = hexc("8b9098")
+    cos, sin = math.cos(tilt), math.sin(tilt)
+
+    def local(x, y):
+        px, py = x + 0.5 - tx, y + 0.5 - ty
+        return (px * cos + py * sin) / a, (-px * sin + py * cos) / b
+
+    for y in range(h):  # sombra da tampa sobre o aro e o poço
+        for x in range(w):
+            u, v = local(x + w * 0.01, y - h * 0.17)
+            if u * u + v * v < 1.0 and c.get(x, y) is not None:
+                c.set(x, y, shade(c.get(x, y), -0.5))
+    thick = max(3, round(h * 0.085))
+    for k in range(thick, -1, -1):
+        for y in range(h):
+            for x in range(w):
+                u, v = local(x, y - k)
+                r = math.hypot(u, v)
+                if r > 1.0:
+                    continue
+                if k > 0:
+                    c.set(x, y, shade(iron, -0.62 if k > 1 else -0.35))
+                    continue
+                tone = 0.12 - 0.22 * (u * 0.6 + v * 0.8)  # luz do alto à esquerda
+                if r > 0.9:
+                    tone += 0.3 if v < 0.2 else 0.05
+                elif r > 0.82:
+                    tone -= 0.4
+                elif 0.5 < r < 0.56:
+                    tone -= 0.32
+                elif abs(v) < 0.07 and 0.24 < abs(u) < 0.42:
+                    tone = -0.85  # furos de içar
+                else:  # ressaltos antiderrapantes em xadrez
+                    gu, gv = (u * 6.5) % 1.0, (v * 6.5) % 1.0
+                    stud = gu < 0.55 and gv < 0.55
+                    tone += 0.22 if stud and gv < 0.28 else 0.04 if stud else -0.2
+                # Ferrugem em manchas.
+                rust = math.sin(u * 5.3 + 1.7) + math.sin(v * 6.1 + u * 2.0) + 0.5 * _noise("fer", x, y) > 1.75
+                c.set(x, y, shade(hexc("94694a") if rust else iron, max(-0.9, min(0.7, tone))))
+
+
 def _prop(c, kind, w, h, hexc, ramp, shade):
     m = w / 2
     steel, dark = ramp(hexc("9aa2aa")), ramp(hexc("3a3f47"))
@@ -402,6 +474,8 @@ def _prop(c, kind, w, h, hexc, ramp, shade):
                     c.set(x, yy, hexc("f07a1e") if int((x + yy) / (w * 0.1)) % 2 else hexc("f6f3ea"))
         for x in (0.13, 0.87):
             c.ball(w * x, h * 0.09, h * 0.09, ramp(hexc("ffb52e")))
+    elif kind == "manhole":
+        _manhole(c, w, h, hexc, shade)
     elif kind == "warning_branch":
         # Galho com um pano vermelho: o aviso de buraco posto pelos vizinhos.
         c.line(w * 0.52, h - 1, w * 0.46, h * 0.1, hexc("6b4a2b"), 3)
