@@ -80,7 +80,6 @@ func update_from(car: CarPhysics, max_charges: int) -> void:
 
 
 func _draw() -> void:
-	var size := get_viewport_rect().size
 	var gap := GAP_COMPACT if size.y < 150.0 else GAP
 	var pos := MARGIN
 	var bar_pos := pos - Vector2(1, 3)
