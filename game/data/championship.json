@@ -1474,7 +1474,7 @@
 					"laps": 3,
 					"streets": [2, 280],
 					"passage": ["ribbons", 48],
-					"hazards": [["pothole", 4], ["speed_bump", 2], ["manhole", 2], ["stray_dog", 1], ["manhole_closed", 4]]
+					"hazards": [["pothole", 4], ["speed_bump", 2], ["manhole", 2], ["stray_dog", 1], ["manhole_closed", 3], ["traffic_cone", 2], ["market_crate", 1]]
 				},
 				{
 					"name": "Lençóis",
@@ -1488,7 +1488,7 @@
 					"steep": [2, 0.8],
 					"laps": 2,
 					"surfaces": [["cobble", 2, 150]],
-					"hazards": [["fallen_rock", 1]]
+					"hazards": [["fallen_branch", 1]]
 				},
 				{
 					"name": "Ilhéus",
@@ -1501,7 +1501,7 @@
 					"hilliness": 0.3,
 					"works": [["bridge", "cable", 190, "sea"]],
 					"laps": 4,
-					"hazards": [["pothole", 4], ["puddle", 3]]
+					"hazards": [["pothole", 4], ["puddle", 3], ["tire_scrap", 2], ["fallen_branch", 1]]
 				},
 				{
 					"name": "Porto Seguro",
@@ -1515,7 +1515,7 @@
 					"laps": 5,
 					"surfaces": [["dirt", 2, 220]],
 					"landmarks": [["discovery_mark", 0.9]],
-					"hazards": [["pothole", 3]]
+					"hazards": [["pothole", 3], ["washboard", 2]]
 				}
 			]
 		},
@@ -1536,7 +1536,7 @@
 					"hilliness": 0.15,
 					"works": [["bridge", "beam", 240, "river"]],
 					"laps": 2,
-					"hazards": [["donkey", 2], ["pothole", 4], ["speed_bump", 2], ["manhole_closed", 3]]
+					"hazards": [["donkey", 2], ["pothole", 4], ["speed_bump", 2], ["manhole_closed", 3], ["tire_scrap", 2]]
 				},
 				{
 					"name": "Caruaru",
@@ -1549,7 +1549,7 @@
 					"length": 1600,
 					"hilliness": 0.4,
 					"laps": 3,
-					"hazards": [["pothole", 6], ["donkey", 1], ["speed_bump", 3], ["stray_dog", 2], ["manhole_closed", 3]]
+					"hazards": [["pothole", 6], ["donkey", 1], ["speed_bump", 3], ["stray_dog", 2], ["manhole_closed", 3], ["market_crate", 3]]
 				},
 				{
 					"name": "Olinda",
@@ -1575,7 +1575,7 @@
 					"works": [["bridge", "beam", 150, "river_dark"], ["tunnel", "city", 130]],
 					"laps": 4,
 					"streets": [3, 280],
-					"hazards": [["puddle", 6], ["pothole", 3], ["speed_bump", 1], ["manhole", 3], ["stray_dog", 1], ["manhole_closed", 5]]
+					"hazards": [["puddle", 5], ["pothole", 3], ["speed_bump", 1], ["manhole", 3], ["stray_dog", 1], ["manhole_closed", 3], ["old_sofa", 1], ["traffic_cone", 1]]
 				}
 			]
 		},
@@ -1596,7 +1596,7 @@
 					"hilliness": 0.6,
 					"steep": [2, 0.75],
 					"laps": 4,
-					"hazards": [["donkey", 3], ["pothole", 3]]
+					"hazards": [["donkey", 3], ["pothole", 3], ["tire_scrap", 2]]
 				},
 				{
 					"name": "Canoa Quebrada",
@@ -1623,7 +1623,7 @@
 					"works": [["bridge", "beam", 180, "sea"]],
 					"laps": 2,
 					"streets": [2, 300],
-					"hazards": [["pothole", 4], ["sand_drift", 2], ["speed_bump", 2], ["manhole", 2], ["roadwork", 1], ["manhole_closed", 4]]
+					"hazards": [["pothole", 4], ["sand_drift", 2], ["speed_bump", 2], ["manhole", 2], ["roadwork", 1], ["manhole_closed", 3], ["traffic_cone", 2], ["market_crate", 1]]
 				},
 				{
 					"name": "Jericoacoara",
@@ -1669,7 +1669,7 @@
 					"laps": 2,
 					"surfaces": [["cobble", 1, 200]],
 					"streets": [2, 280],
-					"hazards": [["pothole", 8], ["puddle", 3], ["speed_bump", 1], ["manhole", 2], ["stray_dog", 2], ["manhole_closed", 4]]
+					"hazards": [["pothole", 6], ["puddle", 3], ["speed_bump", 1], ["manhole", 2], ["stray_dog", 2], ["manhole_closed", 3], ["market_crate", 1], ["old_sofa", 1]]
 				},
 				{
 					"name": "Imperatriz",
@@ -1682,7 +1682,7 @@
 					"hilliness": 0.2,
 					"works": [["bridge", "beam", 240, "river_muddy"]],
 					"laps": 4,
-					"hazards": [["pothole", 10], ["mud", 4], ["speed_bump", 2], ["stray_dog", 1], ["manhole_closed", 3]]
+					"hazards": [["pothole", 6], ["mud", 4], ["speed_bump", 2], ["stray_dog", 1], ["manhole_closed", 3], ["tire_scrap", 2]]
 				},
 				{
 					"name": "Carolina",
@@ -1697,7 +1697,7 @@
 					"steep": [2, 0.8],
 					"laps": 3,
 					"surfaces": [["dirt", 2, 240]],
-					"hazards": [["pothole", 7]]
+					"hazards": [["pothole", 6], ["washboard", 2]]
 				}
 			]
 		},
@@ -1719,7 +1719,7 @@
 					"hilliness": 0.3,
 					"laps": 6,
 					"surfaces": [["dirt", 1, 260]],
-					"hazards": [["zebu", 3], ["pothole", 3]]
+					"hazards": [["zebu", 3], ["pothole", 3], ["tire_scrap", 2], ["washboard", 1]]
 				},
 				{
 					"name": "Natividade",
@@ -1734,7 +1734,7 @@
 					"steep": [2, 0.8],
 					"laps": 4,
 					"surfaces": [["dirt", 2, 240]],
-					"hazards": [["pothole", 5], ["zebu", 1]]
+					"hazards": [["pothole", 5], ["zebu", 1], ["washboard", 2]]
 				},
 				{
 					"name": "Mateiros",
@@ -1761,7 +1761,7 @@
 					"works": [["bridge", "beam", 260, "river"]],
 					"laps": 3,
 					"streets": [2, 240],
-					"hazards": [["capybara", 2], ["pothole", 2], ["speed_bump", 3], ["roadwork", 1], ["manhole_closed", 3]]
+					"hazards": [["capybara", 2], ["pothole", 2], ["speed_bump", 3], ["roadwork", 1], ["manhole_closed", 3], ["traffic_cone", 2]]
 				}
 			]
 		},
@@ -1782,7 +1782,7 @@
 					"works": [["bridge", "steel", 200, "river_muddy"]],
 					"laps": 2,
 					"surfaces": [["red_dirt", 2, 320]],
-					"hazards": [["mud", 5], ["zebu", 2], ["pothole", 4]]
+					"hazards": [["mud", 5], ["zebu", 2], ["pothole", 4], ["washboard", 2]]
 				},
 				{
 					"name": "Salinópolis",
@@ -1809,7 +1809,7 @@
 					"works": [["bridge", "cable", 160, "river_muddy"]],
 					"laps": 5,
 					"streets": [3, 260],
-					"hazards": [["puddle", 6], ["pothole", 4], ["speed_bump", 1], ["manhole", 3], ["stray_dog", 1], ["manhole_closed", 5]]
+					"hazards": [["puddle", 5], ["pothole", 4], ["speed_bump", 1], ["manhole", 3], ["stray_dog", 1], ["manhole_closed", 3], ["market_crate", 2], ["old_sofa", 1]]
 				},
 				{
 					"name": "Santarém",
@@ -1823,7 +1823,7 @@
 					"hilliness": 0.4,
 					"laps": 3,
 					"surfaces": [["red_dirt", 2, 280]],
-					"hazards": [["mud", 3], ["pothole", 5]]
+					"hazards": [["mud", 3], ["pothole", 5], ["washboard", 2]]
 				}
 			]
 		},
@@ -1873,7 +1873,7 @@
 					"hilliness": 0.5,
 					"steep": [2, 0.7],
 					"laps": 2,
-					"hazards": [["pothole", 10], ["mud", 3]]
+					"hazards": [["pothole", 6], ["mud", 3], ["fallen_branch", 2]]
 				},
 				{
 					"name": "Manaus",
@@ -1887,7 +1887,7 @@
 					"works": [["bridge", "cable", 200, "river_dark"]],
 					"laps": 3,
 					"streets": [3, 280],
-					"hazards": [["puddle", 5], ["pothole", 5], ["speed_bump", 1], ["manhole", 3], ["roadwork", 1], ["manhole_closed", 5]]
+					"hazards": [["puddle", 5], ["pothole", 5], ["speed_bump", 1], ["manhole", 3], ["roadwork", 1], ["manhole_closed", 3], ["market_crate", 1], ["traffic_cone", 1]]
 				}
 			]
 		},
@@ -1908,7 +1908,7 @@
 					"hilliness": 0.2,
 					"laps": 3,
 					"surfaces": [["red_dirt", 1, 300]],
-					"hazards": [["grain", 6], ["mud", 2]]
+					"hazards": [["grain", 6], ["mud", 2], ["tire_scrap", 3]]
 				},
 				{
 					"name": "Poconé",
@@ -1921,7 +1921,7 @@
 					"hilliness": 0.2,
 					"laps": 2,
 					"surfaces": [["dirt"], ["wood", 7, 16]],
-					"hazards": [["caiman", 3], ["capybara", 3], ["mud", 4]]
+					"hazards": [["caiman", 3], ["capybara", 3], ["mud", 4], ["washboard", 3], ["pothole", 3]]
 				},
 				{
 					"name": "Chapada dos Guimarães",
@@ -1934,7 +1934,7 @@
 					"hilliness": 0.6,
 					"steep": [2, 0.85],
 					"laps": 4,
-					"hazards": [["fallen_rock", 4], ["pothole", 2]]
+					"hazards": [["pothole", 2], ["landslide", 2], ["fallen_branch", 1], ["tire_scrap", 1]]
 				},
 				{
 					"name": "Cuiabá",
@@ -1949,7 +1949,7 @@
 					"works": [["bridge", "cable", 200, "river_muddy"]],
 					"laps": 6,
 					"streets": [2, 300],
-					"hazards": [["pothole", 5], ["capybara", 1], ["speed_bump", 2], ["manhole", 2], ["stray_dog", 1], ["manhole_closed", 4]]
+					"hazards": [["pothole", 5], ["capybara", 1], ["speed_bump", 2], ["manhole", 2], ["stray_dog", 1], ["manhole_closed", 3], ["traffic_cone", 1], ["old_sofa", 1]]
 				}
 			]
 		},
@@ -1970,7 +1970,7 @@
 					"hilliness": 0.2,
 					"works": [["bridge", "beam", 260, "river"]],
 					"laps": 5,
-					"hazards": [["anteater", 2], ["capybara", 2]]
+					"hazards": [["anteater", 2], ["capybara", 2], ["tire_scrap", 3]]
 				},
 				{
 					"name": "Corumbá",
@@ -1984,7 +1984,7 @@
 					"hilliness": 0.4,
 					"laps": 2,
 					"surfaces": [["dirt", 2, 320], ["wood", 5, 16]],
-					"hazards": [["anteater", 2], ["capybara", 2], ["caiman", 1]]
+					"hazards": [["anteater", 2], ["capybara", 2], ["caiman", 1], ["washboard", 2], ["pothole", 2]]
 				},
 				{
 					"name": "Bonito",
@@ -1999,7 +1999,7 @@
 					"hilliness": 0.55,
 					"laps": 4,
 					"surfaces": [["dirt", 2, 280]],
-					"hazards": [["anteater", 2], ["pothole", 2]]
+					"hazards": [["anteater", 2], ["pothole", 2], ["washboard", 2]]
 				},
 				{
 					"name": "Campo Grande",
@@ -2013,7 +2013,7 @@
 					"hilliness": 0.25,
 					"laps": 3,
 					"streets": [2, 280],
-					"hazards": [["puddle", 5], ["capybara", 2], ["coati", 1], ["speed_bump", 2], ["manhole", 2], ["manhole_closed", 4]]
+					"hazards": [["puddle", 5], ["capybara", 2], ["coati", 1], ["speed_bump", 2], ["manhole", 2], ["manhole_closed", 3], ["traffic_cone", 2]]
 				}
 			]
 		},
@@ -2035,7 +2035,7 @@
 					"steep": [3, 0.85],
 					"laps": 4,
 					"surfaces": [["dirt", 2, 280]],
-					"hazards": [["maned_wolf", 2], ["fallen_rock", 1]]
+					"hazards": [["maned_wolf", 2], ["washboard", 2], ["fallen_branch", 1], ["pothole", 2]]
 				},
 				{
 					"name": "Caldas Novas",
@@ -2048,7 +2048,7 @@
 					"length": 1800,
 					"hilliness": 0.35,
 					"laps": 5,
-					"hazards": [["pothole", 4], ["anteater", 1]]
+					"hazards": [["pothole", 4], ["anteater", 1], ["tire_scrap", 2]]
 				},
 				{
 					"name": "Pirenópolis",
@@ -2076,7 +2076,7 @@
 					"works": [["tunnel", "city", 130]],
 					"laps": 3,
 					"streets": [3, 280],
-					"hazards": [["pothole", 4], ["grain", 2], ["speed_bump", 2], ["manhole", 2], ["roadwork", 1], ["manhole_closed", 4]]
+					"hazards": [["pothole", 4], ["grain", 2], ["speed_bump", 2], ["manhole", 2], ["roadwork", 1], ["manhole_closed", 3], ["traffic_cone", 2], ["old_sofa", 1]]
 				}
 			]
 		},
@@ -2098,7 +2098,7 @@
 					"steep": [2, 0.75],
 					"works": [["bridge", "beam", 200, "river"]],
 					"laps": 4,
-					"hazards": [["fallen_rock", 4], ["pothole", 2]]
+					"hazards": [["pothole", 2], ["landslide", 2], ["tire_scrap", 2]]
 				},
 				{
 					"name": "Diamantina",
@@ -2126,7 +2126,7 @@
 					"steep": [4, 1.0],
 					"laps": 2,
 					"surfaces": [["cobble", 4, 230]],
-					"hazards": [["fallen_rock", 1]]
+					"hazards": [["landslide", 1], ["market_crate", 1]]
 				},
 				{
 					"name": "Belo Horizonte",
@@ -2142,7 +2142,7 @@
 					"works": [["tunnel", "hill", 150]],
 					"laps": 6,
 					"streets": [3, 300],
-					"hazards": [["pothole", 7], ["speed_bump", 2], ["manhole", 2], ["roadwork", 1], ["stray_dog", 1], ["manhole_closed", 4]]
+					"hazards": [["pothole", 6], ["speed_bump", 2], ["manhole", 2], ["roadwork", 1], ["stray_dog", 1], ["manhole_closed", 3], ["traffic_cone", 2], ["old_sofa", 1]]
 				}
 			]
 		},
@@ -2173,7 +2173,7 @@
 					"hilliness": 0.3,
 					"laps": 2,
 					"surfaces": [["cobble", 2, 200]],
-					"hazards": [["fallen_rock", 2], ["puddle", 4]]
+					"hazards": [["puddle", 4], ["landslide", 1], ["fallen_branch", 1]]
 				},
 				{
 					"name": "Petrópolis",
@@ -2189,7 +2189,7 @@
 					"works": [["tunnel", "rock", 180]],
 					"laps": 3,
 					"surfaces": [["cobble", 1, 200]],
-					"hazards": [["fallen_rock", 4], ["puddle", 2]]
+					"hazards": [["puddle", 2], ["landslide", 3], ["fallen_branch", 1]]
 				},
 				{
 					"name": "Rio de Janeiro",
@@ -2203,7 +2203,7 @@
 					"works": [["tunnel", "hill", 180], ["bridge", "beam", 150, "sea"]],
 					"laps": 6,
 					"streets": [3, 280],
-					"hazards": [["pothole", 4], ["sand_drift", 2], ["speed_bump", 1], ["manhole", 4], ["stray_dog", 1], ["manhole_closed", 5]]
+					"hazards": [["pothole", 4], ["sand_drift", 2], ["speed_bump", 1], ["manhole", 4], ["stray_dog", 1], ["manhole_closed", 3], ["traffic_cone", 2], ["market_crate", 1]]
 				}
 			]
 		},
@@ -2224,7 +2224,7 @@
 					"hilliness": 0.75,
 					"steep": [3, 0.9],
 					"laps": 5,
-					"hazards": [["fallen_rock", 2], ["puddle", 2]]
+					"hazards": [["puddle", 2], ["fallen_branch", 2]]
 				},
 				{
 					"name": "Campinas",
@@ -2237,7 +2237,7 @@
 					"hilliness": 0.35,
 					"laps": 3,
 					"surfaces": [["red_dirt", 1, 240]],
-					"hazards": [["capybara", 3], ["speed_bump", 2], ["roadwork", 1], ["manhole_closed", 3]]
+					"hazards": [["capybara", 3], ["speed_bump", 2], ["roadwork", 1], ["manhole_closed", 3], ["tire_scrap", 3]]
 				},
 				{
 					"name": "Santos",
@@ -2251,7 +2251,7 @@
 					"works": [["tunnel", "hill", 190]],
 					"laps": 4,
 					"streets": [2, 260],
-					"hazards": [["puddle", 5], ["sand_drift", 2], ["grain", 2], ["speed_bump", 1], ["manhole", 2], ["manhole_closed", 4]]
+					"hazards": [["puddle", 5], ["sand_drift", 2], ["grain", 2], ["speed_bump", 1], ["manhole", 2], ["manhole_closed", 3], ["tire_scrap", 1], ["traffic_cone", 1]]
 				},
 				{
 					"name": "São Paulo",
@@ -2265,7 +2265,7 @@
 					"works": [["tunnel", "city", 120], ["bridge", "cable", 120, "river_dark"]],
 					"laps": 2,
 					"streets": [4, 360],
-					"hazards": [["pothole", 6], ["puddle", 3], ["speed_bump", 2], ["manhole", 3], ["roadwork", 2], ["manhole_closed", 5]]
+					"hazards": [["pothole", 6], ["puddle", 3], ["speed_bump", 2], ["manhole", 3], ["roadwork", 2], ["manhole_closed", 3], ["traffic_cone", 2], ["old_sofa", 1], ["market_crate", 1]]
 				}
 			]
 		},
@@ -2286,7 +2286,7 @@
 					"hilliness": 0.4,
 					"works": [["bridge", "cable", 220, "river_muddy"]],
 					"laps": 4,
-					"hazards": [["coati", 4], ["puddle", 3]]
+					"hazards": [["coati", 4], ["puddle", 3], ["tire_scrap", 1], ["fallen_branch", 1]]
 				},
 				{
 					"name": "Londrina",
@@ -2300,7 +2300,7 @@
 					"works": [["bridge", "beam", 150, "river"]],
 					"laps": 6,
 					"surfaces": [["red_dirt", 2, 300]],
-					"hazards": [["grain", 3], ["speed_bump", 2], ["stray_dog", 1], ["manhole_closed", 3]]
+					"hazards": [["grain", 3], ["speed_bump", 2], ["stray_dog", 1], ["manhole_closed", 3], ["tire_scrap", 2], ["washboard", 1], ["pothole", 2]]
 				},
 				{
 					"name": "Morretes",
@@ -2316,7 +2316,7 @@
 					"works": [["tunnel", "rock", 150], ["bridge", "steel", 130, "river"]],
 					"laps": 2,
 					"surfaces": [["cobble", 3, 260]],
-					"hazards": [["fallen_rock", 3], ["mud", 2]]
+					"hazards": [["mud", 2], ["landslide", 1], ["fallen_branch", 2]]
 				},
 				{
 					"name": "Curitiba",
@@ -2329,7 +2329,7 @@
 					"works": [["tunnel", "city", 130]],
 					"laps": 3,
 					"streets": [2, 300],
-					"hazards": [["capybara", 3], ["pothole", 2], ["speed_bump", 2], ["roadwork", 1], ["manhole_closed", 3]]
+					"hazards": [["capybara", 3], ["pothole", 2], ["speed_bump", 2], ["roadwork", 1], ["manhole_closed", 3], ["traffic_cone", 2]]
 				}
 			]
 		},
@@ -2351,7 +2351,7 @@
 					"works": [["tunnel", "hill", 200]],
 					"laps": 4,
 					"streets": [2, 320],
-					"hazards": [["sand_drift", 4], ["speed_bump", 2], ["roadwork", 1], ["manhole_closed", 3]]
+					"hazards": [["sand_drift", 4], ["speed_bump", 2], ["roadwork", 1], ["manhole_closed", 3], ["traffic_cone", 2]]
 				},
 				{
 					"name": "São Joaquim",
@@ -2365,7 +2365,7 @@
 					"hilliness": 0.75,
 					"steep": [3, 0.95],
 					"laps": 5,
-					"hazards": [["fallen_rock", 3], ["pothole", 3]]
+					"hazards": [["pothole", 3], ["fallen_branch", 2], ["tire_scrap", 1]]
 				},
 				{
 					"name": "Joinville",
@@ -2378,7 +2378,7 @@
 					"length": 2100,
 					"hilliness": 0.35,
 					"laps": 2,
-					"hazards": [["puddle", 8], ["speed_bump", 2], ["manhole", 1], ["manhole_closed", 4]]
+					"hazards": [["puddle", 5], ["speed_bump", 2], ["manhole", 1], ["manhole_closed", 3], ["tire_scrap", 2]]
 				},
 				{
 					"name": "Florianópolis",
@@ -2391,7 +2391,7 @@
 					"works": [["bridge", "beam", 200, "sea"], ["tunnel", "hill", 150]],
 					"laps": 3,
 					"streets": [2, 280],
-					"hazards": [["sand_drift", 4], ["capybara", 1], ["speed_bump", 2], ["manhole", 1], ["manhole_closed", 4]]
+					"hazards": [["sand_drift", 4], ["capybara", 1], ["speed_bump", 2], ["manhole", 1], ["manhole_closed", 3], ["traffic_cone", 1]]
 				}
 			]
 		},
@@ -2410,7 +2410,7 @@
 					"length": 2000,
 					"hilliness": 0.4,
 					"laps": 4,
-					"hazards": [["sand_drift", 4], ["fallen_rock", 1]]
+					"hazards": [["sand_drift", 4], ["fallen_branch", 1]]
 				},
 				{
 					"name": "Pelotas",
@@ -2424,7 +2424,7 @@
 					"works": [["bridge", "beam", 180, "river_dark"]],
 					"laps": 6,
 					"surfaces": [["dirt", 1, 280]],
-					"hazards": [["hereford", 3], ["capybara", 2]]
+					"hazards": [["hereford", 3], ["capybara", 2], ["washboard", 1], ["pothole", 2]]
 				},
 				{
 					"name": "Gramado",
@@ -2452,7 +2452,7 @@
 					"works": [["bridge", "beam", 180, "river"], ["tunnel", "city", 140]],
 					"laps": 3,
 					"streets": [3, 300],
-					"hazards": [["puddle", 4], ["pothole", 4], ["speed_bump", 1], ["manhole", 3], ["stray_dog", 1], ["manhole_closed", 5]]
+					"hazards": [["puddle", 4], ["pothole", 4], ["speed_bump", 1], ["manhole", 3], ["stray_dog", 1], ["manhole_closed", 3], ["traffic_cone", 1], ["old_sofa", 1]]
 				}
 			]
 		}

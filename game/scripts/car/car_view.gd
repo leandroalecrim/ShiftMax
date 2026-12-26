@@ -9,6 +9,8 @@ const JOLT_TIME := 0.22  ## Segundos.
 const RATTLE_TIME := 0.55  ## Segundos que o carro treme depois de um bueiro aberto.
 const RATTLE := 5.0  ## Pixels do carro no começo do tremor...
 const RATTLE_SCREEN := 2.5  ## ...e da tela.
+const WASHBOARD_SHAKE := 5.0  ## Tremor na costela de vaca.
+const THROW_TIME := 0.9  ## Segundos do voo de um cone ou caixote.
 const AQUA_SWAY := 0.4  ## Quanto o carro balança na aquaplanagem.
 const CAR_UNITS := CarPhysics.CAR_WIDTH * Track.ROAD_WIDTH  ## Largura em unidades de mundo.
 const STEP_SPEED := 220.0  ## Pixels por segundo ao subir e descer da calçada.
@@ -41,6 +43,8 @@ var _braking := false
 var _bounce := 0.0
 var _jolt := 0.0  ## Pulo do carro depois de um buraco (1 = acabou de cair).
 var _jolt_power := 1.0
+var _big_jump := false  ## No ar depois de uma lombada alta.
+var _thrown := {}  ## O que voou na batida: `kind`, `time` e `side` (veja [RoadDebris]).
 var _rattle := 0.0  ## Tremor do bueiro aberto (1 = acabou de cair nele).
 var _lift := 0.0  ## Altura da calçada embaixo do carro, em pixels.
 var _wheel := 0  ## Fase do giro das rodas.
@@ -84,6 +88,11 @@ func update_from(car: CarPhysics, braking: bool, delta: float) -> void:
 			_sand_burst(_particle_base())
 		if car.jolt_kind == RoadHazard.MANHOLE:
 			_rattle = 1.0
+		_big_jump = car.jolt_kind == RoadHazard.BUMP and car.jolt_power > SpeedBump.BIG_JUMP
+	if (car.jolted or car.crashed) and RoadDebris.KINDS.has(car.jolt_kind):
+		_hit_debris(car)
+	if car.patch == RoadHazard.WASHBOARD:
+		shake = WASHBOARD_SHAKE
 	if car.crashed:
 		shake = 3.0
 	var struggle := roundf(sin(_time * 55.0) * 1.5 * PixelDetail.factor) if car.stuck > 0.0 else 0.0
@@ -101,6 +110,12 @@ func update_from(car: CarPhysics, braking: bool, delta: float) -> void:
 	_rattle = move_toward(_rattle, 0.0, delta / RATTLE_TIME)
 	_bounce -= roundf(_lift)
 	_jolt = move_toward(_jolt, 0.0, delta / (JOLT_TIME * sqrt(_jolt_power)))
+	if _big_jump and _jolt <= 0.0:
+		_land()
+	if not _thrown.is_empty():
+		_thrown.time += delta
+		if _thrown.time > THROW_TIME:
+			_thrown = {}
 	_emit(car, braking, delta)
 	particles.step(delta, -_steer * car.speed_percent() * 140.0)
 	_last_speed = car.speed
@@ -269,6 +284,74 @@ func _emit(car: CarPhysics, braking: bool, delta: float) -> void:
 	_spark_cooldown -= delta
 
 
+## Queda depois do pulo na lombada: faíscas do assoalho e tremor.
+func _land() -> void:
+	_big_jump = false
+	_rattle = 0.7
+	var p := particles
+	var k := _particle_scale()
+	for i in 14:
+		var out := -1.0 if i % 2 == 0 else 1.0
+		p.emit(
+			_particle_base() + Vector2(out * p.randf_range(8, 36), p.randf_range(-4, 0)) * k,
+			Vector2(out * p.randf_range(30, 130), p.randf_range(-70, -10)) * k,
+			p.randf_range(0.2, 0.45),
+			2.0,
+			1.0,
+			CarParticles.SPARK,
+			true,
+			240.0
+		)
+
+
+## A sombra fica no chão enquanto o carro está no ar.
+func _draw_jump_shadow(size: Vector2) -> void:
+	var ground := size.y - 6.0 * car_scale
+	for i in 4:
+		var half := (38.0 - i * i * 1.6) * car_scale
+		var h := maxf(1.0, 1.6 * car_scale)
+		for side: float in [-1.0, 1.0]:
+			var y := ground + side * i * h
+			if i > 0 or side > 0.0:
+				draw_rect(
+					Rect2(roundf(size.x / 2.0 - half), roundf(y), roundf(half * 2.0), ceilf(h)),
+					Color(0.0, 0.0, 0.0, 0.38)
+				)
+
+
+## Pedaços do que estava na pista; o que é leve sai voando inteiro.
+func _hit_debris(car: CarPhysics) -> void:
+	var p := particles
+	var k := _particle_scale()
+	var chips: Array = RoadDebris.CHIPS[car.jolt_kind]
+	for i in 22:
+		var out := p.randf_range(-1.0, 1.0)
+		p.emit(
+			_particle_base() + Vector2(out * 40.0, p.randf_range(-26, -2)) * k,
+			Vector2(out * p.randf_range(40, 150), p.randf_range(-170, -30)) * k,
+			p.randf_range(0.35, 0.8),
+			5.0 * k,
+			2.0 * k,
+			[chips[i % chips.size()]],
+			true,
+			330.0
+		)
+	if RoadDebris.KINDS[car.jolt_kind].light:
+		var side := -1.0 if p.chance(0.5) else 1.0
+		_thrown = {"kind": car.jolt_kind, "time": 0.0, "side": side}
+
+
+## Cone, caixote ou pneu girando no ar por cima do carro.
+func _draw_thrown(size: Vector2) -> void:
+	var t: float = _thrown.time / THROW_TIME
+	var k := car_scale * CarSprite.BASE_WIDTH / CAR_UNITS * lerpf(1.0, 1.5, t)
+	var x: float = size.x / 2.0 + _thrown.side * (20.0 + 130.0 * t) * car_scale
+	var up := (40.0 + 230.0 * t - 330.0 * t * t) * car_scale
+	draw_set_transform(Vector2(x, size.y - up), _thrown.side * t * 9.0)
+	SceneryCatalog.draw_plain(self, _thrown.kind, k)
+	draw_set_transform(Vector2.ZERO)
+
+
 ## Pneu raspando no meio-fio, do lado [param side]: fumaça e faíscas da roda.
 func _scrape(base: Vector2, side: float, pct: float) -> void:
 	var p := particles
@@ -399,6 +482,14 @@ func _land_burst(base: Vector2) -> void:
 
 func _draw() -> void:
 	var size := get_viewport_rect().size
+	_draw_car(size)
+	if not _thrown.is_empty():
+		_draw_thrown(size)
+
+
+func _draw_car(size: Vector2) -> void:
+	if _big_jump:
+		_draw_jump_shadow(size)
 	_draw_particles(false)
 	var tumbling := _tumble != CarPhysics.Tumble.NONE
 	if headlights and not tumbling:

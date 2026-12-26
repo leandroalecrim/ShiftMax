@@ -12,6 +12,7 @@ const MAP_SIZE := 56.0
 ## Ampliação a partir da qual o carro do jogador ainda não aparece na cena.
 const CUTSCENE_MAX_ZOOM := 4.0
 const MAP_SIZE_SPLIT := 44.0
+const PIGEONS_DB := 0.0  ## Revoada, comparada ao motor.
 const BONUS_DB := 4.0  ## Sons dos bônus em relação ao motor.
 
 var player_number := 1
@@ -228,8 +229,11 @@ func refresh(delta: float) -> void:
 		var long := car.jolt_kind == RoadHazard.MANHOLE
 		var strength := minf(0.5 * car.jolt_power, 1.0 if long else 0.75)
 		InputSetup.rumble(player_number, strength, 0.4 if long else 0.12)
+	if Pigeons.startled_near(track, racer.z(length)):
+		Audio.play("pigeons", randf_range(0.92, 1.08), engine_sound.volume_db + PIGEONS_DB)
 	_shiver -= delta
-	if _shiver <= 0.0 and (car.surface == "cobble" or car.stuck > 0.0) and car.speed > 1.0:
+	var rough := car.surface == "cobble" or car.patch == RoadHazard.WASHBOARD
+	if _shiver <= 0.0 and (rough or car.stuck > 0.0) and car.speed > 1.0:
 		_shiver = 0.2
 		InputSetup.rumble(player_number, 0.45 if car.stuck > 0.0 else 0.15, 0.22)
 	if car.aqua > 0.0 and not _was_floating:

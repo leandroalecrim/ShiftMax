@@ -11,7 +11,8 @@ Saídas:
 Cada objeto é desenhado com 1 pixel = UNIT unidades de mundo, na mesma
 proporção dos tamanhos de SceneryCatalog.TYPES (as ruas das cidades ficam em
 scenery_city.py, os pedestres em scenery_people.py e os elementos típicos de cada
-cidade em scenery_typical.py, com mais definição). Luz vem do alto à esquerda;
+cidade em scenery_typical.py e o que fica largado na pista em scenery_debris.py,
+com mais definição). Luz vem do alto à esquerda;
 quase todo objeto ganha contorno escuro de 1 pixel.
 
 Uso: python3 tools/art/make_scenery.py
@@ -24,6 +25,7 @@ from pathlib import Path
 from PIL import Image
 
 import scenery_city
+import scenery_debris
 import scenery_people
 import scenery_typical
 
@@ -42,7 +44,7 @@ SIZES = {  # tamanhos de SceneryCatalog.TYPES (largura, altura); os bichos têm 
     "house_blue": (1300, 1250), "house_yellow": (1300, 1250), "house_pink": (1300, 1250),
     "raft": (1500, 1500), "parasol": (800, 760), "dune": (2200, 620),
     "party_flags": (1700, 1300), "red_rock": (900, 700),
-    "donkey": (860, 760), "sign_animal": (460, 860), "sign_rocks": (460, 860), "fallen_rock": (520, 380),
+    "donkey": (860, 760), "sign_animal": (460, 860), "sign_rocks": (460, 860),
     "anteater": (1200, 620),
     "brazil_nut": (1300, 3000), "acai": (1000, 1900), "zebu": (1000, 760), "golden_grass": (760, 520),
     "stilt_house": (1700, 1500), "straw_hut": (1300, 1150), "lily_pads": (1700, 260),
@@ -153,6 +155,8 @@ def size_of(kind):
         return scenery_city.pixel_size(kind)
     if kind in scenery_people.SIZES:
         return scenery_people.pixel_size(kind)
+    if kind in scenery_debris.SIZES or kind in scenery_debris.FRAMES:
+        return scenery_debris.pixel_size(kind)
     w, h = SIZES[kind]
     return max(3, round(w / UNIT)), max(3, round(h / UNIT))
 
@@ -304,7 +308,8 @@ def draw(kind, rng):
         c.rect(0, h * 0.85, w - 1, h - 1, (40, 44, 52))
     elif not (_road_hazard(c, kind, w, h) or _northeast(c, kind, w, h) or _north(c, kind, w, h) or _midwest(c, kind, w, h)
               or _southeast(c, kind, w, h) or _south(c, kind, w, h)
-              or _city(c, kind, w, h) or _people(c, kind, w, h)):
+              or _city(c, kind, w, h) or _people(c, kind, w, h)
+              or scenery_debris.draw(c, kind, w, h, hexc, ramp, shade)):
         raise ValueError(f"sem desenho para {kind}")
     c.outline()
     return c
@@ -483,13 +488,6 @@ def _road_hazard(c, kind, w, h):
         c.poly([(w * 0.73, h * 0.46), (w * 0.97, h * 0.67), (w * 0.97, h * 0.71), (w * 0.74, h * 0.53)], fur[3])
         c.rect(w * 0.71, h * 0.24, w * 0.75, h * 0.32, dark[2])
         c.rect(w * 0.81, h * 0.4, w * 0.82, h * 0.44, INK)
-    elif kind == "fallen_rock":
-        stone = ramp(hexc("8a7c6e"))
-        c.poly([(1, h - 1), (w * 0.08, h * 0.45), (w * 0.3, h * 0.08), (w * 0.62, h * 0.04), (w * 0.74, h * 0.4), (w * 0.72, h - 1)], stone[2])
-        c.poly([(w * 0.08, h * 0.45), (w * 0.3, h * 0.08), (w * 0.62, h * 0.04), (w * 0.42, h * 0.4)], stone[0])
-        c.poly([(w * 0.42, h * 0.4), (w * 0.62, h * 0.04), (w * 0.74, h * 0.4), (w * 0.72, h - 1), (w * 0.5, h - 1)], stone[3])
-        c.poly([(w * 0.6, h - 1), (w * 0.66, h * 0.62), (w * 0.84, h * 0.52), (w * 0.98, h - 1)], stone[1])
-        c.poly([(w * 0.8, h - 1), (w * 0.84, h * 0.52), (w * 0.98, h - 1)], stone[4])
     elif kind in ("sign_animal", "sign_rocks"):
         # Placa de advertência: losango amarelo num poste.
         post, yellow = ramp(hexc("8a8f98")), ramp(hexc("f5c21c"))
@@ -1574,7 +1572,8 @@ def draw_typical(state, kind):
 
 def main():
     rng = random.Random(1234)
-    kinds = [*SIZES, *scenery_city.SIZES, *scenery_people.SIZES]
+    kinds = [*SIZES, *scenery_city.SIZES, *scenery_people.SIZES, *scenery_debris.SIZES,
+             *scenery_debris.FRAMES]
     sprites = {k: draw(k, rng) for k in kinds}
     for k in [*GAIT, *scenery_people.SIZES]:
         for i in range(GAIT_FRAMES):

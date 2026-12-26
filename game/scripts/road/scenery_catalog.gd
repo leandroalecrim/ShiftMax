@@ -41,7 +41,6 @@ const TYPES := {
 	"donkey": {"w": 470.0, "h": 415.0, "solid": true, "shadow": true},
 	"sign_animal": {"w": 460.0, "h": 860.0, "solid": true},
 	"sign_rocks": {"w": 460.0, "h": 860.0, "solid": true},
-	"fallen_rock": {"w": 520.0, "h": 380.0, "solid": true, "shadow": true},
 	# Norte.
 	"brazil_nut": {"w": 1300.0, "h": 3000.0, "hit": 260.0, "solid": true},
 	"acai": {"w": 1000.0, "h": 1900.0, "hit": 300.0, "solid": true},
@@ -237,6 +236,14 @@ const TYPES := {
 	"crown_cactus": {"w": 420.0, "h": 420.0, "solid": true, "shadow": true},
 	"rural_pole": {"w": 760.0, "h": 2600.0, "hit": 80.0, "solid": true},
 	"sign_crossing": {"w": 460.0, "h": 860.0, "solid": true},
+	# Largados na pista (veja RoadDebris), barreira caída e pombas (veja Pigeons).
+	"tire_scrap": {"w": 440.0, "h": 130.0, "solid": false},
+	"fallen_branch": {"w": 900.0, "h": 340.0, "solid": false, "shadow": true},
+	"traffic_cone": {"w": 230.0, "h": 330.0, "solid": false, "shadow": true},
+	"market_crate": {"w": 360.0, "h": 250.0, "solid": false, "shadow": true},
+	"old_sofa": {"w": 680.0, "h": 358.0, "solid": true, "shadow": true},
+	"landslide": {"w": 1500.0, "h": 520.0, "solid": false},
+	"pigeon": {"w": 190.0, "h": 160.0, "solid": false},
 	# Pedestres (veja RoadCrossing).
 	"ped_fan": {"w": 360.0, "h": 500.0, "solid": false, "shadow": true},
 	"ped_dress": {"w": 360.0, "h": 500.0, "solid": false, "shadow": true},
@@ -267,6 +274,14 @@ static func width_in_road_units(type: String) -> float:
 
 static func is_solid(type: String) -> bool:
 	return TYPES.get(type, {"solid": false}).solid
+
+
+## Só o desenho, centrado na origem de [param ci] (para o que gira no ar).
+static func draw_plain(ci: CanvasItem, type: String, k: float) -> void:
+	var texture: Texture2D = _atlas(atlas_of(type))[0]
+	var size := Vector2(TYPES[type].w, TYPES[type].h) * k
+	var tint := Color.WHITE.darkened(Tint.amount * 0.6)
+	ci.draw_texture_rect_region(texture, Rect2(-size / 2.0, size), _regions[type], tint)
 
 
 ## Meio e largura (em meias larguras) do que um carro em [param x] pode bater em

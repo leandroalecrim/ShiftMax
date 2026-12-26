@@ -23,12 +23,13 @@ const NEAR_BAND := 1.5  ## Altura do segmento, em pixels, a partir da qual há e
 const SPILL := 0.4  ## Chance de a faixa refeita passar por cima da linha ao lado.
 const LANE := 0.5  ## Largura de uma faixa.
 const FIRST := 6
-const GAP_MIN := 4.0  ## Segmentos entre um remendo e o seguinte.
-const GAP_MAX := 30.0
+const GAP_MIN := 26.0  ## Segmentos entre um remendo e o seguinte.
+const GAP_MAX := 80.0
 const LONG := 10
-const CLUSTER := 0.4  ## Chance de o seguinte vir colado, formando a colcha.
-const STREET_DENSITY := 1.8  ## Nas ruas de cidade há mais.
-const HOLE_DENSITY := 0.07  ## Cada buraco da corrida indica asfalto pior.
+const ROOM := 8  ## Segmentos livres em volta dos obstáculos.
+const CLUSTER := 0.12  ## Chance de o seguinte vir colado, formando a colcha.
+const STREET_DENSITY := 1.35  ## Nas ruas de cidade há mais.
+const HOLE_DENSITY := 0.04  ## Cada buraco da corrida indica asfalto pior.
 
 
 ## Espalha os remendos nos trechos de asfalto. [param hazards] é a lista de
@@ -44,6 +45,9 @@ static func install(track: Track, hazards: Array, seed_value: int) -> void:
 	var count := track.segments.size()
 	var at := FIRST
 	while at < count:
+		if is_crowded(track, at, ROOM):
+			at += 1
+			continue
 		var size := _add(track, rng, at)
 		if rng.randf() < CLUSTER:
 			at += rng.randi_range(1, mini(size, LONG) + 1)
@@ -51,6 +55,14 @@ static func install(track: Track, hazards: Array, seed_value: int) -> void:
 		var here := density * (STREET_DENSITY if track.segments[at].has("street") else 1.0)
 		# Uma vala comprida divide o trecho com outros remendos.
 		at += mini(size, LONG) + int(rng.randf_range(GAP_MIN, GAP_MAX) / here)
+
+
+## Há algum obstáculo a menos de [param room] segmentos de [param at].
+static func is_crowded(track: Track, at: int, room: int) -> bool:
+	for k in range(maxi(at - room, 0), mini(at + room, track.segments.size())):
+		if track.segments[k].has("hazards"):
+			return true
+	return false
 
 
 ## Põe um remendo sorteado em [param at] e devolve o comprimento dele.
@@ -83,6 +95,10 @@ static func _add(track: Track, rng: RandomNumberGenerator, at: int) -> int:
 		else:
 			to = lane + LANE + rng.randf_range(0.03, 0.07)
 	size = mini(size, track.segments.size() - at)
+	for k in size:  # Acaba antes do próximo obstáculo.
+		if track.segments[at + k].has("hazards"):
+			size = maxi(1, k - ROOM)
+			break
 	var item := {
 		"index": at,
 		"size": size,
