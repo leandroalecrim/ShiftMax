@@ -2,7 +2,8 @@ class_name RoadPaint
 extends RefCounted
 ## Pintura das faixas no asfalto: as linhas de bordo e as tracejadas entre as
 ## faixas. Em alguns trechos ela está desbotada, falhada, torta ou repintada fora
-## do lugar, como em muita rua e estrada brasileira. É só visual.
+## do lugar, como em muita rua e estrada brasileira. Onde o asfalto foi remendado não
+## há pintura. É só visual.
 ##
 ## [method install] guarda em cada segmento `paint`: o estado de cada linha, da
 ## esquerda para a direita (bordo, tracejadas, bordo). Sem o campo, está tudo bem
@@ -16,6 +17,7 @@ const EDGE := 1.0 / 36.0  ## Distância do bordo e largura da linha dele.
 const DASH := 1.0 / 32.0  ## Largura da tracejada.
 const WANDER := 0.022  ## Quanto a linha torta sai do lugar.
 const SLICES := 4  ## Pedaços por segmento em que a tinta falha.
+const SLIVER := 0.3  ## Sobra mínima da linha, ao lado de um remendo, que ainda se vê.
 const NEAR_BAND := 3.0  ## Altura do segmento, em pixels, a partir da qual há falhas.
 
 
@@ -75,7 +77,7 @@ static func _draw_line(
 	var index: int = item.seg.index
 	var half := width / 2.0
 	if state == GOOD:
-		road.strip(item, -half, half, -half, half, paint, x)
+		_stripe(road, item, item.seg, -half, half, -half, half, paint, x)
 		return
 	# Tinta velha: mais apagada em alguns pedaços da linha que em outros.
 	var worn := 0.2 + 0.3 * _roll(index / 3, line, 1)
@@ -92,10 +94,10 @@ static func _draw_line(
 		# A linha antiga ainda aparece ao lado da nova.
 		var off := half * (2.6 if _roll(line, 0, 3) < 0.5 else -2.6)
 		var old := paint.lerp(ground, 0.68)
-		road.strip(item, off - half, off + half, off - half, off + half, old, x)
+		_stripe(road, item, item.seg, off - half, off + half, off - half, off + half, old, x)
 		color = paint.lerp(ground, 0.12)
 	if item.p1.y - item.p2.y < NEAR_BAND * PixelDetail.factor:
-		road.strip(item, near - half, near + half, far - half, far + half, color, x)
+		_stripe(road, item, item.seg, near - half, near + half, far - half, far + half, color, x)
 		return
 	_draw_broken(road, item, line, x, Vector3(near, far, half), state, color)
 
@@ -126,8 +128,47 @@ static func _draw_broken(
 		var left := shape.z * (1.0 - bite * _roll(index, line, what + 1))
 		var right := shape.z * (1.0 - bite * _roll(index, line, what + 2))
 		var slant := shape.z * bite * (_roll(index, line, what + 3) - 0.5)
+		_stripe(
+			road,
+			piece,
+			item.seg,
+			mid1 - left,
+			mid1 + right,
+			mid2 - left + slant,
+			mid2 + right + slant,
+			color,
+			x
+		)
+
+
+## Pinta uma faixa do chão, menos onde há remendo. Mesmas medidas de
+## [method RoadRenderer.strip]; [param where] é o segmento ou um pedaço dele.
+static func _stripe(
+	road: RoadRenderer,
+	where: Dictionary,
+	seg: Dictionary,
+	from: float,
+	to: float,
+	far_from: float,
+	far_to: float,
+	color: Color,
+	x: float
+) -> void:
+	if not seg.has("patches"):
+		road.strip(where, from, to, far_from, far_to, color, x)
+		return
+	var left := x + minf(from, far_from)
+	var right := x + maxf(to, far_to)
+	for part in RoadPatches.uncovered(seg, left, right):
+		if part.y - part.x < (right - left) * SLIVER:
+			continue  # Um fiapo de tinta ao lado do remendo só faria ruído.
 		road.strip(
-			piece, mid1 - left, mid1 + right, mid2 - left + slant, mid2 + right + slant, color, x
+			where,
+			clampf(x + from, part.x, part.y),
+			clampf(x + to, part.x, part.y),
+			clampf(x + far_from, part.x, part.y),
+			clampf(x + far_to, part.x, part.y),
+			color
 		)
 
 

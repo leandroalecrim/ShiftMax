@@ -20,7 +20,7 @@ const SEAM := Color(0.42, 0.42, 0.45)  ## Emenda de piche em volta.
 const SEAM_WIDTH := 0.01
 const SEAM_LENGTH := 0.16  ## Emendas da frente e de trás, em segmentos.
 const NEAR_BAND := 1.5  ## Altura do segmento, em pixels, a partir da qual há emenda.
-const EDGE := 0.93  ## Não cobrem a linha de bordo.
+const SPILL := 0.4  ## Chance de a faixa refeita passar por cima da linha ao lado.
 const LANE := 0.5  ## Largura de uma faixa.
 const FIRST := 6
 const GAP_MIN := 4.0  ## Segmentos entre um remendo e o seguinte.
@@ -77,12 +77,17 @@ static func _add(track: Track, rng: RandomNumberGenerator, at: int) -> int:
 		from = lane
 		to = lane + LANE * 2.0
 		size = rng.randi_range(10, 30)
+	elif rng.randf() < SPILL:
+		if rng.randf() < 0.5:
+			from = lane - rng.randf_range(0.03, 0.07)
+		else:
+			to = lane + LANE + rng.randf_range(0.03, 0.07)
 	size = mini(size, track.segments.size() - at)
 	var item := {
 		"index": at,
 		"size": size,
-		"from": maxf(from, -EDGE),
-		"to": minf(to, EDGE),
+		"from": maxf(from, -1.0),
+		"to": minf(to, 1.0),
 		"tone": rng.randi_range(0, TONES.size() - 1),
 	}
 	for k in range(at, at + size):
@@ -95,7 +100,8 @@ static func _add(track: Track, rng: RandomNumberGenerator, at: int) -> int:
 	return size
 
 
-## Desenha os remendos do segmento, por cima do asfalto e por baixo das faixas.
+## Desenha os remendos do segmento, por cima do asfalto. A pintura não passa
+## por eles: veja [method uncovered].
 static func draw(road: RoadRenderer, item: Dictionary, fog: float, light: float) -> void:
 	var base := road.lit("road_light", fog, light)
 	var near: bool = item.p1.y - item.p2.y >= NEAR_BAND * PixelDetail.factor
@@ -147,6 +153,23 @@ static func _draw_end(
 	# De longe ela ainda ocupa uma linha inteira.
 	if slice.p1.y - slice.p2.y >= 1.0:
 		road.strip(slice, patch.from, patch.to, patch.from, patch.to, color)
+
+
+## Pedaços de [param from] a [param to] (±1 = bordas da pista) que nenhum remendo
+## do segmento cobre, da esquerda para a direita.
+static func uncovered(seg: Dictionary, from: float, to: float) -> Array[Vector2]:
+	var free: Array[Vector2] = [Vector2(from, to)]
+	for patch: Dictionary in seg.get("patches", []):
+		var left: float = patch.from - SEAM_WIDTH / 2.0
+		var right: float = patch.to + SEAM_WIDTH / 2.0
+		var rest: Array[Vector2] = []
+		for part in free:
+			if left > part.x:
+				rest.append(Vector2(part.x, minf(part.y, left)))
+			if right < part.y:
+				rest.append(Vector2(maxf(part.x, right), part.y))
+		free = rest
+	return free
 
 
 ## Fração da altura na tela que fica a [param t] (0 a 1) do comprimento do
