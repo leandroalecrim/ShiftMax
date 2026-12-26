@@ -1468,7 +1468,7 @@
 					"dryness": 0.3,
 					"length": 1300,
 					"hilliness": 0.3,
-					"laps": 4,
+					"laps": 3,
 					"streets": [2, 280],
 					"passage": ["ribbons", 48],
 					"hazards": [["pothole", 4], ["speed_bump", 2], ["manhole", 2], ["stray_dog", 1], ["manhole_closed", 4]]
@@ -1482,7 +1482,7 @@
 					"dryness": 0.6,
 					"length": 1500,
 					"hilliness": 0.7,
-					"laps": 3,
+					"laps": 2,
 					"surfaces": [["cobble", 2, 150]],
 					"hazards": [["fallen_rock", 1]]
 				},
@@ -1494,7 +1494,7 @@
 					"seed": 5074,
 					"length": 1500,
 					"hilliness": 0.3,
-					"laps": 3,
+					"laps": 4,
 					"hazards": [["pothole", 4], ["puddle", 3]]
 				},
 				{
@@ -1505,7 +1505,7 @@
 					"seed": 5111,
 					"length": 1500,
 					"hilliness": 0.35,
-					"laps": 3,
+					"laps": 5,
 					"surfaces": [["dirt", 2, 220]],
 					"landmarks": [["discovery_mark", 0.9]],
 					"hazards": [["pothole", 3]]
@@ -1526,7 +1526,7 @@
 					"dryness": 1,
 					"length": 1700,
 					"hilliness": 0.15,
-					"laps": 3,
+					"laps": 2,
 					"hazards": [["donkey", 2], ["pothole", 4], ["speed_bump", 2], ["manhole_closed", 3]]
 				},
 				{
@@ -1550,7 +1550,7 @@
 					"seed": 5222,
 					"length": 1500,
 					"hilliness": 0.8,
-					"laps": 3,
+					"laps": 5,
 					"surfaces": [["cobble", 3, 190]]
 				},
 				{
@@ -1560,7 +1560,7 @@
 					"seed": 5259,
 					"length": 1600,
 					"hilliness": 0.22,
-					"laps": 3,
+					"laps": 4,
 					"streets": [3, 280],
 					"hazards": [["puddle", 6], ["pothole", 3], ["speed_bump", 1], ["manhole", 3], ["stray_dog", 1], ["manhole_closed", 5]]
 				}
@@ -1580,7 +1580,7 @@
 					"dryness": 1,
 					"length": 1600,
 					"hilliness": 0.6,
-					"laps": 3,
+					"laps": 4,
 					"hazards": [["donkey", 3], ["pothole", 3]]
 				},
 				{
@@ -1593,7 +1593,7 @@
 					"dryness": 0.7,
 					"length": 1500,
 					"hilliness": 0.4,
-					"laps": 3,
+					"laps": 6,
 					"hazards": [["sand_drift", 5], ["donkey", 1]]
 				},
 				{
@@ -1604,7 +1604,7 @@
 					"dryness": 0.5,
 					"length": 1700,
 					"hilliness": 0.15,
-					"laps": 3,
+					"laps": 2,
 					"streets": [2, 300],
 					"hazards": [["pothole", 4], ["sand_drift", 2], ["speed_bump", 2], ["manhole", 2], ["roadwork", 1], ["manhole_closed", 4]]
 				},
@@ -1637,7 +1637,7 @@
 					"dryness": 0.5,
 					"length": 1700,
 					"hilliness": 0.45,
-					"laps": 3,
+					"laps": 5,
 					"hazards": [["sand_drift", 7], ["pothole", 3]]
 				},
 				{
@@ -1647,7 +1647,7 @@
 					"seed": 5481,
 					"length": 1700,
 					"hilliness": 0.4,
-					"laps": 3,
+					"laps": 2,
 					"surfaces": [["cobble", 1, 200]],
 					"streets": [2, 280],
 					"hazards": [["pothole", 8], ["puddle", 3], ["speed_bump", 1], ["manhole", 2], ["stray_dog", 2], ["manhole_closed", 4]]
@@ -1660,7 +1660,7 @@
 					"seed": 5518,
 					"length": 1800,
 					"hilliness": 0.2,
-					"laps": 3,
+					"laps": 4,
 					"hazards": [["pothole", 10], ["mud", 4], ["speed_bump", 2], ["stray_dog", 1], ["manhole_closed", 3]]
 				},
 				{
@@ -1694,7 +1694,7 @@
 					"dryness": 0.5,
 					"length": 1500,
 					"hilliness": 0.3,
-					"laps": 3,
+					"laps": 6,
 					"surfaces": [["dirt", 1, 260]],
 					"hazards": [["zebu", 3], ["pothole", 3]]
 				},
@@ -1707,7 +1707,7 @@
 					"dryness": 0.8,
 					"length": 1700,
 					"hilliness": 0.75,
-					"laps": 3,
+					"laps": 4,
 					"surfaces": [["dirt", 2, 240]],
 					"hazards": [["pothole", 5], ["zebu", 1]]
 				},
@@ -1719,7 +1719,7 @@
 					"seed": 5666,
 					"length": 1700,
 					"hilliness": 0.6,
-					"laps": 3,
+					"laps": 2,
 					"surfaces": [["sand"]],
 					"hazards": [["sand_drift", 8]]
 				},
@@ -1751,7 +1751,7 @@
 					"seed": 5740,
 					"length": 1700,
 					"hilliness": 0.35,
-					"laps": 3,
+					"laps": 2,
 					"surfaces": [["red_dirt", 2, 320]],
 					"hazards": [["mud", 5], ["zebu", 2], ["pothole", 4]]
 				},
@@ -1763,7 +1763,7 @@
 					"seed": 5777,
 					"length": 1700,
 					"hilliness": 0.25,
-					"laps": 3,
+					"laps": 4,
 					"surfaces": [["sand", 2, 260]],
 					"hazards": [["sand_drift", 4]]
 				},
@@ -1776,7 +1776,7 @@
 					"dryness": 0.1,
 					"length": 1700,
 					"hilliness": 0.2,
-					"laps": 3,
+					"laps": 5,
 					"streets": [3, 260],
 					"hazards": [["puddle", 6], ["pothole", 4], ["speed_bump", 1], ["manhole", 3], ["stray_dog", 1], ["manhole_closed", 5]]
 				},
@@ -1810,7 +1810,7 @@
 					"dryness": 0.1,
 					"length": 1600,
 					"hilliness": 0.25,
-					"laps": 3,
+					"laps": 6,
 					"hazards": [["pothole", 5], ["zebu", 1]]
 				},
 				{
@@ -1822,7 +1822,7 @@
 					"dryness": 0.1,
 					"length": 1700,
 					"hilliness": 0.25,
-					"laps": 3,
+					"laps": 4,
 					"surfaces": [["red_dirt", 1, 260]],
 					"hazards": [["mud", 5], ["puddle", 4], ["pothole", 4]]
 				},
@@ -1835,7 +1835,7 @@
 					"dryness": 0.1,
 					"length": 1700,
 					"hilliness": 0.5,
-					"laps": 3,
+					"laps": 2,
 					"hazards": [["pothole", 10], ["mud", 3]]
 				},
 				{
@@ -1879,7 +1879,7 @@
 					"seed": 6073,
 					"length": 1700,
 					"hilliness": 0.2,
-					"laps": 3,
+					"laps": 2,
 					"surfaces": [["dirt"], ["wood", 7, 16]],
 					"hazards": [["caiman", 3], ["capybara", 3], ["mud", 4]]
 				},
@@ -1892,7 +1892,7 @@
 					"dryness": 0.5,
 					"length": 1700,
 					"hilliness": 0.6,
-					"laps": 3,
+					"laps": 4,
 					"hazards": [["fallen_rock", 4], ["pothole", 2]]
 				},
 				{
@@ -1904,7 +1904,7 @@
 					"dryness": 0.8,
 					"length": 1700,
 					"hilliness": 0.25,
-					"laps": 3,
+					"laps": 6,
 					"streets": [2, 300],
 					"hazards": [["pothole", 5], ["capybara", 1], ["speed_bump", 2], ["manhole", 2], ["stray_dog", 1], ["manhole_closed", 4]]
 				}
@@ -1924,7 +1924,7 @@
 					"dryness": 0.5,
 					"length": 1700,
 					"hilliness": 0.2,
-					"laps": 3,
+					"laps": 5,
 					"hazards": [["anteater", 2], ["capybara", 2]]
 				},
 				{
@@ -1936,7 +1936,7 @@
 					"dryness": 0.6,
 					"length": 1800,
 					"hilliness": 0.4,
-					"laps": 3,
+					"laps": 2,
 					"surfaces": [["dirt", 2, 320], ["wood", 5, 16]],
 					"hazards": [["anteater", 2], ["capybara", 2], ["caiman", 1]]
 				},
@@ -1950,7 +1950,7 @@
 					"dryness": 0.4,
 					"length": 1700,
 					"hilliness": 0.55,
-					"laps": 3,
+					"laps": 4,
 					"surfaces": [["dirt", 2, 280]],
 					"hazards": [["anteater", 2], ["pothole", 2]]
 				},
@@ -1984,7 +1984,7 @@
 					"dryness": 0.7,
 					"length": 1700,
 					"hilliness": 0.7,
-					"laps": 3,
+					"laps": 4,
 					"surfaces": [["dirt", 2, 280]],
 					"hazards": [["maned_wolf", 2], ["fallen_rock", 1]]
 				},
@@ -1997,7 +1997,7 @@
 					"dryness": 0.6,
 					"length": 1800,
 					"hilliness": 0.35,
-					"laps": 3,
+					"laps": 5,
 					"hazards": [["pothole", 4], ["anteater", 1]]
 				},
 				{
@@ -2009,7 +2009,7 @@
 					"dryness": 0.4,
 					"length": 1700,
 					"hilliness": 0.7,
-					"laps": 3,
+					"laps": 2,
 					"surfaces": [["cobble", 3, 190]],
 					"hazards": [["puddle", 2]]
 				},
@@ -2041,7 +2041,7 @@
 					"dryness": 0.4,
 					"length": 1700,
 					"hilliness": 0.45,
-					"laps": 3,
+					"laps": 4,
 					"hazards": [["fallen_rock", 4], ["pothole", 2]]
 				},
 				{
@@ -2066,7 +2066,7 @@
 					"seed": 6554,
 					"length": 2000,
 					"hilliness": 0.8,
-					"laps": 3,
+					"laps": 2,
 					"surfaces": [["cobble", 4, 230]],
 					"hazards": [["fallen_rock", 1]]
 				},
@@ -2079,7 +2079,7 @@
 					"dryness": 0.5,
 					"length": 1800,
 					"hilliness": 0.4,
-					"laps": 3,
+					"laps": 6,
 					"streets": [3, 300],
 					"hazards": [["pothole", 7], ["speed_bump", 2], ["manhole", 2], ["roadwork", 1], ["stray_dog", 1], ["manhole_closed", 4]]
 				}
@@ -2098,7 +2098,7 @@
 					"seed": 6628,
 					"length": 1900,
 					"hilliness": 0.3,
-					"laps": 3,
+					"laps": 4,
 					"hazards": [["sand_drift", 5]]
 				},
 				{
@@ -2109,7 +2109,7 @@
 					"seed": 6665,
 					"length": 1900,
 					"hilliness": 0.3,
-					"laps": 3,
+					"laps": 2,
 					"surfaces": [["cobble", 2, 200]],
 					"hazards": [["fallen_rock", 2], ["puddle", 4]]
 				},
@@ -2134,7 +2134,7 @@
 					"seed": 6739,
 					"length": 1800,
 					"hilliness": 0.35,
-					"laps": 3,
+					"laps": 6,
 					"streets": [3, 280],
 					"hazards": [["pothole", 4], ["sand_drift", 2], ["speed_bump", 1], ["manhole", 4], ["stray_dog", 1], ["manhole_closed", 5]]
 				}
@@ -2154,7 +2154,7 @@
 					"seed": 6776,
 					"length": 1800,
 					"hilliness": 0.75,
-					"laps": 3,
+					"laps": 5,
 					"hazards": [["fallen_rock", 2], ["puddle", 2]]
 				},
 				{
@@ -2177,7 +2177,7 @@
 					"seed": 6850,
 					"length": 1900,
 					"hilliness": 0.15,
-					"laps": 3,
+					"laps": 4,
 					"streets": [2, 260],
 					"hazards": [["puddle", 5], ["sand_drift", 2], ["grain", 2], ["speed_bump", 1], ["manhole", 2], ["manhole_closed", 4]]
 				},
@@ -2189,7 +2189,7 @@
 					"seed": 6887,
 					"length": 2200,
 					"hilliness": 0.3,
-					"laps": 3,
+					"laps": 2,
 					"streets": [4, 360],
 					"hazards": [["pothole", 6], ["puddle", 3], ["speed_bump", 2], ["manhole", 3], ["roadwork", 2], ["manhole_closed", 5]]
 				}
@@ -2209,7 +2209,7 @@
 					"seed": 6924,
 					"length": 1800,
 					"hilliness": 0.4,
-					"laps": 3,
+					"laps": 4,
 					"hazards": [["coati", 4], ["puddle", 3]]
 				},
 				{
@@ -2220,7 +2220,7 @@
 					"seed": 6961,
 					"length": 1800,
 					"hilliness": 0.35,
-					"laps": 3,
+					"laps": 6,
 					"surfaces": [["red_dirt", 2, 300]],
 					"hazards": [["grain", 3], ["speed_bump", 2], ["stray_dog", 1], ["manhole_closed", 3]]
 				},
@@ -2233,7 +2233,7 @@
 					"seed": 6998,
 					"length": 2000,
 					"hilliness": 0.6,
-					"laps": 3,
+					"laps": 2,
 					"surfaces": [["cobble", 3, 260]],
 					"hazards": [["fallen_rock", 3], ["mud", 2]]
 				},
@@ -2264,7 +2264,7 @@
 					"seed": 7072,
 					"length": 1900,
 					"hilliness": 0.2,
-					"laps": 3,
+					"laps": 4,
 					"streets": [2, 320],
 					"hazards": [["sand_drift", 4], ["speed_bump", 2], ["roadwork", 1], ["manhole_closed", 3]]
 				},
@@ -2277,7 +2277,7 @@
 					"seed": 7109,
 					"length": 1900,
 					"hilliness": 0.75,
-					"laps": 3,
+					"laps": 5,
 					"hazards": [["fallen_rock", 3], ["pothole", 3]]
 				},
 				{
@@ -2289,7 +2289,7 @@
 					"seed": 7146,
 					"length": 2100,
 					"hilliness": 0.35,
-					"laps": 3,
+					"laps": 2,
 					"hazards": [["puddle", 8], ["speed_bump", 2], ["manhole", 1], ["manhole_closed", 4]]
 				},
 				{
@@ -2318,7 +2318,7 @@
 					"seed": 7220,
 					"length": 2000,
 					"hilliness": 0.4,
-					"laps": 3,
+					"laps": 4,
 					"hazards": [["sand_drift", 4], ["fallen_rock", 1]]
 				},
 				{
@@ -2329,7 +2329,7 @@
 					"seed": 7257,
 					"length": 1900,
 					"hilliness": 0.25,
-					"laps": 3,
+					"laps": 6,
 					"surfaces": [["dirt", 1, 280]],
 					"hazards": [["hereford", 3], ["capybara", 2]]
 				},
@@ -2342,7 +2342,7 @@
 					"seed": 7294,
 					"length": 2000,
 					"hilliness": 0.75,
-					"laps": 3,
+					"laps": 2,
 					"surfaces": [["cobble", 2, 220]],
 					"hazards": [["puddle", 3]]
 				},
@@ -2354,7 +2354,7 @@
 					"seed": 7331,
 					"length": 2100,
 					"hilliness": 0.35,
-					"laps": 4,
+					"laps": 3,
 					"streets": [3, 300],
 					"hazards": [["puddle", 4], ["pothole", 4], ["speed_bump", 1], ["manhole", 3], ["stray_dog", 1], ["manhole_closed", 5]]
 				}
