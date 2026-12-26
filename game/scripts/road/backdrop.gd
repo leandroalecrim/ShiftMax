@@ -25,6 +25,8 @@ var near: ImageTexture
 
 ## Gera as camadas. [param fog] (0 a 1) mistura tudo com [param fog_color].
 ## [param style]: "" (serras) ou o estilo de uma das regiões do Brasil.
+## [param detail] amplia as camadas para a definição alta ([PixelDetail]); o céu
+## já é feito no tamanho pedido em [param size].
 func build(
 	size: Vector2i,
 	horizon: int,
@@ -32,24 +34,34 @@ func build(
 	fog: float,
 	fog_color: Color,
 	seed_value: int,
-	style := ""
+	style := "",
+	detail := 1
 ) -> void:
 	sky = ImageTexture.create_from_image(_sky(size.x, horizon, palette))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
-	if _build_region(style, palette, fog, fog_color, rng):
+	if _build_region(style, palette, fog, fog_color, rng, detail):
 		return
-	far = ImageTexture.create_from_image(
-		_ridge(FAR_H, palette.hills_far, fog * 0.85, fog_color, rng, [2, 5, 9], 0.0)
+	far = _layer(
+		_ridge(FAR_H, palette.hills_far, fog * 0.85, fog_color, rng, [2, 5, 9], 0.0), detail
 	)
-	near = ImageTexture.create_from_image(
-		_ridge(NEAR_H, palette.hills_near, fog * 0.7, fog_color, rng, [3, 7, 11], 1.0)
+	near = _layer(
+		_ridge(NEAR_H, palette.hills_near, fog * 0.7, fog_color, rng, [3, 7, 11], 1.0), detail
 	)
+
+
+static func _layer(img: Image, detail: int) -> ImageTexture:
+	return ImageTexture.create_from_image(PixelDetail.enlarge(img, detail))
 
 
 ## Fundo de uma corrida do Brasil; false se nenhuma região tem [param style].
 func _build_region(
-	style: String, palette: Dictionary, fog: float, fog_color: Color, rng: RandomNumberGenerator
+	style: String,
+	palette: Dictionary,
+	fog: float,
+	fog_color: Color,
+	rng: RandomNumberGenerator,
+	detail: int
 ) -> bool:
 	var look := _HarborLook.new(palette, fog * 0.3, fog_color)
 	for region: GDScript in [
@@ -57,8 +69,8 @@ func _build_region(
 	]:
 		if style in region.STYLES:
 			var pair: Array[Image] = region.new().layers(style, self, look, rng)
-			far = ImageTexture.create_from_image(pair[0])
-			near = ImageTexture.create_from_image(pair[1])
+			far = _layer(pair[0], detail)
+			near = _layer(pair[1], detail)
 			return true
 	return false
 
@@ -72,11 +84,11 @@ static func draw_layer(
 	width: float,
 	modulate := Color.WHITE
 ) -> void:
-	var x := -fposmod(shift, TILE_W)
+	var x := -fposmod(shift, tex.get_width())
 	var y := roundf(base_y - tex.get_height())
 	while x < width:
 		ci.draw_texture(tex, Vector2(roundf(x), y), modulate)
-		x += TILE_W
+		x += tex.get_width()
 
 
 func _sky(w: int, h: int, palette: Dictionary) -> Image:

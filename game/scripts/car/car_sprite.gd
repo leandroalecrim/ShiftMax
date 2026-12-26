@@ -24,6 +24,9 @@ const SHEET_PATH := "res://assets/sprites/car_rear.png"
 const MIPS_PATH := "res://assets/sprites/car_rear_mips.png"
 ## Distância (em unidades da pista) que a roda percorre entre duas fases.
 const WHEEL_STEP := Track.SEGMENT_LENGTH * 4.0
+## Folha em dobro da definição alta: um nível acima da folha normal.
+const HD_PATH := "res://assets/sprites/car_rear_hd.png"
+const HD_SCALE := 2.0
 const META_PATH := "res://data/car_sprites.json"
 const SHADER_PATH := "res://shaders/car_recolor.gdshader"
 ## Alfa do modulate que avisa o shader que o desenho é um carro.
@@ -42,6 +45,7 @@ const LIGHTS_OFF := [Color("c84a3c"), Color("9a2018"), Color("58100c")]
 const LIGHTS_ON := [Color("fff0c8"), Color("ff3b30"), Color("b01c14")]
 
 static var _sheet: Texture2D
+static var _hd_sheet: Texture2D
 static var _silhouettes := {}  ## Folha -> silhueta branca.
 static var _meta := {}
 static var _material: ShaderMaterial
@@ -76,11 +80,11 @@ static func draw(
 	var dest := Rect2(pos, size * s)
 	use_material(ci)
 	var tag := Color(body, CAR_ALPHA_BRAKING if braking else CAR_ALPHA)
-	ci.draw_texture_rect_region(sheet(), dest, src, tag)
-	if Tint.amount > 0.0:
-		var fog := Tint.color
-		fog.a = CarSprite.safe_alpha(Tint.amount)
-		ci.draw_texture_rect_region(silhouette_texture(sheet()), dest, src, fog)
+	var tex := sheet()
+	if PixelDetail.is_high():
+		src = Rect2(src.position * HD_SCALE, src.size * HD_SCALE)
+	ci.draw_texture_rect_region(tex, dest, src, tag)
+	Tint.cover(ci, tex, dest, src)
 
 
 ## Inclinação desejada do desenho de um rival para o volante [param steer].
@@ -198,10 +202,28 @@ static func use_material(ci: CanvasItem) -> void:
 		ci.material = _material
 
 
+## Folha dos carros na definição atual.
 static func sheet() -> Texture2D:
+	if PixelDetail.is_high():
+		return _high_sheet()
 	if _sheet == null:
 		_sheet = ImageTexture.create_from_image(sheet_image(SHEET_PATH, MIPS_PATH, meta()))
 	return _sheet
+
+
+## Folha em dobro com a normal e os mipmaps dela como níveis seguintes: os
+## carros distantes continuam com os mesmos desenhos.
+static func _high_sheet() -> Texture2D:
+	if _hd_sheet == null:
+		var top := PixelDetail.load_rgba(HD_PATH)
+		var data := top.get_data()
+		data.append_array(sheet_image().get_data())
+		_hd_sheet = ImageTexture.create_from_image(
+			Image.create_from_data(
+				top.get_width(), top.get_height(), true, Image.FORMAT_RGBA8, data
+			)
+		)
+	return _hd_sheet
 
 
 static func ensure_filter(ci: CanvasItem) -> void:
@@ -217,11 +239,11 @@ static func sheet_image(
 ) -> Image:
 	if info.is_empty():
 		info = meta()
-	var img := _rgba(path)
+	var img := PixelDetail.load_rgba(path)
 	var levels: Array = info.get("mip_levels", [])
 	if levels.is_empty() or not ResourceLoader.exists(mips_path):
 		return img
-	var mips := _rgba(mips_path)
+	var mips := PixelDetail.load_rgba(mips_path)
 	var data := img.get_data()
 	var y := 0
 	for lv: Array in levels:
@@ -232,14 +254,6 @@ static func sheet_image(
 		img.get_width(), img.get_height(), true, Image.FORMAT_RGBA8, data
 	)
 	return out
-
-
-static func _rgba(path: String) -> Image:
-	var img := (load(path) as Texture2D).get_image()
-	img.decompress()
-	img.clear_mipmaps()
-	img.convert(Image.FORMAT_RGBA8)
-	return img
 
 
 ## Silhueta branca usada para aplicar neblina e escuridão por cima do carro.
