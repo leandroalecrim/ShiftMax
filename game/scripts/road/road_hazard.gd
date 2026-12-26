@@ -57,6 +57,7 @@ const SIGNS := {
 const MANHOLE_HALF := 0.11
 const MANHOLE_KEEP := 0.8
 const MANHOLE_DAMAGE := 0.035
+const MANHOLE_JOLT := 2.2
 const LID_JOLT := 0.35
 const LID_COOLDOWN := 0.3  ## Curto, para não livrar o carro do obstáculo seguinte.
 const BUMP_SIZE := 4
@@ -310,7 +311,7 @@ static func _run_over(kind: String, car: CarPhysics, impact: float) -> void:
 		POTHOLE:
 			_jolt(car, POTHOLE_KEEP, POTHOLE_DAMAGE, 1.0)
 		MANHOLE:
-			_jolt(car, MANHOLE_KEEP, MANHOLE_DAMAGE, 1.4)
+			_jolt(car, MANHOLE_KEEP, MANHOLE_DAMAGE, MANHOLE_JOLT)
 		LID:  # Não atrapalha: um tranco leve e o barulho.
 			car.hazard_cooldown = LID_COOLDOWN
 			_jolt(car, 1.0, 0.0, LID_JOLT)
@@ -385,7 +386,7 @@ static func _pick_place(
 		var score := absf(curve - 2.0) if slippery else rng.randf()
 		if _needs_view(kind):
 			score = curve
-			if curve > MAX_CURVE or not _is_visible(track, at):
+			if curve > MAX_CURVE or not is_visible_from_afar(track, at):
 				continue
 		if kind in URBAN and not track.segments[at].has("street"):
 			score += 100.0
@@ -397,7 +398,7 @@ static func _pick_place(
 
 ## Dá para ver o segmento [param at] de [constant SIGHT] segmentos atrás, sem um
 ## morro na frente.
-static func _is_visible(track: Track, at: int) -> bool:
+static func is_visible_from_afar(track: Track, at: int) -> bool:
 	var from := at - SIGHT
 	var eye: float = track.segments[from].y1 + RoadRenderer.CAMERA_HEIGHT
 	var goal: float = track.segments[at].y1

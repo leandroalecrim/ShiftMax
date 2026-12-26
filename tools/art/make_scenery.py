@@ -8,7 +8,7 @@ Saídas:
 
 Cada objeto é desenhado com 1 pixel = UNIT unidades de mundo, na mesma
 proporção dos tamanhos de SceneryCatalog.TYPES (as ruas das cidades ficam em
-scenery_city.py, com mais definição). Luz vem do alto à esquerda;
+scenery_city.py e os pedestres em scenery_people.py, com mais definição). Luz vem do alto à esquerda;
 todo objeto ganha contorno escuro de 1 pixel.
 
 Uso: python3 tools/art/make_scenery.py
@@ -21,6 +21,7 @@ from pathlib import Path
 from PIL import Image
 
 import scenery_city
+import scenery_people
 
 ROOT = Path(__file__).resolve().parents[2] / "game"
 UNIT = 12.0
@@ -148,6 +149,8 @@ class Canvas:
 def size_of(kind):
     if kind in scenery_city.SIZES:
         return scenery_city.pixel_size(kind)
+    if kind in scenery_people.SIZES:
+        return scenery_people.pixel_size(kind)
     w, h = SIZES[kind]
     return max(3, round(w / UNIT)), max(3, round(h / UNIT))
 
@@ -478,7 +481,7 @@ def draw(kind, rng):
         c.rect(0, h * 0.85, w - 1, h - 1, (40, 44, 52))
     elif not (_road_hazard(c, kind, w, h) or _northeast(c, kind, w, h) or _north(c, kind, w, h) or _midwest(c, kind, w, h)
               or _southeast(c, kind, w, h) or _south(c, kind, w, h)
-              or _city(c, kind, w, h)):
+              or _city(c, kind, w, h) or _people(c, kind, w, h)):
         raise ValueError(f"sem desenho para {kind}")
     c.outline()
     return c
@@ -541,6 +544,10 @@ def _walk(c, kind, w, h, near, far, hoof=None):
     return Bob(c, 1 if math.cos(4 * math.pi * c.phase) > 0.0 else 0)
 
 
+def _people(c, kind, w, h):
+    return scenery_people.draw(c, kind, w, h, hexc, ramp, shade)
+
+
 def _city(c, kind, w, h):
     return scenery_city.draw(c, kind, w, h, hexc, ramp, shade, _walk)
 
@@ -550,7 +557,7 @@ def walk_frame(kind, k):
     w, h = size_of(kind)
     c = Canvas(w, h)
     c.phase = k / GAIT_FRAMES
-    if not any(f(c, kind, w, h) for f in (_road_hazard, _north, _midwest, _south, _city)):
+    if not any(f(c, kind, w, h) for f in (_road_hazard, _north, _midwest, _south, _city, _people)):
         raise ValueError(f"sem passo para {kind}")
     c.outline()
     return c
@@ -1703,8 +1710,8 @@ def _shrub(c, w, h, rng, leaf="2f8f3a", shadow="226b30", flowers=True):
 
 def main():
     rng = random.Random(1234)
-    sprites = {k: draw(k, rng) for k in [*SIZES, *scenery_city.SIZES]}
-    for k in GAIT:
+    sprites = {k: draw(k, rng) for k in [*SIZES, *scenery_city.SIZES, *scenery_people.SIZES]}
+    for k in [*GAIT, *scenery_people.SIZES]:
         for i in range(GAIT_FRAMES):
             sprites[f"{k}_walk{i}"] = walk_frame(k, i)
     # Empacotamento simples em prateleiras.

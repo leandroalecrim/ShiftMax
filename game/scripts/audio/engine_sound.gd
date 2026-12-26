@@ -37,6 +37,7 @@ const SILENT_DB := -80.0
 const JOLTS := {
 	RoadHazard.MANHOLE: ["manhole_open", -2.0],
 	RoadHazard.LID: ["manhole_lid", -1.0],
+	RoadCrossing.PERSON: ["tire_yelp", -3.0],
 	"curb": ["curb_hit", 0.0],
 	"curb_touch": ["curb_hit", -5.0],
 	"curb_drop": ["curb_drop", -4.0],
@@ -60,6 +61,7 @@ var _last_speed := 0.0
 var _skid_time := 0.0
 var _boosts := 0  ## Impulsos já ouvidos ([member CarPhysics.boost_count]).
 var _was_crashed := false
+var _was_floating := false  ## Aquaplanando no quadro anterior.
 var _was_flipping := false
 var _landings := 0
 
@@ -241,6 +243,9 @@ func _play_events(car: CarPhysics, running: bool) -> void:
 		var usual := ["flip_land2", -4.0 if car.jolt_power >= 1.0 else -12.0]
 		var jolt: Array = JOLTS.get(car.jolt_kind, usual)
 		Audio.play(jolt[0], randf_range(1.0, 1.15), level + CRASH_DB + jolt[1])
+	if car.aqua > 0.0 and not _was_floating:
+		Audio.play("puddle", randf_range(0.95, 1.08), level + CRASH_DB - 3.0)
+	_was_floating = car.aqua > 0.0
 	if flipping:
 		_play_landings(CarTumble.flip_landings(car.tumble_progress()), level)
 	_was_flipping = flipping

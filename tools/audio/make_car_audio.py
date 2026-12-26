@@ -3,7 +3,8 @@
 original, sintetizado). Os outros efeitos ficam em make_audio.py.
 
 Uso: python3 tools/audio/make_car_audio.py   (precisa de numpy)
-Saída: game/assets/audio/sfx/{engine,skid,flip,manhole,curb}_*.wav e sidewalk.wav, 22050 Hz, mono, 16 bits.
+Saída: game/assets/audio/sfx/{engine,skid,flip,manhole,curb}_*.wav, sidewalk.wav,
+puddle.wav e tire_yelp.wav, 22050 Hz, mono, 16 bits.
 
 Os laços fecham sem clique porque tudo neles é periódico: os filtros são
 aplicados por FFT na volta inteira do laço (convolução circular). Cada arquivo
@@ -360,6 +361,29 @@ def curbs():
     write("sidewalk", x, -16.0)
 
 
+def surprises():
+    # Poça em alta: a pancada da água, o lençol que se abre e os respingos.
+    rng = rng_for("puddle")
+    n = int(0.9 * RATE)
+    sheet = filtered(rng.standard_normal(n), lambda f: high(f, 350) * low(f, 4200))
+    x = sheet / np.std(sheet) * (decaying(n, 0.0, 5.5) + 0.5 * decaying(n, 0.1, 7))
+    x *= np.clip(1 + 0.35 * wander(rng, n, 22), 0.2, 2.0)
+    x += thump(n, 110, 50, 16) * 1.3
+    x += debris(rng, n, 26, 0.2, 0.75, 1400, 4200) * 0.25
+    write("puddle", np.tanh(x * 0.8) * ending(n, 0.25), -17.0)
+    # Freada de susto: o pneu canta curto e agudo, caindo de tom.
+    rng = rng_for("tire_yelp")
+    n = int(0.55 * RATE)
+    t = np.arange(n) / RATE
+    tone = 1050 - 330 * t / 0.55 + 18 * wander(rng, n, 24)
+    phase = 2 * np.pi * np.cumsum(tone) / RATE
+    x = np.sin(phase) + 0.5 * np.sin(2 * phase + 0.4) + 0.25 * np.sin(3 * phase)
+    rub = filtered(rng.standard_normal(n), lambda f: resonances(f, [(900, 260, 1.0), (1900, 600, 0.6)]))
+    x = x * 0.6 + rub / np.std(rub) * 0.6
+    x *= np.minimum(t / 0.03, 1.0) * np.exp(-3.0 * t)
+    write("tire_yelp", np.tanh(x) * ending(n, 0.2), -18.0)
+
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     engines()
@@ -367,3 +391,4 @@ if __name__ == "__main__":
     flips()
     manholes()
     curbs()
+    surprises()

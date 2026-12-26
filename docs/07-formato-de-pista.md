@@ -77,12 +77,16 @@ Cada corrida de `championship.json` pode ter dois campos com o que é típico da
   - `fallen_rock`: batida de verdade (a toda e de frente, capota).
   - Bichos (`donkey`, `zebu`, `hereford`, `caiman`, `capybara`, `anteater`, `maned_wolf`, `coati`, `stray_dog`): têm o tamanho proporcional ao carro, atravessam devagar e correm para o acostamento quando um carro chega perto (0,6 s antes), voltando depois. Se ainda assim houver batida, o carro perde velocidade e o bicho sai ileso.
 - Pedra e bicho só aparecem onde dá para ver de longe e desviar, com uma placa amarela antes. Sempre sobra pelo menos uma faixa livre, e os rivais também desviam.
+- **`dryness`** (`RoadCracks`): de 0 (úmido) a 1 (sertão), quanto o clima do lugar racha o asfalto; sem o campo, 0,25. As rachaduras são sorteadas pela semente, os remendos as cobrem e só mudam o visual.
+- **Aquaplanagem**: acima de 60% da máxima, a `puddle` faz o carro escorregar de leve para o lado e tira parte do volante por cerca de 0,7 s. Os pneus de chuva cortam um quarto do efeito.
 - **Pintura das faixas** (`RoadPaint`): também não tem campo. Cada linha é sorteada em trechos de 18 a 60 segmentos: boa, desbotada, falhada, torta ou repintada fora do lugar, com os pesos de `STATES`. Em cima dos remendos não há pintura. Só muda o visual.
 - **Remendos** (`RoadPatches`): não têm campo. São sorteados pela semente em todo trecho de asfalto, com mais deles nas ruas de cidade e nas corridas com mais `pothole`. Só mudam o visual.
 
 ## Ruas de cidade
 
 `"streets": [3, 280]` na corrida cria 3 trechos de 280 segmentos com calçada e prédios colados dos dois lados (`CityStreets`). Neles o cenário solto do tema dá lugar aos prédios e ao que fica na calçada; as placas continuam e os balizadores saem. O tema pode trocar as listas `[[tipo, peso], ...]` com `street_buildings` e `street_props`. Lombada, bueiro, obra e vira-lata procuram esses trechos. Os desenhos estão em `tools/art/scenery_city.py`; os prédios mostram a fachada da rua à esquerda e são espelhados do outro lado, por isso não têm letreiros.
+
+Cada 95 segmentos de rua, mais ou menos, ganham uma faixa de pedestres (`RoadCrossing`), longe dos obstáculos e com placa antes. De uma a três pessoas esperam na calçada e correm para o outro lado quando o primeiro carro está a 1,2 a 1,8 s. Elas nunca são atropeladas: com um carro em cima, aceleram ou voltam; se ele desviar para cima delas, saltam para longe e o carro perde 30% da velocidade, sem dano.
 
 Nesses trechos a zebra dá lugar a sarjeta, meio-fio e calçada com altura (`CityCurb`), irregulares e sem pintura. O piso muda de um lote para o outro, com os pesos de `PAVINGS`. O degrau vale também para os rivais:
 

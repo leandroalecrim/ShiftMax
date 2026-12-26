@@ -85,6 +85,14 @@ const FLIP_KEEP := 0.37
 const SPIN_DAMAGE := 0.12
 const FLIP_DAMAGE := 0.27
 
+## Aquaplanagem: passando rápido numa poça, os pneus flutuam um instante. O
+## volante responde menos e o carro escorrega de leve para o lado.
+const AQUA_SPEED := 0.6  ## Fração da máxima a partir da qual acontece.
+const AQUA_TIME := 0.7  ## Segundos até os pneus voltarem a pegar.
+const AQUA_STEER := 0.65  ## Quanto do volante se perde.
+const AQUA_DRIFT := 0.3  ## Meias larguras por segundo.
+const AQUA_RAIN_TIRES := 0.75  ## Os pneus de chuva cortam um quarto do efeito.
+
 var position := 0.0
 var x := 0.0
 var speed := 0.0
@@ -107,6 +115,8 @@ var jolt_kind := ""  ## O que o carro pegou por último (veja [RoadHazard] e [Ci
 var curb := CityCurb.NONE  ## Contato com o meio-fio: raspando ou em cima da calçada.
 var surface := ""  ## Piso embaixo do carro (veja [RoadSurface]; "" = asfalto).
 var patch := ""  ## Mancha embaixo do carro (veja [RoadHazard]; "" = nenhuma).
+var aqua := 0.0  ## Aquaplanagem: 1 = acabou de flutuar, 0 = pneus no chão.
+var aqua_dir := 1.0  ## Lado para onde o carro escorrega.
 var ground_grip := 1.0  ## Aderência do piso e da mancha.
 var nudge := 0.0  ## Velocidade lateral de um empurrão (batida), que se esvai.
 var gearbox := Gearbox.new()
@@ -318,7 +328,8 @@ func update(dt: float, input: CarInput, track: Track, player_z: float) -> void:
 
 	position = fposmod(position + speed * dt, track.length())
 	var from_x := x
-	x += dx * steer
+	_aquaplane(dt, seg)
+	x += dx * steer * (1.0 - AQUA_STEER * aqua) + aqua_dir * AQUA_DRIFT * aqua * percent * dt
 	x -= dx * percent * seg.curve * CENTRIFUGAL / current_grip()
 	if nudge != 0.0:
 		x += nudge * dt
@@ -392,6 +403,22 @@ func update(dt: float, input: CarInput, track: Track, player_z: float) -> void:
 	_check_collisions(seg, track, player_z)
 	x = clampf(x, -X_LIMIT, X_LIMIT)
 	speed = clampf(speed, 0.0, MAX_SPEED * NITRO_SPEED)
+
+
+## Começa a aquaplanagem numa poça e a desfaz aos poucos fora dela.
+func _aquaplane(dt: float, seg: Dictionary) -> void:
+	aqua = maxf(aqua - dt / AQUA_TIME, 0.0)
+	if patch != "puddle" or speed_percent() < AQUA_SPEED or is_tumbling():
+		return
+	if aqua <= 0.0:
+		# Segue para onde já ia: o lado do volante ou o de fora da curva.
+		if absf(steer) > 0.1:
+			aqua_dir = signf(steer)
+		elif seg.curve != 0.0:
+			aqua_dir = -signf(seg.curve)
+		else:
+			aqua_dir = 1.0 if x < 0.0 else -1.0
+	aqua = AQUA_RAIN_TIRES if rain_tires else 1.0
 
 
 func _check_collisions(seg: Dictionary, track: Track, player_z: float) -> void:

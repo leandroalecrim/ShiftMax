@@ -22,6 +22,8 @@ var segments: Array[Dictionary] = []
 var pole_sides: Array[float] = []
 ## Obstáculos sobre a pista. Veja [RoadHazard].
 var hazards: Array[Dictionary] = []
+## Faixas de pedestres, com quem atravessa. Veja [RoadCrossing].
+var crossings: Array[Dictionary] = []
 
 
 ## Comprimento total da pista em unidades de mundo.

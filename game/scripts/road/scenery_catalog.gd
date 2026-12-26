@@ -122,6 +122,12 @@ const TYPES := {
 	"manhole_closed": {"w": 600.0, "h": 230.0, "solid": false},
 	"sign_bump": {"w": 460.0, "h": 860.0, "solid": true},
 	"sign_works": {"w": 460.0, "h": 860.0, "solid": true},
+	"sign_crossing": {"w": 460.0, "h": 860.0, "solid": true},
+	# Pedestres (veja RoadCrossing).
+	"ped_fan": {"w": 360.0, "h": 500.0, "solid": false, "shadow": true},
+	"ped_dress": {"w": 360.0, "h": 500.0, "solid": false, "shadow": true},
+	"ped_student": {"w": 360.0, "h": 500.0, "solid": false, "shadow": true},
+	"ped_office": {"w": 360.0, "h": 500.0, "solid": false, "shadow": true},
 }
 
 const ATLAS_PATH := "res://assets/sprites/scenery.png"
