@@ -25,6 +25,7 @@ var best_lap_time := 0.0  ## 0 = ainda sem volta completa.
 var money := 0  ## Dinheiro das moedas pegas na pista.
 var last_bonus := RoadBonus.Kind.NITRO  ## Último bônus pego (veja [member bonus_count]).
 var bonus_count := 0  ## Bônus pegos na corrida.
+var slipstream := Slipstream.new()  ## Vácuo atrás dos rivais (só jogadores).
 var _last_z := 0.0
 ## Estado no tique de física anterior, para o desenho interpolar entre tiques.
 var _prev_position := 0.0

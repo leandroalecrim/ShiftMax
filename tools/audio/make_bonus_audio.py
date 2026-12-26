@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
-"""Gera o som da garrafa de nitro da pista, `pickup_nitro` (original,
-sintetizado). A moeda usa o `coin`, de make_audio.py.
+"""Gera os sons dos bônus de pista e do vácuo (tudo original, sintetizado):
+`pickup_nitro` (garrafa enchendo), `draft_wind` (laço do vento atrás do rival)
+e `draft_boost` (sopro do embalo). A moeda usa o `coin`, de make_audio.py.
 
 Uso: python3 tools/audio/make_bonus_audio.py   (precisa de numpy)
 """
+import math
 import os
 
 import numpy as np
 
-from make_audio import RATE, ROOT, env, freq, lowpass, place, square, write
+from make_audio import RATE, ROOT, env, freq, lowpass, place, square, t_axis, write
 
 
 def pickup_nitro():
@@ -24,6 +26,30 @@ def pickup_nitro():
     return buf
 
 
+def draft_wind():
+    # Ar passando rápido: ruído sem grave nem chiado, com o fim emendado no começo.
+    rng = np.random.default_rng(9)
+    n, fade = int(1.6 * RATE), int(0.3 * RATE)
+    air = rng.uniform(-1, 1, n + fade)
+    air = lowpass(air, 0.22)
+    air -= lowpass(air, 0.05)
+    t = np.linspace(0, math.pi / 2, fade)
+    air[:fade] = air[:fade] * np.sin(t) + air[n:] * np.cos(t)
+    return air[:n]
+
+
+def draft_boost():
+    # Sopro que se abre depressa e some.
+    rng = np.random.default_rng(10)
+    t = t_axis(0.8)
+    air = rng.uniform(-1, 1, len(t))
+    low, high = lowpass(air, 0.1), lowpass(air, 0.35)
+    open_up = np.minimum(1, t * 6)
+    return (low * (1 - open_up) * 2 + (high - low) * open_up) * np.minimum(1, t * 14) * np.exp(-t * 4)
+
+
 if __name__ == "__main__":
     out = os.path.join(ROOT, "sfx")
     write(os.path.join(out, "pickup_nitro.wav"), pickup_nitro(), 0.55)
+    write(os.path.join(out, "draft_wind.wav"), draft_wind(), 0.5)
+    write(os.path.join(out, "draft_boost.wav"), draft_boost(), 0.6)

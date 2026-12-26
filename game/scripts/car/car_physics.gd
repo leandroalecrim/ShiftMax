@@ -51,6 +51,7 @@ const NITRO_DURATION := 3.0
 const NITRO_SPEED := 1.24  ## Multiplicador da velocidade máxima (referência: 165/132 mph).
 ## Com nitro a aceleração é constante (referência: de 132 a 165 mph em ~1,7 s).
 const NITRO_ACCEL := MAX_SPEED * 0.15
+const DRAFT_ACCEL := MAX_SPEED * 0.1  ## Aceleração mínima no embalo do vácuo.
 const DEFAULT_NITRO_CHARGES := 3
 const MAX_NITRO_CHARGES := 8  ## Limite com as cargas pegas na pista (referência).
 const KMH_AT_MAX_SPEED := 212.0  ## Referência: carro de fábrica a 132 mph.
@@ -104,6 +105,9 @@ var speed := 0.0
 var nitro_charges := DEFAULT_NITRO_CHARGES
 var nitro_time := 0.0
 var boost_count := 0  ## Impulsos de nitro já começados nesta corrida.
+var draft := 1.0  ## Multiplica a velocidade máxima no vácuo (veja [Slipstream]).
+var draft_time := 0.0  ## Segundos que restam do embalo do vácuo.
+var draft_count := 0  ## Embalos do vácuo já começados nesta corrida.
 var offroad := false
 var crashed := false  ## Bateu em algo neste quadro.
 var steer := 0.0  ## Direção suavizada (move o carro e anima o desenho).
@@ -353,6 +357,8 @@ func update(dt: float, input: CarInput, track: Track, player_z: float) -> void:
 	if boosting:
 		nitro_time = maxf(nitro_time - dt, 0.0)
 		top_speed *= NITRO_SPEED
+	else:
+		top_speed *= draft
 
 	# O carro perde o embalo aos poucos na subida; a queda rápida é só da curva.
 	var corner_top := top_speed
@@ -379,6 +385,8 @@ func update(dt: float, input: CarInput, track: Track, player_z: float) -> void:
 			gain = NITRO_ACCEL * power
 		else:
 			gain = _accel(speed / top_speed) * power * accel_mult
+			if draft_time > 0.0:
+				gain = maxf(gain, DRAFT_ACCEL * power)
 		gain *= gearbox.accel_factor(speed, top_speed)
 		speed = minf(speed + gain * input.accelerate * dt, gear_top)
 	else:

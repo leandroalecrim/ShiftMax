@@ -32,7 +32,13 @@ Cada mecânica traz: **o que observamos na referência** (só como inspiração 
   - **Garrafa de nitro** (no máximo 1 por pista): +1 carga, uma vez por corrida.
   - **Moedas** (uma fila de 3 ou 4, só no campeonato): $500 cada, somadas ao saldo no fim da corrida.
   - Os rivais não pegam bônus. Em dois jogadores, garrafa pega por um some para o outro.
-  - Sem bônus de velocidade: a faixa de turbo foi retirada.
+  - Sem bônus de velocidade na pista: no lugar dele há o vácuo (2.3.2).
+
+### 2.3.2 Vácuo
+- Seguir um rival de perto (até 24 segmentos) e na mesma linha enche o vácuo em 2 s; riscos de vento e um letreiro mostram quando está cheio (`Slipstream`, `SlipstreamFx`).
+- Atrás do rival o carro já ganha até 3% de velocidade máxima. Com o vácuo cheio, sair de trás dá +10% por 2,5 s, sem gastar nitro.
+- Bater perde o vácuo; sair antes da hora o esvazia. Não funciona devagar (abaixo de 55% da máxima) nem fora da pista.
+- Só os jogadores usam. Em dois jogadores, um pode pegar o vácuo do outro.
 
 ## 2.4 Corrida
 - **20 carros** na pista (jogadores + IA).

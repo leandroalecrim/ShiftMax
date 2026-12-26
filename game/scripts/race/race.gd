@@ -150,6 +150,8 @@ func update(dt: float, player_inputs: Dictionary) -> void:
 			r.lean = lerpf(r.lean, r.car.steer, minf(dt * CarSprite.LEAN_SMOOTH, 1.0))
 	_resolve_car_collisions(length)
 	for r in racers:
+		if r.is_player:
+			r.slipstream.update(r, racers, length, dt)
 		if r.track_laps(length):
 			r.record_lap(clock)
 		if r.lap > laps and not r.finished:
