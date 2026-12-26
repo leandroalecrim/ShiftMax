@@ -3,7 +3,7 @@
 original, sintetizado). Os outros efeitos ficam em make_audio.py.
 
 Uso: python3 tools/audio/make_car_audio.py   (precisa de numpy)
-Saída: game/assets/audio/sfx/{engine,skid,flip,manhole}_*.wav, 22050 Hz, mono, 16 bits.
+Saída: game/assets/audio/sfx/{engine,skid,flip,manhole,curb}_*.wav e sidewalk.wav, 22050 Hz, mono, 16 bits.
 
 Os laços fecham sem clique porque tudo neles é periódico: os filtros são
 aplicados por FFT na volta inteira do laço (convolução circular). Cada arquivo
@@ -321,9 +321,49 @@ def manholes():
     write("manhole_open", np.tanh(x * 1.1) * ending(n, 0.3), -15.0)
 
 
+def curbs():
+    # Batida no meio-fio: pneu e roda contra o concreto, seco e grave.
+    rng = rng_for("curb_hit")
+    n = int(0.6 * RATE)
+    x = thump(n, 165, 55, 15) * 1.2
+    stone = filtered(rng.standard_normal(n), lambda f: resonances(f, [(240, 90, 1.0), (620, 200, 0.7), (1500, 500, 0.4)]))
+    x += stone / np.std(stone) * decaying(n, 0.0, 45) * 0.5
+    x += iron(rng, n, 0.012, 540, 26) * 0.35  # a roda
+    x += debris(rng, n, 10, 0.05, 0.3, 900, 2600) * 0.1
+    write("curb_hit", np.tanh(x * 1.3) * ending(n, 0.2), -15.0)
+    # Descendo da calçada: duas quedas macias da suspensão.
+    rng = rng_for("curb_drop")
+    n = int(0.45 * RATE)
+    x = thump(n, 120, 48, 16) + np.roll(thump(n, 110, 46, 18), int(0.09 * RATE)) * 0.7
+    slap = filtered(rng.standard_normal(n), lambda f: high(f, 200) * low(f, 1100))
+    x += slap / np.std(slap) * decaying(n, 0.0, 60) * 0.3
+    write("curb_drop", np.tanh(x * 1.2) * ending(n, 0.15), -16.0)
+    # Raspando: borracha no concreto, com a aspereza passando.
+    rng = rng_for("curb_scrape")
+    d = 2.0
+    n = len(t_axis(d))
+    rub = filtered(rng.standard_normal(n), lambda f: resonances(f, [(380, 160, 1.0), (900, 300, 0.8), (1900, 700, 0.35)]))
+    rub *= np.clip(1 + 0.5 * wander(rng, n, 30), 0.1, 2.4)
+    grit = np.where(rng.random(n) < 0.004, rng.standard_normal(n), 0.0)
+    grit = filtered(grit, lambda f: resonances(f, [(1300, 500, 1.0), (2600, 900, 0.6)]))
+    write("curb_scrape", rub / np.std(rub) + grit / np.std(grit) * 0.5, -16.0)
+    # Na calçada: ronco baixo e as juntas das placas, "tum-tum", sem parar.
+    rng = rng_for("sidewalk")
+    n = len(t_axis(d))
+    x = filtered(rng.standard_normal(n), lambda f: high(f, 60) * low(f, 420))
+    x = x / np.std(x) * 0.55
+    for k in range(12):
+        for shift, gain in ((0.0, 1.0), (0.055, 0.75)):
+            hit = thump(int(0.12 * RATE), 135 * rng.uniform(0.94, 1.06), 70, 34) * gain * 2.4
+            at = int((k / 12 + shift / d) * n)
+            x[(at + np.arange(len(hit))) % n] += hit
+    write("sidewalk", x, -16.0)
+
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     engines()
     skids()
     flips()
     manholes()
+    curbs()

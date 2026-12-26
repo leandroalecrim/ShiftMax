@@ -149,9 +149,17 @@ static func _draw_end(
 		road.strip(slice, patch.from, patch.to, patch.from, patch.to, color)
 
 
+## Fração da altura na tela que fica a [param t] (0 a 1) do comprimento do
+## segmento: por causa da perspectiva, o meio dele não é o meio do desenho.
+static func screen_share(item: Dictionary, t: float) -> float:
+	var near: float = item.p1.depth
+	var far: float = item.p2.depth
+	return t * far / maxf(lerpf(near, far, t), 0.001)
+
+
 ## Ponto do chão a [param t] (0 a 1) do comprimento do segmento, com perspectiva.
 static func _between(item: Dictionary, t: float) -> Dictionary:
 	var p1: Dictionary = item.p1
 	var p2: Dictionary = item.p2
-	var k: float = t * p1.depth / maxf(lerpf(p2.depth, p1.depth, t), 0.001)
+	var k := screen_share(item, t)
 	return {"x": lerpf(p1.x, p2.x, k), "y": lerpf(p1.y, p2.y, k), "w": lerpf(p1.w, p2.w, k)}

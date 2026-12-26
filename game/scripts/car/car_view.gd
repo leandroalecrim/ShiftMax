@@ -6,6 +6,8 @@ const PLAYER_COLOR := Color("1e9bd7")
 const SMOKE := Color(0.35, 0.35, 0.35, 0.6)
 const JOLT_HOP := 5.0  ## Pixels.
 const JOLT_TIME := 0.22  ## Segundos.
+const CAR_UNITS := CarPhysics.CAR_WIDTH * Track.ROAD_WIDTH  ## Largura em unidades de mundo.
+const STEP_SPEED := 220.0  ## Pixels por segundo ao subir e descer da calçada.
 const SMOKE_FROM := 0.5  ## Dano a partir do qual sai fumaça.
 
 var color := PLAYER_COLOR
@@ -35,6 +37,7 @@ var _braking := false
 var _bounce := 0.0
 var _jolt := 0.0  ## Pulo do carro depois de um buraco (1 = acabou de cair).
 var _jolt_power := 1.0
+var _lift := 0.0  ## Altura da calçada embaixo do carro, em pixels.
 var _wheel := 0  ## Fase do giro das rodas.
 var _time := 0.0
 var _damage := 0.0
@@ -71,11 +74,16 @@ func update_from(car: CarPhysics, braking: bool, delta: float) -> void:
 		_jolt_power = car.jolt_power
 	if car.crashed:
 		shake = 3.0
-	_bounce = 0.0
 	var px := float(PixelDetail.factor)
+	var step := 0.0
+	if car.curb == CityCurb.SIDEWALK:
+		step = CityCurb.HEIGHT * car_scale * CarSprite.BASE_WIDTH / CAR_UNITS
+	_lift = move_toward(_lift, step, delta * STEP_SPEED * px)
+	_bounce = 0.0
 	if car.speed > 1.0 and _tumble == CarPhysics.Tumble.NONE:
 		_bounce = roundf(sin(_time * 40.0) * shake * car.speed_percent() * px)
 		_bounce -= roundf(sin(_jolt * PI) * JOLT_HOP * _jolt_power * px)
+	_bounce -= roundf(_lift)
 	_jolt = move_toward(_jolt, 0.0, delta / (JOLT_TIME * sqrt(_jolt_power)))
 	_emit(car, braking, delta)
 	particles.step(delta, -_steer * car.speed_percent() * 140.0)
@@ -163,7 +171,10 @@ func _emit(car: CarPhysics, braking: bool, delta: float) -> void:
 					true
 				)
 		# Poeira fora da pista.
-		if (car.offroad or loose) and pct > 0.08 and p.chance(0.4 + pct):
+		var walking := car.curb == CityCurb.SIDEWALK
+		if car.curb == CityCurb.SCRAPE and pct > 0.1:
+			_scrape(base, signf(car.x), pct)
+		if ((car.offroad and not walking) or loose) and pct > 0.08 and p.chance(0.4 + pct):
 			var puff := 1.5 if dry_heat else 1.0
 			var tire2: Vector2 = tires[p._rng.randi() % 2]
 			var out2 := signf(tire2.x - base.x)
@@ -226,6 +237,24 @@ func _emit(car: CarPhysics, braking: bool, delta: float) -> void:
 				380.0
 			)
 	_spark_cooldown -= delta
+
+
+## Pneu raspando no meio-fio, do lado [param side]: fumaça e faíscas da roda.
+func _scrape(base: Vector2, side: float, pct: float) -> void:
+	var p := particles
+	var k := _particle_scale()
+	var at := base + Vector2(side * p.randf_range(38, 44), p.randf_range(-8, -1)) * k
+	var spark := p.chance(0.5)
+	p.emit(
+		at,
+		Vector2(-side * p.randf_range(5, 60), p.randf_range(-110, -20) * pct) * k,
+		p.randf_range(0.2, 0.4),
+		(2.0 if spark else 4.0) * k,
+		(1.0 if spark else 11.0) * k,
+		CarParticles.SPARK if spark else CarParticles.SMOKE,
+		true,
+		260.0 if spark else 0.0
+	)
 
 
 ## Lama, água, areia ou grão que os pneus levantam ao passar numa mancha.

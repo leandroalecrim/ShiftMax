@@ -103,7 +103,8 @@ var tumble_decel := 0.0  ## Unidades/s² perdidas enquanto está sem controle.
 var hazard_cooldown := 0.0  ## Segundos até outro obstáculo da pista poder pegar.
 var jolted := false  ## Caiu num buraco ou passou numa lombada neste quadro.
 var jolt_power := 1.0  ## Tamanho do pulo desse solavanco (1 = buraco).
-var jolt_kind := ""  ## O que o carro pegou por último (veja [RoadHazard]).
+var jolt_kind := ""  ## O que o carro pegou por último (veja [RoadHazard] e [CityCurb]).
+var curb := CityCurb.NONE  ## Contato com o meio-fio: raspando ou em cima da calçada.
 var surface := ""  ## Piso embaixo do carro (veja [RoadSurface]; "" = asfalto).
 var patch := ""  ## Mancha embaixo do carro (veja [RoadHazard]; "" = nenhuma).
 var ground_grip := 1.0  ## Aderência do piso e da mancha.
@@ -316,6 +317,7 @@ func update(dt: float, input: CarInput, track: Track, player_z: float) -> void:
 	crash_cooldown = maxf(crash_cooldown - dt, 0.0)
 
 	position = fposmod(position + speed * dt, track.length())
+	var from_x := x
 	x += dx * steer
 	x -= dx * percent * seg.curve * CENTRIFUGAL / current_grip()
 	if nudge != 0.0:
@@ -376,6 +378,7 @@ func update(dt: float, input: CarInput, track: Track, player_z: float) -> void:
 		# Sem controle a velocidade cai em ritmo constante (não só o DECEL).
 		speed = maxf(0.0, start_speed - tumble_decel * dt)
 
+	CityCurb.touch(self, seg, from_x, start_speed, dt)
 	offroad = absf(x) > 1.0
 	if offroad and speed > OFFROAD_LIMIT:
 		# Na grama o acelerador não vence: perde velocidade até o limite.

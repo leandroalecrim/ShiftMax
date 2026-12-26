@@ -96,3 +96,13 @@ func _draw() -> void:
 		var at := (center + (sun - center) * float(flare[0])).round()
 		var color: Color = flare[2]
 		draw_circle(at, roundf(size.y * float(flare[1])), Color(color, color.a * glare))
+
+
+## Poça de miragem: o céu refletido no asfalto quente, só ao longe.
+static func draw_mirage(road: RoadRenderer, item: Dictionary) -> void:
+	var pool := mirage(item.seg.index, item.p1.depth)
+	var alpha := pool.z * road.heat_level()
+	if alpha <= 0.0:
+		return
+	var sky: Color = road.palette.sky_top.lerp(road.palette.sky_horizon, 0.75)
+	road.strip(item, pool.x, pool.y, pool.x, pool.y, Color(sky, alpha))

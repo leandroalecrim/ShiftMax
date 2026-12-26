@@ -24,7 +24,7 @@ const LAMP_WARM := Color(1.0, 0.88, 0.66)
 const LAMP_GLOW := Color(1.0, 0.8, 0.45, 0.09)
 const WIRE_COLOR := Color("565c72")
 
-## Cores padrão; cada região pode trocar qualquer uma com [method set_palette].
+## Cores padrão; cada região pode trocar qualquer uma com [method set_look].
 const DEFAULT_PALETTE := {
 	"sky_top": Color("1f4fa3"),
 	"sky_horizon": Color("a8dcf2"),
@@ -134,7 +134,7 @@ func _ready() -> void:
 	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 
 
-func set_palette(overrides: Dictionary) -> void:
+func _set_palette(overrides: Dictionary) -> void:
 	palette = DEFAULT_PALETTE.merged(RoadSurface.ground_colors())
 	for key in overrides:
 		if palette.has(key):
@@ -142,7 +142,7 @@ func set_palette(overrides: Dictionary) -> void:
 
 
 ## Aplica um clima de `data/weather.json` sobre a paleta atual. Chame depois
-## de [method set_palette].
+## de [method set_look].
 func apply_weather(weather: Dictionary) -> void:
 	var tint: Dictionary = weather.get("tint", {})
 	sprite_dim = float(tint.get("amount", 0.0))
@@ -227,7 +227,7 @@ func headlight_level() -> float:
 func _compose(
 	theme_palette: Dictionary, weather: Dictionary, period: Dictionary, darkness: float
 ) -> Dictionary:
-	set_palette(theme_palette)
+	_set_palette(theme_palette)
 	apply_weather(weather)
 	var weather_palette: Dictionary = weather.get("palette", {})
 	var tint: Dictionary = period.get("tint", {})
@@ -452,6 +452,10 @@ func _draw() -> void:
 	for i in _projected.size():
 		if _projected[i].visible:
 			_draw_segment(_projected[i], size, fog_amount(i))
+	for i in range(_projected.size() - 1, -1, -1):
+		if _projected[i].visible and _projected[i].seg.has("curb"):
+			var glow := float(_projected[i].seg.get("lamp_light", 0.0)) * night_level
+			CityCurb.draw(self, _projected[i], fog_amount(i), glow)
 	ground_texture.flush(self)
 	_flush_ground()
 	# Cenário de trás para a frente para sobrepor corretamente.
@@ -610,8 +614,9 @@ func _draw_segment(item: Dictionary, size: Vector2, fog := 0.0) -> void:
 
 	# Perto de um poste aceso a pista recupera as cores que a noite tirou.
 	var light := float(seg.get("lamp_light", 0.0)) * night_level
-	if seg.has("street"):
-		CityStreets.draw_ground(self, item, fog, light)
+	var street: bool = seg.has("curb")
+	if street:
+		CityCurb.draw_ground(self, item, fog, light)
 	var r1: float = p1.w / maxf(6.0, 2.0 * lanes)
 	var r2: float = p2.w / maxf(6.0, 2.0 * lanes)
 	var paved: bool = not seg.has("surface")
@@ -620,8 +625,9 @@ func _draw_segment(item: Dictionary, size: Vector2, fog := 0.0) -> void:
 		rumble = lit("rumble_dark" if dark else "rumble_light", fog, light)
 	else:
 		rumble = lit(seg.surface + "_mark", fog, light)
-	_quad(p1.x - p1.w - r1, p1.y, p1.x - p1.w, p2.x - p2.w, p2.y, p2.x - p2.w - r2, rumble)
-	_quad(p1.x + p1.w, p1.y, p1.x + p1.w + r1, p2.x + p2.w + r2, p2.y, p2.x + p2.w, rumble)
+	if not street:
+		_quad(p1.x - p1.w - r1, p1.y, p1.x - p1.w, p2.x - p2.w, p2.y, p2.x - p2.w - r2, rumble)
+		_quad(p1.x + p1.w, p1.y, p1.x + p1.w + r1, p2.x + p2.w + r2, p2.y, p2.x + p2.w, rumble)
 	if paved:
 		RoadSurface.pave(self, item, lit("road_dark" if dark else "road_light", fog, light))
 		if seg.has("patches"):
@@ -642,8 +648,9 @@ func _draw_segment(item: Dictionary, size: Vector2, fog := 0.0) -> void:
 	if paved:
 		_quad(x1r - e1 * 2.0, p1.y, x1r - e1, x2r - e2, p2.y, x2r - e2 * 2.0, edge)
 	var gravel := _fogged(palette.grass_dark.darkened(0.25), fog)
-	_quad(x1l - r1 * 1.6, p1.y, x1l - r1, x2l - r2, p2.y, x2l - r2 * 1.6, gravel)
-	_quad(x1r + r1, p1.y, x1r + r1 * 1.6, x2r + r2 * 1.6, p2.y, x2r + r2, gravel)
+	if not street:
+		_quad(x1l - r1 * 1.6, p1.y, x1l - r1, x2l - r2, p2.y, x2l - r2 * 1.6, gravel)
+		_quad(x1r + r1, p1.y, x1r + r1 * 1.6, x2r + r2 * 1.6, p2.y, x2r + r2, gravel)
 
 	if paved and not dark and lanes > 1:
 		var l1: float = p1.w / maxf(32.0, 8.0 * lanes)
@@ -667,31 +674,12 @@ func _draw_segment(item: Dictionary, size: Vector2, fog := 0.0) -> void:
 	if seg.has("hazards"):
 		RoadHazard.draw_ground(self, item, fog, light)
 	if heat > 0.0 and paved:
-		_draw_mirage(item)
+		HotSun.draw_mirage(self, item)
 	for bonus: Dictionary in seg.get("bonus", []):
 		if bonus.kind == RoadBonus.Kind.TURBO:
 			_draw_turbo_pad(item, bonus, fog * 0.6)
 	if light > 0.0:
 		_draw_lamp_pools(item, fog)
-
-
-## Poça de miragem: o céu refletido no asfalto quente, só ao longe.
-func _draw_mirage(item: Dictionary) -> void:
-	var p1: Dictionary = item.p1
-	var p2: Dictionary = item.p2
-	var pool := HotSun.mirage(item.seg.index, p1.depth)
-	var alpha := pool.z * heat_level()
-	if alpha <= 0.0:
-		return
-	_quad(
-		p1.x + p1.w * pool.x,
-		p1.y,
-		p1.x + p1.w * pool.y,
-		p2.x + p2.w * pool.y,
-		p2.y,
-		p2.x + p2.w * pool.x,
-		Color(palette.sky_top.lerp(palette.sky_horizon, 0.75), alpha)
-	)
 
 
 ## Um segmento da faixa de turbo: placa escura com setas que acendem em
@@ -846,19 +834,22 @@ func _draw_grass_tufts(item: Dictionary, size: Vector2, fog: float) -> void:
 ## única chamada em [method _flush_ground] (centenas de polígonos por quadro
 ## custavam caro um a um).
 func _quad(bl: float, y1: float, br: float, tr: float, y2: float, tl: float, color: Color) -> void:
+	quad_points(Vector2(bl, y1), Vector2(br, y1), Vector2(tr, y2), Vector2(tl, y2), color)
+
+
+## Junta um quadrilátero qualquer ao chão, com os cantos em volta dele.
+func quad_points(a: Vector2, b: Vector2, c: Vector2, d: Vector2, color: Color) -> void:
 	var i := _ground_count
 	_ground_count += 6
 	if _ground_points.size() < _ground_count:
 		_ground_points.resize(_ground_count * 2)
 		_ground_colors.resize(_ground_count * 2)
-	var a := Vector2(bl, y1)
-	var c := Vector2(tr, y2)
 	_ground_points[i] = a
-	_ground_points[i + 1] = Vector2(br, y1)
+	_ground_points[i + 1] = b
 	_ground_points[i + 2] = c
 	_ground_points[i + 3] = a
 	_ground_points[i + 4] = c
-	_ground_points[i + 5] = Vector2(tl, y2)
+	_ground_points[i + 5] = d
 	for k in 6:
 		_ground_colors[i + k] = color
 
@@ -900,7 +891,7 @@ func _draw_scenery(item: Dictionary, size: Vector2) -> void:
 		return
 	for obj in seg.scenery:
 		var center_x: float = p1.x + px_per_unit * obj.offset * Track.ROAD_WIDTH
-		var bottom: float = p1.y
+		var bottom: float = p1.y - CityCurb.lift(seg, obj.offset, px_per_unit)
 		# Objetos com a base escondida atrás de um morro não são desenhados.
 		if bottom > item.clip + 1.0:
 			continue
@@ -954,7 +945,7 @@ func _draw_cars(item: Dictionary, cars: Array, size: Vector2) -> void:
 		var scale: float = lerpf(p1.scale, p2.scale, t)
 		var px_per_unit := scale * _scale_y(size) * BASE_ASPECT
 		var cx: float = lerpf(p1.x, p2.x, t) + px_per_unit * car.x * Track.ROAD_WIDTH
-		var by: float = lerpf(p1.y, p2.y, t)
+		var by: float = lerpf(p1.y, p2.y, t) - CityCurb.lift(item.seg, car.x, px_per_unit)
 		if by > bottom_clip + 1.0:
 			continue
 		var sprite_scale := (
