@@ -54,7 +54,7 @@ func test_pneu_so_derrapa_quando_forcado() -> void:
 	assert_near(car.skid_level(false, true), 0.0)
 	assert_near(car.skid_level(true, false), 1.0)
 	car.steer = 1.0
-	assert_true(car.skid_level(false, false) > 0.5, "curva fechada em alta")
+	assert_true(car.skid_level(false, false) > 0.0, "volante no fim em alta")
 	car.speed = CarPhysics.MAX_SPEED * 0.1
 	car.steer = 0.0
 	assert_true(car.skid_level(false, true) > 0.3, "arrancada")
@@ -67,3 +67,19 @@ func test_derrapada_muda_com_o_piso() -> void:
 	assert_near(EngineSound.skid_gains(true, false, false, false).road, 0.0)
 	assert_near(EngineSound.skid_gains(false, false, true, false).dirt, 1.0)
 	assert_true(EngineSound.skid_gains(true, false, false, true).road > 0.0, "rodopio na grama")
+
+
+func test_pneu_canta_na_curva_fechada_mesmo_com_pouco_volante() -> void:
+	var track := Track.load_json("res://data/tracks/teste.json")
+	var car := CarPhysics.new()
+	for seg in track.segments:
+		seg.curve = 6.0
+	# Na curva mais fechada o carro anda a 75% da máxima, com o volante no meio.
+	car.speed = CarPhysics.MAX_SPEED * 0.74
+	car.steer = 0.6
+	car.update(1.0 / 60.0, CarInput.new(), track, 0.0)
+	assert_true(car.skid_level(false, false) > 0.5, "curva fechada")
+	for seg in track.segments:
+		seg.curve = 2.0
+	car.update(1.0 / 60.0, CarInput.new(), track, 0.0)
+	assert_near(car.skid_level(false, false), 0.0)
