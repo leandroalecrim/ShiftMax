@@ -54,12 +54,13 @@ func test_letreiro_da_largada_diz_sol_forte_de_dia_e_ceu_limpo_a_noite() -> void
 	assert_eq(GridCutscene.icon_for("hot_sun", "night"), "w_night")
 
 
-func test_cidades_quentes_do_nordeste_tem_sol_forte() -> void:
+func test_cidades_quentes_tem_sol_forte() -> void:
 	var c := Championship.load_file()
 	var hot := []
 	for ri in c.region_count():
 		for ki in c.races_per_region():
 			if c.weather_for(ri, ki) == "hot_sun":
 				hot.append(String(c.race(ri, ki).name))
-	for city in ["Petrolina", "Juazeiro do Norte", "Canoa Quebrada", "Jericoacoara"]:
+	var northeast := ["Petrolina", "Juazeiro do Norte", "Canoa Quebrada", "Jericoacoara"]
+	for city: String in northeast + ["Mateiros", "Santarém", "Sinop", "Corumbá"]:
 		assert_true(city in hot, city)
