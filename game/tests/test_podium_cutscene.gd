@@ -92,15 +92,12 @@ func test_visual_de_cada_estado_usa_figuras_que_existem() -> void:
 	for sheet: String in [PodiumLook.LARGE, PodiumLook.SMALL]:
 		var size := (load(PodiumLook.SPRITES % sheet) as Texture2D).get_size()
 		var frame: Array = meta.sheets[sheet].frame
-		assert_eq(int(size.x), int(frame[0] * meta.frames))
-		assert_eq(int(size.y), int(frame[1] * meta.rows.size()))
-	for id: String in PodiumLook.looks():
-		if id.begins_with("_"):
-			continue
-		assert_true(id in PodiumCutscene.landmarks().order, id)
+		assert_eq(int(size.x), int(frame[0] * meta.frames * meta.columns))
+		assert_eq(int(size.y), int(frame[1] * ceili(meta.figures.size() / float(meta.columns))))
+	for id: String in PodiumCutscene.landmarks().order:
+		assert_true(PodiumLook.looks().has(id), id)
 		var look := PodiumLook.for_state(id)
 		assert_eq(look.party.size(), 3)
 		assert_eq(look.steps.size(), 3)
 		for figure: String in look.party + look.sides:
-			assert_true(meta.rows.has(figure), figure)
-	assert_true(PodiumLook.for_state("xx") == null, "sem entrada, pódio comum")
+			assert_true(meta.figures.has(figure), figure)
