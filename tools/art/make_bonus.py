@@ -4,7 +4,6 @@
 Uma linha por bônus, na ordem de RoadBonus.Kind, e uma coluna por quadro:
   0 nitro     cilindro azul com um raio na faixa branca e um brilho que passa
   1 dinheiro  moeda de ouro girando
-  2 turbo     duas setas para a frente que acendem de baixo para cima
 
 Saída: game/assets/sprites/bonus.png
 
@@ -26,8 +25,6 @@ BLUE = [(206, 238, 255), (110, 196, 255), (48, 140, 240), (28, 92, 196), (18, 54
 STEEL = [(240, 246, 250), (190, 200, 212), (132, 144, 160), (84, 94, 110)]
 LABEL = [(255, 255, 255), (232, 240, 248), (196, 208, 222), (150, 164, 184)]
 GOLD = [(255, 250, 190), (255, 222, 84), (244, 178, 36), (196, 124, 20), (132, 76, 16)]
-HOT = [(255, 252, 214), (255, 214, 74), (255, 138, 28), (226, 62, 24)]
-COLD = [(255, 176, 88), (232, 96, 30), (176, 48, 22), (118, 26, 20)]
 
 BOLT = ["....###", "...###.", "..###..", ".######", "...###.", "..###..", ".###...", ".#....."]
 DOLLAR = ["...##...", ".######.", "##.##.##", "##.##...", ".######.", "...##.##",
@@ -117,18 +114,6 @@ def coin(px, frame):
             px[x, y] = c
 
 
-def turbo(px, frame):
-    # Duas setas grossas; o brilho sobe da de baixo para a de cima.
-    for k, top in enumerate((24, 5)):
-        phase = (frame / FRAMES - 0.35 * k) % 1.0
-        colors = HOT if phase < 0.5 else COLD
-        for x in range(4, 44):
-            d = abs(x + 0.5 - CX)
-            y0 = top + int(d * 0.62)
-            for y in range(y0, y0 + 11):
-                px[x, y] = ramp(colors, (y - y0) / 11)
-
-
 def outline(img):
     """Contorno escuro de 1 pixel em volta do desenho."""
     src = img.copy().load()
@@ -143,8 +128,8 @@ def outline(img):
 
 
 def main():
-    sheet = Image.new("RGBA", (CELL * FRAMES, CELL * 3), (0, 0, 0, 0))
-    for row, paint in enumerate((nitro, coin, turbo)):
+    sheet = Image.new("RGBA", (CELL * FRAMES, CELL * 2), (0, 0, 0, 0))
+    for row, paint in enumerate((nitro, coin)):
         for frame in range(FRAMES):
             cell = Image.new("RGBA", (CELL, CELL), (0, 0, 0, 0))
             paint(cell.load(), frame)

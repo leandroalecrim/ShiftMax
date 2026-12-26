@@ -195,7 +195,7 @@ func refresh(delta: float) -> void:
 	notice.update_from(race, racer, delta)
 	if boost.update_from(car, delta):
 		InputSetup.rumble(player_number, 0.7, 0.35)
-		car_view.burst(boost.colors())
+		car_view.burst(BoostFx.COLORS)
 	if popup.update_from(racer, delta):
 		_celebrate_bonus()
 	var length := track.length()
@@ -313,8 +313,7 @@ func _other_cars(alpha: float) -> Array:
 					"lean": r.lean,
 					"model": r.model,
 					"wheel": CarSprite.wheel_phase(z),
-					"boosting": r.car.is_boosting(),
-					"turbo": r.car.turbo_time > 0.0,
+					"boosting": r.car.is_nitro_active(),
 					"tumble": r.car.tumble,
 					"tumble_progress": r.car.tumble_progress(),
 					"tumble_dir": r.car.tumble_dir,
