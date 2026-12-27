@@ -38,6 +38,23 @@ func test_ai_changes_lane_to_pass_slower_car() -> void:
 	assert_true(absf(fast.ai.target_x) > 0.1, "deve escolher outra faixa")
 
 
+func test_ai_changes_lane_to_pass_lapped_car() -> void:
+	var track := Track.new()
+	track.add_section(0, 400, 0, 0.0, 0.0)
+	var race := Race.new(track)
+	var fast := race.add_rival("Rápido", Color.RED, 1.0, 1.0, 0.0, 1)
+	var lapped := race.add_rival("Retardatário", Color.RED, 1.0, 1.0, 0.0, 2)
+	var length := track.length()
+	fast.place(1000.0, 0.0, length)
+	lapped.place(1000.0 + 6 * Track.SEGMENT_LENGTH, 0.0, length)
+	fast.lap = 3
+	fast.ai.target_x = 0.0
+	fast.car.speed = CarPhysics.MAX_SPEED
+	lapped.car.speed = CarPhysics.MAX_SPEED * 0.3
+	fast.ai.think(fast, race.racers, track, DT)
+	assert_true(absf(fast.ai.target_x) > 0.1, "deve desviar do retardatário")
+
+
 func test_ai_brakes_before_tight_curve() -> void:
 	var track := Track.new()
 	track.add_section(0, 20, 0, 0.0, 0.0)

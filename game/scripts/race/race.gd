@@ -217,7 +217,7 @@ func _resolve_car_collisions(length: float) -> void:
 		for b in racers:
 			if a == b:
 				continue
-			var gap := b.distance(length) - a.distance(length)
+			var gap := a.gap_to(b, length)
 			if gap <= 0.0 or gap > CAR_LENGTH:
 				continue
 			var dx := a.car.x - b.car.x

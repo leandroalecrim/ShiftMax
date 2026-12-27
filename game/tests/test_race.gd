@@ -84,6 +84,43 @@ func test_rear_end_collision_slows_car_behind() -> void:
 	assert_true(behind.car.crashed)
 
 
+func test_lapped_car_still_collides() -> void:
+	var race := Race.new(_track())
+	var leader := race.add_player("Líder", Color.BLUE, 840.0)
+	var lapped := race.add_rival("Retardatário", Color.RED, 1.0, 1.0, 0.0)
+	var length := race.track.length()
+	# No meio da reta e com a linha de chegada entre os dois.
+	for start: float in [1000.0, length - Track.SEGMENT_LENGTH / 2.0]:
+		for laps_behind: int in [1, 2]:
+			race._bump_timer.clear()
+			leader.place(start, 0.0, length)
+			lapped.place(fposmod(start + Track.SEGMENT_LENGTH, length), 0.0, length)
+			leader.lap = 4
+			lapped.lap = 4 - laps_behind
+			leader.car.crashed = false
+			leader.car.speed = CarPhysics.MAX_SPEED
+			lapped.car.speed = CarPhysics.MAX_SPEED * 0.5
+			race._resolve_car_collisions(length)
+			assert_near(leader.car.speed, CarPhysics.MAX_SPEED * Race.BUMP_SPEED_KEEP)
+			assert_true(leader.car.crashed, "líder bate no retardatário")
+			assert_near(lapped.car.speed, CarPhysics.MAX_SPEED * 0.5)
+
+
+func test_lapped_car_hits_leader_ahead() -> void:
+	var race := Race.new(_track())
+	var leader := race.add_player("Líder", Color.BLUE, 840.0)
+	var lapped := race.add_rival("Retardatário", Color.RED, 1.0, 1.0, 0.0)
+	var length := race.track.length()
+	lapped.place(1000.0, 0.0, length)
+	leader.place(1000.0 + Track.SEGMENT_LENGTH, 0.0, length)
+	leader.lap = 3
+	lapped.car.speed = CarPhysics.MAX_SPEED
+	leader.car.speed = CarPhysics.MAX_SPEED * 0.5
+	race._resolve_car_collisions(length)
+	assert_near(lapped.car.speed, CarPhysics.MAX_SPEED * Race.BUMP_SPEED_KEEP)
+	assert_eq(race.position_of(leader), 1, "a classificação continua contando voltas")
+
+
 func test_repeated_bumps_do_not_stack_damage() -> void:
 	var race := Race.new(_track())
 	var behind := race.add_rival("Atrás", Color.RED, 1.0, 1.0, 0.0)

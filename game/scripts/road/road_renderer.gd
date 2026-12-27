@@ -471,16 +471,7 @@ func _draw() -> void:
 	_draw_hills(size)
 	if projected.is_empty():
 		return
-	_ground_count = 0
-	ground_texture.start_with(_verge())
-	for i in projected.size():
-		if projected[i].visible:
-			_draw_segment(projected[i], size, _item_fog(i))
-	for i in range(projected.size() - 1, -1, -1):
-		if projected[i].visible and projected[i].seg.has("curb"):
-			var glow := float(projected[i].seg.get("lamp_light", 0.0)) * night_level
-			CityCurb.draw(self, projected[i], fog_amount(i), glow)
-	RoadWorks.set_light(self, {})
+	_gather_ground(size)
 	ground_texture.flush(self)
 	flush_ground()
 	# Cenário de trás para a frente para sobrepor corretamente.
@@ -503,6 +494,21 @@ func _draw() -> void:
 	if bottom_bar:
 		var bar := BOTTOM_BAR_H * PixelDetail.factor
 		draw_rect(Rect2(0, size.y - bar, size.x, bar), Color("0b0c10"))
+
+
+## Junta o chão do quadro: pista, laterais e, por cima, as calçadas.
+func _gather_ground(size: Vector2) -> void:
+	_ground_count = 0
+	ground_texture.start_with(_verge())
+	for i in projected.size():
+		if projected[i].visible:
+			_draw_segment(projected[i], size, _item_fog(i))
+	# Sem isto, a luz do último segmento (um túnel ao longe) escurece as calçadas.
+	RoadWorks.set_light(self, {})
+	for i in range(projected.size() - 1, -1, -1):
+		if projected[i].visible and projected[i].seg.has("curb"):
+			var glow := float(projected[i].seg.get("lamp_light", 0.0)) * night_level
+			CityCurb.draw(self, projected[i], fog_amount(i), glow)
 
 
 func _draw_sky(size: Vector2) -> void:

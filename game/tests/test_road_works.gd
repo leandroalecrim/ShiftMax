@@ -198,3 +198,28 @@ func test_tunnel_is_drawn_to_the_end_of_the_view() -> void:
 			if road.projected[n].seg.index % TunnelArt.STEP == 0:
 				assert_true(road._ground_count >= 66, "paredes no segmento %d" % n)
 	road.free()
+
+
+func test_tunnel_ahead_does_not_darken_the_sidewalk() -> void:
+	var tails: Array[PackedColorArray] = []
+	for kind: String in [RoadWorks.BRIDGE, RoadWorks.TUNNEL]:
+		var track := _tube(kind)
+		for k in range(60, 80):
+			track.segments[k]["curb"] = Vector2.ONE * CityCurb.HEIGHT
+			track.segments[k]["walk_end"] = CityStreets.FRONT
+			track.segments[k]["paving"] = {-1.0: "slabs", 1.0: "slabs"}
+		var road := RoadRenderer.new()
+		# O último segmento à vista fica bem dentro do túnel.
+		for n in 90:
+			var near := road._project_point(0.0, 0.0, n * 200.0 + 900.0, 1000.0, 0.0)
+			var far := road._project_point(0.0, 0.0, n * 200.0 + 1100.0, 1000.0, 0.0)
+			var item := {"p1": near, "p2": far, "clip": 224.0, "visible": near.y > far.y}
+			item["seg"] = track.segments[60 + n]
+			road.projected.append(item)
+		assert_eq(RoadWorks.is_tunnel(road.projected[-1].seg), kind == RoadWorks.TUNNEL)
+		road._track = track
+		road._gather_ground(Vector2(320, 224))
+		# As calçadas são as últimas do chão, a mais próxima no fim.
+		tails.append(road._ground_colors.slice(road._ground_count - 300, road._ground_count))
+		road.free()
+	assert_eq(tails[1], tails[0], "cor da calçada com um túnel ao longe")
