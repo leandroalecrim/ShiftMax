@@ -162,13 +162,12 @@ func _update_weave(me: Racer, others: Array, length: float, dt: float) -> void:
 
 ## Jogador mais próximo até [constant PLAYER_RANGE] segmentos atrás.
 func _player_behind(me: Racer, others: Array, length: float) -> Racer:
-	var my_dist := me.distance(length)
 	var best: Racer = null
 	var best_gap := PLAYER_RANGE * Track.SEGMENT_LENGTH
 	for other in others:
 		if other == me or not other.is_player:
 			continue
-		var gap: float = my_dist - other.distance(length)
+		var gap: float = -me.gap_to(other, length)
 		if gap > 0.0 and gap < best_gap:
 			best_gap = gap
 			best = other
@@ -176,7 +175,6 @@ func _player_behind(me: Racer, others: Array, length: float) -> Racer:
 
 
 func _avoid_traffic(me: Racer, others: Array, length: float) -> void:
-	var my_dist := me.distance(length)
 	var blocker: Racer = null
 	var blocker_gap := INF
 	# Onde o carro vai estar daqui a pouco (no ziguezague, segue o movimento).
@@ -184,7 +182,7 @@ func _avoid_traffic(me: Racer, others: Array, length: float) -> void:
 	for other in others:
 		if other == me:
 			continue
-		var gap: float = other.distance(length) - my_dist
+		var gap: float = me.gap_to(other, length)
 		if gap <= 0.0 or gap > LOOK_AHEAD_SEGMENTS * Track.SEGMENT_LENGTH:
 			continue
 		var in_path := (
@@ -244,12 +242,11 @@ func _avoid_hazards(track: Track, my_z: float) -> void:
 
 ## Distância até o próximo carro à frente na faixa [param lane].
 func _free_space(me: Racer, others: Array, lane: float, length: float) -> float:
-	var my_dist := me.distance(length)
 	var space := LOOK_AHEAD_SEGMENTS * Track.SEGMENT_LENGTH * 2.0
 	for other in others:
 		if other == me:
 			continue
-		var gap: float = other.distance(length) - my_dist
+		var gap: float = me.gap_to(other, length)
 		if (
 			gap > -Track.SEGMENT_LENGTH * 2.0
 			and absf(other.car.x - lane) < CarPhysics.CAR_WIDTH * 1.4
