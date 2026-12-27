@@ -177,7 +177,7 @@ static func draw(road: RoadRenderer, item: Dictionary, fog: float, light: float)
 	var lot := road.lit("lot", fog, light)
 	var near: bool = item.p1.y - item.p2.y >= NEAR_BAND * PixelDetail.factor
 	var p1: Dictionary = item.p1
-	var camera: float = (road.get_viewport_rect().size.x / 2.0 - p1.x) / maxf(p1.w, 1.0)
+	var camera: float = (road.vanishing_point().x - p1.x) / maxf(p1.w, 1.0)
 	for side: float in [-1.0, 1.0]:
 		var slab := Slab.new(road, item, side)
 		var paving: String = seg.paving[side]
