@@ -5,15 +5,15 @@
 		"laps": [0.6, 0.9],
 		"grip": 0.7,
 		"kinds": {
-			"cloud": {"weight": 2, "from": ["clear", "hot_sun"], "weather": "cloudy", "notice": "O TEMPO FECHOU"},
-			"rain": {"weight": 6, "from": ["clear", "hot_sun", "cloudy", "windy"], "weather": "rain", "notice": "COMEÇOU A CHOVER"},
-			"wind": {"weight": 2, "from": ["clear", "hot_sun", "cloudy"], "weather": "windy", "notice": "VENTANIA!"},
-			"open": {"weight": 4, "from": ["cloudy", "rain", "fog", "windy"], "weather": "clear", "notice": "O TEMPO ABRIU"},
-			"ease": {"weight": 4, "from": ["storm"], "weather": "cloudy", "notice": "A TEMPESTADE PASSOU"},
-			"sunrise": {"weight": 2, "at": ["morning"], "period": "day", "notice": "O SOL SUBIU"},
-			"dusk": {"weight": 3, "at": ["day"], "period": "afternoon", "notice": "ENTARDECENDO"},
-			"nightfall": {"weight": 3, "at": ["afternoon"], "period": "night", "notice": "ANOITECENDO"},
-			"dawn": {"weight": 3, "at": ["night"], "period": "morning", "notice": "AMANHECENDO"}
+			"cloud": {"weight": 2, "from": ["clear", "hot_sun"], "weather": "cloudy"},
+			"rain": {"weight": 6, "from": ["clear", "hot_sun", "cloudy", "windy"], "weather": "rain"},
+			"wind": {"weight": 2, "from": ["clear", "hot_sun", "cloudy"], "weather": "windy"},
+			"open": {"weight": 4, "from": ["cloudy", "rain", "fog", "windy"], "weather": "clear"},
+			"ease": {"weight": 4, "from": ["storm"], "weather": "cloudy"},
+			"sunrise": {"weight": 2, "at": ["morning"], "period": "day"},
+			"dusk": {"weight": 3, "at": ["day"], "period": "afternoon"},
+			"nightfall": {"weight": 3, "at": ["afternoon"], "period": "night"},
+			"dawn": {"weight": 3, "at": ["night"], "period": "morning"}
 		}
 	},
 	"weathers": {

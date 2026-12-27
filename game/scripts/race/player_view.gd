@@ -23,6 +23,7 @@ var car_view: CarView
 var hud: RaceHud
 var overlay: RaceOverlay
 var notice: RaceNotice
+var sky_notice: SkyNotice
 var popup: BonusPopup
 var boost: BoostFx
 var wind: SlipstreamFx
@@ -100,8 +101,9 @@ func setup(p_race: Race, p_racer: Racer, number: int, view_size: Vector2i) -> vo
 	hud = RaceHud.new()
 	overlay = RaceOverlay.new()
 	notice = RaceNotice.new()
+	sky_notice = SkyNotice.new()
 	popup = BonusPopup.new()
-	for control in [popup, hud, notice, overlay]:
+	for control in [popup, hud, notice, sky_notice, overlay]:
 		control.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		control.size = view_size
 		layer.add_child(control)
@@ -118,7 +120,7 @@ func setup(p_race: Race, p_racer: Racer, number: int, view_size: Vector2i) -> vo
 func resize(view_size: Vector2i) -> void:
 	_resize_viewport(view_size)
 	_hud_layer.scale = Vector2.ONE * PixelDetail.factor
-	for control in [popup, hud, notice, overlay]:
+	for control in [popup, hud, notice, sky_notice, overlay]:
 		control.size = view_size
 	# Canto superior direito, com volta e posição centralizadas embaixo; o
 	# esquerdo é do conta-giros e do câmbio.
@@ -213,7 +215,12 @@ func refresh(delta: float) -> void:
 		# A placa de resultado fica no lugar do painel.
 		for control in [popup, hud, mini_map]:
 			control.visible = false
+	# Na tela dividida o topo e o centro são o mesmo lugar: um aviso por vez.
+	sky_notice.hold = _split and notice.kind != RaceNotice.Kind.NONE
+	notice.hold = _split and sky_notice.is_active()
 	notice.update_from(race, racer, delta)
+	sky_notice.step(delta)
+	sky_notice.visible = not racer.finished  # O resultado cobre a tela.
 	if boost.update_from(car, delta):
 		InputSetup.rumble(player_number, 0.7, 0.35)
 		car_view.burst(BoostFx.COLORS)
@@ -335,7 +342,7 @@ func render_cutscene(delta: float, shot: Dictionary) -> void:
 
 ## Liga ([param active]) ou desliga o modo da cena de pré-largada, sem HUD.
 func set_cutscene(active: bool) -> void:
-	for control in [popup, hud, notice, overlay, mini_map]:
+	for control in [popup, hud, notice, sky_notice, overlay, mini_map]:
 		control.visible = not active
 	if active:
 		return

@@ -34,7 +34,35 @@ func test_cada_mudanca_leva_ao_ceu_pedido() -> void:
 	assert_eq(_change("nightfall", "clear", "afternoon").to_period, "night")
 	assert_eq(_change("dawn", "night", "night").to_period, "morning")
 	for kind: String in Weather.change_rules().kinds:
-		assert_true(_change(kind).notice() != "", "aviso de " + kind)
+		var icons := _change(kind).icons()
+		for icon in icons:
+			assert_true(UiKit.has_icon(icon), "ícone %s de %s" % [icon, kind])
+
+
+func test_todo_ceu_tem_icone_e_o_da_mudanca_e_outro() -> void:
+	for period in DayTime.ids():
+		for weather in Weather.ids():
+			if weather != DayTime.NIGHT:
+				var icon := SkyChange.icon_for(weather, period)
+				assert_true(UiKit.has_icon(icon), "sem ícone: " + icon)
+		for weather in ["clear", "cloudy", "rain", "storm", "fog", "windy"]:
+			for kind: String in SkyChange.odds({}, weather, period):
+				var pair := _change(kind, weather, period).icons()
+				assert_true(pair[0] != pair[1], "%s com %s, %s" % [kind, weather, period])
+
+
+func test_icone_se_transforma_pixel_a_pixel() -> void:
+	var before := 0
+	for step in 11:
+		var changed := 0
+		for y in IconMorph.SIZE:
+			for x in IconMorph.SIZE:
+				changed += 1 if IconMorph.is_new(x, y, step / 10.0) else 0
+		assert_true(changed >= before, "nunca volta atrás")
+		before = changed
+		if step == 0:
+			assert_eq(changed, 0)
+	assert_eq(before, IconMorph.SIZE * IconMorph.SIZE)
 
 
 func test_chances_respeitam_o_ceu_da_largada_e_o_lugar() -> void:
@@ -179,13 +207,18 @@ func test_rivais_seguem_na_pista_com_chuva_e_pneu_de_seco() -> void:
 	assert_true(offroad < 60, "quadros fora da pista: %d" % offroad)
 
 
-func test_aviso_do_tempo_espera_a_vez() -> void:
-	var notice := RaceNotice.new()
-	notice._show(RaceNotice.Kind.LAP, "VOLTA 1 COMPLETA", "", 1.0)
-	notice.announce_sky("VENTANIA!")
-	notice._check_sky()
-	assert_eq(notice.kind, RaceNotice.Kind.LAP)
-	notice._advance(1.1)
-	notice._check_sky()
-	assert_eq(notice.title, "VENTANIA!")
+func test_aviso_do_tempo_mostra_os_dois_icones_e_some() -> void:
+	var notice := SkyNotice.new()
+	assert_eq(notice.opacity(), 0.0)
+	notice.announce(["w_clear", "w_windy"] as Array[String])
+	notice.hold = true
+	notice.step(1.0)
+	assert_true(notice.is_active() and notice.opacity() == 0.0, "espera a vez")
+	notice.hold = false
+	notice.step(SkyNotice.HOLD * 0.5)
+	assert_true(notice.opacity() == 1.0 and notice.progress() == 0.0, "o de antes, parado")
+	notice.step(SkyNotice.HOLD * 0.5 + SkyNotice.MORPH + 0.01)
+	assert_true(notice.opacity() == 1.0 and notice.progress() == 1.0, "o novo")
+	notice.step(SkyNotice.TIME)
+	assert_eq(notice.opacity(), 0.0)
 	notice.free()

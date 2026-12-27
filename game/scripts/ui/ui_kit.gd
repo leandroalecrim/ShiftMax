@@ -234,13 +234,17 @@ static func display_size(font_size: int) -> int:
 	return PixelFont.DISPLAY_SIZE * (2 if font_size >= 32 else 1)
 
 
-## Ícone 24x24 do atlas (peças e clima). [param scale] inteiro.
-static func icon(ci: CanvasItem, id: String, pos: Vector2, scale := 1) -> void:
+## Ícone 24x24 do atlas (peças e clima). [param scale] inteiro; [param part]
+## desenha só um pedaço, em pixels do ícone.
+static func icon(
+	ci: CanvasItem, id: String, pos: Vector2, scale := 1, part := Rect2(0, 0, 24, 24)
+) -> void:
 	_load_icons()
 	if not _icon_regions.has(id):
 		return
-	var src: Rect2 = _icon_regions[id]
-	ci.draw_texture_rect_region(texture(ICONS_PATH), Rect2(pos.round(), src.size * scale), src)
+	var src := Rect2(_icon_regions[id].position + part.position, part.size)
+	var at := pos.round() + part.position * scale
+	ci.draw_texture_rect_region(texture(ICONS_PATH), Rect2(at, part.size * scale), src)
 
 
 static func has_icon(id: String) -> bool:

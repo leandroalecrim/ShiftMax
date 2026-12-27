@@ -136,9 +136,21 @@ func turned() -> bool:
 	return changes() and progress >= TURN
 
 
-## Texto do aviso ("COMEÇOU A CHOVER").
-func notice() -> String:
-	return String(Weather.change_rules().kinds[kind].notice) if changes() else ""
+## Ícones do céu da largada e do da chegada, para o aviso da mudança.
+func icons() -> Array[String]:
+	return [icon_for(from_weather, from_period), icon_for(to_weather, to_period)]
+
+
+## Ícone do clima [param weather_id] no período [param period_id]: o céu e o sol
+## ou a lua são do período, então a chuva da noite não é igual à do dia.
+static func icon_for(weather_id: String, period_id: String) -> String:
+	if period_id == DayTime.DAY:
+		return "w_" + weather_id
+	if weather_id in Weather.SUNNY:
+		weather_id = Weather.CLEAR
+		if period_id == DayTime.NIGHT:
+			return "w_" + DayTime.NIGHT
+	return "w_%s+%s" % [weather_id, period_id]
 
 
 ## Períodos da largada e da chegada, no formato de [DayTime].
