@@ -1,15 +1,14 @@
 class_name RaceNotice
 extends Control
 ## Aviso rápido no centro da tela, logo acima do horizonte: volta completa
-## (com o tempo dela), posição ganha ou perdida (com o nome do rival) e mudança do
-## tempo. Mostra um aviso por vez, sem fundo, e some sozinho; a volta passa na
-## frente da posição.
+## (com o tempo dela) e posição ganha ou perdida (com o nome do rival). Mostra um
+## aviso por vez, sem fundo, e some sozinho; a volta passa na frente da posição.
+## A mudança do tempo aparece à parte, no topo ([SkyNotice]).
 
-enum Kind { NONE, LAP, UP, DOWN, SKY }
+enum Kind { NONE, LAP, UP, DOWN }
 
 const LAP_TIME := 1.8  ## Segundos na tela, com a entrada e a saída.
 const POSITION_TIME := 1.2
-const SKY_TIME := 1.8
 const FADE_IN := 0.1
 const FADE_OUT := 0.3
 const RISE := 4.0  ## Pixels que o aviso sobe ao entrar.
@@ -21,6 +20,7 @@ const ABOVE_CENTER := 20.0  ## Linha de base, a mesma da contagem regressiva.
 const TEXT := UiKit.ICE
 const ACCENT := Color("ffd23f")
 
+var hold := false  ## Outro aviso ocupa o lugar: os novos esperam a vez.
 var kind := Kind.NONE
 var title := ""
 var detail := ""
@@ -30,7 +30,6 @@ var _lap := 1  ## Maior volta já iniciada: recuar sobre a linha não repete o a
 var _position := 0  ## Última posição avisada; 0 = ainda no grid.
 var _candidate := 0
 var _candidate_time := 0.0
-var _sky := ""  ## Mudança do tempo à espera da vez.
 
 
 ## Acompanha [param racer] a cada tique de física ([param delta] segundos).
@@ -41,9 +40,8 @@ func update_from(race: Race, racer: Racer, delta: float) -> void:
 		_candidate = _position
 	elif racer.finished:
 		_clear()  # O quadro de resultado já mostra tudo.
-	else:
+	elif not hold:
 		_check_lap(race, racer)
-		_check_sky()
 		_check_position(race, racer, delta)
 	modulate.a = opacity()
 	queue_redraw()
@@ -77,18 +75,6 @@ func _check_lap(race: Race, racer: Racer) -> void:
 	_show(Kind.LAP, text, RaceOverlay.format_time(racer.last_lap_time), LAP_TIME)
 
 
-## Avisa a mudança do tempo ([param text]) assim que a tela estiver livre.
-func announce_sky(text: String) -> void:
-	_sky = text
-
-
-func _check_sky() -> void:
-	if _sky == "" or kind != Kind.NONE:
-		return
-	_show(Kind.SKY, _sky, "", SKY_TIME)
-	_sky = ""
-
-
 func _check_position(race: Race, racer: Racer, delta: float) -> void:
 	var order := race.standings()
 	var place := order.find(racer) + 1
@@ -98,7 +84,7 @@ func _check_position(race: Race, racer: Racer, delta: float) -> void:
 	_candidate_time += delta
 	if place == _position or _candidate_time < SETTLE:
 		return
-	if race.clock < QUIET_START or kind in [Kind.LAP, Kind.SKY]:
+	if race.clock < QUIET_START or kind == Kind.LAP:
 		return  # Espera a vez; a mudança continua pendente.
 	var change := Kind.UP if place < _position else Kind.DOWN
 	_position = place
@@ -126,9 +112,6 @@ func _draw() -> void:
 	if kind == Kind.LAP:
 		PixelFont.draw_outlined(self, pos - Vector2(0, 11), title, 8, ACCENT, 0)
 		PixelFont.draw_outlined(self, pos, detail, 8, TEXT, 0)
-		return
-	if kind == Kind.SKY:
-		PixelFont.draw_outlined(self, pos, title, 8, TEXT, 0)
 		return
 	var color := UiKit.GOOD if kind == Kind.UP else UiKit.BAD
 	var font := PixelFont.get_display_font()

@@ -159,31 +159,61 @@ def icon(kind):
         c.poly([(4, 12), (12, 4), (12, 9), (20, 9), (20, 15), (12, 15), (12, 20)], a[2])
         c.rect(12, 9, 20, 9, a[0])
     elif kind.startswith("w_"):
-        weather_icon(c, kind[2:])
+        weather_icon(c, *kind[2:].split("+"))
         return c
     c.outline()
     return c
 
 
-def weather_icon(c, w):
+# Céu de cada período (alto e baixo), nos ícones que não são do meio do dia.
+PERIOD_SKY = {
+    "morning": ("7f9ad8", "ffd0b0"), "afternoon": ("5a4a92", "ff8a3a"), "night": ("0c1230", "2a3668"),
+}
+
+
+def low_sun(c, period, x):
+    """Sol nascendo ou se pondo, meio escondido pelos morros."""
+    color = hexc("ffe27a" if period == "morning" else "ff5a2a")
+    for a in range(180, 361, 30):
+        r = math.radians(a)
+        c.set(x + math.cos(r) * 7.5, 18 + math.sin(r) * 7.5, color)
+    c.ball(x, 18, 5, ramp(color))
+
+
+def mix(a, b, t):
+    return tuple(round(p + (q - p) * t) for p, q in zip(a, b))
+
+
+def weather_icon(c, w, period=""):
     n = 24
     sky = {
         "clear": "3f8fe8", "hot_sun": "f0a040", "cloudy": "6f9cc8", "rain": "5a6b80", "storm": "353d4c",
         "snow": "8fa6bf", "fog": "9aa4ad", "night": "141c3d", "windy": "9a9a86",
     }[w]
     top, bot = hexc(sky), shade(hexc(sky), 0.35)
+    if period:
+        high, low = (hexc(k) for k in PERIOD_SKY[period])
+        amount = 1.0 if w == "clear" else 0.65
+        top, bot = mix(top, high, amount), mix(bot, low, amount)
     for y in range(n):
         t = y / (n - 1)
         for x in range(n):
             col = tuple(round(a + (b - a) * t) for a, b in zip(top, bot))
             c.set(x, y, col)
+    if period in ("morning", "afternoon"):
+        low_sun(c, period, 12 if w == "clear" else 6)
+    elif period == "night":
+        c.ball(20, 5, 2.6, ramp(hexc("f2f0d0")))
+        for x, y in ((3, 3), (12, 2), (3, 14)):
+            c.set(x, y, hexc("ffffff"))
     hills = ramp(hexc({"snow": "e8eef4", "hot_sun": "b8803c"}.get(w, "3b8f47")))
     for x in range(n):
         hy = 19 + round(math.sin(x * 0.5) * 1.5)
-        c.rect(x, hy, x, n - 1, hills[2] if w != "night" else shade(hills[2], -0.6))
-    cloud = ramp(hexc("eef2f6") if w not in ("storm",) else hexc("6b7484"))
+        c.rect(x, hy, x, n - 1, hills[2] if "night" not in (w, period) else shade(hills[2], -0.6))
+    cloud = hexc("eef2f6") if w not in ("storm",) else hexc("6b7484")
+    cloud = ramp(shade(cloud, -0.35) if period == "night" else cloud)
     sun = ramp(hexc("ffd23f"))
-    if w == "clear":
+    if w == "clear" and not period:
         c.ball(12, 10, 5, sun)
         for a in range(0, 360, 45):
             r = math.radians(a)
@@ -195,7 +225,7 @@ def weather_icon(c, w):
                 c.set(12 + math.cos(r) * d, 10 + math.sin(r) * d, hexc("fff4c0"))
         c.ball(12, 10, 6.5, sun)
         c.ball(12, 10, 4.5, [hexc("fffbe6")] * 5)
-    if w == "cloudy":
+    if w == "cloudy" and not period:
         c.ball(16, 7, 4, sun)
     if w == "night":
         c.ball(14, 8, 5, ramp(hexc("f2f0d0")))
@@ -238,7 +268,11 @@ def weather_icon(c, w):
 ICONS = [
     "engine", "gearbox", "dry_tires", "wet_tires", "nitro", "body", "repair", "back",
     "w_clear", "w_cloudy", "w_rain", "w_storm", "w_snow", "w_fog", "w_night",
-    "w_hot_sun", "w_windy",
+    "w_hot_sun", "w_windy", "w_clear+morning", "w_clear+afternoon",
+] + [
+    f"w_{w}+{period}"
+    for w in ("cloudy", "rain", "storm", "snow", "fog", "windy")
+    for period in ("morning", "afternoon", "night")
 ]
 
 

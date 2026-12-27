@@ -365,7 +365,7 @@ func _update_sky(delta: float) -> void:
 		if Audio.current_song != _next_song:
 			Audio.fade_to_music(_next_song, MUSIC_FADE)
 		for view in views:
-			view.notice.announce_sky(sky.notice())
+			view.sky_notice.announce(sky.icons())
 
 
 ## Se nenhum jogador vê o segmento [param index] agora.
