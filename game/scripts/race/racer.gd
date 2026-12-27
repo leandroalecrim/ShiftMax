@@ -42,6 +42,14 @@ func distance(track_length: float) -> float:
 	return (lap - 1) * track_length + z(track_length)
 
 
+## Quanto [param other] está à frente na pista (negativo = atrás), pelo caminho
+## mais curto e sem contar voltas: quem leva uma volta continua na frente dos
+## olhos (e do para-choque) de quem chega. Para a classificação, use
+## [method distance].
+func gap_to(other: Racer, track_length: float) -> float:
+	return wrapf(other.z(track_length) - z(track_length), -track_length / 2.0, track_length / 2.0)
+
+
 ## Coloca o carro numa distância do grid (negativa = atrás da linha).
 func place(dist: float, x: float, track_length: float) -> void:
 	lap = 0 if dist < 0.0 else 1
