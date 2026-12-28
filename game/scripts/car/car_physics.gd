@@ -95,7 +95,10 @@ const AQUA_STEER := 0.65  ## Quanto do volante se perde.
 const AQUA_DRIFT := 0.3  ## Meias larguras por segundo.
 const AQUA_RAIN_TIRES := 0.75  ## Os pneus de chuva cortam um quarto do efeito.
 
-const WIND_DRIFT := 0.16  ## Meias larguras por segundo numa rajada forte, em alta.
+const WIND_DRIFT := 0.28  ## Meias larguras por segundo numa rajada forte, em alta.
+const HEADWIND := 0.08  ## Velocidade máxima perdida com vento forte de frente...
+const TAILWIND := 0.05  ## ...e ganha com ele pelas costas.
+const GALE := 0.5  ## Vento do clima a partir do qual não se forma vácuo.
 
 ## Atoleiro (terra com chuva): às vezes as rodas afundam e patinam. Balançar o
 ## volante ajuda a sair mais depressa.
@@ -137,6 +140,9 @@ var aqua_dir := 1.0  ## Lado para onde o carro escorrega.
 var stuck := 0.0  ## Segundos que faltam para sair do atoleiro (0 = livre).
 var stick_chance := STICK_CHANCE
 var wind := 0.0  ## Vento de lado (-1 a 1; veja [WindGusts]).
+var wind_along := 0.0  ## Vento pelas costas (até 1) ou de frente (até -1).
+var wind_level := 0.0  ## Quanto venta no clima (0 a 1), com ou sem rajada.
+var windswept := false  ## Na ventania, fora de um túnel: o vácuo não se forma.
 var flood := 0.0  ## Fundura da água da rua alagada embaixo do carro (0 a 1).
 var ground_grip := 1.0  ## Aderência do piso e da mancha.
 var nudge := 0.0  ## Velocidade lateral de um empurrão (batida), que se esvai.
@@ -356,7 +362,9 @@ func update(dt: float, input: CarInput, track: Track, player_z: float) -> void:
 	_aquaplane(dt, seg)
 	x += dx * steer * (1.0 - AQUA_STEER * aqua) + aqua_dir * AQUA_DRIFT * aqua * percent * dt
 	x -= dx * percent * seg.curve * CENTRIFUGAL / current_grip()
-	x += wind * WIND_DRIFT * (1.0 - RoadWorks.indoor(seg)) * percent * dt
+	var open_air := 1.0 - RoadWorks.indoor(seg)
+	x += wind * WIND_DRIFT * open_air * percent * dt
+	windswept = wind_level * open_air >= GALE
 	corner_load = percent * absf(seg.curve) * CENTRIFUGAL / (STEER_RATE * current_grip())
 	if nudge != 0.0:
 		x += nudge * dt
@@ -380,9 +388,10 @@ func update(dt: float, input: CarInput, track: Track, player_z: float) -> void:
 	else:
 		top_speed *= draft
 
-	# O carro perde o embalo aos poucos na subida; a queda rápida é só da curva.
+	# O carro perde o embalo aos poucos na subida e no vento; a queda rápida é só da curva.
 	var corner_top := top_speed
 	top_speed *= hill_factor(track.slope_at(position + player_z))
+	top_speed *= 1.0 + wind_along * open_air * (TAILWIND if wind_along > 0.0 else HEADWIND)
 	corner_top = maxf(corner_top, top_speed)
 
 	var start_speed := speed

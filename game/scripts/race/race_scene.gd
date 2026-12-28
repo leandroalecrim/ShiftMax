@@ -149,6 +149,8 @@ func _install_weather() -> void:
 	_soak_in = 0.0
 	_storm = RainStorm.for_weather(sky.rainy_weather(), randi())
 	_wind = WindGusts.new(randi()) if sky.has_wind() else null
+	if _wind:
+		_wind.set_track(track)
 	RoadSurface.dry(track)
 	track.flood = 0.0
 	if _storm:
@@ -378,14 +380,18 @@ func _out_of_sight(index: int) -> bool:
 	return true
 
 
-## O vento empurra todos os carros para o mesmo lado.
+## O vento desfaz o vácuo e pega cada carro conforme a direção da pista onde ele
+## está.
 func _update_wind(delta: float) -> void:
 	if _wind == null:
 		return
 	_wind.level = sky.wind()
 	_wind.step(delta)
 	for r in race.racers:
-		r.car.wind = _wind.push()
+		var from := _wind.local(track.find_segment(r.z(track.length())).index)
+		r.car.wind = from.x * _wind.gust()
+		r.car.wind_along = from.y * _wind.strength()
+		r.car.wind_level = _wind.level
 
 
 func _car_id(player_index: int) -> String:

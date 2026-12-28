@@ -38,6 +38,7 @@ Cada mecânica traz: **o que observamos na referência** (só como inspiração 
 - Seguir um rival de perto (até 24 segmentos) e na mesma linha enche o vácuo em 2 s; riscos de vento e um letreiro mostram quando está cheio (`Slipstream`, `SlipstreamFx`).
 - Atrás do rival o carro já ganha até 3% de velocidade máxima. Com o vácuo cheio, sair de trás dá +10% por 2,5 s, sem gastar nitro.
 - Bater perde o vácuo; sair antes da hora o esvazia. Não funciona devagar (abaixo de 55% da máxima) nem fora da pista.
+- Na ventania o vácuo não se forma: o que estava enchendo se perde e o letreiro "SEM VÁCUO" avisa quem insiste atrás de um rival. Dentro dos túneis, sem vento, ele funciona.
 - Só os jogadores usam. Em dois jogadores, um pode pegar o vácuo do outro.
 
 ## 2.4 Corrida
@@ -93,7 +94,7 @@ Dados em `game/data/weather.json`; o clima de cada corrida sai dos pesos do tema
 | Sol | 100% / 88% | Névoa leve no horizonte |
 | Sol forte | 93% / 70% | Sol grande no céu, brilho quando a pista aponta para ele, cores quentes, miragens e ar tremendo ao longe |
 | Nublado | 100% / 88% | Céu cinza, cores um pouco apagadas |
-| Ventania | 100% / 88% | Céu empoeirado, folhas e poeira na tela; rajadas empurram os carros de leve para o lado |
+| Ventania | 100% / 88% | Céu empoeirado, folhas e poeira na tela; rajadas de lado, de frente ou pelas costas; não há vácuo |
 | Chuva | 62% / 95% | De garoa a chuva forte, céu escuro, neblina média; trovoada em metade das corridas |
 | Tempestade | 55% / 90% | De chuva forte a aguaceiro, raios e trovões, faróis acesos |
 | Neve | 55% / 82% | Flocos, campo branco, neblina clara |
@@ -104,6 +105,7 @@ Dados em `game/data/weather.json`; o clima de cada corrida sai dos pesos do tema
 - A chuva muda de intensidade durante a corrida (campo `storm` do clima: faixa de 0 a 1 e chance de raios). Muda o que se vê e se ouve, não a aderência.
 - O sol forte (campo `heat` do clima) some se a corrida anoitece, mas o asfalto continua quente: a aderência não muda. Fora da pista o carro levanta mais poeira.
 - A escuridão da noite varia de corrida para corrida (campo `darkness` da noite em `game/data/time_of_day.json`): noite clara, noite e noite escura. Quanto mais escura, mais postes de energia iluminam a pista (`PowerLine`); a partir da noite escura, dos dois lados. Se o período muda durante a corrida, os postes acendem ao anoitecer e apagam ao amanhecer.
+- A ventania (campo `wind` do clima) sopra para um ponto fixo do mapa, sorteado a cada corrida. Como a pista vira, ela pega o carro de lado, de frente, por trás ou na diagonal conforme o trecho, e as folhas e a poeira mostram de onde vem. De lado, uma rajada forte leva o carro, em alta, até 0,28 meia largura de pista por segundo, e o volante corrige com folga. De frente, tira até 8% da velocidade máxima; pelas costas, dá até 5%. Vale para todos, menos dentro dos túneis.
 - Pouca aderência aumenta a força que empurra o carro para fora nas curvas e alonga a frenagem.
 - Os rivais sempre usam o pneu certo. Na corrida rápida, F4 troca o clima, F5 o horário e F6 força uma mudança de céu (atalhos de teste).
 
