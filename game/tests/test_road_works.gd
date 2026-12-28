@@ -210,16 +210,41 @@ func test_tunnel_ahead_does_not_darken_the_sidewalk() -> void:
 			track.segments[k]["paving"] = {-1.0: "slabs", 1.0: "slabs"}
 		var road := RoadRenderer.new()
 		# O último segmento à vista fica bem dentro do túnel.
-		for n in 90:
-			var near := road._project_point(0.0, 0.0, n * 200.0 + 900.0, 1000.0, 0.0)
-			var far := road._project_point(0.0, 0.0, n * 200.0 + 1100.0, 1000.0, 0.0)
-			var item := {"p1": near, "p2": far, "clip": 224.0, "visible": near.y > far.y}
-			item["seg"] = track.segments[60 + n]
-			road.projected.append(item)
+		_look_from(road, track, 60)
 		assert_eq(RoadWorks.is_tunnel(road.projected[-1].seg), kind == RoadWorks.TUNNEL)
-		road._track = track
 		road._gather_ground(Vector2(320, 224))
 		# As calçadas são as últimas do chão, a mais próxima no fim.
 		tails.append(road._ground_colors.slice(road._ground_count - 300, road._ground_count))
 		road.free()
 	assert_eq(tails[1], tails[0], "cor da calçada com um túnel ao longe")
+
+
+## Deixa em [param road] os 90 segmentos à vista a partir de [param start].
+func _look_from(road: RoadRenderer, track: Track, start: int) -> void:
+	road._track = track
+	road.projected.clear()
+	for n in 90:
+		var near := road._project_point(0.0, 0.0, n * 200.0 + 900.0, 1000.0, 0.0)
+		var far := road._project_point(0.0, 0.0, n * 200.0 + 1100.0, 1000.0, 0.0)
+		var item := {"p1": near, "p2": far, "clip": 224.0, "visible": near.y > far.y}
+		item["seg"] = track.segments[start + n]
+		road.projected.append(item)
+
+
+func test_tunnel_shadow_is_not_seen_from_outside() -> void:
+	var track := _tube(RoadWorks.TUNNEL)
+	var road := RoadRenderer.new()
+	for start: int in [60, 110]:
+		_look_from(road, track, start)
+		var item: Dictionary = road.projected[60]
+		assert_true(RoadWorks.is_tunnel(item.seg))
+		road._ground_count = 0
+		RoadWorks.draw_ground(road, item, 320.0, 0.0, 0.0)
+		var widest := 0.0
+		for i in road._ground_count:
+			widest = maxf(widest, absf(road._ground_points[i].x - item.p1.x))
+		var outside := start == 60
+		assert_eq(RoadWorks.is_outside(road, item.seg), outside)
+		assert_eq(widest <= item.p1.w * TunnelArt.HALF + 1.0, outside, "sombra vista de %d" % start)
+	assert_true(not RoadWorks.is_outside(road, _tube(RoadWorks.BRIDGE).segments[150]))
+	road.free()

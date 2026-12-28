@@ -128,6 +128,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 - Volante e inclinação do carro levam ~0,53 s (32 quadros) para ir do centro ao fim e para voltar, como na referência (antes ~0,33 s).
 
 ### Corrigido
+- Faixas marrons não aparecem mais no horizonte, dos lados do morro ou da avenida, ao se aproximar de um túnel (Santos, Porto Alegre, Petrópolis, Recife e outras): a sombra de dentro do túnel cobria o chão de um lado ao outro da tela. Vista de fora, a lateral agora é o chão normal da pista.
 - Carros retardatários voltam a ter colisão: quem estava com uma ou mais voltas de diferença era atravessado, porque a batida comparava a distância total da corrida e não o lugar na pista. Os rivais também passam a desviar deles. Código em `Racer.gap_to`.
 - As calçadas das ruas de cidade não piscam mais em marrom quando há um túnel ao longe (Rio de Janeiro, Santos e outras): a luz do túnel era aplicada às calçadas de fora dele.
 - Corrida mais lisa, sem engasgos: a estrada e os carros agora são desenhados a cada quadro da tela, na posição interpolada entre os dois últimos passos da simulação (que continua a 60 por segundo). Antes o desenho só mudava no passo da simulação, então em monitores de 75, 120 ou 144 Hz, ou quando um quadro tinha dois passos e o seguinte nenhum, o movimento dava trancos que pareciam quedas de quadros. F3 mostra o custo da simulação e do desenho separados.

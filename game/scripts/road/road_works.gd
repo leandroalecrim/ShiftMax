@@ -341,12 +341,23 @@ static func draw(road: RoadRenderer, n: int, item: Dictionary, fog: float) -> vo
 		BridgeArt.draw(road, n, item, fog)
 
 
-## O chão ao lado da pista: água embaixo da ponte, nada no túnel.
+## Os lados deste segmento mostram o chão do tema? Na ponte, não. No túnel, só para
+## quem o vê de fora: a sombra atrás das paredes apareceria como uma faixa marrom
+## dos lados do morro.
+static func is_outside(road: RoadRenderer, seg: Dictionary) -> bool:
+	if not seg.has("works"):
+		return true
+	return seg.works.kind == TUNNEL and not is_tunnel(road.projected[0].seg)
+
+
+## O chão ao lado da pista: água embaixo da ponte e, para quem está no túnel, a
+## sombra atrás das paredes.
 static func draw_ground(
 	road: RoadRenderer, item: Dictionary, width: float, fog: float, light: float
 ) -> void:
 	if item.seg.works.kind == TUNNEL:
-		fill(road, item, width, road.lit("tunnel_roof", fog, light).darkened(0.4))
+		if not is_outside(road, item.seg):
+			fill(road, item, width, road.lit("tunnel_roof", fog, light).darkened(0.4))
 		for side: float in [-1.0, 1.0]:
 			var a := minf(side, side * TunnelArt.HALF)
 			var b := maxf(side, side * TunnelArt.HALF)
