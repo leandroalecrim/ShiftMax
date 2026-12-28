@@ -9,7 +9,8 @@ extends RefCounted
 ## em que tocam. Cada um é um Dictionary com `kind`, `index` (segmento em que
 ## começa), `size` (segmentos), `x`, `half` (meia largura) e, nos bichos,
 ## `home`, `dir`, `scared` (segundos de susto que faltam) e `safe` (segundos em
-## que não apanha de novo depois de uma batida).
+## que não apanha de novo depois de uma batida). Coisas largadas e obras
+## destruídas ganham `gone` e não voltam nas voltas seguintes.
 
 ## Manchas: `grip` multiplica a aderência em cima delas e `limit` é a fração da
 ## velocidade máxima até onde seguram o carro ([constant DRAG] por segundo).
@@ -197,7 +198,7 @@ static func add(track: Track, kind: String, index: int, x: float) -> Dictionary:
 	return item
 
 
-## Devolve os bichos e o que voou ao lugar (corrida recomeçada).
+## Devolve os bichos e o que foi destruído ao lugar (corrida recomeçada).
 static func reset(track: Track) -> void:
 	for item in track.hazards:
 		item.erase("gone")
@@ -304,6 +305,7 @@ static func _hit(item: Dictionary, car: CarPhysics) -> void:
 	if item.kind == ROADWORK:
 		car.speed *= ROADWORK_KEEP
 		car.add_damage(ROADWORK_DAMAGE)
+		item["gone"] = true
 		return
 	car.speed *= ANIMAL_KEEP
 	car.add_damage(ANIMAL_DAMAGE)
