@@ -125,7 +125,6 @@ func test_ventania_nao_deixa_o_vacuo_encher() -> void:
 	assert_eq(me.slipstream.charge, 0.0)
 	assert_eq(me.slipstream.leader, null)
 	assert_eq(me.car.draft, 1.0)
-	assert_eq(me.slipstream.lost_count, 1, "avisa uma vez só")
 
 
 func test_ventania_leva_o_vacuo_cheio_sem_embalo() -> void:

@@ -45,7 +45,9 @@ func test_todo_ceu_tem_icone_e_o_da_mudanca_e_outro() -> void:
 			if weather != DayTime.NIGHT:
 				var icon := SkyChange.icon_for(weather, period)
 				assert_true(UiKit.has_icon(icon), "sem ícone: " + icon)
-		for weather in ["clear", "cloudy", "rain", "storm", "fog", "windy"]:
+		for weather in [
+			"clear", "cloudy", "rain", "storm", "fog", "windy", "rain_wind", "storm_wind"
+		]:
 			for kind: String in SkyChange.odds({}, weather, period):
 				var pair := _change(kind, weather, period).icons()
 				assert_true(pair[0] != pair[1], "%s com %s, %s" % [kind, weather, period])
@@ -180,6 +182,22 @@ func test_ventania_vem_em_rajadas_e_empurra_de_leve() -> void:
 	for i in 60:
 		car.update(1.0 / 60.0, CarInput.new(), track, 0.0)
 	assert_true(car.x > 0.15 and car.x < 0.35, "um segundo de rajada: %.2f" % car.x)
+
+
+func test_climas_se_combinam_no_meio_da_corrida() -> void:
+	assert_eq(_change("rain", "windy").to_weather, "rain_wind", "a chuva não leva o vento")
+	assert_eq(_change("wind", "rain").to_weather, "rain_wind")
+	assert_eq(_change("wind", "storm").to_weather, "storm_wind")
+	assert_eq(_change("squall").to_weather, "rain_wind")
+	var calm := _change("calm", "rain_wind")
+	assert_eq(calm.to_weather, "rain")
+	assert_eq([calm.wind(), calm.rain()], [1.0, 1.0])
+	calm.progress = 1.0
+	assert_eq([calm.wind(), calm.rain()], [0.0, 1.0])
+	assert_true(not calm.soaks(), "já estava molhado")
+	var dry := SkyChange.odds({"weather": [["clear", 1]]}, "clear", "day")
+	assert_true(not dry.has("squall"), "onde nunca chove, nem com vento")
+	assert_eq(SkyChange.icon_for("hot_sun_wind", "night"), "w_windy+night")
 
 
 func test_vento_pega_o_carro_de_varias_direcoes_na_volta() -> void:

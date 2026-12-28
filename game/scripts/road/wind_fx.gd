@@ -11,6 +11,7 @@ const LEAF_COLORS: Array[Color] = [
 	Color("8a6a34"), Color("a8843c"), Color("6f7a34"), Color("7c4f2a"), Color("53692f")
 ]
 const DUST := Color(0.86, 0.77, 0.6, 0.55)
+const SPRAY := Color(0.8, 0.87, 0.95, 0.5)  ## No lugar da poeira, com chuva ou neve.
 const HAZE := Color(0.8, 0.7, 0.52, 0.2)  ## Poeira no ar no auge da rajada.
 const LEAF_SPEED := 210.0  ## Pixels por segundo na rajada forte.
 const DEPTH_SPEED := 2.2  ## De frente ou por trás: afastamentos do horizonte por segundo.
@@ -22,6 +23,7 @@ var gusts: WindGusts  ## Null = não venta.
 var from := Vector2.ZERO  ## Direção agora (veja [method WindGusts.local]).
 var center := Vector2.ZERO  ## Ponto de fuga da estrada, em pixels do jogo.
 var speed_factor := 0.0  ## Velocidade do carro: as folhas vêm na direção dele.
+var wet := 0.0  ## Chão molhado ou com neve (0 a 1): sem poeira.
 var dim := 0.0  ## Escurecimento da cena (noite).
 var _leaves: Array[Vector4] = []  ## x, y, tamanho e fase do giro.
 var _streaks: Array[Vector3] = []  ## x, y e velocidade.
@@ -39,6 +41,11 @@ func turn_to(index: int, dt: float) -> void:
 		return
 	var target := gusts.local(index)
 	from = target if from == Vector2.ZERO else from.lerp(target, minf(TURN * dt, 1.0))
+
+
+## Vento de lado agora (-1 a 1), para a chuva e a neve.
+func side() -> float:
+	return from.x * gusts.strength() if gusts else 0.0
 
 
 ## Velocidade do que o vento leva em [param at], em pixels por segundo.
@@ -119,8 +126,12 @@ func _draw() -> void:
 	var size := get_viewport_rect().size / PixelDetail.factor
 	var force := gusts.strength()
 	var shade := clampf(dim, 0.0, 1.0) * 0.8
-	draw_rect(Rect2(Vector2.ZERO, size), Color(HAZE.lerp(SHADE, shade), HAZE.a * force * force))
-	var dust := Color(DUST.lerp(SHADE, shade), DUST.a * force)
+	draw_rect(
+		Rect2(Vector2.ZERO, size),
+		Color(HAZE.lerp(SHADE, shade), HAZE.a * force * force * (1.0 - wet))
+	)
+	var dust := DUST.lerp(SPRAY, wet)
+	dust = Color(dust.lerp(SHADE, shade), dust.a * force)
 	for streak in _streaks:
 		var at := Vector2(streak.x, streak.y).floor()
 		var flow := _flow(at, LEAF_SPEED * 1.7)

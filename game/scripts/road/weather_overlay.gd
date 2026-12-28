@@ -9,6 +9,7 @@ const MAX_DROPS := 170.0  ## ...e na chuva mais forte.
 const MAX_AREA := 2.0  ## Telas maiores ganham mais pingos, até este fator.
 const SNOW_FLAKES := 80
 const RAIN_COLOR := Color(0.8, 0.85, 0.95, 0.45)
+const WIND_SPEED := 260.0  ## Pixels por segundo que uma rajada leva a chuva para o lado.
 const SNOW_COLOR := Color(1, 1, 1, 0.85)
 const FLASH_COLOR := Color(0.86, 0.91, 1.0, 0.3)
 const GLOOM_COLOR := Color(0.03, 0.05, 0.09, 0.2)  ## Escurece no auge da chuva.
@@ -19,6 +20,7 @@ var kind := ""  ## "", "rain", "storm" ou "snow".
 var storm: RainStorm  ## Intensidade e raios; sem ela, chuva média.
 var rain_color := RAIN_COLOR  ## Cor dos pingos (o tema pode trocar).
 var speed_factor := 0.0  ## 0 a 1: velocidade do carro, inclina a chuva.
+var wind := 0.0  ## Vento de lado agora (-1 a 1): inclina a chuva e a neve.
 var shelter := 0.0  ## 0 a 1: quanto um túnel protege da chuva.
 var _drops: Array[Vector3] = []  ## x, y, fase/velocidade.
 var _splashes := PackedVector2Array()
@@ -82,10 +84,10 @@ func step(dt: float) -> void:
 		var d := _drops[i]
 		if snow:
 			d.y += (25.0 + 35.0 * speed_factor) * d.z * dt
-			d.x += sin(d.y * 0.05 + d.z * 10.0) * 12.0 * dt
+			d.x += sin(d.y * 0.05 + d.z * 10.0) * 12.0 * dt + wind * WIND_SPEED * 0.6 * d.z * dt
 		else:
 			d.y += fall * d.z * dt
-			d.x -= 60.0 * (0.3 + speed_factor) * dt
+			d.x += (wind * WIND_SPEED - 60.0 * (0.3 + speed_factor)) * dt
 		if d.y > size.y:
 			d.y -= size.y
 			d.x = _rng.randf() * size.x
@@ -127,7 +129,7 @@ func _draw() -> void:
 		draw_rect(Rect2(at.x + 1.0, at.y, 1, 1), color)
 		draw_rect(Rect2(at.x, at.y - 1.0, 1, 1), color)
 	# Todos os pingos numa chamada só.
-	var slant := -3.0 - 4.0 * speed_factor
+	var slant := -3.0 - 4.0 * speed_factor + 9.0 * wind
 	var stretch := lerpf(0.6, 1.5, level)
 	var lines := PackedVector2Array()
 	for i in drop_count(size):

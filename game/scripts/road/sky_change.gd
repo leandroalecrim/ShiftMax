@@ -49,7 +49,7 @@ static func odds(
 		):
 			continue
 		var weight := float(entry.weight)
-		if id == "rain":
+		if _rains(_target(entry, weather)) > _rains(weather):
 			weight *= _rain_share(theme)
 		if weight > 0.0:
 			out[id] = weight
@@ -94,10 +94,15 @@ static func roll(
 func _plan(id: String, laps: int, rng: RandomNumberGenerator) -> void:
 	var rules := Weather.change_rules()
 	kind = id
-	to_weather = String(rules.kinds[id].get("weather", from_weather))
+	to_weather = _target(rules.kinds[id], from_weather)
 	to_period = String(rules.kinds[id].get("period", from_period))
 	span = minf(rng.randf_range(rules.laps[0], rules.laps[1]), laps - FIRST - 0.1)
 	start = rng.randf_range(FIRST, maxf(FIRST, laps - span - TAIL))
+
+
+## Clima a que a mudança [param entry] leva quem larga com [param weather].
+static func _target(entry: Dictionary, weather: String) -> String:
+	return String(entry.get("to", {}).get(weather, entry.get("weather", weather)))
 
 
 ## O clima "noite" é o período da noite com céu limpo.
@@ -146,10 +151,9 @@ func icons() -> Array[String]:
 static func icon_for(weather_id: String, period_id: String) -> String:
 	if period_id == DayTime.DAY:
 		return "w_" + weather_id
-	if weather_id in Weather.SUNNY:
-		weather_id = Weather.CLEAR
-		if period_id == DayTime.NIGHT:
-			return "w_" + DayTime.NIGHT
+	weather_id = Weather.without_sun(weather_id)
+	if weather_id == Weather.CLEAR and period_id == DayTime.NIGHT:
+		return "w_" + DayTime.NIGHT
 	return "w_%s+%s" % [weather_id, period_id]
 
 

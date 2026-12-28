@@ -208,6 +208,8 @@ func refresh(delta: float) -> void:
 	weather_fx.speed_factor = car.speed_percent()
 	wind_fx.speed_factor = car.speed_percent()
 	wind_fx.turn_to(seg.index, delta)
+	wind_fx.wet = 1.0 if car_view.snow else _sky.wetness()
+	weather_fx.wind = wind_fx.side()
 	var running := race.state != Race.State.COUNTDOWN
 	engine_sound.update_from(car, running, racer.throttle, racer.braking, delta)
 	hud.update_from(car, car.nitro_capacity)

@@ -19,7 +19,7 @@ func test_so_o_sol_forte_tem_calor_e_ele_some_a_noite() -> void:
 	var road := RoadRenderer.new()
 	for id in Weather.ids():
 		road.set_look({}, Weather.get_weather(id), {"from": "day"})
-		assert_eq(road.heat_level(), 1.0 if id == "hot_sun" else 0.0, id)
+		assert_eq(road.heat_level(), 1.0 if "hot_sun" in Weather.parts(id) else 0.0, id)
 	road.set_look({}, Weather.get_weather("hot_sun"), {"from": "afternoon", "to": "night"})
 	assert_eq(road.heat_level(), 1.0)
 	road.set_time_blend(1.0)
@@ -59,7 +59,7 @@ func test_cidades_quentes_tem_sol_forte() -> void:
 	var hot := []
 	for ri in c.region_count():
 		for ki in c.races_per_region():
-			if c.weather_for(ri, ki) == "hot_sun":
+			if Weather.parts(c.weather_for(ri, ki))[0] == "hot_sun":
 				hot.append(String(c.race(ri, ki).name))
 	var northeast := ["Petrolina", "Juazeiro do Norte", "Canoa Quebrada", "Jericoacoara"]
 	for city: String in northeast + ["Mateiros", "Santarém", "Sinop", "Corumbá"]:
