@@ -11,7 +11,6 @@ const DIM := Color("8a93a8")
 const OUTLINE := Color("101018")
 const BAR_OFF := Color("2a2f3d")
 const BAR_GREEN := Color("39d353")
-const BAR_RED := Color("ff3b30")
 const NITRO_FULL := Color("3fa9ff")
 const NITRO_SHINE := Color("bfe6ff")
 const NITRO_ACTIVE := Color("ff7a1f")
@@ -49,7 +48,6 @@ var _kmh := 0
 var _charges := 0
 var _max_charges := 0
 var _nitro_active := false
-var _offroad := false
 var _stuck := false  ## Preso num atoleiro.
 var _gear := 1
 var _gear_count := 5
@@ -67,7 +65,6 @@ func update_from(car: CarPhysics, max_charges: int) -> void:
 	# As cargas pegas na pista podem passar da capacidade do carro.
 	_max_charges = maxi(max_charges, _charges + (1 if car.is_nitro_active() else 0))
 	_nitro_active = car.is_nitro_active()
-	_offroad = car.offroad
 	_stuck = car.stuck > 0.0
 	_gear = car.gearbox.gear
 	_gear_count = car.gearbox.gear_count()
@@ -102,8 +99,6 @@ func _draw() -> void:
 		var hint := "ATOLOU! BALANCE O VOLANTE"
 		# Embaixo dos avisos do meio e longe do câmbio.
 		PixelFont.draw_outlined(self, Vector2(size.x / 2.0, 112), hint, 8, ACCENT, 0)
-	elif _offroad and _blink < 0.3:
-		PixelFont.draw_outlined(self, Vector2(size.x / 2.0, 48), "FORA DA PISTA", 8, BAR_RED, 0)
 
 
 func _draw_bar(pos: Vector2) -> void:

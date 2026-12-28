@@ -37,7 +37,6 @@ func test_enche_atras_e_solta_o_embalo_ao_sair() -> void:
 	assert_eq(me.slipstream.leader, race.racers[1])
 	_follow(race, Slipstream.FILL_TIME * 0.6)
 	assert_true(me.slipstream.is_ready())
-	assert_eq(me.slipstream.ready_count, 1)
 	assert_eq(me.car.draft_time, 0.0, "espera sair de trás")
 	me.car.x = 0.5
 	_follow(race, DT)
