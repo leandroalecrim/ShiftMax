@@ -32,6 +32,8 @@ var flocks: Array[Dictionary] = []
 var broken_dunes: Array[Dictionary] = []
 ## Nível da água nas ruas que alagam (0 a 1). Veja [RoadFlood].
 var flood := 0.0
+## Até onde a água pode subir por enquanto: cresce a cada volta de chuva.
+var flood_crest := 0.0
 
 
 ## Comprimento total da pista em unidades de mundo.

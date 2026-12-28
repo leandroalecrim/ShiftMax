@@ -114,7 +114,7 @@ Regras em `change`, em `game/data/weather.json`; código em `SkyChange`.
 - O que pode acontecer depende da largada: com sol, nublar, chover ou ventar; nublado, chover, ventar ou abrir; com chuva, neblina ou ventania, abrir; na tempestade, ela passar. O horário avança um período: de manhã o sol sobe, de dia entardece, à tarde anoitece e à noite amanhece.
 - O peso da chuva acompanha a parte de `rain` e `storm` nos climas do tema: onde nunca chove, não começa a chover. Nos boxes, PNEUS mostra a chance.
 - Ninguém troca de pneu no meio da prova. Por isso, quando a chuva começa na corrida, só vale 70% da perda de aderência: o pneu de seco fica com 73% (e não 62%).
-- A terra vira lama fora da vista dos jogadores, e a chuva forte também alaga as ruas.
+- A terra vira lama fora da vista dos jogadores, e a chuva forte também alaga as ruas: a água sobe mais a cada volta e baixa se a chuva parar.
 
 ## 2.9 IA dos rivais
 - Cada rival tem perfil (velocidade, agressividade, consistência).

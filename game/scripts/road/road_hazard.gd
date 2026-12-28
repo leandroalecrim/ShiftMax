@@ -559,7 +559,8 @@ static func draw_solids(road: RoadRenderer, item: Dictionary, px_per_unit: float
 			SceneryCatalog.draw(road, "warning_branch", branch.x, branch.y, px_per_unit)
 			SceneryCatalog.draw(road, MANHOLE, x, item.p1.y, px_per_unit)
 		if hazard.kind == LID:
-			SceneryCatalog.draw(road, LID, x, item.p1.y, px_per_unit)
+			var jump := DrainSpill.rattle(road, road._track.flood, hazard.index) * px_per_unit
+			SceneryCatalog.draw(road, LID, x, item.p1.y - jump, px_per_unit)
 		if not is_solid(hazard.kind) or hazard.has("gone"):
 			continue
 		var left: bool = hazard.get("dir", 1.0) < 0.0

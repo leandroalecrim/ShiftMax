@@ -100,7 +100,7 @@ Cada corrida de `championship.json` pode ter dois campos com o que é típico da
 - **`dryness`** (`RoadCracks`): de 0 (úmido) a 1 (sertão), quanto o clima do lugar racha o asfalto; sem o campo, 0,25. As rachaduras são sorteadas pela semente, os remendos as cobrem e só mudam o visual.
 - **Blocos**: `cobble` sai com hexágonos ou octógonos, sempre o mesmo em cada pista, e faz o carro tremer de leve. As peças que faltam (`BlockGaps`) são sorteadas pelo nome da pista e só mudam o visual.
 - **Lama** (`RoadSurface.soak`): com chuva, `dirt` e `red_dirt` viram `wet_dirt` e `wet_red_dirt`, mais lentos e escorregadios, e ganham atoleiros (`bog`), com 40% de chance de prender o carro por até 1,7 s. Não se escrevem na corrida.
-- **Alagamento** (`RoadFlood`): também não tem campo. Com a chuva acima de 62% da intensidade, o ponto mais baixo de cada trecho de rua enche das sarjetas para o meio, e esvazia quando ela alivia.
+- **Alagamento** (`RoadFlood`): também não tem campo. Com a chuva acima de 62% da intensidade, o ponto mais baixo de cada trecho de rua enche das sarjetas para o meio. A cada volta a água fica mais larga, funda e comprida (de 35% na primeira ao máximo no fim da corrida); com a chuva mais fraca ela fica como está, e só esvazia quando para de chover. Durante o alagamento, bueiros e bocas de lobo das ruas transbordam (`DrainSpill`): os destampados jorram desde o começo, os outros só vazam com a água alta. A água em volta também segura o carro.
 - **Montes de areia** (`SandDune`): o `dune` do cenário não para o carro; tira de 15% a 50% da velocidade, conforme quanto pegou, e fica desfeito até o fim da corrida.
 - **Aquaplanagem**: acima de 60% da máxima, a `puddle` faz o carro escorregar de leve para o lado e tira parte do volante por cerca de 0,7 s. Os pneus de chuva cortam um quarto do efeito.
 - **Pintura das faixas** (`RoadPaint`): também não tem campo. Cada linha é sorteada em trechos de 18 a 60 segmentos: boa, desbotada, falhada, torta ou repintada fora do lugar, com os pesos de `STATES`. Em cima dos remendos não há pintura. Só muda o visual.
@@ -116,7 +116,7 @@ Nesses trechos a zebra dá lugar a sarjeta, meio-fio e calçada com altura (`Cit
 
 - **Encostar** no meio-fio raspa o pneu: o degrau segura o carro e ele perde 22% da máxima por segundo, até 60%. Se chegar de lado com força, há uma batida leve (6% da velocidade e 1% de dano).
 - **Subir** na calçada tira 20% da velocidade e dá 3% de dano. Em cima dela o carro cai até 42% da máxima e pode bater no que está lá. Descer não pune.
-- **Bueiros da calçada** (`drains` no segmento), sorteados pela semente dos dois lados: boca de lobo simples ou dupla, com o vão no meio-fio e tampão retangular de concreto, e grelha de ferro na sarjeta com tampão de ferro. A água corre pela sarjeta até eles. São só visuais.
+- **Bueiros da calçada** (`drains` no segmento), sorteados pela semente dos dois lados: boca de lobo simples ou dupla, com o vão no meio-fio e tampão retangular de concreto, e grelha de ferro na sarjeta com tampão de ferro. A água corre pela sarjeta até eles. Um quarto das bocas de lobo está sem tampão. Fora do alagamento, são só visuais.
 
 ### Elementos típicos do lugar
 

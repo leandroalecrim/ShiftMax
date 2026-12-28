@@ -31,6 +31,8 @@ const AT := 1.09  ## Onde fica, em meias larguras; antes dele, a sarjeta.
 const TOP := 0.05  ## Largura do topo das pedras do meio-fio.
 const DRAIN_GAP := [16, 34]  ## Segmentos entre um bueiro de calçada e o seguinte.
 const WATER_RUN := 9  ## Segmentos de água correndo até o bueiro.
+const OPEN_SHARE := 0.25  ## Bocas de lobo sem o tampão da calçada.
+const LID_AT := 0.17  ## Meio do tampão, a partir do meio-fio.
 const SLABS := 3  ## Placas de concreto na largura da calçada.
 ## Cada dono faz a sua calçada: o piso muda de um lote para o outro. O peso é
 ## a chance de cada um.
@@ -94,6 +96,11 @@ static func install(
 static func _add_drain(track: Track, at: int, side: float, kind: String) -> void:
 	var seg := track.segments[at]
 	seg["drains"] = seg.get("drains", []) + [[side, kind]]
+
+
+## A boca de lobo [param drain] ([lado, tipo]) está sem o tampão?
+static func is_open(seg: Dictionary, drain: Array) -> bool:
+	return drain[1] == "inlet" and _roll(seg, drain[0], 70) < OPEN_SHARE
 
 
 ## Quanto o chão da calçada sobe na tela em [param x] (0 na pista).
@@ -191,7 +198,7 @@ static func draw(road: RoadRenderer, item: Dictionary, fog: float, light: float)
 		if near:
 			for drain: Array in seg.get("drains", []):
 				if drain[0] == side:
-					_draw_drain(slab, drain[1], road, fog, light)
+					_draw_drain(slab, drain[1], is_open(seg, drain), road, fog, light)
 
 
 ## Sorteio fixo de um detalhe do segmento, de 0 a 1.
@@ -329,9 +336,10 @@ static func _draw_wear(
 
 ## Bueiro da calçada. "inlet" é a boca de lobo: o vão na frente do meio-fio e,
 ## em cima, o tampão retangular de concreto. "grate" é a grelha de ferro na
-## sarjeta, com o tampão de ferro na calçada.
+## sarjeta, com o tampão de ferro na calçada. [param open]: o tampão está largado
+## ao lado do buraco.
 static func _draw_drain(
-	slab: Slab, kind: String, road: RoadRenderer, fog: float, light: float
+	slab: Slab, kind: String, open: bool, road: RoadRenderer, fog: float, light: float
 ) -> void:
 	var hole := road.lit("drain_hole", fog, light)
 	var iron := road.lit("drain_iron", fog, light)
@@ -348,6 +356,13 @@ static func _draw_drain(
 	var from := AT + TOP + 0.015
 	var to := from + 0.21
 	slab.top(from, to, 0.08, 0.92, hole)  # A fresta em volta do tampão.
+	if open:
+		slab.top(from, to, 0.74, 0.92, hole.lerp(lid, 0.35))  # A parede do fundo.
+		from += 0.16
+		to += 0.16
+		slab.shape([from, 0.0, to, 0.14, to - 0.03, 0.86, from - 0.03, 0.72], lid.darkened(0.3))
+		slab.shape([from, 0.08, to, 0.22, to - 0.03, 0.9, from - 0.03, 0.76], lid)
+		return
 	slab.top(from + 0.008, to - 0.008, 0.12, 0.88, lid)
 	slab.top(from + 0.008, to - 0.008, 0.12, 0.2, lid.darkened(0.25))
 	slab.top(from + 0.008, to - 0.008, 0.82, 0.88, lid.lightened(0.2))
