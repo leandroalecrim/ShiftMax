@@ -113,17 +113,23 @@ static func soak(track: Track, seed_value: int, hidden := Callable()) -> void:
 			next = rng.randi_range(BOG_EVERY / 2, BOG_EVERY * 3 / 2)
 
 
-## Desfaz [method soak]: a corrida recomeçou com o tempo seco.
-static func dry(track: Track) -> void:
+## Desfaz [method soak]: a corrida recomeçou com o tempo seco ou a chuva parou. Com
+## [param hidden], como lá, só mexe fora da vista; um atoleiro sai inteiro ou fica.
+static func dry(track: Track, hidden := Callable()) -> void:
+	var stays := func(h: Dictionary) -> bool:
+		if h.kind != BOG:
+			return true
+		return hidden.is_valid() and not (hidden.call(h.index) and hidden.call(h.index + h.size))
 	for seg in track.segments:
-		seg.surface = String(seg.get("surface", "")).trim_prefix("wet_")
-		if seg.surface == "":
-			seg.erase("surface")
 		if seg.has("hazards"):
-			seg.hazards = seg.hazards.filter(func(h: Dictionary) -> bool: return h.kind != BOG)
+			seg.hazards = seg.hazards.filter(stays)
 			if seg.hazards.is_empty():
 				seg.erase("hazards")
-	track.hazards = track.hazards.filter(func(h: Dictionary) -> bool: return h.kind != BOG)
+		if not String(seg.get("surface", "")).begins_with("wet_"):
+			continue
+		if not hidden.is_valid() or hidden.call(seg.index):
+			seg.surface = String(seg.surface).trim_prefix("wet_")
+	track.hazards = track.hazards.filter(stays)
 
 
 static func _has_room(track: Track, at: int, size: int) -> bool:

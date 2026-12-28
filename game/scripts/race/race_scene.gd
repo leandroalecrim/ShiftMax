@@ -16,7 +16,7 @@ const DIVIDER := 2
 const DIVIDER_COLOR := Color("101010")
 const PLAYER_NAMES: Array[String] = ["Jogador 1", "Jogador 2"]
 const MUSIC_FADE := 3.0  ## Duração da troca de música, em segundos.
-const SOAK_EVERY := 0.5  ## Segundos entre um trecho de terra encharcado e outro.
+const SOAK_EVERY := 0.5  ## Segundos entre um trecho de terra encharcado (ou seco) e outro.
 const SOAK_MARGIN := 8  ## Segmentos de folga além do que o jogador vê.
 const MAIN_MENU := "res://scenes/main_menu.tscn"
 const CHAMPIONSHIP := "res://scenes/championship.tscn"
@@ -362,6 +362,9 @@ func _update_sky(delta: float) -> void:
 	if sky.soaks() and _soak_in <= 0.0:
 		_soak_in = SOAK_EVERY
 		RoadSurface.soak(track, randi(), _out_of_sight)
+	elif sky.dries() and _soak_in <= 0.0:
+		_soak_in = SOAK_EVERY
+		RoadSurface.dry(track, _out_of_sight)
 	if not _sky_turned and sky.turned() and race.state == Race.State.RUNNING:
 		_sky_turned = true
 		if Audio.current_song != _next_song:
