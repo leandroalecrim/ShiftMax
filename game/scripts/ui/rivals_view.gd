@@ -17,7 +17,10 @@ const TEXT_X := 58.0
 static func draw(
 	ci: CanvasItem, size: Vector2, region: Dictionary, conditions: Array, player_color: Color
 ) -> void:
-	var title := "ADVERSÁRIOS - %s" % String(region.name).to_upper()
+	var state := Championship.label_of(region).to_upper()
+	var title := "ADVERSÁRIOS - " + state
+	if UiKit.text_width(title, 16) > size.x - 32:
+		title = "RIVAIS - " + state
 	UiKit.plate(ci, Vector2(size.x / 2, 16), title, 16)
 	var home := Rivals.locals(region.id)
 	var slots: Array = Rivals.states().slots

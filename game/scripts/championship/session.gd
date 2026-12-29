@@ -116,7 +116,7 @@ func quick_track_label(index: int) -> String:
 	var ref := quick_track_ref(index)
 	if ref[0] < 0:
 		return "Circuito de Teste"
-	var region: String = championship.region(ref[0]).name
+	var region := Championship.label_of(championship.region(ref[0]))
 	return "%s - %s" % [region, championship.race(ref[0], ref[1]).name]
 
 

@@ -154,6 +154,22 @@ func test_mapa_do_brasil_cobre_a_tela() -> void:
 		assert_true(Rect2(Vector2.ZERO, full).grow(-12).has_point(at), "%s fora da tela" % id)
 
 
+func test_sigla_de_todos_os_estados_no_mapa() -> void:
+	var labels := BrazilMap.labels()
+	assert_eq(labels.size(), 27, "26 estados e o Distrito Federal")
+	for id: String in BrazilMap.meta():
+		assert_true(labels.has(id), "sem sigla: " + id)
+	for a: String in labels:
+		for b: String in labels:
+			var gap := Vector2(labels[a].at[0], labels[a].at[1])
+			gap = (gap - Vector2(labels[b].at[0], labels[b].at[1])).abs()
+			assert_true(a == b or gap.x >= 15 or gap.y >= 11, "%s sobre %s" % [a, b])
+
+
+func test_nome_do_estado_com_a_sigla() -> void:
+	assert_eq(Championship.label_of({"id": "ba", "name": "Bahia"}), "Bahia (BA)")
+
+
 func test_capotagem_tres_cambalhotas_alternando_inclinacao() -> void:
 	var flip := CarPhysics.Tumble.FLIP
 	var mirrors := []

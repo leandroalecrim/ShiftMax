@@ -17,7 +17,7 @@ static func draw(
 	HighwayShield.draw(ci, box.position + Vector2(27, 25), String(region.id))
 	UiKit.label(ci, box.position + Vector2(54, 21), "CLASSIFICAÇÃO", 16, UiKit.ICE)
 	var races := championship.races_per_region()
-	var after := "%s, após a corrida %d de %d" % [region.name, career.race_index, races]
+	var after := "%s, corrida %d de %d" % [Championship.label_of(region), career.race_index, races]
 	UiKit.label(ci, box.position + Vector2(54, 36), after, 8, UiKit.MIST)
 	ci.draw_rect(Rect2(box.position + Vector2(9, 49), Vector2(box.size.x - 18, 1)), UiKit.ICE)
 	var rows := career.region_standings()
