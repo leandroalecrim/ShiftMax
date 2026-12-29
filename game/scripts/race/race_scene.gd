@@ -38,6 +38,7 @@ var sky: SkyChange
 var forced_change := ""  ## Teste: mudança de céu certa, em vez do sorteio.
 var _beep := 0
 var _storm: RainStorm  ## Só existe quando chove em algum momento.
+var _flood_laps := 0.0  ## Voltas já contadas na subida da água.
 var _wind: WindGusts  ## Só existe quando venta em algum momento.
 var _sky_turned := false  ## Já avisou a mudança e trocou a música.
 var _soak_in := 0.0
@@ -153,6 +154,7 @@ func _install_weather() -> void:
 		_wind.set_track(track)
 	RoadSurface.dry(track)
 	track.flood = 0.0
+	_flood_laps = 0.0
 	if _storm:
 		_storm.amount = sky.rain()
 		_storm.intensity *= _storm.amount
@@ -351,9 +353,7 @@ func _update_race_audio() -> void:
 func _update_sky(delta: float) -> void:
 	if not sky.changes():
 		return
-	var length := track.length()
-	for p in players:
-		sky.advance(p.distance(length) / length)
+	sky.advance(_laps_done())
 	var now := sky.weather_now()
 	for r in race.racers:
 		r.car.set_weather(now)
@@ -372,6 +372,23 @@ func _update_sky(delta: float) -> void:
 			Audio.fade_to_music(_next_song, MUSIC_FADE)
 		for view in views:
 			view.sky_notice.announce(sky.icons())
+
+
+## A água das ruas sobe com as voltas do jogador mais adiantado.
+func _update_flood(delta: float) -> void:
+	var laps_done := maxf(_laps_done(), _flood_laps)
+	var ran := (laps_done - _flood_laps) / race.laps
+	_flood_laps = laps_done
+	RoadFlood.step(track, _storm.intensity, _storm.amount, ran, delta)
+
+
+## Voltas percorridas pelo jogador mais adiantado.
+func _laps_done() -> float:
+	var length := track.length()
+	var most := 0.0
+	for p in players:
+		most = maxf(most, p.distance(length) / length)
+	return most
 
 
 ## Se nenhum jogador vê o segmento [param index] agora.
@@ -446,7 +463,7 @@ func _process(delta: float) -> void:
 		return
 	if _storm:
 		_storm.step(delta)
-		RoadFlood.step(track, _storm.intensity, delta)
+		_update_flood(delta)
 	if _cutscene:
 		_cutscene.tick(delta)
 		if not _cutscene.finished():

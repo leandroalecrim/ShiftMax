@@ -697,7 +697,7 @@ func _draw_segment(item: Dictionary, size: Vector2, fog := 0.0) -> void:
 			RoadCracks.draw(self, item, fog, light)
 	if seg.has("hazards"):
 		RoadHazard.draw_ground(self, item, fog, light)
-	if seg.has("flood") and _track.flood > 0.0:
+	if _track.flood > 0.0:
 		RoadFlood.draw(self, item, _track, fog, light)
 	if heat > 0.0 and paved:
 		HotSun.draw_mirage(self, item)
@@ -853,6 +853,7 @@ func _has_sprites(seg: Dictionary) -> bool:
 		or seg.has("bonus")
 		or seg.has("hazards")
 		or seg.has("walkers")
+		or seg.has("spills")
 		or seg.index == 0
 	)
 
@@ -871,6 +872,8 @@ func _draw_scenery(item: Dictionary, size: Vector2) -> void:
 		_draw_bonus(item, bonus, px_per_unit)
 	if seg.has("hazards"):
 		RoadHazard.draw_solids(self, item, px_per_unit)
+	if seg.has("spills") and _track.flood > 0.0:
+		DrainSpill.draw(self, item, _track.flood, px_per_unit)
 	if seg.has("pigeons"):
 		Pigeons.draw(self, item, px_per_unit)
 	if seg.has("walkers"):

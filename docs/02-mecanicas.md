@@ -120,7 +120,7 @@ Regras em `change`, em `game/data/weather.json`; código em `SkyChange`.
 - O peso da chuva acompanha a parte de `rain` e `storm` nos climas do tema: onde nunca chove, não começa a chover. Na OFICINA, a mecânica diz a chance na gaveta PNEUS.
 - Ninguém troca de pneu no meio da prova. Por isso, quando a chuva começa na corrida, só vale 70% da perda de aderência: o pneu de seco fica com 73% (e não 62%).
 - Quando a chuva para, o contrário: o pneu de chuva mantém a aderência que tinha no molhado (95%, e não os 88% do seco), a lama e os atoleiros voltam a ser terra fora da vista dos jogadores e a névoa se desfaz antes de o céu clarear de todo.
-- A terra vira lama fora da vista dos jogadores, e a chuva forte também alaga as ruas.
+- A terra vira lama fora da vista dos jogadores, e a chuva forte também alaga as ruas: a água sobe mais a cada volta e baixa se a chuva parar.
 
 ## 2.9 IA dos rivais
 - Cada rival tem perfil (velocidade, agressividade, consistência).
