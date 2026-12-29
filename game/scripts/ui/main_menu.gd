@@ -351,9 +351,7 @@ func _draw() -> void:
 		_intro.draw(self, full)
 		return
 	if screen == Screen.CARS:
-		MenuBackdrop.lot(
-			self, full, Display.center_offset(full, Display.BASE).y + CarPicker.FLOOR_Y
-		)
+		Showroom.backdrop(self, full, Display.center_offset(full, Display.BASE).y, _time)
 	else:
 		var x := full.x * _road_x
 		MenuBackdrop.road(self, full, _time, x - 8.0, x)
