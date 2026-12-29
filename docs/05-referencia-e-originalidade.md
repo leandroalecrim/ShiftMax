@@ -21,5 +21,5 @@ A referência de design (*Top Gear 2*, Mega Drive) é usada **apenas para estuda
 Os menus não seguem a referência: usam a linguagem das placas de rodovia brasileiras.
 - **Verde** informa, **amarelo** marca o que está escolhido, **azul** mostra o dinheiro, **vermelho** avisa e **cinza** é o que não dá para usar.
 - Texto liso nas placas, sem contorno; o contorno preto fica para o que é escrito direto sobre o cenário.
-- Três fundos: a rodovia ao entardecer (título, opções, resultado), a garagem de concreto (boxes, oficina) e o salão da concessionária (compra e escolha de carro), com vitrine para a rua, bandeirinhas, palco giratório e vendedor.
+- Quatro fundos: a rodovia ao entardecer (título, opções, resultado), a garagem de concreto (boxes), a oficina (elevador, talha, armário de ferramentas e mecânica) e o salão da concessionária (compra e escolha de carro), com vitrine para a rua, bandeirinhas, palco giratório e vendedor.
 - Telas novas usam `UiKit.board`, `bar`, `panel` e `plate`, com o fundo de `MenuBackdrop` e, quando há um estado, o `HighwayShield` dele.

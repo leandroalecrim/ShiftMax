@@ -7,7 +7,6 @@ Saídas (em game/assets/ui/):
   signs.png       placas para esticar em nove partes, uma por cor, em duas
                   larguras de moldura (30x30 cada; ver UiKit.board)
   shield.png      escudo de rodovia em branco, para o número da BR
-  diamond.png     losango amarelo de advertência (oficina)
   menu_sky.png    céu do entardecer com serras; o sol fica no meio
   lot_wall.png    parede de concreto (ladrilho)
   lot_stripe.png  faixa zebrada de garagem (ladrilho)
@@ -205,15 +204,6 @@ def shield_blank():
     return img
 
 
-def diamond():
-    n = 116
-    img = Image.new("RGBA", (n, n), (0, 0, 0, 0))
-    c = n / 2
-    for r, color in ((57, INK), (55, YELLOW), (51, INK), (49, YELLOW)):
-        polygon(img, [(c, c - r), (c + r, c), (c, c + r), (c - r, c)], color)
-    return img
-
-
 # --- Fundos --------------------------------------------------------------------
 def hills(img, base, height, color, seed):
     rng = random.Random(seed)
@@ -281,7 +271,6 @@ def main():
         "logo_small": logo_small(),
         "signs": signs(),
         "shield": shield_blank(),
-        "diamond": diamond(),
         "menu_sky": menu_sky(),
         "lot_wall": lot_wall(),
         "lot_stripe": lot_stripe(),

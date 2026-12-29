@@ -1,11 +1,13 @@
 class_name GarageView
 extends RefCounted
-## Desenho da oficina do campeonato; a navegação fica no [GarageMenu]. À
-## esquerda, uma pilha de placas com tudo o que dá para fazer, com o nível e
-## o preço de cada peça; à direita, a placa de advertência com a peça da linha
-## escolhida (já no próximo nível), a placa com o que ela melhora e o carro do
-## jogador visto de lado; embaixo dele, o botão com o que confirmar faz. O mouse escolhe a
-## linha ou a cor com um clique e compra só no botão.
+## Desenho da oficina do campeonato; a navegação fica no [GarageMenu] e o
+## cenário, na [Workshop]. À esquerda, o armário de ferramentas: cada gaveta é
+## um serviço, com o nível e o preço da peça, e a escolhida sai para fora. À
+## direita, a peça (já no próximo nível) pendurada na talha, a placa com o que
+## ela melhora, o carro do jogador no elevador, com o lugar da peça marcado, e
+## a mecânica, que explica cada serviço num balão. Embaixo, o botão com o que
+## confirmar faz. O mouse escolhe a gaveta ou a cor com um clique e compra só
+## no botão.
 
 const PARTS_PATH := "res://assets/ui/parts.png"  ## tools/art/make_parts.py
 const PARTS_META := "res://data/part_sprites.json"
@@ -13,15 +15,19 @@ const SIDE_PATH := "res://assets/sprites/car_side.png"  ## tools/art/make_car_si
 const SIDE_FRAME := Vector2(300, 92)
 const SIDE_ANCHOR := Vector2(215, 80)  ## Eixo traseiro no chão, dentro do quadro.
 
-const DIAMOND_PATH := "res://assets/ui/diamond.png"  ## tools/art/make_signs.py
-const FLOOR_Y := 158.0  ## Onde começa o piso da garagem, no fundo da tela.
-const NARROW_INFO := 80.0  ## Placa de dados sem espaço para a explicação.
-const WIDE_STAGE := 210.0  ## Largura a partir da qual cabe o losango grande.
+const WIDE_STAGE := 210.0  ## Largura a partir da qual sobra parede ao lado da placa.
+const INFO_MAX_W := 92.0
 
-const LIST := Rect2(9, 36, 144, 17)  ## Primeira linha da lista.
+const LIST := Rect2(9, 36, 144, 17)  ## Primeira gaveta do armário.
 const ROW_STEP := 19.0
-const PIPS_X := 76.0  ## Onde começam os quadradinhos de nível na linha.
+const PIPS_X := 80.0  ## Onde começam os quadradinhos de nível na linha.
+const PULL := 5.0  ## Quanto a gaveta escolhida sai do armário.
 const DENIED_TIME := 0.6  ## Segundos do botão em vermelho.
+const REFUSED_TIME := 2.0  ## Segundos do balão de quem não tem dinheiro.
+const WORK_TIME := 1.6  ## Segundos da mecânica trabalhando depois da compra.
+const LIFT_TIME := 0.9  ## Segundos do elevador subindo ao entrar.
+const SWAP_TIME := 0.22  ## Segundos da peça descendo e da gaveta abrindo.
+const SMOKE_DAMAGE := 0.3  ## Dano a partir do qual o carro solta fumaça.
 const STATS := {
 	"engine": "FORÇA",
 	"gearbox": "ARRANCADA",
@@ -32,7 +38,7 @@ const STATS := {
 }
 
 const HINTS := {
-	"engine": "Mais velocidade e arrancada",
+	"engine": "Corre e arranca mais",
 	"gearbox": "Arrancada mais forte",
 	"dry_tires": "Mais aderência no seco",
 	"wet_tires": "Mais aderência na chuva",
@@ -44,6 +50,10 @@ const HINTS := {
 
 var menu: GarageMenu
 var _denied := 0.0
+var _refused := 0.0
+var _work := 0.0
+var _swap := 0.0  ## Tempo desde que a gaveta foi aberta.
+var _shown := 0  ## Gaveta que está aberta.
 var _time := 0.0
 var _parts_meta := {}
 var _row_rects: Array[Rect2] = []
@@ -57,12 +67,42 @@ func _init(p_menu: GarageMenu) -> void:
 
 func tick(delta: float) -> void:
 	_time += delta
+	_swap += delta
 	_denied = maxf(0.0, _denied - delta)
+	_refused = maxf(0.0, _refused - delta)
+	_work = maxf(0.0, _work - delta)
+	if menu.row != _shown:
+		_shown = menu.row
+		_swap = 0.0
+		_refused = 0.0
+		_work = 0.0
 
 
 ## Compra recusada: o botão fica vermelho por um instante.
 func deny() -> void:
 	_denied = DENIED_TIME
+	_refused = REFUSED_TIME
+	_work = 0.0
+
+
+## Compra feita: a mecânica põe a mão na massa.
+func work() -> void:
+	_work = WORK_TIME
+	_refused = 0.0
+
+
+## O que a mecânica diz sobre a gaveta aberta.
+func pitch() -> String:
+	var id := menu.row_id()
+	if _work > 0.0:
+		return "Pronto, ficou no capricho!"
+	if id == GarageMenu.BACK:
+		return "Boa corrida!"
+	if id != GarageMenu.PAINT and menu.price() < 0:
+		return "Está tudo em ordem aqui" if id == GarageMenu.REPAIR else "Melhor que isso não tem"
+	if _refused > 0.0 and menu.price() > menu.career.money:
+		return "Com esse saldo não dá"
+	return String(HINTS.get(id, ""))
 
 
 ## Clique em [param at] (coordenadas do conteúdo): na lista e na cartela só
@@ -102,14 +142,13 @@ static func effect(catalog: Upgrades, id: String, level: int) -> String:
 func draw(ci: CanvasItem, size: Vector2) -> void:
 	var left := LIST.end.x + 9
 	var stage := Rect2(left, 32, size.x - 9 - left, 158)
-	MenuBackdrop.parking(ci, stage.position.x + 12, stage.end.x - 12, FLOOR_Y + 4, size.y)
 	var wide := stage.size.x >= WIDE_STAGE
-	var half := 56.0 if wide else 38.0
-	var middle := Vector2(stage.position.x + half + 2, 90.0 if wide else 76.0)
-	var info := Rect2(middle.x + half + 6, 36, 0, 86)
-	info.size.x = stage.end.x - info.position.x
-	MenuBackdrop.post(ci, middle.x - 2, middle.y, FLOOR_Y)
-	_draw_diamond(ci, middle, half, wide)
+	var hook_x := stage.position.x + (42.0 if wide else 38.0)
+	var info := Rect2(hook_x + 38, 37, 0, 66)
+	info.size.x = minf(stage.end.x - info.position.x, INFO_MAX_W)
+	_draw_objects(ci, size, info.end.x)
+	_draw_car(ci, stage)
+	_draw_hanging(ci, hook_x)
 	_draw_list(ci)
 	_color_rects.clear()
 	match menu.row_id():
@@ -121,7 +160,7 @@ func draw(ci: CanvasItem, size: Vector2) -> void:
 			pass
 		_:
 			_draw_part(ci, info)
-	_draw_car(ci, stage)
+	_draw_mechanic(ci, stage)
 	_draw_action(ci, stage)
 	MenuBackdrop.title(ci, "OFICINA")
 	UiKit.money_sign(ci, size.x - 9, 7, CarPicker.money(menu.career.money))
@@ -133,28 +172,49 @@ func draw(ci: CanvasItem, size: Vector2) -> void:
 	UiKit.hint(ci, Vector2(size.x / 2, size.y - 5), hint)
 
 
+## O que enche a oficina: na tela 4:3, só o que cabe entre as placas; nas
+## largas, mais coisas nas sobras dos lados.
+func _draw_objects(ci: CanvasItem, size: Vector2, info_end: float) -> void:
+	var floor_y := Workshop.FLOOR_Y
+	if size.x - info_end > 60.0:
+		Workshop.prop(ci, "tools", Vector2(info_end + 5, 42))
+		Workshop.standing(ci, "drum", Vector2(size.x - 13, floor_y + 11))
+	Workshop.standing(ci, "tires", Vector2(-20, floor_y + 12))
+	Workshop.standing(ci, "drum", Vector2(-50, floor_y + 9))
+	Workshop.standing(ci, "bench", Vector2(-100, floor_y + 10))
+	Workshop.prop(ci, "tools", Vector2(-130, 46))
+	Workshop.prop(ci, "extinguisher", Vector2(-24, 56))
+	Workshop.standing(ci, "bench", Vector2(size.x + 40, floor_y + 10))
+	Workshop.prop(ci, "extinguisher", Vector2(size.x + 14, 56))
+	Workshop.standing(ci, "tires", Vector2(size.x + 92, floor_y + 12))
+
+
 func _draw_list(ci: CanvasItem) -> void:
-	for x: float in [LIST.position.x + 12, LIST.end.x - 16]:
-		var last := LIST.position.y + (menu.rows.size() - 1) * ROW_STEP
-		MenuBackdrop.post(ci, x, LIST.position.y - 6, last + 24)
+	var last := (menu.rows.size() - 1) * ROW_STEP
+	Workshop.cabinet(ci, LIST.grow_individual(0, 0, 0, last))
 	_row_rects.clear()
 	for i in menu.rows.size():
 		var rect := Rect2(LIST.position + Vector2(0, i * ROW_STEP), LIST.size)
+		if i == menu.row:
+			rect.position.x += roundf(PULL * minf(_swap / SWAP_TIME, 1.0))
 		_row_rects.append(rect)
 		if i != menu.row:
 			_draw_row(ci, rect, menu.rows[i], false)
-	# Por último, para a borda não ficar embaixo da linha vizinha.
+	# Por último, para a borda não ficar embaixo da gaveta vizinha.
 	_draw_row(ci, _row_rects[menu.row], menu.row_id(), true)
 
 
-## Placa da lista: nome, níveis (ou dano, ou cor) e preço da próxima compra.
+## Gaveta do armário: puxador, nome, níveis (ou dano, ou cor) e preço da próxima compra.
 func _draw_row(ci: CanvasItem, rect: Rect2, id: String, selected: bool) -> void:
 	var kind := UiKit.Sign.YELLOW if selected else UiKit.Sign.GREEN
-	var face := rect.grow_individual(2, 0, 2, 0) if selected else rect
-	UiKit.board(ci, face, kind, true)
+	UiKit.board(ci, rect, kind, true)
+	var pull := Rect2(rect.position + Vector2(4, 4), Vector2(3, 9))
+	ci.draw_rect(pull.grow(1), UiKit.INK)
+	ci.draw_rect(pull, MenuBackdrop.STEEL_LIGHT)
+	ci.draw_rect(Rect2(pull.end.x - 1, pull.position.y, 1, 9), MenuBackdrop.STEEL)
 	var ink := UiKit.ink_on(kind)
 	var base := rect.position.y + 12
-	UiKit.label(ci, Vector2(rect.position.x + 6, base), menu.row_name(id), 8, ink)
+	UiKit.label(ci, Vector2(rect.position.x + 11, base), menu.row_name(id), 8, ink)
 	var mark := Vector2(rect.position.x + PIPS_X, rect.position.y + 7)
 	var right := Vector2(rect.end.x - 6, base)
 	var career := menu.career
@@ -182,25 +242,53 @@ func _draw_pips(ci: CanvasItem, at: Vector2, id: String, selected: bool) -> void
 	var off := UiKit.YELLOW_DARK if selected else UiKit.GREEN_DARK
 	for k in menu.catalog.max_level(id):
 		var bought := k < menu.career.upgrade_level(id)
-		ci.draw_rect(Rect2(at + Vector2(k * 7, 0), Vector2(5, 3)), on if bought else off)
+		ci.draw_rect(Rect2(at + Vector2(k * 6, 0), Vector2(4, 3)), on if bought else off)
 
 
-## O carro do jogador de lado, na vaga; em telas estreitas a frente fica
-## atrás da lista.
+## O carro do jogador no elevador, que sobe ao entrar na oficina, com o lugar
+## da peça marcado e o efeito do último serviço.
 func _draw_car(ci: CanvasItem, stage: Rect2) -> void:
+	var id := menu.row_id()
 	var car_id := menu.career.car_id
-	var right := stage.end.x + (26 if stage.size.x < WIDE_STAGE else 34)
-	var at := Vector2(right - SIDE_FRAME.x, stage.end.y - 5 - SIDE_ANCHOR.y).round()
-	var cut := maxf(0.0, LIST.end.x + 5 - at.x)
-	var part := Vector2(SIDE_FRAME.x - cut, SIDE_FRAME.y)
+	var x := _car_x(stage)
+	Workshop.light(ci, x, 84, Workshop.GROUND_Y)
+	var up := smoothstep(0.0, 1.0, minf(_time / LIFT_TIME, 1.0))
+	var rise := roundf(lerpf(9.0, Workshop.LIFT_HEIGHT, up))
+	var ground := Workshop.lift(ci, Vector2(x, Workshop.GROUND_Y), rise)
 	var body := Paints.color_of(menu.paint_id(), car_id)
-	CarSprite.use_material(ci)
-	ci.draw_texture_rect_region(
-		UiKit.texture(SIDE_PATH),
-		Rect2(at + Vector2(cut, 0), part),
-		Rect2(Vector2(cut, Cars.model_of(car_id) * SIDE_FRAME.y), part),
-		Color(body.r, body.g, body.b, CarSprite.CAR_ALPHA)
-	)
+	Workshop.car(ci, ground, car_id, body)
+	if menu.career.damage >= SMOKE_DAMAGE:
+		var motor := Workshop.spots(car_id, "engine")[0]
+		Workshop.smoke(ci, ground + Vector2(motor.get_center().x, motor.position.y + 5), _time)
+	var spots := Workshop.spots(car_id, id)
+	var done := 1.0 - _work / WORK_TIME
+	if _work > 0.0 and id == GarageMenu.PAINT:
+		Workshop.spray(ci, ground, body, done)
+	for spot in spots:
+		spot.position += ground
+		if _work > 0.0:
+			Workshop.sparks(ci, spot.get_center(), done)
+		elif fmod(_time, 1.0) < 0.75:
+			Workshop.brackets(ci, spot)
+
+
+## Meio do carro: na tela 4:3, encostado à direita.
+func _car_x(stage: Rect2) -> float:
+	return roundf(minf((stage.position.x + 26 + stage.end.x) / 2.0, stage.end.x - 71))
+
+
+## A mecânica na frente do carro e o balão com a explicação.
+func _draw_mechanic(ci: CanvasItem, stage: Rect2) -> void:
+	var feet := Vector2(maxf(stage.position.x + 13, _car_x(stage) - 80), Workshop.GROUND_Y + 2)
+	var pose := Workshop.Pose.QUIET
+	if _work > 0.0:
+		pose = Workshop.Pose.WORK_UP if fmod(_time, 0.24) < 0.12 else Workshop.Pose.WORK_DOWN
+	elif _swap < 1.6 and fmod(_time, 0.3) < 0.15:
+		pose = Workshop.Pose.TALKING
+	Workshop.mechanic(ci, feet, pose)
+	var text := pitch()
+	var center := Vector2(stage.position.x + UiKit.text_width(text, 8) / 2.0 + 7, 114)
+	Showroom.speech(ci, center, text, feet.x + 2, UiKit.INK, true)
 
 
 ## Botão com o que confirmar faz agora, ou por que não dá.
@@ -218,82 +306,59 @@ func _draw_action(ci: CanvasItem, stage: Rect2) -> void:
 		UiKit.bar(ci, _action_rect, action[0], action[1], action[1])
 
 
-## Placa de advertência com o desenho da linha escolhida.
-func _draw_diamond(ci: CanvasItem, middle: Vector2, half: float, wide: bool) -> void:
-	if menu.row_id() == GarageMenu.BACK:
-		return
-	if wide:
-		var tex := UiKit.texture(DIAMOND_PATH)
-		ci.draw_texture(tex, middle - tex.get_size() / 2.0)
-	else:
-		for ring: Array in [
-			[0.0, UiKit.INK], [2.0, UiKit.YELLOW], [5.0, UiKit.INK], [6.0, UiKit.YELLOW]
-		]:
-			_rhombus(ci, middle, half - ring[0], ring[1])
-	match menu.row_id():
+## A linha escolhida pendurada na talha, descendo a cada troca.
+func _draw_hanging(ci: CanvasItem, x: float) -> void:
+	var drop := 1.0 - minf(_swap / SWAP_TIME, 1.0)
+	x += roundf(sin(_time * 1.6) * 1.4)
+	var y := 38.0 - roundf(drop * drop * 10.0)
+	Workshop.hoist(ci, x, y)
+	var id := menu.row_id()
+	match id:
+		GarageMenu.BACK:
+			pass
 		GarageMenu.REPAIR:
-			UiKit.icon(ci, "repair", middle - Vector2(24, 24), 2)
+			UiKit.icon(ci, "repair", Vector2(x - 24, y + 13), 2)
 		GarageMenu.PAINT:
-			var car_id := menu.career.car_id
-			CarSprite.draw(
-				ci,
-				middle.x,
-				middle.y + (18 if wide else 12),
-				0.85 if wide else 0.6,
-				Paints.color_of(menu.paint_id(), car_id),
-				sin(_time * 0.8) * 0.9,
-				false,
-				-1.0,
-				Cars.model_of(car_id)
-			)
+			var at := Vector2(x - 13, y + 14)
+			Workshop.prop(ci, "bucket", at)
+			var color := Paints.color_of(menu.paint_id(), menu.career.car_id)
+			Workshop.prop(ci, "paint", at, color)
 		_:
-			var id := menu.row_id()
 			var next := mini(menu.career.upgrade_level(id) + 1, menu.catalog.max_level(id))
-			_part(ci, id, next, middle, 2 if wide else 1)
+			_part(ci, id, next, Vector2(x, y + 38), 2)
 
 
-func _rhombus(ci: CanvasItem, middle: Vector2, half: float, color: Color) -> void:
-	for y in range(-int(half), int(half) + 1):
-		var w := half - absf(y)
-		ci.draw_rect(Rect2(middle.x - w, middle.y + y, w * 2 + 1, 1), color)
-
-
-## Placa ao lado do losango: nome, valor grande e quanto a peça melhora.
+## Placa ao lado da talha: nome, valor grande e quanto a peça melhora.
 func _draw_info(
 	ci: CanvasItem, rect: Rect2, title: String, value: String, gain: String, stat := ""
 ) -> void:
 	UiKit.board(ci, rect)
-	var x := rect.position.x + 8
-	var right := rect.end.x - 8
+	var x := rect.position.x + 7
+	var right := rect.end.x - 5
+	var room := right - x
 	var y := rect.position.y
 	var name := menu.row_name(menu.row_id())
-	var big := UiKit.text_width(name, 16) <= rect.size.x - 14
-	var names := _wrap(name, INF if big else rect.size.x - 14)
+	var big := UiKit.text_width(name, 16) <= room
+	var names := _wrap(name, INF if big else room)
 	for i in names.size():
 		# Nome comprido na placa estreita: duas linhas miúdas.
 		var at := Vector2(x, y + (17 if names.size() == 1 else 11 + i * 9))
 		UiKit.label(ci, at, names[i], 16 if big else 8, UiKit.ICE)
-	ci.draw_rect(Rect2(x, y + 22, rect.size.x - 16, 1), UiKit.ICE)
-	UiKit.label(ci, Vector2(x, y + 35), title, 8, UiKit.ICE)
-	# Na tela 4:3 a placa é estreita: o valor desce e a explicação sai.
-	var narrow := rect.size.x < NARROW_INFO
-	UiKit.label(ci, Vector2(right, y + (50 if narrow else 36)), value, 16, UiKit.YELLOW, 1)
-	var line := y + (66 if narrow else 49)
-	if narrow:
-		gain = gain.replace(" → ", "→")
-	if not gain.is_empty():
-		# Sem espaço para o rótulo na mesma linha, fica só o ganho.
-		if UiKit.text_width(stat + gain, 8) + 6 <= rect.size.x - 16:
-			UiKit.label(ci, Vector2(x, line), stat, 8, UiKit.ICE)
-			UiKit.label(ci, Vector2(right, line), gain, 8, UiKit.YELLOW, 1)
-		else:
-			UiKit.label(ci, Vector2(x, line), gain, 8, UiKit.YELLOW)
-		line += 13
-	if narrow:
+	ci.draw_rect(Rect2(x, y + 22, room, 1), UiKit.ICE)
+	UiKit.label(ci, Vector2(x, y + 36), title, 8, UiKit.ICE)
+	# Na tela 4:3 a placa é estreita: o valor pode não caber ao lado.
+	var beside := UiKit.text_width(title, 8) + UiKit.text_width(value, 16) + 2 <= room
+	if not beside and gain.is_empty():
+		UiKit.label(ci, Vector2(right, y + 54), value, 16, UiKit.YELLOW, 1)
+	else:
+		var size := 16 if beside else 8
+		UiKit.label(ci, Vector2(right, y + 37), value, size, UiKit.YELLOW, 1)
+	if gain.is_empty():
 		return
-	for part in _wrap(Lang.t(String(HINTS.get(menu.row_id(), ""))), rect.size.x - 14):
-		UiKit.label(ci, Vector2(x, line), part, 8, UiKit.MIST)
-		line += 10
+	if UiKit.text_width(gain, 8) > room:
+		gain = gain.replace(" → ", "→")
+	UiKit.label(ci, Vector2(x, y + 48), stat, 8, UiKit.MIST)
+	UiKit.label(ci, Vector2(right, y + 59), gain, 8, UiKit.YELLOW, 1)
 
 
 ## Quebra [param text] em linhas de até [param width] pixels.
@@ -323,15 +388,15 @@ func _draw_part(ci: CanvasItem, info: Rect2) -> void:
 	_draw_info(ci, info, "NÍVEL", levels, gain, Lang.t(String(STATS.get(id, ""))))
 
 
-## Pintura: a cartela de cores na placa ao lado; o carro no losango e o de
-## lado, na vaga, já aparecem com a cor escolhida.
+## Pintura: a cartela de cores na placa ao lado; a lata na talha e o carro no
+## elevador já aparecem com a cor escolhida.
 func _draw_paint(ci: CanvasItem, info: Rect2) -> void:
 	UiKit.board(ci, info)
-	var inner := info.grow_individual(-7, -7, -7, -20)
+	var inner := info.grow_individual(-7, -6, -7, -15)
 	var ids := Paints.ids()
 	var cols := GarageMenu.PAINT_COLS
 	var lines := ceilf(ids.size() / float(cols))
-	var gap := 3.0
+	var gap := 2.0
 	var cell := Vector2(
 		floorf((inner.size.x - gap * (cols - 1)) / cols),
 		floorf((inner.size.y - gap * (lines - 1)) / lines)
@@ -342,7 +407,7 @@ func _draw_paint(ci: CanvasItem, info: Rect2) -> void:
 		_color_rects.append(rect)
 		var used := ids[i] == Dealer.paint_of(menu.career)
 		_swatch(ci, rect, ids[i], menu.picking and i == menu.color, used)
-	var name_at := Vector2(info.get_center().x, info.end.y - 8)
+	var name_at := Vector2(info.get_center().x, info.end.y - 5)
 	UiKit.label(ci, name_at, Paints.name_of(menu.paint_id()), 8, UiKit.ICE, 0)
 
 
@@ -351,11 +416,11 @@ func _swatch(ci: CanvasItem, rect: Rect2, paint: String, selected: bool, used: b
 	var body := Paints.color_of(paint, menu.career.car_id)
 	var edge := UiKit.YELLOW if fmod(_time, 0.5) < 0.35 else UiKit.ICE
 	if selected:
-		ci.draw_rect(rect.grow(2), edge)
+		ci.draw_rect(rect.grow(1), edge)
 	ci.draw_rect(rect, body)
-	ci.draw_rect(Rect2(rect.position, Vector2(rect.size.x, 3)), body.lerp(Color.WHITE, 0.3))
+	ci.draw_rect(Rect2(rect.position, Vector2(rect.size.x, 2)), body.lerp(Color.WHITE, 0.3))
 	ci.draw_rect(
-		Rect2(rect.position.x, rect.end.y - 3, rect.size.x, 3), body * Color(0.7, 0.7, 0.7)
+		Rect2(rect.position.x, rect.end.y - 2, rect.size.x, 2), body * Color(0.7, 0.7, 0.7)
 	)
 	if used:
 		var mark := Vector2(rect.get_center().x, rect.position.y + 10)
