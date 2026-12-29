@@ -13,9 +13,9 @@ const CHAMPIONSHIP := "res://scenes/championship.tscn"
 const TEXT := UiKit.ICE
 const MAIN_OPTIONS: Array[String] = ["CAMPEONATO", "CORRIDA RÁPIDA", "OPÇÕES", "SAIR"]
 const QUICK_ROWS := 5  ## Jogadores, pista, clima, continuar, voltar.
-## Música, efeitos, câmbio J1/J2, vibração, tela cheia, efeitos de tela,
-## controles J1/J2, voltar.
-const OPTION_ROWS := 12
+## Idioma, música, efeitos, câmbio J1/J2, vibração, tela cheia, efeitos de tela,
+## formato, definição, controles J1/J2, voltar.
+const OPTION_ROWS := 13
 const MAIN_ARROWS: Array[String] = ["up", "right", "tune", "exit"]
 const LOGO_Y := 4.0  ## Topo da placa do logotipo no título e no menu.
 const LOGO_HALF := 38.0  ## Do topo da placa ao meio dela.
@@ -263,8 +263,8 @@ func _cars_input(event: InputEvent) -> void:
 func _options_confirm() -> void:
 	if selected == OPTION_ROWS - 1:
 		_options_back()
-	elif selected == 9 or selected == 10:
-		controls_player = selected - 8
+	elif selected == 10 or selected == 11:
+		controls_player = selected - 9
 		controls_col = 0
 		_go(Screen.CONTROLS)
 	else:
@@ -284,7 +284,7 @@ func _controls_confirm() -> void:
 
 func _controls_back() -> void:
 	Settings.save()
-	_go(Screen.OPTIONS, 8 + controls_player)
+	_go(Screen.OPTIONS, 9 + controls_player)
 
 
 ## Grava a tecla (coluna teclado) ou o botão (coluna controle) apertado.
@@ -319,21 +319,25 @@ func _options_change(event: InputEvent) -> void:
 func _options_change_by(d: int) -> void:
 	match selected:
 		0:
-			Settings.music_volume = clampf(snappedf(Settings.music_volume + d * 0.1, 0.1), 0.0, 1.0)
+			var codes := Lang.NAMES.keys()
+			var next := wrapi(codes.find(Settings.language) + d, 0, codes.size())
+			Settings.language = codes[next]
 		1:
+			Settings.music_volume = clampf(snappedf(Settings.music_volume + d * 0.1, 0.1), 0.0, 1.0)
+		2:
 			Settings.sfx_volume = clampf(snappedf(Settings.sfx_volume + d * 0.1, 0.1), 0.0, 1.0)
-		2, 3:
-			var i := selected - 2
+		3, 4:
+			var i := selected - 3
 			Settings.manual_gearbox[i] = not Settings.manual_gearbox[i]
-		4:
-			Settings.rumble = not Settings.rumble
 		5:
-			Settings.fullscreen = not Settings.fullscreen
+			Settings.rumble = not Settings.rumble
 		6:
-			Settings.screen_fx = wrapi(Settings.screen_fx + d, 0, ScreenFx.NAMES.size())
+			Settings.fullscreen = not Settings.fullscreen
 		7:
-			Settings.screen_format = wrapi(Settings.screen_format + d, 0, 3)
+			Settings.screen_fx = wrapi(Settings.screen_fx + d, 0, ScreenFx.NAMES.size())
 		8:
+			Settings.screen_format = wrapi(Settings.screen_format + d, 0, 3)
+		9:
 			Settings.high_detail = not Settings.high_detail
 	Settings.apply()
 
@@ -364,7 +368,7 @@ func _draw() -> void:
 		Screen.QUICK:
 			_draw_quick(size)
 		Screen.CARS:
-			var title := "JOGADOR %d - ESCOLHA O CARRO" % (picking + 1)
+			var title := Lang.t("JOGADOR %d - ESCOLHA O CARRO") % (picking + 1)
 			pickers[picking].draw(self, size, title)
 		Screen.OPTIONS:
 			_draw_options(size)
@@ -394,7 +398,7 @@ func _draw_road_sign(full: Vector2) -> void:
 	UiKit.logo(self, logo_x, top + LOGO_Y)
 	var champ := Session.championship
 	var races := champ.region_count() * champ.races_per_region()
-	var line := "%d ESTADOS   %d CORRIDAS" % [champ.region_count(), races]
+	var line := Lang.t("%d ESTADOS   %d CORRIDAS") % [champ.region_count(), races]
 	UiKit.label(self, Vector2(logo_x + 24, top + LOGO_Y + 74), line, 8, UiKit.ICE, 0)
 	var bob := roundf(sin(_time * 9.0) * 0.6)
 	CarSprite.draw(
@@ -436,7 +440,7 @@ func _draw_main(size: Vector2) -> void:
 ## botões em barra abaixo dela.
 func _draw_rows(size: Vector2, rows: Array, top: float, title := "") -> void:
 	var fields := rows.filter(func(r: Array) -> bool: return r.size() > 1)
-	var row_h := 13.0 if fields.size() > 10 else 14.0 if fields.size() > 9 else 15.0
+	var row_h := clampf(24.0 - fields.size(), 12.0, 15.0)  # 12 linhas cabem com 12 pixels.
 	var box := Rect2(28, top, size.x - 56, fields.size() * row_h + 11)
 	UiKit.panel(self, box, title)
 	var y := box.position.y + 7
@@ -452,7 +456,7 @@ func _draw_rows(size: Vector2, rows: Array, top: float, title := "") -> void:
 			continue
 		if sel:
 			UiKit.row_band(self, Rect2(box.position.x + 5, y - 1, box.size.x - 10, row_h - 1))
-		var value: String = ("< %s >" if sel else "%s") % row[1]
+		var value: String = ("< %s >" if sel else "%s") % Lang.t(row[1])
 		var base := y + row_h - 5
 		_text(Vector2(box.position.x + 12, base), row[0], UiKit.INK if sel else UiKit.MIST)
 		_text(Vector2(box.end.x - 12, base), value, UiKit.INK if sel else TEXT, 1)
@@ -477,13 +481,14 @@ func _draw_quick(size: Vector2) -> void:
 	var y := 168.0
 	for player in range(1, Session.quick_players + 1):
 		var device: String = InputSetup.device_label(player)
-		UiKit.hint(self, Vector2(size.x / 2, y), "J%d: %s" % [player, device])
+		UiKit.hint(self, Vector2(size.x / 2, y), Lang.t("J%d: %s") % [player, device])
 		y += 12
 
 
 func _draw_options(size: Vector2) -> void:
 	UiKit.logo(self, size.x / 2, 6, true)
 	var rows := [
+		["Idioma", Lang.NAMES[Lang.code]],
 		["Música", "%d%%" % roundi(Settings.music_volume * 100)],
 		["Efeitos", "%d%%" % roundi(Settings.sfx_volume * 100)],
 		["Câmbio J1", "MANUAL" if Settings.manual_gearbox[0] else "AUTOMÁTICO"],
@@ -504,7 +509,7 @@ func _draw_controls(size: Vector2) -> void:
 	UiKit.logo(self, size.x / 2, 4, true)
 	var actions := InputSetup.ACTIONS
 	var box := Rect2(14, 34, size.x - 28, actions.size() * 14 + 24)
-	UiKit.panel(self, box, "CONTROLES - JOGADOR %d" % controls_player)
+	UiKit.panel(self, box, Lang.t("CONTROLES - JOGADOR %d") % controls_player)
 	var cols := [96.0, 206.0]
 	var head_y := box.position.y + 16
 	for c in 2:
@@ -529,7 +534,7 @@ func _draw_controls(size: Vector2) -> void:
 			if active and capturing:
 				label = "aperte..." if fmod(_time, 0.6) <= 0.3 else ""
 			elif active:
-				label = "> " + label
+				label = "> " + Lang.t(label)
 			_text(Vector2(cols[c], y), label, UiKit.INK if sel else TEXT)
 	var y2 := box.end.y + 10
 	var last := actions.size()

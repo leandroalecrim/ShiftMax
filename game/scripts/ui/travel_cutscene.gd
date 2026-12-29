@@ -247,7 +247,7 @@ func _draw_card_face(ci: CanvasItem) -> void:
 	var title := title_size(_to)
 	var base := 145 if title == 32 else 140
 	UiKit.bold_outlined(ci, Vector2(middle, base), _to, title, _title_color, 0)
-	var line := "Primeira parada: %s" % _first_race
+	var line := Lang.t("Primeira parada: %s") % _first_race
 	var width := UiKit.text_width(line, 8)
 	ci.draw_string(
 		PixelFont.get_font(),

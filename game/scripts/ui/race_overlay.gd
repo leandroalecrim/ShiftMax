@@ -45,7 +45,7 @@ func _draw_standing(size: Vector2) -> void:
 	var x := info_anchor.x
 	var y := info_anchor.y + (1.0 if compact else 3.0)
 	var lap := clampi(_player.lap, 1, _race.laps)
-	var lap_text := "VOLTA %d/%d" % [lap, _race.laps]
+	var lap_text := Lang.t("VOLTA %d/%d") % [lap, _race.laps]
 	PixelFont.draw_outlined(self, Vector2(x, y + 7), lap_text, 8, TEXT, 0)
 	var place := ordinal(_race.position_of(_player))
 	UiKit.bold_outlined(self, Vector2(x, y + 27), place, 16, ACCENT, 0)
@@ -54,13 +54,13 @@ func _draw_standing(size: Vector2) -> void:
 	var lap_time := format_time(_player.current_lap_time(_race.clock))
 	PixelFont.draw_small(self, Vector2(x, y + 38), lap_time, TEXT, 0)
 	if _player.best_lap_time > 0.0:
-		var best := "MELHOR " + format_time(_player.best_lap_time)
+		var best := Lang.t("MELHOR") + " " + format_time(_player.best_lap_time)
 		PixelFont.draw_small(self, Vector2(x, y + 48), best, ACCENT, 0)
 
 
-## Posição como ordinal: 1º, 2º, 20º.
+## Posição como ordinal: 1º, 2º, 20º (1st, 2nd em inglês).
 static func ordinal(n: int) -> String:
-	return "%dº" % n
+	return Lang.ordinal(n)
 
 
 ## Formata segundos como m:ss.cc.

@@ -91,11 +91,15 @@ static func ink_on(kind: Sign) -> Color:
 	return Color("b9c1ca") if kind == Sign.GRAY else ICE
 
 
+## Os textos fixos chegam aqui em português e saem no idioma do jogador (veja
+## [Lang]); os montados com valores já vêm traduzidos de quem os montou.
+##
 ## Texto liso, sem contorno, como o pintado nas placas. [param align] -1 =
 ## esquerda, 0 = centro, 1 = direita.
 static func label(
 	ci: CanvasItem, pos: Vector2, text: String, font_size: int, color: Color, align := -1
 ) -> void:
+	text = Lang.t(text)
 	if align != -1:
 		var w := _width(text, font_size)
 		pos.x -= w if align == 1 else floorf(w / 2.0)
@@ -141,6 +145,9 @@ static func bar(
 		rect = rect.grow_side(SIDE_LEFT, 2).grow_side(SIDE_RIGHT, 2)
 	board(ci, rect, kind, rect.size.y < 17)
 	var size := 16 if rect.size.y >= 17 else 8
+	var room := rect.size.x - (12.0 if arrow.is_empty() else 38.0)
+	if _width(text, size) > room:
+		size = 8  # Tradução comprida demais para a letra grande.
 	# Maiúsculas de 9 px (destaque) ou 7 px centradas; acentos e cedilha
 	# cabem nas sobras de cima e de baixo.
 	var base := floorf(rect.get_center().y) + (5.0 if size == 16 else 4.0)
@@ -183,6 +190,7 @@ static func hint(ci: CanvasItem, pos: Vector2, text: String, color := ICE) -> vo
 static func bold(
 	ci: CanvasItem, pos: Vector2, text: String, font_size: int, color: Color, align := -1
 ) -> void:
+	text = Lang.t(text)
 	var font := font_for(font_size)
 	var size := display_size(font_size)
 	if align != -1:
@@ -205,6 +213,7 @@ static func bold_outlined(
 	align := -1,
 	thickness := 1
 ) -> void:
+	text = Lang.t(text)
 	var font := font_for(font_size)
 	var size := display_size(font_size)
 	if align != -1:
@@ -299,5 +308,6 @@ static func text_width(text: String, font_size: int) -> float:
 
 
 static func _width(text: String, font_size: int) -> float:
+	text = Lang.t(text)
 	var size := display_size(font_size)
 	return font_for(font_size).get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
