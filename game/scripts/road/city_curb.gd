@@ -32,7 +32,7 @@ const TOP := 0.05  ## Largura do topo das pedras do meio-fio.
 const DRAIN_GAP := [16, 34]  ## Segmentos entre um bueiro de calçada e o seguinte.
 const WATER_RUN := 9  ## Segmentos de água correndo até o bueiro.
 const OPEN_SHARE := 0.25  ## Bocas de lobo sem o tampão da calçada.
-const LID_AT := 0.17  ## Meio do tampão, a partir do meio-fio.
+const LID_AT := 0.15  ## Meio do tampão, a partir do meio-fio.
 const SLABS := 3  ## Placas de concreto na largura da calçada.
 ## Cada dono faz a sua calçada: o piso muda de um lote para o outro. O peso é
 ## a chance de cada um.
@@ -346,34 +346,34 @@ static func _draw_drain(
 	var inlet := kind == "inlet"
 	var lid := road.lit("drain_lid", fog, light) if inlet else iron
 	if inlet:
-		slab.face(0.1, 0.9, 0.0, 0.78, hole)
-		slab.flat(AT - 0.05, AT, 0.06, 0.94, hole.lerp(road.lit("gutter", fog, light), 0.45))
+		slab.face(0.18, 0.82, 0.0, 0.78, hole)
+		slab.flat(AT - 0.05, AT, 0.15, 0.85, hole.lerp(road.lit("gutter", fog, light), 0.45))
 	else:
-		slab.flat(1.0, AT - 0.005, 0.06, 0.94, iron)
+		slab.flat(1.0, AT - 0.005, 0.15, 0.85, iron)
 		for i in 6:
-			var t := 0.12 + i * 0.135
-			slab.flat(1.008, AT - 0.013, t, t + 0.085, hole)
+			var t := 0.196 + i * 0.108
+			slab.flat(1.008, AT - 0.013, t, t + 0.068, hole)
 	var from := AT + TOP + 0.015
-	var to := from + 0.21
-	slab.top(from, to, 0.08, 0.92, hole)  # A fresta em volta do tampão.
+	var to := from + 0.168
+	slab.top(from, to, 0.164, 0.836, hole)  # A fresta em volta do tampão.
 	if open:
-		slab.top(from, to, 0.74, 0.92, hole.lerp(lid, 0.35))  # A parede do fundo.
-		from += 0.16
-		to += 0.16
-		slab.shape([from, 0.0, to, 0.14, to - 0.03, 0.86, from - 0.03, 0.72], lid.darkened(0.3))
-		slab.shape([from, 0.08, to, 0.22, to - 0.03, 0.9, from - 0.03, 0.76], lid)
+		slab.top(from, to, 0.692, 0.836, hole.lerp(lid, 0.35))  # A parede do fundo.
+		from += 0.128
+		to += 0.128
+		slab.shape([from, 0.1, to, 0.21, to - 0.024, 0.79, from - 0.024, 0.68], lid.darkened(0.3))
+		slab.shape([from, 0.16, to, 0.27, to - 0.024, 0.82, from - 0.024, 0.71], lid)
 		return
-	slab.top(from + 0.008, to - 0.008, 0.12, 0.88, lid)
-	slab.top(from + 0.008, to - 0.008, 0.12, 0.2, lid.darkened(0.25))
-	slab.top(from + 0.008, to - 0.008, 0.82, 0.88, lid.lightened(0.2))
+	slab.top(from + 0.008, to - 0.008, 0.196, 0.804, lid)
+	slab.top(from + 0.008, to - 0.008, 0.196, 0.26, lid.darkened(0.25))
+	slab.top(from + 0.008, to - 0.008, 0.756, 0.804, lid.lightened(0.2))
 	if inlet:  # Dois furos de içar.
-		for x: float in [0.05, 0.14]:
-			slab.top(from + x, from + x + 0.022, 0.46, 0.6, hole)
+		for x: float in [0.04, 0.112]:
+			slab.top(from + x, from + x + 0.018, 0.47, 0.58, hole)
 		return
 	for i in 4:  # Chapa xadrez.
-		var x := from + 0.022 + i * 0.044
-		var t := 0.3 if i % 2 == 0 else 0.55
-		slab.top(x, x + 0.03, t, t + 0.12, lid.lightened(0.28))
+		var x := from + 0.018 + i * 0.035
+		var t := 0.34 if i % 2 == 0 else 0.54
+		slab.top(x, x + 0.024, t, t + 0.096, lid.lightened(0.28))
 
 
 ## Desenha partes de um segmento da calçada, no lado [member side]: medidas de

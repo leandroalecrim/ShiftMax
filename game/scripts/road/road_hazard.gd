@@ -60,7 +60,7 @@ const SIGNS := {
 	BUMP: "sign_bump",
 	"stray_dog": "",
 }
-const MANHOLE_HALF := 0.11
+const MANHOLE_HALF := 0.09
 # Água parada no atoleiro: posição, primeira linha, quantas linhas e meia largura.
 const BOG_POOLS := [[-0.1, 1, 5, 0.09], [0.08, 3, 6, 0.07], [-0.05, 6, 3, 0.05]]
 const MANHOLE_SIZE := 3
@@ -555,7 +555,7 @@ static func draw_solids(road: RoadRenderer, item: Dictionary, px_per_unit: float
 		var x: float = item.p1.x + item.p1.w * hazard.x
 		if hazard.kind == MANHOLE and item.seg.index == hazard.index:
 			# O galho fica fincado atrás da borda, sem tapar o buraco.
-			var branch := Vector2(x - 250.0 * px_per_unit, item.p1.y - 150.0 * px_per_unit)
+			var branch := Vector2(x - 200.0 * px_per_unit, item.p1.y - 120.0 * px_per_unit)
 			SceneryCatalog.draw(road, "warning_branch", branch.x, branch.y, px_per_unit)
 			SceneryCatalog.draw(road, MANHOLE, x, item.p1.y, px_per_unit)
 		if hazard.kind == LID:
