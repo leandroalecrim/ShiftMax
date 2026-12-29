@@ -884,6 +884,7 @@ func _draw_scenery(item: Dictionary, size: Vector2) -> void:
 			continue
 		var left: bool = obj.offset < 0.0
 		var pose := SandDune.pose(obj)
+		Tint.lamp = obj.get("lamp", 1.0)
 		SceneryCatalog.draw(self, obj.type, center_x, bottom, px_per_unit, left, pose)
 
 

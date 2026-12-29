@@ -13,6 +13,8 @@ static var color := Color.WHITE
 static var amount := 0.0
 ## Quanto é noite (0 a 1): postes e lanternas acendem o brilho.
 static var night := 0.0
+## Brilho da luz do poste que está sendo desenhado (menos de 1 = com defeito).
+static var lamp := 1.0
 
 
 static func of(c: Color) -> Color:
@@ -42,3 +44,4 @@ static func cover(ci: CanvasItem, tex: Texture2D, dest: Rect2, src: Rect2) -> vo
 static func reset() -> void:
 	amount = 0.0
 	night = 0.0
+	lamp = 1.0

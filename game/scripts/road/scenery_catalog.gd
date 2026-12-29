@@ -385,7 +385,7 @@ static func _draw_pole_lamp(
 	)
 	if flip:
 		lamp.position.x = 2.0 * cx - lamp.end.x
-	var level := Tint.night
+	var level := Tint.night * Tint.lamp
 	if level <= 0.05:
 		return
 	var foot := w * 0.75

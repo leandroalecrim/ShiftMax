@@ -20,6 +20,8 @@ var map_heading := 0.0
 var segments: Array[Dictionary] = []
 ## Lados com postes de energia (-1 e 1; vazio sem postes). Veja [PowerLine].
 var pole_sides: Array[float] = []
+## Postes com a luz falhando. Veja [method PowerLine.flicker].
+var faulty_lamps: Array[Dictionary] = []
 ## Por onde a rede de energia passa ("street", "road" ou "" = sem rede).
 var power_line := ""
 ## Obstáculos sobre a pista. Veja [RoadHazard].
