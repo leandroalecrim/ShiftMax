@@ -398,6 +398,11 @@ func _update_wind(delta: float) -> void:
 		r.car.wind = from.x * _wind.gust()
 		r.car.wind_along = from.y * _wind.strength()
 		r.car.wind_level = _wind.level
+	if _storm:
+		var cars := PackedFloat32Array()
+		for p in players:
+			cars.append(p.z(track.length()))
+		Umbrella.blow(track, _wind, sky.rain(), cars, delta)
 
 
 func _car_id(player_index: int) -> String:
