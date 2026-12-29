@@ -1,8 +1,8 @@
 class_name MenuBackdrop
 extends RefCounted
 ## Fundos dos menus: a rodovia ao entardecer, com o asfalto passando (título,
-## opções, resultado), e a garagem de concreto (boxes, oficina e
-## concessionária). Arte de tools/art/make_signs.py.
+## opções, resultado), e a garagem de concreto (boxes e oficina; a
+## concessionária tem o seu, [Showroom]). Arte de tools/art/make_signs.py.
 
 const SKY_PATH := "res://assets/ui/menu_sky.png"
 const WALL_PATH := "res://assets/ui/lot_wall.png"

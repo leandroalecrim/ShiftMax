@@ -45,11 +45,9 @@ const SCREEN_SONGS := {
 }
 ## Telas que passam na garagem e a altura do piso em cada uma.
 const LOT_FLOORS := {
-	Screen.CAR: CarPicker.FLOOR_Y,
 	Screen.PITS: 152.0,
 	Screen.HUB: 73.0,
 	Screen.GARAGE: GarageView.FLOOR_Y,
-	Screen.DEALER: CarPicker.FLOOR_Y,
 }
 const PIT_OPTIONS: Array[String] = ["CORRER", "PNEUS", "OFICINA", "CARROS", "RIVAIS", "SAIR"]
 const PIT_TIRES := 1  ## Índice da opção PNEUS (esquerda/direita alterna).
@@ -497,6 +495,8 @@ func _draw() -> void:
 		_draw_map_backdrop(full)
 	elif screen in LOT_FLOORS:
 		MenuBackdrop.lot(self, full, _content_top(full) + LOT_FLOORS[screen])
+	elif screen in [Screen.CAR, Screen.DEALER]:
+		Showroom.backdrop(self, full, _content_top(full), _time)
 	elif screen == Screen.NEW_CAR:
 		new_car.draw_backdrop(self, full)
 	elif screen == Screen.CAMPAIGN_END:

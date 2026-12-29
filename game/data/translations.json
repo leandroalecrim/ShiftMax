@@ -157,6 +157,7 @@
 	"FALTAM %s": {"en": "%s SHORT", "es": "FALTAN %s"},
 	"REPARAR": {"en": "REPAIR", "es": "REPARAR"},
 	"PINTAR": {"en": "PAINT", "es": "PINTAR"},
+	"SEU CARRO": {"en": "YOUR CAR", "es": "TU COCHE"},
 	"COMPRAR": {"en": "BUY", "es": "COMPRAR"},
 	"GRÁTIS": {"en": "FREE", "es": "GRATIS"},
 	"FORÇA": {"en": "POWER", "es": "FUERZA"},
