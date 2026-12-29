@@ -7,7 +7,7 @@ extends Node
 var championship: Championship
 var catalog: Upgrades
 var career: CareerState  ## null na corrida rápida.
-var last_result := {}  ## {place, points, prize, bonus} da última corrida do campeonato.
+var last_result := {}  ## {place, points, prize, bonus, fine} da última corrida do campeonato.
 var tires_swapped := false  ## O jogador trocou o pneu automático da próxima corrida.
 
 ## Corrida rápida: jogadores, pista (0 = circuito de teste; depois as 64 do
@@ -83,9 +83,9 @@ func rival_power_scale() -> float:
 
 
 ## Registra a corrida e salva (checkpoint de corrida). [param bonus] é o
-## dinheiro das moedas da pista.
-func record_race(finish_order: Array, car_damage: float, bonus := 0) -> void:
-	last_result = career.apply_race_result(championship, finish_order, car_damage, bonus)
+## dinheiro das moedas da pista e [param fine], a multa por atropelamento.
+func record_race(finish_order: Array, car_damage: float, bonus := 0, fine := 0) -> void:
+	last_result = career.apply_race_result(championship, finish_order, car_damage, bonus, fine)
 	tires_swapped = false
 	career.save()
 

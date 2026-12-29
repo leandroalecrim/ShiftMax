@@ -894,6 +894,10 @@ func _draw_result(size: Vector2) -> void:
 	if bonus > 0:
 		balance = Lang.t("Moedas da pista: +%s   %s") % [money(bonus), balance]
 	UiKit.plate(self, Vector2(cx, 157), balance, 8, UiKit.Sign.BLUE)
+	var fine := int(r.get("fine", 0))
+	if fine > 0:
+		var text := Lang.t("Multa por atropelamento: %s") % money(-fine)
+		UiKit.plate(self, Vector2(cx, 179), text, 8, UiKit.Sign.RED)
 	UiKit.hint(self, Vector2(cx, size.y - 6), "START / ENTER: continuar")
 
 

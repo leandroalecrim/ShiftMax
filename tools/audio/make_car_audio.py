@@ -441,6 +441,18 @@ def road_debris():
     write("pigeons", np.tanh(x * 0.7) * ending(n, 0.4), -20.0)
 
 
+def siren():
+    """Sirene de dois tons da ambulância, que chega e vai ficando para trás."""
+    n = int(2.4 * RATE)
+    t = np.arange(n) / RATE
+    tone = np.where((t / 0.4).astype(int) % 2 == 0, 660.0, 880.0)
+    tone = np.convolve(np.pad(tone, 200, mode="edge"), np.ones(401) / 401, "valid")
+    phase = 2 * np.pi * np.cumsum(tone) / RATE
+    x = np.sin(phase) + 0.35 * np.sin(2 * phase) + 0.2 * np.sin(3 * phase)
+    x *= np.clip(t / 1.7, 0.08, 1) ** 1.5 * ending(n, 0.5)
+    write("siren", np.tanh(x), -20.0)
+
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     engines()
@@ -450,3 +462,4 @@ if __name__ == "__main__":
     curbs()
     surprises()
     road_debris()
+    siren()

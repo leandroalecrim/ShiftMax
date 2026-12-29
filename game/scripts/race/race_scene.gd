@@ -82,6 +82,8 @@ func start_race() -> void:
 	sky = SkyChange.roll(theme, weather_id, period, race.laps, randi(), forced_change)
 	PowerLine.install(track, sky.period())
 	RoadBonus.install(track, champ)
+	if not track.crossings.is_empty():
+		Ambulance.prepare()
 	for i in count:
 		var name: String = Session.career.player_name if champ else PLAYER_NAMES[i]
 		var car_id := _car_id(i)
@@ -437,7 +439,8 @@ func _finish_championship_race() -> void:
 	var order := []
 	for r in race.standings():
 		order.append(r.name)
-	Session.record_race(order, players[0].car.damage, players[0].money)
+	var fine := players[0].people_hit * RoadCrossing.FINE
+	Session.record_race(order, players[0].car.damage, players[0].money, fine)
 	get_tree().change_scene_to_file(CHAMPIONSHIP)
 
 
