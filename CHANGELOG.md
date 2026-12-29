@@ -90,6 +90,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 - Opções > Efeitos de tela ganha os modos **16 BITS** e **16 BITS + CRT**: a imagem final fica limitada às 512 cores de um console de 16 bits (8 níveis por canal, com os degraus não lineares do hardware), como as paletas de 9 bits estudadas na referência. As cores do jogo continuam originais; só a saída é reduzida.
 
 ### Alterado
+- Bueiros 20% menores: os da rua (aberto e fechado), as bocas de lobo e os tampões da calçada. A área que pega a roda, o galho de aviso e o jorro do alagamento acompanham.
 - Os pneus cantam nas curvas muito fechadas. Antes o som dependia do volante no fim e de mais de 75% da velocidade máxima, e a própria curva fechada segura o carro abaixo disso; agora vale o esforço lateral (velocidade, aperto da curva e aderência). O som cresce com o esforço e sempre começa cheio na entrada da curva; em curvas abertas e trocas de faixa ficou mais discreto. A fumaça dos pneus acompanha.
 - HUD da corrida: o câmbio (seta, AUTO/MAN e marchas), o tempo da volta e o melhor tempo ficaram menores, numa fonte miúda própria de 5 pixels de altura (`tools/art/make_small_font.py`), para a velocidade, a posição e a volta aparecerem mais.
 - Buracos irregulares: cada um tem formato e tamanho próprios, com borda quebrada, parede e fundo, e a perda de velocidade (8% a 20%) e o dano acompanham o tamanho. Código em `Pothole`.

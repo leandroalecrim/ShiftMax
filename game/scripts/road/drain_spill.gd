@@ -22,9 +22,9 @@ const SHORE_HALF := 0.6  ## ...e quanto ela avança da sarjeta.
 const DEPTH := 0.5  ## Fundura junto de um bueiro na força máxima.
 const RATTLE := 26.0  ## Quanto a tampa pula, em unidades de mundo.
 ## Largura e altura do jorro na força máxima, em unidades de mundo.
-const STREET_JET := Vector2(520.0, 620.0)
-const SHORE_JET := Vector2(380.0, 480.0)
-const LEAK_JET := Vector2(480.0, 150.0)
+const STREET_JET := Vector2(416.0, 620.0)
+const SHORE_JET := Vector2(304.0, 480.0)
+const LEAK_JET := Vector2(384.0, 150.0)
 const DROPS := 7
 const MIN_WIDTH := 3.0  ## Em pixels: menor que isso, o jorro não aparece.
 
@@ -147,7 +147,7 @@ static func draw(road: RoadRenderer, item: Dictionary, flood: float, px_per_unit
 		size *= px_per_unit * Vector2(lerpf(0.75, 1.0, strong), strong)
 		var ground: float = item.p1.y - CityCurb.lift(item.seg, x, px_per_unit)
 		if spill.open and spill.kind == STREET:
-			ground -= 90.0 * px_per_unit  # O meio do buraco.
+			ground -= 72.0 * px_per_unit  # O meio do buraco.
 		if size.x >= MIN_WIDTH * PixelDetail.factor:
 			_jet(road, Vector2(item.p1.x + item.p1.w * x, ground), size, spill.index)
 
