@@ -23,6 +23,9 @@ var upgrades := {}  ## {id da categoria: nível}
 var points := {}  ## {nome do piloto: pontos na região atual}
 var last_results: Array = []  ## Nomes na ordem de chegada da última corrida.
 var champion := false
+## Lugar da campanha guardado enquanto o jogador repete um estado já vencido
+## ([Replay]). Vazio fora da repetição.
+var campaign := {}
 var checkpoint := {}  ## Cópia do estado no início da região.
 
 
@@ -146,6 +149,10 @@ func is_qualified(championship: Championship) -> bool:
 ## Fim da região: avança se classificou, senão volta ao checkpoint.
 ## Devolve true se avançou.
 func finish_region(championship: Championship) -> bool:
+	if Replay.active(self):
+		var passed := is_qualified(championship)
+		Replay.stop(self)
+		return passed
 	if not is_qualified(championship):
 		restore_checkpoint()
 		return false
@@ -223,6 +230,7 @@ func _snapshot() -> Dictionary:
 		"points": points.duplicate(),
 		"last_results": last_results.duplicate(),
 		"champion": champion,
+		"campaign": campaign.duplicate(true),
 	}
 
 
@@ -254,6 +262,7 @@ func _read(d: Dictionary) -> void:
 		points[k] = int(d.points[k])
 	last_results = Array(d.get("last_results", [])).duplicate()
 	champion = bool(d.get("champion", false))
+	campaign = Dictionary(d.get("campaign", {})).duplicate(true)
 
 
 static func _order_index(order: Array, name: String) -> int:
