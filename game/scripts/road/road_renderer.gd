@@ -644,19 +644,16 @@ func _draw_segment(item: Dictionary, size: Vector2, fog := 0.0) -> void:
 	var dark: bool = seg.dark
 	var lanes := _track.lanes
 
-	var grass: Color = palette.grass_dark if dark else palette.grass_light
-	if solid_near_grass and p1.y - p2.y > size.y * NEAR_GRASS_BAND:
-		grass = palette.grass_light.lerp(palette.grass_dark, 0.5)
 	var works: bool = seg.has("works")
 	var light := RoadWorks.lamp_light(seg) * night_level
+	if RoadWorks.is_outside(self, seg):
+		# Em volta do túnel vale a luz de fora, com a neblina inteira.
+		var outside_fog := fog / lerpf(1.0, RoadWorks.FOG_LEFT, indoor)
+		RoadWorks.set_light(self, {})
+		_draw_verge(item, size, outside_fog)
+		RoadWorks.set_light(self, seg)
 	if works:
 		RoadWorks.draw_ground(self, item, size.x, fog, light)
-	elif PixelDetail.is_high():
-		ground_texture.add(_verge(), item, camera_depth, _fogged(grass, fog), size.x)
-	else:
-		_rect(0.0, p2.y, size.x, p1.y - p2.y, _fogged(grass, fog))
-	if not works and (grass_detail or dirt_detail):
-		_draw_grass_tufts(item, size, fog)
 
 	var street: bool = seg.has("curb") or works
 	if seg.has("curb"):
@@ -703,6 +700,19 @@ func _draw_segment(item: Dictionary, size: Vector2, fog := 0.0) -> void:
 		HotSun.draw_mirage(self, item)
 	if light > 0.0 and not works:
 		PowerLine.draw_pools(self, item, fog)
+
+
+## O gramado, a areia ou a terra dos lados, de um lado ao outro da tela.
+func _draw_verge(item: Dictionary, size: Vector2, fog: float) -> void:
+	var grass: Color = palette.grass_dark if item.seg.dark else palette.grass_light
+	if solid_near_grass and item.p1.y - item.p2.y > size.y * NEAR_GRASS_BAND:
+		grass = palette.grass_light.lerp(palette.grass_dark, 0.5)
+	if PixelDetail.is_high():
+		ground_texture.add(_verge(), item, camera_depth, _fogged(grass, fog), size.x)
+	else:
+		_rect(0.0, item.p2.y, size.x, item.p1.y - item.p2.y, _fogged(grass, fog))
+	if grass_detail or dirt_detail:
+		_draw_grass_tufts(item, size, fog)
 
 
 ## Faixa do chão num segmento, de [param from] a [param to] na borda de perto e
