@@ -8,6 +8,8 @@ Saídas:
                                     campeonato, para o jogo tingir
   game/assets/ui/travel_plane.png   avião visto de cima, apontando para a
                                     direita, e a sombra dele
+  game/assets/ui/brazil_regions.png contorno das cinco regiões, desenhado por
+                                    cima dos estados tingidos
   game/data/brazil_map.json         por estado: src (recorte em
                                     brazil_states.png), at (canto no mapa) e
                                     center (ponto da rota no mapa)
@@ -142,6 +144,33 @@ def make_map():
     return masks
 
 
+def make_regions(masks):
+    """Contorno de cada região: divisa escura e grossa, com um filete claro na
+    cor da região por dentro. Fica à parte do mapa porque o dourado dos estados
+    vencidos cobriria a divisa."""
+    wide = ImageFilter.MaxFilter(3)
+    lands = []
+    for states, color in REGIONS.values():
+        land = Image.new("L", SIZE)
+        for uf in states.split():
+            land = ImageChops.lighter(land, masks[uf])
+        # Fecha os canais de 1 ou 2 px do litoral, que virariam borrões.
+        lands.append((land.filter(wide).filter(ImageFilter.MinFilter(3)), color))
+    out = Image.new("RGBA", SIZE)
+    ink = Image.new("L", SIZE)
+    for i, (land, _) in enumerate(lands):
+        # Contorno por fora; na divisa, os dois lados somam uma linha de 2 px.
+        ink = ImageChops.lighter(ink, ImageChops.subtract(land.filter(wide), land))
+        for other, _ in lands[:i]:
+            ink = ImageChops.lighter(ink, ImageChops.darker(land, other))
+    for land, color in lands:
+        inner = ImageChops.subtract(land, ink)
+        core = inner.filter(ImageFilter.MinFilter(3)).filter(ImageFilter.MinFilter(3))
+        out.paste(shade(color, 0.55) + (255,), mask=ImageChops.subtract(inner, core))
+    out.paste(INK + (255,), mask=ink)
+    out.save(UI / "brazil_regions.png", optimize=True)
+
+
 def make_states(masks):
     pieces = {uf: masks[uf].crop(masks[uf].getbbox()) for uf in ROUTE}
     sheet_w, x, y, shelf, meta = 512, 0, 0, 0, {}
@@ -254,7 +283,8 @@ def make_plane():
 
 if __name__ == "__main__":
     state_masks = make_map()
+    make_regions(state_masks)
     make_states(state_masks)
     make_labels(state_masks)
     make_plane()
-    print("ok: brazil_map.png, brazil_states.png e travel_plane.png")
+    print("ok: brazil_map.png, brazil_regions.png, brazil_states.png e travel_plane.png")

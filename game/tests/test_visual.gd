@@ -154,6 +154,11 @@ func test_mapa_do_brasil_cobre_a_tela() -> void:
 		assert_true(Rect2(Vector2.ZERO, full).grow(-12).has_point(at), "%s fora da tela" % id)
 
 
+func test_contorno_das_regioes_casa_com_o_mapa() -> void:
+	var regions := UiKit.texture(BrazilMap.REGIONS_PATH)
+	assert_eq(regions.get_size(), UiKit.texture(BrazilMap.MAP_PATH).get_size())
+
+
 func test_sigla_de_todos_os_estados_no_mapa() -> void:
 	var labels := BrazilMap.labels()
 	assert_eq(labels.size(), 27, "26 estados e o Distrito Federal")
