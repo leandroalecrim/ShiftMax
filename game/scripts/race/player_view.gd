@@ -274,6 +274,7 @@ func render(delta: float, alpha: float) -> void:
 	var sky := lerpf(_sky_prev, _sky_offset, alpha)
 	var position := racer.render_position(alpha, length)
 	road.anim_time += delta
+	PowerLine.flicker(race.track, road.anim_time)
 	road.lens = boost.lens()
 	road.position = boost.shake() + car_view.screen_shake()
 	road.update_view(race.track, position, racer.render_x(alpha), sky, _other_cars(alpha))

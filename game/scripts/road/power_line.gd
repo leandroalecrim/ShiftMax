@@ -11,7 +11,10 @@ extends RefCounted
 ## noites escuras eles vêm dos dois lados da pista. [method install] põe os
 ## postes no cenário e deixa pronto em cada segmento o que o [RoadRenderer]
 ## usa: `lamp_light` (luz sobre a pista, 0 a 1), `lamp_pools` (poças de luz no
-## chão) e `wire` (altura dos fios).
+## chão: lado, distância ao longo da pista e brilho) e `wire` (altura dos fios).
+##
+## Um ou outro poste tem a luz falhando ([member Track.faulty_lamps]): [method
+## flicker] apaga e acende a luminária, o facho e a poça dele a cada quadro.
 
 const TYPE := "power_pole"
 const ROAD_TYPE := "rural_pole"
@@ -29,6 +32,15 @@ const NO_LINE_ON := ["cobble", "sand", "wood"]  ## Pisos sem rede aérea.
 const GATE_ROOM := 20  ## Segmentos sem fio antes e depois do pórtico de chegada.
 const NUDGE := 6  ## Quanto um poste sai do lugar para não ficar dentro de algo.
 const WIRE_SPREAD := [-0.15, 0.15]  ## Fios na cruzeta, a partir do poste.
+const FAULT_EVERY := 7  ## Um poste com defeito a cada tantos.
+const FAULT_STEP := 0.18  ## Segundos em cada passo do defeito.
+## Brilho em cada passo: a que dá umas piscadas, a que quase não acende e a fraca.
+## No máximo três piscadas por segundo, para não incomodar quem é sensível à luz.
+const FAULTS := [
+	[1.0, 1.0, 1.0, 0.1, 1.0, 0.3, 1.0, 1.0, 1.0, 0.0, 0.0, 0.0],
+	[0.0, 0.0, 0.0, 0.7, 0.0, 0.0, 0.4, 1.0, 0.8, 0.0, 0.0, 0.0],
+	[0.5, 0.45, 0.35, 0.5, 0.5, 0.1, 0.1, 0.4, 0.5, 0.5, 0.2, 0.45],
+]
 
 
 ## Lados com postes numa noite de escuridão [param darkness] (0 a 1).
@@ -60,6 +72,8 @@ static func install(track: Track, period: Dictionary) -> void:
 			if track.segments[at].has("works"):
 				continue  # Túnel e ponte têm a própria luz.
 			track.add_scenery(at, TYPE, side * POLE_OFFSET)
+			if _is_faulty(i, side, track.pole_sides.size()):
+				_add_fault(track, at, i, side)
 	for i in count:
 		var along := fposmod(i / gap - 0.5, 1.0)  # 0 num poste, 1 no seguinte.
 		var seg := track.segments[i]
@@ -68,10 +82,60 @@ static func install(track: Track, period: Dictionary) -> void:
 		if reach >= 1.0:
 			continue
 		seg["lamp_light"] = smoothstep(1.0, 0.0, reach)
-		var pools: Array[Vector2] = []
+		var pools: Array[Vector3] = []
 		for side in track.pole_sides:
-			pools.append(Vector2(side * POOL_AT, reach))
+			pools.append(Vector3(side * POOL_AT, reach, 1.0))
 		seg["lamp_pools"] = pools
+
+
+## Um poste em cada grupo de [constant FAULT_EVERY], nunca dois seguidos. É sempre
+## o mesmo em cada pista, como numa rua de verdade.
+static func _is_faulty(pole: int, side: float, sides: int) -> bool:
+	var group := floori(float(pole) / FAULT_EVERY)
+	if pole % FAULT_EVERY != 1 + group * 3 % (FAULT_EVERY - 2):
+		return false
+	return sides == 1 or side == (1.0 if group % 2 == 0 else -1.0)
+
+
+static func _add_fault(track: Track, at: int, pole: int, side: float) -> void:
+	var fault := {
+		"obj": track.segments[at].scenery.back(),
+		"at": at,
+		"side": side,
+		"kind": track.faulty_lamps.size() % FAULTS.size(),
+		"beat": pole * 5 % FAULTS[0].size(),
+	}
+	track.faulty_lamps.append(fault)
+
+
+## Brilho (0 a 1) da luz com defeito [param fault] no instante [param time].
+static func fault_level(fault: Dictionary, time: float) -> float:
+	var steps: Array = FAULTS[fault.kind]
+	return steps[(int(time / FAULT_STEP) + int(fault.beat)) % steps.size()]
+
+
+## Atualiza as luzes com defeito para o instante [param time], em segundos.
+static func flicker(track: Track, time: float) -> void:
+	for fault: Dictionary in track.faulty_lamps:
+		var level := fault_level(fault, time)
+		if level == fault.obj.get("lamp", 1.0):
+			continue
+		fault.obj["lamp"] = level
+		for step in range(-int(POOL_LENGTH), int(POOL_LENGTH) + 1):
+			var seg := track.segments[posmod(fault.at + step, track.segments.size())]
+			if seg.has("lamp_pools"):
+				_dim_side(seg, fault.side, level)
+
+
+## Muda o brilho da poça de um lado; a pista fica com a média dos lados.
+static func _dim_side(seg: Dictionary, side: float, level: float) -> void:
+	var total := 0.0
+	var pools: Array[Vector3] = seg.lamp_pools
+	for i in pools.size():
+		if signf(pools[i].x) == side:
+			pools[i].z = level
+		total += pools[i].z
+	seg["lamp_light"] = smoothstep(1.0, 0.0, pools[0].y) * total / pools.size()
 
 
 static func _install_day(track: Track) -> void:
@@ -132,6 +196,7 @@ static func _is_free(track: Track, index: int) -> bool:
 
 static func _clear(track: Track) -> void:
 	track.pole_sides = []
+	track.faulty_lamps = []
 	for seg in track.segments:
 		seg.scenery = seg.scenery.filter(func(obj): return obj.type not in [TYPE, ROAD_TYPE])
 		for key: String in ["wire", "lamp_light", "lamp_pools"]:
@@ -140,8 +205,11 @@ static func _clear(track: Track) -> void:
 
 ## Poças de luz no chão embaixo dos postes, em camadas (mais claras no meio).
 static func draw_pools(road: RoadRenderer, item: Dictionary, fog: float) -> void:
-	var color := Color(LAMP_GLOW, LAMP_GLOW.a * road.night_level * (1.0 - fog * 0.6))
-	for pool: Vector2 in item.seg.lamp_pools:
+	var glow := LAMP_GLOW.a * road.night_level * (1.0 - fog * 0.6)
+	for pool: Vector3 in item.seg.lamp_pools:
+		if pool.z <= 0.0:
+			continue
+		var color := Color(LAMP_GLOW, glow * pool.z)
 		for ring: float in [1.0, 0.72, 0.42]:
 			# Raio lateral do anel neste segmento (elipse no chão).
 			var inside := ring * ring - pool.y * pool.y

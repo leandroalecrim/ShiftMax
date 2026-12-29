@@ -121,6 +121,45 @@ func test_postes_iluminam_a_pista_com_trechos_escuros_entre_eles() -> void:
 	road.free()
 
 
+func test_um_ou_outro_poste_tem_a_luz_falhando() -> void:
+	for darkness: float in [0.0, 1.0]:
+		var track := _track()
+		PowerLine.install(track, _night(darkness))
+		var faults := track.faulty_lamps.size()
+		assert_true(faults >= 1 and faults * 5 <= _poles(track), "%d com defeito" % faults)
+		var before := track.segments.map(func(seg): return seg.get("lamp_light", 0.0))
+		var fault: Dictionary = track.faulty_lamps[0]
+		var levels := {}
+		for step in 24:
+			PowerLine.flicker(track, step * PowerLine.FAULT_STEP + 0.01)
+			levels[fault.obj.lamp] = true
+			var light: float = track.segments[fault.at].lamp_light
+			var rest := 0.0 if track.pole_sides.size() == 1 else 0.5
+			var full: float = before[fault.at]
+			assert_near(light, full * (rest + (1.0 - rest) * fault.obj.lamp), 0.001)
+		assert_true(levels.has(1.0) and levels.has(0.0), "pisca e apaga")
+		var changed := 0
+		for i in before.size():
+			if track.segments[i].get("lamp_light", 0.0) != before[i]:
+				changed += 1
+		assert_true(changed <= faults * 23, "os outros postes não mudam")
+	var day := _track()
+	PowerLine.install(day, {"from": "day", "to": "day"})
+	assert_true(day.faulty_lamps.is_empty())
+
+
+func test_defeito_pisca_no_maximo_tres_vezes_por_segundo() -> void:
+	for steps: Array in PowerLine.FAULTS:
+		var window := ceili(1.0 / PowerLine.FAULT_STEP)
+		for from in steps.size():
+			var drops := 0
+			for k in window:
+				var a: float = steps[(from + k) % steps.size()]
+				if steps[(from + k + 1) % steps.size()] < a - 0.1:
+					drops += 1
+			assert_true(drops <= 3)
+
+
 func test_poste_bate_so_na_coluna() -> void:
 	assert_true(SceneryCatalog.is_solid(PowerLine.TYPE))
 	assert_true(SceneryCatalog.width_in_road_units(PowerLine.TYPE) < 0.1)
