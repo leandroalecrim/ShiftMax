@@ -35,8 +35,8 @@ Cada mecânica traz: **o que observamos na referência** (só como inspiração 
   - Sem bônus de velocidade na pista: no lugar dele há o vácuo (2.3.2).
 
 ### 2.3.2 Vácuo
-- Seguir um rival de perto (até 24 segmentos) e na mesma linha enche o vácuo em 2 s; riscos de vento e um letreiro mostram quando está cheio (`Slipstream`, `SlipstreamFx`).
-- Atrás do rival o carro já ganha até 3% de velocidade máxima. Com o vácuo cheio, sair de trás dá +10% por 2,5 s, sem gastar nitro.
+- Seguir um rival de perto (até 24 segmentos) e na mesma linha enche o vácuo em 2 s; riscos de vento azuis e o som mostram quando está cheio, sem aviso em texto (`Slipstream`, `SlipstreamFx`).
+- Atrás do rival o carro já ganha até 2% de velocidade máxima. Com o vácuo cheio, sair de trás dá +7% por 2,5 s, sem gastar nitro.
 - Bater perde o vácuo; sair antes da hora o esvazia. Não funciona devagar (abaixo de 55% da máxima) nem fora da pista.
 - Na ventania o vácuo não se forma: o que estava enchendo se perde. Dentro dos túneis, sem vento, ele funciona.
 - Só os jogadores usam. Em dois jogadores, um pode pegar o vácuo do outro.

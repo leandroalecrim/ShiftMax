@@ -14,13 +14,12 @@ const WIDTH := 0.3  ## Quanto o carro pode estar fora da linha do rival (meias l
 const MIN_SPEED := 0.55  ## Fração da máxima: devagar o ar não ajuda.
 const FILL_TIME := 2.0
 const DRAIN_TIME := 1.0
-const PULL := 0.03  ## Velocidade máxima a mais atrás do rival, com o vácuo cheio.
-const BOOST := 0.1  ## Velocidade máxima a mais no embalo.
+const PULL := 0.02  ## Velocidade máxima a mais atrás do rival, com o vácuo cheio.
+const BOOST := 0.07  ## Velocidade máxima a mais no embalo.
 const BOOST_TIME := 2.5
 
 var charge := 0.0  ## 0 (nada) a 1 (cheio).
 var leader: Racer  ## Carro que abre o ar agora; null fora do vácuo.
-var ready_count := 0  ## Vezes em que o vácuo encheu nesta corrida.
 
 
 ## Avança um tique de física, depois de os carros se moverem.
@@ -32,9 +31,7 @@ func update(me: Racer, racers: Array[Racer], track_length: float, dt: float) -> 
 		car.draft_time = 0.0
 	leader = null if car.windswept else _find_leader(me, racers, track_length)
 	if leader:
-		if charge < 1.0:
-			charge = minf(charge + dt / FILL_TIME, 1.0)
-			ready_count += 1 if charge >= 1.0 else 0
+		charge = minf(charge + dt / FILL_TIME, 1.0)
 	elif is_ready() and not car.windswept:
 		charge = 0.0
 		car.draft_time = BOOST_TIME
