@@ -147,7 +147,7 @@ func _go_hub_or_region_end() -> void:
 ## Calcula a classificação final, depois avança ou volta ao checkpoint (e salva).
 func _close_region() -> void:
 	var c := Session.career
-	region_name = String(Session.current_region().name)
+	region_name = Championship.label_of(Session.current_region())
 	region_place = c.player_region_place()
 	region_qualified = c.is_qualified(Session.championship)
 	if region_qualified:
@@ -572,7 +572,7 @@ func _draw_slots(size: Vector2) -> void:
 			UiKit.label(self, Vector2(tx, y + 19), "SLOT %d  -  novo jogo" % (i + 1), 8, ink)
 			continue
 		champ.adopt_route(save)
-		var region: String = champ.region(save.region_index).name
+		var region := Championship.label_of(champ.region(save.region_index))
 		var info := (
 			"CAMPEÃO!"
 			if save.champion
@@ -612,7 +612,7 @@ func _draw_hub(size: Vector2) -> void:
 	UiKit.board(self, box)
 	HighwayShield.draw(self, box.position + Vector2(27, 24), String(region.id))
 	var name_x := box.position.x + 54
-	var state := String(region.name).to_upper()
+	var state := Championship.label_of(region).to_upper()
 	var big := UiKit.text_width(state, 16) <= box.end.x - name_x - 6
 	UiKit.label(self, Vector2(name_x, 98), state, 16 if big else 8, TEXT)
 	var race_label := "%d. %s" % [c.race_index + 1, String(race.name)]
@@ -673,7 +673,11 @@ func _draw_pits(size: Vector2) -> void:
 	UiKit.board(self, board)
 	HighwayShield.draw(self, board.position + Vector2(27, 25), String(region.id))
 	var x := board.position.x + 53
-	UiKit.label(self, Vector2(x, 55), String(region.name), 8, UiKit.MIST)
+	# Na tela 4:3 a placa é estreita: o nome comprido dá lugar à sigla.
+	var state := Championship.label_of(region)
+	if UiKit.text_width(state, 8) > board.end.x - x - 6:
+		state = String(region.id).to_upper()
+	UiKit.label(self, Vector2(x, 55), state, 8, UiKit.MIST)
 	UiKit.label(self, Vector2(x, 67), String(Session.current_race().name), 8, TEXT)
 	var races := Session.championship.races_per_region()
 	UiKit.label(self, Vector2(x, 79), "Corrida %d/%d" % [c.race_index + 1, races], 8, UiKit.YELLOW)
@@ -829,7 +833,7 @@ func _draw_result(size: Vector2) -> void:
 	UiKit.board(self, top)
 	HighwayShield.draw(self, top.position + Vector2(28, 25), String(region.id))
 	UiKit.label(self, top.position + Vector2(56, 20), String(race.name).to_upper(), 16, TEXT)
-	UiKit.label(self, top.position + Vector2(56, 34), String(region.name), 8, UiKit.MIST)
+	UiKit.label(self, top.position + Vector2(56, 34), Championship.label_of(region), 8, UiKit.MIST)
 	draw_rect(Rect2(top.position + Vector2(9, 48), Vector2(top.size.x - 18, 1)), TEXT)
 	var line := top.position.y + 65
 	var pos_text := RaceOverlay.ordinal(place) if place > 0 else "-"
@@ -870,7 +874,7 @@ func _draw_region_end(size: Vector2) -> void:
 		lines.append("Voltando ao início do estado, com o")
 		lines.append("dinheiro e os upgrades de antes.")
 	elif not c.champion:
-		lines.append("Próximo estado: %s" % String(Session.current_region().name))
+		lines.append("Próximo estado: %s" % Championship.label_of(Session.current_region()))
 		lines.append("Checkpoint salvo.")
 	var cx := size.x / 2
 	var box := Rect2(cx - 120, 24, 240, 26 + lines.size() * 13)

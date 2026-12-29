@@ -171,11 +171,11 @@ func _race_info() -> Dictionary:
 		return {"place": "Circuito de Teste", "detail": "Corrida rápida", "region": "", "state": ""}
 	var champ := Session.championship
 	var region := champ.region(ref[0])
-	var stage := [region.name, ref[1] + 1, champ.races_per_region()]
+	var stage := [Championship.label_of(region), ref[1] + 1, champ.races_per_region()]
 	return {
 		"place": champ.race(ref[0], ref[1]).name,
 		"detail": "%s - Corrida %d de %d" % stage,
-		"region": region.name,
+		"region": Championship.label_of(region),
 		"state": String(region.id),
 	}
 

@@ -52,6 +52,7 @@ const CARD_INK := Color("2a2c44")
 var time := 0.0
 var _from := ""
 var _to := ""
+var _to_label := ""  ## Com a sigla, para a faixa de cima.
 var _from_id := ""
 var _to_id := ""
 var _done: Array[String] = []  ## Estados já vencidos.
@@ -63,13 +64,14 @@ var _landmark_src := Rect2()
 var _title_color := UiKit.ACCENT
 
 
-## [param from] é o nome da região que ficou para trás e [param career] já está
-## no próximo estado.
+## [param from] é o nome, com a sigla, do estado que ficou para trás e
+## [param career] já está no próximo.
 func _init(from: String, championship: Championship, career: CareerState, sounds := true) -> void:
 	var to := championship.stage_of(career)
 	var region := championship.region(career.region_index)
 	_from = from.to_upper()
 	_to = String(region.name).to_upper()
+	_to_label = Championship.label_of(region).to_upper()
 	_first_race = String(championship.race(career.region_index, 0).name)
 	_number = "%d/%d" % [to + 1, championship.region_count()]
 	_sounds = sounds
@@ -187,7 +189,7 @@ func draw(ci: CanvasItem, size: Vector2) -> void:
 	ci.draw_rect(Rect2(8, 6, size.x - 16, 16), Color(UiKit.INK, 0.72))
 	PixelFont.draw_outlined(ci, Vector2(14, 17), _from, 8, UiKit.WHITE)
 	PixelFont.draw_outlined(ci, Vector2(size.x / 2, 17), ">", 8, UiKit.ACCENT, 0)
-	PixelFont.draw_outlined(ci, Vector2(size.x - 14, 17), _to, 8, there, 1)
+	PixelFont.draw_outlined(ci, Vector2(size.x - 14, 17), _to_label, 8, there, 1)
 	if time >= CARD_AT:
 		_draw_card(ci, size)
 	if finished() and fmod(time - END, 1.0) < 0.65:

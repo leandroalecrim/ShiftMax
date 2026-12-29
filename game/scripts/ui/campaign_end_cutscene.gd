@@ -105,7 +105,7 @@ var _camera := 0.0
 ## a classificação.
 func _init(career: CareerState, championship: Championship, sounds := true) -> void:
 	_sounds = sounds
-	region_name = String(championship.region(career.region_index).name)
+	region_name = Championship.label_of(championship.region(career.region_index))
 	region_place = career.player_region_place()
 	_model = Cars.model_of(career.car_id)
 	_body = Dealer.car_color(career)

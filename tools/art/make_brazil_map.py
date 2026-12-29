@@ -11,6 +11,9 @@ Saídas:
   game/data/brazil_map.json         por estado: src (recorte em
                                     brazil_states.png), at (canto no mapa) e
                                     center (ponto da rota no mapa)
+  game/data/brazil_labels.json      sigla de cada estado: at (centro do texto
+                                    no mapa) e, nas que ficam fora do estado,
+                                    line (ponta do traço dentro dele)
 
 Contornos em brazil_states.json (origem e licença no próprio arquivo).
 
@@ -21,7 +24,7 @@ import math
 import random
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1] / "game"
@@ -45,6 +48,14 @@ ROUTE = {
     "to": (408, 232), "pa": (404, 98), "am": (190, 130), "mt": (275, 310),
     "ms": (305, 410), "go": (383, 343), "mg": (455, 405), "rj": (490, 444),
     "sp": (420, 462), "pr": (390, 478), "sc": (388, 528), "rs": (352, 580),
+}
+LABEL = (15, 11)  # espaço da sigla, com o contorno
+# Estados em que a sigla não cabe: ela vai ao lado, ligada por um traço.
+OUTSIDE = {
+    "al": ((690, 246), (660, 238)),
+    "se": ((674, 262), (644, 250)),
+    "rj": ((598, 437), (574, 420)),
+    "df": ((489, 337), (502, 326)),
 }
 SEA = [(24, 62, 120), (30, 78, 142), (38, 96, 164)]
 NEIGHBOR = (74, 92, 100)
@@ -153,6 +164,56 @@ def make_states(masks):
     (ROOT / "data/brazil_map.json").write_text("{\n" + ",\n".join(lines) + "\n}\n")
 
 
+def make_labels(masks):
+    """Lugar da sigla: o mais longe possível das divisas e da capital."""
+    half = (LABEL[0] // 2, LABEL[1] // 2)
+    lines = []
+    for uf, mask in masks.items():
+        if uf in OUTSIDE:
+            at, line = OUTSIDE[uf]
+            if not mask.getpixel(line):
+                raise SystemExit(f"{uf}: o traço da sigla não chega ao estado")
+            lines.append(f'\t"{uf}": {json.dumps({"at": at, "line": line})}')
+            continue
+        # O mínimo no espaço da sigla só é 255 quando ela cabe inteira.
+        room = {}
+        inner = mask
+        for grown in range(0, 13):
+            fits = inner
+            for axis in (0, 1):
+                fits = slide_min(fits, half[axis], axis)
+            box = fits.getbbox()
+            if not box:
+                break
+            px = fits.load()
+            for y in range(box[1], box[3]):
+                for x in range(box[0], box[2]):
+                    if px[x, y]:
+                        room[x, y] = grown
+            inner = inner.filter(ImageFilter.MinFilter(3))
+        if not room:
+            raise SystemExit(f"{uf}: a sigla não cabe no estado")
+        capital = place(ROUTE[uf]) if uf in ROUTE else None
+        middle = [sum(p[k] for p in room) / len(room) for k in (0, 1)]
+
+        def score(p):
+            far = min(18, math.dist(p, capital)) if capital else 0
+            return room[p] * 2 + far * 1.5 - math.dist(p, middle) * 0.1
+
+        lines.append(f'\t"{uf}": {json.dumps({"at": max(sorted(room), key=score)})}')
+    (ROOT / "data/brazil_labels.json").write_text("{\n" + ",\n".join(lines) + "\n}\n")
+
+
+def slide_min(mask, reach, axis):
+    """Mínimo de cada ponto com os vizinhos até [reach] num eixo (0 = x)."""
+    out = mask
+    for d in range(-reach, reach + 1):
+        moved = Image.new("L", mask.size)
+        moved.paste(mask, (d, 0) if axis == 0 else (0, d))
+        out = ImageChops.darker(out, moved)
+    return out
+
+
 def make_plane():
     """Avião de carga da equipe visto de cima, em 4x e reduzido."""
     k = 4
@@ -192,6 +253,8 @@ def make_plane():
 
 
 if __name__ == "__main__":
-    make_states(make_map())
+    state_masks = make_map()
+    make_states(state_masks)
+    make_labels(state_masks)
     make_plane()
     print("ok: brazil_map.png, brazil_states.png e travel_plane.png")
