@@ -18,8 +18,8 @@ const SIDE_ANCHOR := Vector2(215, 80)  ## Eixo traseiro no chão, dentro do quad
 const WIDE_STAGE := 210.0  ## Largura a partir da qual sobra parede ao lado da placa.
 const INFO_MAX_W := 92.0
 
-const LIST := Rect2(9, 36, 144, 17)  ## Primeira gaveta do armário.
-const ROW_STEP := 19.0
+const LIST := Rect2(9, 36, 144, 15)  ## Primeira gaveta do armário.
+const ROW_STEP := 17.0
 const PIPS_X := 80.0  ## Onde começam os quadradinhos de nível na linha.
 const PULL := 5.0  ## Quanto a gaveta escolhida sai do armário.
 const DENIED_TIME := 0.6  ## Segundos do botão em vermelho.
@@ -98,6 +98,13 @@ func pitch() -> String:
 		return "Pronto, ficou no capricho!"
 	if id == GarageMenu.BACK:
 		return "Boa corrida!"
+	if id == GarageMenu.TIRES:
+		var text := (
+			"Pode parar de chover: %d%%"
+			if Weather.is_wet(menu.weather())
+			else "Chance de chover: %d%%"
+		)
+		return Lang.t(text) % roundi(menu.change_odds() * 100)
 	if id != GarageMenu.PAINT and menu.price() < 0:
 		return "Está tudo em ordem aqui" if id == GarageMenu.REPAIR else "Melhor que isso não tem"
 	if _refused > 0.0 and menu.price() > menu.career.money:
@@ -154,6 +161,8 @@ func draw(ci: CanvasItem, size: Vector2) -> void:
 	match menu.row_id():
 		GarageMenu.REPAIR:
 			_draw_info(ci, info, "DANO", "%d%%" % roundi(menu.career.damage * 100), "")
+		GarageMenu.TIRES:
+			_draw_tires(ci, info)
 		GarageMenu.PAINT:
 			_draw_paint(ci, info)
 		GarageMenu.BACK:
@@ -208,22 +217,28 @@ func _draw_list(ci: CanvasItem) -> void:
 func _draw_row(ci: CanvasItem, rect: Rect2, id: String, selected: bool) -> void:
 	var kind := UiKit.Sign.YELLOW if selected else UiKit.Sign.GREEN
 	UiKit.board(ci, rect, kind, true)
-	var pull := Rect2(rect.position + Vector2(4, 4), Vector2(3, 9))
+	var pull := Rect2(rect.position + Vector2(4, 3), Vector2(3, 9))
 	ci.draw_rect(pull.grow(1), UiKit.INK)
 	ci.draw_rect(pull, MenuBackdrop.STEEL_LIGHT)
 	ci.draw_rect(Rect2(pull.end.x - 1, pull.position.y, 1, 9), MenuBackdrop.STEEL)
 	var ink := UiKit.ink_on(kind)
-	var base := rect.position.y + 12
+	var base := rect.position.y + 11
 	UiKit.label(ci, Vector2(rect.position.x + 11, base), menu.row_name(id), 8, ink)
-	var mark := Vector2(rect.position.x + PIPS_X, rect.position.y + 7)
+	var mark := Vector2(rect.position.x + PIPS_X, rect.position.y + 6)
 	var right := Vector2(rect.end.x - 6, base)
 	var career := menu.career
 	if id == GarageMenu.PAINT:
 		var body := Paints.color_of(menu.paint_id(), career.car_id)
-		ci.draw_rect(Rect2(right.x - 17, rect.position.y + 4, 17, 9), UiKit.INK)
-		ci.draw_rect(Rect2(right.x - 16, rect.position.y + 5, 15, 7), body)
+		ci.draw_rect(Rect2(right.x - 17, rect.position.y + 3, 17, 9), UiKit.INK)
+		ci.draw_rect(Rect2(right.x - 16, rect.position.y + 4, 15, 7), body)
 		return
 	if id == GarageMenu.BACK:
+		return
+	if id == GarageMenu.TIRES:
+		var value := ink if selected else UiKit.YELLOW
+		UiKit.label(ci, Vector2(mark.x, base), _tire_name(), 8, value)
+		if not menu.tires_swapped:
+			UiKit.label(ci, right, "AUTO", 8, ink, 1)
 		return
 	if menu.is_part(id):
 		_draw_pips(ci, mark, id, selected)
@@ -318,6 +333,9 @@ func _draw_hanging(ci: CanvasItem, x: float) -> void:
 			pass
 		GarageMenu.REPAIR:
 			UiKit.icon(ci, "repair", Vector2(x - 24, y + 13), 2)
+		GarageMenu.TIRES:
+			var kind := "wet_tires" if menu.rain_tires() else "dry_tires"
+			_part(ci, kind, menu.career.upgrade_level(kind), Vector2(x, y + 38), 2)
 		GarageMenu.PAINT:
 			var at := Vector2(x - 13, y + 14)
 			Workshop.prop(ci, "bucket", at)
@@ -359,6 +377,24 @@ func _draw_info(
 		gain = gain.replace(" → ", "→")
 	UiKit.label(ci, Vector2(x, y + 48), stat, 8, UiKit.MIST)
 	UiKit.label(ci, Vector2(right, y + 59), gain, 8, UiKit.YELLOW, 1)
+
+
+func _tire_name() -> String:
+	return "CHUVA" if menu.rain_tires() else "SECO"
+
+
+## Pneu montado para a próxima corrida, e se foi o jogo ou o jogador que escolheu.
+func _draw_tires(ci: CanvasItem, rect: Rect2) -> void:
+	UiKit.board(ci, rect)
+	var at := rect.position + Vector2(7, 0)
+	var room := rect.size.x - 12
+	UiKit.label(ci, at + Vector2(0, 17), menu.row_name(GarageMenu.TIRES), 8, UiKit.ICE)
+	ci.draw_rect(Rect2(at + Vector2(0, 22), Vector2(room, 1)), UiKit.ICE)
+	UiKit.label(ci, at + Vector2(0, 39), _tire_name(), 16, UiKit.YELLOW)
+	var note := Lang.t("Só nesta corrida" if menu.tires_swapped else "Automático")
+	var lines := _wrap(note, room)
+	for i in lines.size():
+		UiKit.label(ci, at + Vector2(0, 50 + i * 9), lines[i], 8, UiKit.MIST)
 
 
 ## Quebra [param text] em linhas de até [param width] pixels.

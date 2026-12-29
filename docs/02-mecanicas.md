@@ -102,7 +102,7 @@ Dados em `game/data/weather.json`; o clima de cada corrida sai dos pesos do tema
 | Neblina | 95% / 88% | Visibilidade bem curta |
 | Noite | 100% / 88% | Céu estrelado, escuridão pela distância, faróis |
 
-- No campeonato, a tela da região mostra a **previsão** e o jogo monta sozinho o **pneu** certo para o clima: chuva em chuva, tempestade e neve; seco nos demais. Nos boxes, em PNEUS, o jogador pode trocar; a troca vale só para aquela corrida e a seguinte volta ao automático. Os níveis de upgrade de cada pneu multiplicam a aderência.
+- No campeonato, a tela da região mostra a **previsão** e o jogo monta sozinho o **pneu** certo para o clima: chuva em chuva, tempestade e neve; seco nos demais. Na OFICINA, na gaveta PNEUS, o jogador pode trocar, de graça; a troca vale só para aquela corrida e a seguinte volta ao automático. Os níveis de upgrade de cada pneu multiplicam a aderência.
 - A chuva muda de intensidade durante a corrida (campo `storm` do clima: faixa de 0 a 1 e chance de raios). Muda o que se vê e se ouve, não a aderência.
 - O sol forte (campo `heat` do clima) some se a corrida anoitece, mas o asfalto continua quente: a aderência não muda. Fora da pista o carro levanta mais poeira.
 - A escuridão da noite varia de corrida para corrida (campo `darkness` da noite em `game/data/time_of_day.json`): noite clara, noite e noite escura. Quanto mais escura, mais postes de energia iluminam a pista (`PowerLine`); a partir da noite escura, dos dois lados. Se o período muda durante a corrida, os postes acendem ao anoitecer e apagam ao amanhecer.
@@ -116,7 +116,7 @@ Regras em `change`, em `game/data/weather.json`; código em `SkyChange`.
 
 - Em 60% das corridas o céu muda **uma vez**, num ponto sorteado a cada largada, ao longo de 0,6 a 0,9 volta. O jogador mais adiantado comanda a mudança, que é igual para todos.
 - O que pode acontecer depende da largada: com sol, nublar, chover, ventar ou chover com vento; nublado, isso ou abrir; com chuva, abrir ou começar a ventar; com ventania, abrir ou começar a chover, com o vento soprando; nos climas com vento, ele também pode parar sozinho; na tempestade, ela passar. O horário avança um período: de manhã o sol sobe, de dia entardece, à tarde anoitece e à noite amanhece.
-- O peso da chuva acompanha a parte de `rain` e `storm` nos climas do tema: onde nunca chove, não começa a chover. Nos boxes, PNEUS mostra a chance.
+- O peso da chuva acompanha a parte de `rain` e `storm` nos climas do tema: onde nunca chove, não começa a chover. Na OFICINA, a mecânica diz a chance na gaveta PNEUS.
 - Ninguém troca de pneu no meio da prova. Por isso, quando a chuva começa na corrida, só vale 70% da perda de aderência: o pneu de seco fica com 73% (e não 62%).
 - Quando a chuva para, o contrário: o pneu de chuva mantém a aderência que tinha no molhado (95%, e não os 88% do seco), a lama e os atoleiros voltam a ser terra fora da vista dos jogadores e a névoa se desfaz antes de o céu clarear de todo.
 - A terra vira lama fora da vista dos jogadores, e a chuva forte também alaga as ruas.

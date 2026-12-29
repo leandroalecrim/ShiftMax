@@ -48,10 +48,12 @@ const LOT_FLOORS := {
 	Screen.PITS: 152.0,
 	Screen.HUB: 73.0,
 }
-const PIT_OPTIONS: Array[String] = ["CORRER", "PNEUS", "OFICINA", "CARROS", "RIVAIS", "SAIR"]
-const PIT_TIRES := 1  ## Índice da opção PNEUS (esquerda/direita alterna).
-const PIT_RIVALS := 4
-const PIT_ARROWS: Array[String] = ["up", "swap", "tune", "right", "right", "exit"]
+const PIT_OPTIONS: Array[String] = ["CORRER", "OFICINA", "CARROS", "RIVAIS", "SAIR"]
+const PIT_GARAGE := 1
+const PIT_DEALER := 2
+const PIT_RIVALS := 3
+const PIT_EXIT := 4
+const PIT_ARROWS: Array[String] = ["up", "tune", "right", "right", "exit"]
 const PIT_BAR := Vector2(150, 20)  ## Tamanho das placas dos boxes.
 const PIT_STEP := 27.0  ## Distância vertical entre as placas.
 const PIT_TOP := 44.0
@@ -240,8 +242,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		if screen == Screen.SLOTS and selected < CareerState.SLOT_COUNT:
 			slot_new_game = not slot_new_game
 			queue_redraw()
-		elif screen == Screen.PITS and selected == PIT_TIRES:
-			_toggle_tires()
 	else:
 		return
 	_mark_handled()
@@ -277,8 +277,8 @@ static func _wasd(event: InputEvent) -> Vector2i:
 	return Vector2i.ZERO
 
 
-## Mouse nos boxes: passar por cima escolhe, clicar confirma (em PNEUS,
-## clicar alterna). Devolve true se o evento caiu num botão.
+## Mouse nos boxes: passar por cima escolhe, clicar confirma. Devolve
+## true se o evento caiu num botão.
 func _pit_mouse(event: InputEventMouse) -> bool:
 	var at := get_local_mouse_position() - _content_offset
 	for i in _pit_rects.size():
@@ -329,18 +329,17 @@ func _confirm() -> void:
 			match selected:
 				0:
 					_go(Screen.HUB)
-				PIT_TIRES:
-					_toggle_tires()
-				2:
+				PIT_GARAGE:
 					garage = GarageMenu.new(Session.catalog, Session.career, Session.championship)
+					garage.tires_swapped = Session.tires_swapped
 					garage_view = GarageView.new(garage)
 					_go(Screen.GARAGE)
-				3:
+				PIT_DEALER:
 					_open_dealer()
 				PIT_RIVALS:
 					_go(Screen.RIVALS)
 					_from_pits = true
-				5:
+				PIT_EXIT:
 					_exit_to_menu()
 		Screen.HUB:
 			get_tree().change_scene_to_file(RACE)
@@ -434,7 +433,7 @@ func _dealer_input(event: InputEvent) -> void:
 				_deliver(id)
 		"back":
 			_go(Screen.PITS)
-			selected = 3
+			selected = PIT_DEALER
 	queue_redraw()
 
 
@@ -460,11 +459,6 @@ func _leave_rivals() -> void:
 	selected = option
 
 
-func _toggle_tires() -> void:
-	Session.tires_swapped = not Session.tires_swapped
-	queue_redraw()
-
-
 func _exit_to_menu() -> void:
 	Session.quit_career()
 	get_tree().change_scene_to_file(MAIN_MENU)
@@ -475,11 +469,15 @@ func _garage_done(result: GarageMenu.Result) -> void:
 	match result:
 		GarageMenu.Result.BACK:
 			_go(Screen.PITS)
-			selected = 2
+			selected = PIT_GARAGE
 		GarageMenu.Result.DONE:
 			garage_view.work()
 			Audio.play("coin")
 			Session.career.save()
+		GarageMenu.Result.SWAPPED:
+			Session.tires_swapped = garage.tires_swapped
+			garage_view.work()
+			Audio.play("menu_ok")
 		GarageMenu.Result.DENIED:
 			garage_view.deny()
 			Audio.play("beep", 0.6)
@@ -708,29 +706,9 @@ func _draw_pits(size: Vector2) -> void:
 	for i in PIT_OPTIONS.size():
 		var rect := Rect2(Vector2(bar_x, PIT_TOP + i * PIT_STEP), PIT_BAR)
 		_pit_rects.append(rect)
-		var label := PIT_OPTIONS[i]
-		if i == PIT_TIRES:
-			var tires := "CHUVA" if Session.uses_rain_tires() else "SECO"
-			label = "%s: %s" % [Lang.t(label), Lang.t(tires)]
-		UiKit.bar(self, rect, label, i == selected, true, PIT_ARROWS[i])
+		UiKit.bar(self, rect, PIT_OPTIONS[i], i == selected, true, PIT_ARROWS[i])
 	var hint := "↑↓ escolhe   ENTER confirma"
-	if Session.tires_swapped:
-		hint = "Pneu trocado por você, só para esta corrida"
-	elif selected == PIT_TIRES:
-		hint = "%s %s" % [Lang.t("Pneu automático."), _change_forecast()]
 	UiKit.hint(self, Vector2(size.x / 2, size.y - 6), hint)
-
-
-## Previsão que importa para o pneu: chance de chover ou de a chuva parar.
-func _change_forecast() -> String:
-	var weather := Session.current_weather()
-	var when := String(Session.current_period().from)
-	var odds := SkyChange.odds(Session.current_theme(), weather, when)
-	if Weather.is_wet(weather):
-		var stops := float(odds.get("open", 0.0)) + float(odds.get("ease", 0.0))
-		return Lang.t("Chance de a chuva parar: %d%%") % roundi(stops * 100)
-	var starts := float(odds.get("rain", 0.0)) + float(odds.get("squall", 0.0))
-	return Lang.t("Chance de chover na corrida: %d%%") % roundi(starts * 100)
 
 
 ## Caixa com título, ícone 24x24 e legenda.

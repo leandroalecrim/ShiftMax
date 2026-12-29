@@ -207,7 +207,7 @@ static func spots(id: String, part: String) -> Array[Rect2]:
 			return [Rect2(-68, -27, 34, 16) if front else Rect2(8, -34, 32, 18)]
 		"gearbox":
 			return [Rect2(-26, -20, 28, 15) if front else Rect2(38, -24, 28, 16)]
-		"dry_tires", "wet_tires":
+		"dry_tires", "wet_tires", GarageMenu.TIRES:
 			return [Rect2(-51, -20, 23, 23), Rect2(30, -20, 23, 23)]
 		"nitro":
 			return [Rect2(44, -30, 26, 16)]

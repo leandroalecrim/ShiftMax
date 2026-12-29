@@ -1,16 +1,18 @@
 class_name GarageMenu
 extends RefCounted
 ## Navegação e compras da oficina, sem desenho (quem desenha é a
-## [GarageView]). Uma lista só, com tudo à vista: reparo, peças, pintura e
-## voltar. Cima/baixo escolhe a linha e confirmar já conserta ou compra o
-## próximo nível. Só a pintura tem um segundo passo, a cartela de cores:
-## confirmar ou direita entra nela; cancelar, ou esquerda na primeira coluna,
-## volta à lista.
+## [GarageView]). Uma lista só, com tudo à vista: reparo, pneu da próxima
+## corrida, peças, pintura e voltar. Cima/baixo escolhe a linha e confirmar já
+## conserta ou compra o próximo nível; no pneu, troca entre seco e chuva, de
+## graça (esquerda/direita também). Só a pintura tem um segundo passo, a
+## cartela de cores: confirmar ou direita entra nela; cancelar, ou esquerda na
+## primeira coluna, volta à lista.
 
 ## O que aconteceu num comando; a tela toca o som e salva.
-enum Result { NONE, BACK, DONE, DENIED }
+enum Result { NONE, BACK, DONE, DENIED, SWAPPED }
 
 const REPAIR := "repair"
+const TIRES := "tires"  ## Pneu montado para a próxima corrida.
 const PAINT := "paint"
 const BACK := "back"
 const PAINT_COLS := 4  ## Colunas da cartela de cores.
@@ -20,6 +22,7 @@ var career: CareerState
 var championship: Championship
 var rows: Array[String] = []  ## Ids das linhas, de cima para baixo.
 var row := 0
+var tires_swapped := false  ## Como em Session: o jogador trocou o pneu automático.
 var picking := false  ## Escolhendo a cor na cartela.
 var color := 0  ## Cor sob o cursor na cartela.
 
@@ -29,6 +32,7 @@ func _init(p_catalog: Upgrades, p_career: CareerState, p_championship: Champions
 	career = p_career
 	championship = p_championship
 	rows.append(REPAIR)
+	rows.append(TIRES)
 	rows.append_array(catalog.ids())
 	rows.append(PAINT)
 	rows.append(BACK)
@@ -39,7 +43,7 @@ func row_id() -> String:
 
 
 func is_part(id := row_id()) -> bool:
-	return not id in [REPAIR, PAINT, BACK]
+	return not id in [REPAIR, TIRES, PAINT, BACK]
 
 
 ## Nome da linha [param id], como aparece na lista.
@@ -47,6 +51,8 @@ func row_name(id: String) -> String:
 	match id:
 		REPAIR:
 			return "REPARO"
+		TIRES:
+			return "PNEUS"
 		PAINT:
 			return "PINTURA"
 		BACK:
@@ -62,9 +68,31 @@ func price(id := row_id()) -> int:
 			return cost if cost > 0 else -1
 		PAINT:
 			return Paints.price_of(paint_id()) if picking else -1
-		BACK:
+		TIRES, BACK:
 			return -1
 	return catalog.next_price(id, career.upgrade_level(id))
+
+
+## Clima previsto para a próxima corrida.
+func weather() -> String:
+	return championship.weather_for(career.region_index, career.race_index)
+
+
+## Pneu montado para a próxima corrida (true = chuva).
+func rain_tires() -> bool:
+	return Weather.is_wet(weather()) != tires_swapped
+
+
+## Previsão que importa para o pneu, de 0 a 1: a chance de a chuva parar, se a
+## largada é no molhado, ou a de chover no meio da corrida.
+func change_odds() -> float:
+	var theme := championship.theme_for(career.region_index, career.race_index)
+	var race := championship.race(career.region_index, career.race_index)
+	var period := DayTime.for_theme(theme, int(race.get("seed", 0)), weather())
+	var odds := SkyChange.odds(theme, weather(), String(period.from))
+	if Weather.is_wet(weather()):
+		return float(odds.get("open", 0.0)) + float(odds.get("ease", 0.0))
+	return float(odds.get("rain", 0.0)) + float(odds.get("squall", 0.0))
 
 
 ## Pintura mostrada no carro: a cor sob o cursor ou, fora da cartela, a atual.
@@ -77,6 +105,8 @@ func action() -> Array:
 	var id := row_id()
 	if id == BACK:
 		return ["VOLTAR", true]
+	if id == TIRES:
+		return ["MONTAR SECO" if rain_tires() else "MONTAR CHUVA", true]
 	if id == PAINT and not picking:
 		return ["ESCOLHER COR", true]
 	var cost := price()
@@ -111,12 +141,17 @@ func handle(event: InputEvent, dir := Vector2i.ZERO) -> Result:
 		row = wrapi(row + dir.y, 0, rows.size())
 	elif dir == Vector2i.RIGHT and row_id() == PAINT:
 		open_colors()
+	elif dir.x != 0 and row_id() == TIRES:
+		return confirm()
 	return Result.NONE
 
 
 func confirm() -> Result:
 	if row_id() == BACK:
 		return Result.BACK
+	if row_id() == TIRES:
+		tires_swapped = not tires_swapped
+		return Result.SWAPPED
 	if row_id() == PAINT and not picking:
 		open_colors()
 		return Result.NONE
