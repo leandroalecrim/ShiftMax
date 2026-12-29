@@ -1,23 +1,25 @@
 class_name RoadFlood
 extends RefCounted
-## Princípio de alagamento nas ruas de cidade: com chuva muito forte, a água sobe
-## das sarjetas para o meio da pista nos pontos mais baixos, e baixa devagar
-## quando a chuva alivia. O meio, mais alto, é por onde dá para passar.
+## Alagamento nas ruas de cidade: com chuva muito forte, a água sobe das sarjetas
+## para o meio da pista nos pontos mais baixos. A cada volta ela fica mais larga,
+## funda e comprida; com a chuva mais fraca ela para de subir, e só baixa quando
+## para de chover. O meio, mais alto, é por onde dá para passar.
 ##
-## `flood` nos segmentos (0 a 1) é o quanto o ponto alaga; o nível atual fica em
-## [member Track.flood].
+## `flood` nos segmentos (0 a 1) é o quanto o ponto é baixo: 1 alaga primeiro. O
+## nível atual fica em [member Track.flood] e o limite dele até aqui na corrida,
+## em [member Track.flood_crest].
 
 const COLORS := {
 	"flood_water": Color("a3957a"),
 	"flood_deep": Color("85785f"),
 	"flood_shine": Color("eef2ee"),
 }
-const START := 0.62  ## Intensidade da chuva a partir da qual a água sobe...
-const FULL := 0.95  ## ...e em que chega ao nível máximo.
-const RISE := 0.07  ## Por segundo.
-const DRAIN := 0.03
-const SIZE := 110  ## Segmentos de cada ponto de alagamento.
-const RAMP := 18  ## Segmentos em que ele começa e termina.
+const START := 0.62  ## Intensidade da chuva a partir da qual a água sobe.
+const FIRST := 0.35  ## Nível a que a água chega na primeira volta de chuva forte.
+const RISE := 0.07  ## Por segundo, até o limite da volta.
+const DRAIN := 0.03  ## Por segundo, sem chuva.
+const SIZE := 220  ## Segmentos de cada ponto de alagamento, com a água no máximo.
+const RAMP := 75.0  ## Segmentos de cada ponta, que só alagam com a água mais alta.
 const COVER := 0.92  ## Quanto da meia pista a água cobre no nível máximo.
 const SLOPE := 0.55  ## Meias larguras até a parte mais funda.
 const GRIP := 0.65  ## Aderência que sobra na parte funda...
@@ -30,7 +32,9 @@ const NEAR_BAND := 3.0
 ## Escolhe o ponto mais baixo de cada trecho de rua e põe a água no nível da
 ## chuva [param intensity] do começo da corrida.
 static func install(track: Track, intensity: float) -> void:
-	track.flood = 0.5 * _target(intensity)
+	track.flood = 0.5 * FIRST if intensity >= START else 0.0
+	track.flood_crest = FIRST
+	DrainSpill.install(track)
 	var count := track.segments.size()
 	var from := 0
 	while from < count:
@@ -58,32 +62,40 @@ static func _place(track: Track, from: int, to: int) -> void:
 		track.segments[best + k]["flood"] = clampf(ramp, 0.0, 1.0)
 
 
-static func _target(intensity: float) -> float:
-	return clampf(inverse_lerp(START, FULL, intensity), 0.0, 1.0)
-
-
-static func step(track: Track, intensity: float, dt: float) -> void:
-	var goal := _target(intensity)
-	track.flood = move_toward(track.flood, goal, (RISE if goal > track.flood else DRAIN) * dt)
+## Leva a água adiante por [param dt] segundos. [param amount] é quanto da chuva
+## ainda cai (veja [member RainStorm.amount]) e [param ran], a fração da corrida
+## percorrida nesse tempo: é ela que faz cada volta ser pior do que a anterior.
+static func step(track: Track, intensity: float, amount: float, ran: float, dt: float) -> void:
+	if amount < 1.0:
+		track.flood = move_toward(track.flood, 0.0, DRAIN * (1.0 - amount) * dt)
+	if track.flood > 0.0 and amount >= 1.0:
+		track.flood_crest = minf(track.flood_crest + (1.0 - FIRST) * ran, 1.0)
+	if intensity >= START:
+		track.flood = maxf(track.flood, minf(track.flood + RISE * amount * dt, track.flood_crest))
 
 
 ## Quanto da meia pista a água cobre no segmento (0 a 1).
 static func reach(track: Track, seg: Dictionary) -> float:
-	return track.flood * float(seg.get("flood", 0.0))
+	return maxf(track.flood - 1.0 + float(seg.get("flood", 0.0)), 0.0)
 
 
 ## Fundura da água (0 a 1) na posição lateral [param x]; 0 fora da pista.
 static func depth_at(track: Track, seg: Dictionary, x: float) -> float:
 	var level := reach(track, seg)
+	var spilled := DrainSpill.depth_at(track, seg, x)
 	if level <= 0.0 or absf(x) > CityCurb.AT:
-		return 0.0
-	return level * clampf((absf(x) - (1.0 - COVER * level)) / SLOPE, 0.0, 1.0)
+		return spilled
+	return maxf(spilled, level * clampf((absf(x) - (1.0 - COVER * level)) / SLOPE, 0.0, 1.0))
 
 
 static func draw(
 	road: RoadRenderer, item: Dictionary, track: Track, fog: float, light: float
 ) -> void:
 	var seg: Dictionary = item.seg
+	if seg.has("spills"):
+		DrainSpill.draw_ground(road, item, track, fog, light)
+	if not seg.has("flood"):
+		return
 	var next := track.segments[(seg.index + 1) % track.segments.size()]
 	var here := reach(track, seg)
 	var ahead := reach(track, next)

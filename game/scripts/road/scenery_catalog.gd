@@ -66,6 +66,15 @@ const TYPES := {
 	"house_white": {"w": 1300.0, "h": 1250.0, "solid": true},
 	"maned_wolf": {"w": 330.0, "h": 348.0, "solid": true, "shadow": true},
 	"anteater": {"w": 560.0, "h": 290.0, "solid": true, "shadow": true},
+	# Bichos de cada região (atlas "animals", de tools/art/make_animals.py).
+	"goat": {"w": 330.0, "h": 309.0, "solid": true, "shadow": true},
+	"armadillo": {"w": 215.0, "h": 116.0, "solid": true, "shadow": true},
+	"tapir": {"w": 490.0, "h": 309.0, "solid": true, "shadow": true},
+	"buffalo": {"w": 650.0, "h": 448.0, "solid": true, "shadow": true},
+	"rhea": {"w": 330.0, "h": 421.0, "solid": true, "shadow": true},
+	"seriema": {"w": 230.0, "h": 259.0, "solid": true, "shadow": true},
+	"sheep": {"w": 330.0, "h": 258.0, "solid": true, "shadow": true},
+	"horse": {"w": 600.0, "h": 512.0, "solid": true, "shadow": true},
 	# Sudeste.
 	"araucaria": {"w": 1500.0, "h": 2400.0, "hit": 260.0, "solid": true},
 	"chalet": {"w": 1600.0, "h": 1600.0, "solid": true},
@@ -103,8 +112,8 @@ const TYPES := {
 	"stray_dog": {"w": 280.0, "h": 230.0, "solid": true, "shadow": true},
 	"roadwork": {"w": 580.0, "h": 360.0, "solid": true, "shadow": true},
 	"warning_branch": {"w": 190.0, "h": 360.0, "solid": false},
-	"manhole": {"w": 720.0, "h": 340.0, "solid": false},
-	"manhole_closed": {"w": 600.0, "h": 230.0, "solid": false},
+	"manhole": {"w": 576.0, "h": 272.0, "solid": false},
+	"manhole_closed": {"w": 480.0, "h": 184.0, "solid": false},
 	"sign_bump": {"w": 460.0, "h": 860.0, "solid": true},
 	"sign_works": {"w": 460.0, "h": 860.0, "solid": true},
 	# Elementos típicos, um atlas por estado. Os que atravessam a pista (veja
@@ -222,6 +231,43 @@ const TYPES := {
 	"swan_boats": {"w": 1500.0, "h": 720.0, "solid": false},
 	"stone_gate": {"w": 6000.0, "h": 3100.0, "gap": 1.12, "solid": false},
 	"green_tunnel": {"w": 6400.0, "h": 3000.0, "gap": 1.28, "solid": false},
+	# Marcos: um por cidade, uma vez por volta (`landmarks` da corrida).
+	"stone_market": {"w": 2300.0, "h": 1350.0, "solid": true},
+	"cacao_palace": {"w": 2000.0, "h": 1750.0, "solid": true},
+	"goat_statue": {"w": 1500.0, "h": 1750.0, "solid": true, "shadow": true},
+	"giant_couscous": {"w": 1500.0, "h": 1650.0, "solid": true, "shadow": true},
+	"dome_tower": {"w": 1500.0, "h": 2700.0, "solid": true},
+	"cordel_stall": {"w": 1500.0, "h": 1150.0, "solid": true, "shadow": true},
+	"old_lighthouse": {"w": 1300.0, "h": 2500.0, "solid": true, "shadow": true},
+	"buriti_craft_hut": {"w": 1700.0, "h": 1300.0, "solid": true, "shadow": true},
+	"gargoyle_fountain": {"w": 2300.0, "h": 1500.0, "solid": true},
+	"babassu_shed": {"w": 1900.0, "h": 1250.0, "solid": true, "shadow": true},
+	"filigree_workshop": {"w": 1700.0, "h": 1500.0, "solid": true},
+	"golden_grass_shop": {"w": 1700.0, "h": 1300.0, "solid": true, "shadow": true},
+	"nut_monument": {"w": 1500.0, "h": 1350.0, "solid": true, "shadow": true},
+	"iron_lighthouse": {"w": 1100.0, "h": 2700.0, "solid": true, "shadow": true},
+	"jade_frog": {"w": 1400.0, "h": 1450.0, "solid": true, "shadow": true},
+	"fiber_racks": {"w": 2300.0, "h": 1150.0, "solid": true},
+	"orange_bird": {"w": 1300.0, "h": 1650.0, "solid": true, "shadow": true},
+	"iron_market": {"w": 2500.0, "h": 1550.0, "solid": true},
+	"crop_duster": {"w": 2300.0, "h": 1000.0, "solid": true, "shadow": true},
+	"mushroom_rock": {"w": 1900.0, "h": 1750.0, "solid": true},
+	"deco_clock": {"w": 900.0, "h": 1900.0, "solid": true, "shadow": true},
+	"river_fort": {"w": 2300.0, "h": 1050.0, "solid": true},
+	"giant_bucket": {"w": 1500.0, "h": 2100.0, "solid": true},
+	"deco_cinema": {"w": 1500.0, "h": 1550.0, "solid": true},
+	"deco_clock_tower": {"w": 1000.0, "h": 2600.0, "solid": true, "shadow": true},
+	"canyon_lookout": {"w": 2200.0, "h": 1900.0, "solid": true},
+	"gold_mine": {"w": 1900.0, "h": 1250.0, "solid": true},
+	"net_canoe": {"w": 2200.0, "h": 950.0, "solid": true, "shadow": true},
+	"horse_cart": {"w": 1900.0, "h": 1050.0, "solid": true, "shadow": true},
+	"water_tower": {"w": 1400.0, "h": 2700.0, "solid": true, "shadow": true},
+	"open_tram": {"w": 2300.0, "h": 1150.0, "solid": true, "shadow": true},
+	"coffee_cup": {"w": 1700.0, "h": 1500.0, "solid": true, "shadow": true},
+	"book_lighthouse": {"w": 1700.0, "h": 2300.0, "solid": true, "shadow": true},
+	"giant_oyster": {"w": 1700.0, "h": 1250.0, "solid": true, "shadow": true},
+	"swing_bridge": {"w": 2600.0, "h": 1350.0, "solid": true},
+	"iron_fountain": {"w": 1500.0, "h": 1850.0, "solid": true, "shadow": true},
 	# Plantas de cada bioma e poste de estrada (atlas "flora").
 	"buriti": {"w": 1300.0, "h": 2300.0, "hit": 220.0, "solid": true},
 	"jeriva": {"w": 1200.0, "h": 2300.0, "hit": 200.0, "solid": true},
@@ -255,6 +301,7 @@ const ATLAS_PATH := "res://assets/sprites/scenery.png"
 ## Atlas do que é típico de cada estado, carregado só quando a corrida usa.
 const TYPICAL_PATH := "res://assets/sprites/typical/%s.png"
 const REGIONS_PATH := "res://data/scenery_sprites.json"
+const ANIMALS_PATH := "res://data/animal_sprites.json"
 const GAP_WALL := 0.6  ## Largura do que ladeia uma passagem, em meias larguras.
 const LAMP_LIGHT := Color("ffe9a0")
 ## Luminária do poste de energia, em frações do sprite a partir do centro e do topo.
@@ -287,10 +334,14 @@ static func draw_plain(ci: CanvasItem, type: String, k: float) -> void:
 ## Meio e largura (em meias larguras) do que um carro em [param x] pode bater em
 ## [param obj]; largura 0 = nada. Uma passagem é sólida fora do vão dela.
 static func hit_span(obj: Dictionary, x: float) -> Vector2:
+	if obj.type in ShyAnimals.KINDS:
+		return Vector2.ZERO  # Foge antes.
 	var info: Dictionary = TYPES.get(obj.type, {})
 	if info.has("gap"):
 		var side := 1.0 if x >= 0.0 else -1.0
 		return Vector2(side * (info.gap + GAP_WALL / 2.0), GAP_WALL)
+	if obj.has("hit"):  # Largura própria (veja Ambulance).
+		return Vector2(obj.offset, obj.hit)
 	if not is_solid(obj.type):
 		return Vector2.ZERO
 	return Vector2(obj.offset, width_in_road_units(obj.type))
@@ -315,15 +366,11 @@ static func draw(
 		ci.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
 	var dest := Rect2(cx - w / 2.0, bottom - h, w, h)
 	if TYPES[type].get("shadow", false) and w >= 3.0:
-		_shadow(ci, cx, bottom, w)
+		draw_shadow(ci, cx, bottom, w)
 	if flip:
 		dest.size.x = -w  # Largura negativa espelha sem mudar o lugar.
 	var src: Rect2 = _regions.get(pose, _regions[type])
-	ci.draw_texture_rect_region(atlas[0], dest, src)
-	if Tint.amount > 0.0:
-		var fog := Tint.color
-		fog.a = CarSprite.safe_alpha(Tint.amount)
-		ci.draw_texture_rect_region(atlas[1], dest, src, fog)
+	stamp(ci, atlas, dest, src)
 	# Luzes ficam acesas mesmo na neblina e na noite.
 	match type:
 		"lamp":
@@ -338,8 +385,17 @@ static func draw(
 			_draw_pole_lamp(ci, cx, bottom, w, h, flip)
 
 
+## Um pedaço de [param sheet] (veja [method load_sheet]) com a neblina e a noite por cima.
+static func stamp(ci: CanvasItem, sheet: Array, dest: Rect2, src: Rect2) -> void:
+	ci.draw_texture_rect_region(sheet[0], dest, src)
+	if Tint.amount > 0.0:
+		var fog := Tint.color
+		fog.a = CarSprite.safe_alpha(Tint.amount)
+		ci.draw_texture_rect_region(sheet[1], dest, src, fog)
+
+
 ## Sombra oval no chão, um pouco deslocada para a direita (luz da esquerda).
-static func _shadow(ci: CanvasItem, cx: float, bottom: float, w: float) -> void:
+static func draw_shadow(ci: CanvasItem, cx: float, bottom: float, w: float) -> void:
 	var pts := PackedVector2Array()
 	var rx := w * 0.62
 	var ry := maxf(1.0, w * 0.09)
@@ -385,7 +441,7 @@ static func _draw_pole_lamp(
 	)
 	if flip:
 		lamp.position.x = 2.0 * cx - lamp.end.x
-	var level := Tint.night
+	var level := Tint.night * Tint.lamp
 	if level <= 0.05:
 		return
 	var foot := w * 0.75
@@ -416,6 +472,7 @@ static func _draw_pole_lamp(
 static func atlas_of(type: String) -> String:
 	if _regions.is_empty():
 		var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(REGIONS_PATH))
+		data.merge(JSON.parse_string(FileAccess.get_file_as_string(ANIMALS_PATH)))
 		for key: String in data:
 			var r: Array = data[key]
 			_regions[key] = Rect2(r[0], r[1], r[2], r[3])
@@ -431,6 +488,8 @@ static func prepare(track: Track) -> void:
 	for seg in track.segments:
 		for obj in seg.scenery:
 			needed[atlas_of(obj.type)] = true
+	for item in track.hazards:
+		needed[atlas_of(item.kind)] = true
 	for id: String in _atlases.keys():
 		if not needed.has(id):
 			_atlases.erase(id)
@@ -440,17 +499,21 @@ static func prepare(track: Track) -> void:
 
 static func _atlas(id: String) -> Array:
 	if not _atlases.has(id):
-		var path := ATLAS_PATH if id == "" else TYPICAL_PATH % id
-		var img := (load(path) as Texture2D).get_image()
-		img.decompress()
-		img.convert(Image.FORMAT_RGBA8)
-		var area := Rect2i(Vector2i.ZERO, img.get_size())
-		var white := Image.create(area.size.x, area.size.y, false, Image.FORMAT_RGBA8)
-		white.fill(Color.WHITE)
-		var mask := Image.create(area.size.x, area.size.y, false, Image.FORMAT_RGBA8)
-		mask.fill(Color(1, 1, 1, 0))
-		mask.blit_rect_mask(white, img, area, Vector2i.ZERO)
-		img.generate_mipmaps()
-		mask.generate_mipmaps()
-		_atlases[id] = [ImageTexture.create_from_image(img), ImageTexture.create_from_image(mask)]
+		_atlases[id] = load_sheet(ATLAS_PATH if id == "" else TYPICAL_PATH % id)
 	return _atlases[id]
+
+
+## Folha de desenhos com mipmaps e a silhueta branca dela, para a neblina.
+static func load_sheet(path: String) -> Array:
+	var img := (load(path) as Texture2D).get_image()
+	img.decompress()
+	img.convert(Image.FORMAT_RGBA8)
+	var area := Rect2i(Vector2i.ZERO, img.get_size())
+	var white := Image.create(area.size.x, area.size.y, false, Image.FORMAT_RGBA8)
+	white.fill(Color.WHITE)
+	var mask := Image.create(area.size.x, area.size.y, false, Image.FORMAT_RGBA8)
+	mask.fill(Color(1, 1, 1, 0))
+	mask.blit_rect_mask(white, img, area, Vector2i.ZERO)
+	img.generate_mipmaps()
+	mask.generate_mipmaps()
+	return [ImageTexture.create_from_image(img), ImageTexture.create_from_image(mask)]

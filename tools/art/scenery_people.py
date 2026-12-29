@@ -2,7 +2,8 @@
 
 Cada pessoa é desenhada de lado, virada para a direita (o jogo espelha), parada
 ou num dos quadros da corrida. Braços e pernas são articulados: a mesma pose
-serve para todos, e só mudam a roupa, o cabelo e o que a pessoa carrega.
+serve para todos, e só mudam a roupa, o cabelo e o que a pessoa carrega. Com
+chuva o braço de perto segura um guarda-chuva (make_umbrellas.py).
 """
 import math
 
@@ -19,6 +20,7 @@ PEOPLE = {
     "ped_office": {"skin": "5f3b28", "hair": "15110f", "top": "a9cbe8", "low": "4a4b55", "shoe": "241c19", "legs": "long", "carry": "case"},
 }
 SIZES = {kind: SIZE for kind in PEOPLE}
+GRIP = (0.70, 0.37)  # Mão que segura o guarda-chuva, a mesma em todas as poses (Umbrella.GRIP).
 
 
 def pixel_size(kind):
@@ -51,8 +53,9 @@ def _leg(phase):
     return thigh, thigh - knee
 
 
-def draw(c, kind, w, h, hexc, ramp, shade):
-    """Desenha a pessoa no Canvas; False se [kind] não é uma."""
+def draw(c, kind, w, h, hexc, ramp, shade, umbrella=False):
+    """Desenha a pessoa no Canvas; False se [kind] não é uma. Com [umbrella], o
+    braço de perto fica erguido, com a mão em GRIP."""
     if kind not in PEOPLE:
         return False
     look = PEOPLE[kind]
@@ -79,11 +82,15 @@ def draw(c, kind, w, h, hexc, ramp, shade):
         toe = _reach(foot, shin + math.pi / 2, 6.0 * s)
         _limb(c, (foot[0], foot[1] + 1.0 * s), (toe[0], toe[1] + 1.0 * s), 2.8 * s, 2.0 * s, shoe[tone])
 
-    def arm(phase, far):
+    def arm(phase, far, grip=None):
         swing = 1.0 * math.cos(2 * math.pi * phase) if run else (0.12 if far else -0.05)
         tone = 3 if far else 2
         elbow = _reach(shoulder, swing, 13 * s)
         hand = _reach(elbow, swing + (1.45 if run else 0.15), 12.5 * s)
+        if grip:  # Cotovelo para baixo, à frente do corpo.
+            hand = grip
+            swing = math.atan2(hand[0] - shoulder[0], hand[1] - shoulder[1]) - 0.75
+            elbow = _reach(shoulder, swing, 12 * s)
         long_sleeve = kind == "ped_office"
         _limb(c, elbow, hand, 2.7 * s, 2.2 * s, top[tone] if long_sleeve else skin[tone])
         _limb(c, shoulder, elbow, 3.7 * s, 2.9 * s, top[tone + (0 if far else 1)] if long_sleeve else skin[tone])
@@ -138,5 +145,5 @@ def draw(c, kind, w, h, hexc, ramp, shade):
     _limb(c, (head[0] - 1 * s, head[1] - 6.2 * s), (head[0] + 2 * s, head[1] - 6.4 * s), 1.2 * s, 1.0 * s, hair[1])
     c.rect(head[0] + 5 * s, head[1] - 0.5 * s, head[0] + 5.6 * s, head[1] + 1.2 * s, (18, 20, 26))
     c.set(head[0] + 8.4 * s, head[1] + 2.6 * s, skin[2])
-    arm(phase + 0.5, False)
+    arm(phase + 0.5, False, (w * GRIP[0], h * GRIP[1]) if umbrella else None)
     return True

@@ -99,12 +99,23 @@ func test_atoleiro_nem_sempre_prende() -> void:
 	assert_eq(race.racers[0].car.stuck, 0.0)
 
 
+func _flood_track() -> Track:
+	return TrackGenerator.generate({"seed": 3, "length": 1500, "streets": [2, 300]}, {})
+
+
+## Uma volta de 40 s numa corrida de [param laps] voltas, com a chuva constante.
+func _flood_lap(track: Track, laps: int, intensity: float, amount := 1.0) -> void:
+	for i in 60 * 40:
+		RoadFlood.step(track, intensity, amount, 1.0 / (60 * 40 * laps), DT)
+
+
 func test_alagamento_sobe_com_chuva_forte_e_poupa_o_meio() -> void:
-	var track := TrackGenerator.generate({"seed": 3, "length": 1500, "streets": [2, 300]}, {})
+	var track := _flood_track()
 	RoadFlood.install(track, 0.5)
+	_flood_lap(track, 3, 0.5)
 	assert_eq(track.flood, 0.0, "chuva fraca não alaga")
-	for i in 60 * 30:
-		RoadFlood.step(track, 1.0, DT)
+	for i in 3:
+		_flood_lap(track, 3, 1.0)
 	assert_near(track.flood, 1.0)
 	var flooded := track.segments.filter(func(seg): return seg.get("flood", 0.0) >= 1.0)
 	assert_true(flooded.size() > 60)
@@ -112,9 +123,74 @@ func test_alagamento_sobe_com_chuva_forte_e_poupa_o_meio() -> void:
 		assert_true(seg.has("street"))
 	assert_true(RoadFlood.depth_at(track, flooded[0], 0.8) > 0.8)
 	assert_true(RoadFlood.depth_at(track, flooded[0], 0.0) < 0.05)
-	for i in 60 * 60:
-		RoadFlood.step(track, 0.3, DT)
-	assert_eq(track.flood, 0.0, "baixou")
+
+
+func test_alagamento_piora_a_cada_volta() -> void:
+	for laps: int in [2, 6]:
+		var track := _flood_track()
+		RoadFlood.install(track, 1.0)
+		var last := [0.0, 0, 0.0]
+		for lap in laps:
+			_flood_lap(track, laps, 1.0)
+			var wet := track.segments.filter(func(seg): return RoadFlood.reach(track, seg) > 0.0)
+			var low: Array = track.segments.filter(func(seg): return seg.get("flood", 0.0) >= 1.0)
+			var now := [track.flood, wet.size(), RoadFlood.depth_at(track, low[0], 0.6)]
+			for i in 3:
+				assert_true(now[i] > last[i], "volta %d de %d: %s, %s" % [lap + 1, laps, last, now])
+			last = now
+		assert_near(track.flood, 1.0)
+
+
+func test_alagamento_so_baixa_quando_para_de_chover() -> void:
+	var track := _flood_track()
+	RoadFlood.install(track, 1.0)
+	_flood_lap(track, 3, 1.0)
+	var level := track.flood
+	_flood_lap(track, 3, 0.3)
+	assert_eq(track.flood, level, "chuva mais fraca segura a água")
+	for i in 60 * 5:
+		RoadFlood.step(track, 0.0, 0.0, 0.0, DT)
+	assert_true(track.flood < level and track.flood > 0.0, "baixa aos poucos")
+	_flood_lap(track, 3, 0.0, 0.0)
+	assert_eq(track.flood, 0.0, "secou")
+
+
+func test_bueiros_transbordam_mais_sem_tampa() -> void:
+	assert_eq(DrainSpill.power(0.0, true), 0.0, "sem água na rua, nada")
+	assert_eq(DrainSpill.power(0.3, false), 0.0, "o tampado aguenta no começo")
+	assert_true(DrainSpill.power(0.1, true) > 0.0)
+	for level: float in [0.5, 0.75, 1.0]:
+		assert_true(DrainSpill.power(level, true) > 2.0 * DrainSpill.power(level, false))
+	assert_true(DrainSpill.power(0.6, false) < DrainSpill.power(0.9, false))
+
+
+func test_agua_do_bueiro_se_espalha_em_volta_dele() -> void:
+	var track := _flood_track()
+	var street := track.segments.filter(func(seg): return seg.has("street"))
+	var at: int = street[40].index
+	RoadHazard.add(track, RoadHazard.MANHOLE, at, 0.25)
+	RoadFlood.install(track, 0.0)
+	var seg := track.segments[at]
+	assert_eq(RoadFlood.depth_at(track, seg, 0.25), 0.0, "sem alagamento")
+	track.flood = 0.3
+	var early := DrainSpill.depth_at(track, seg, 0.25)
+	track.flood = 1.0
+	assert_true(early > 0.0 and DrainSpill.depth_at(track, seg, 0.25) > early)
+	assert_true(DrainSpill.depth_at(track, seg, 0.25) > DrainSpill.depth_at(track, seg, 0.0))
+	assert_eq(DrainSpill.depth_at(track, track.segments[at + 20], 0.25), 0.0)
+	var count: int = seg.spills.size()
+	RoadFlood.install(track, 0.0)
+	assert_eq(seg.spills.size(), count, "recomeçar a corrida não repete os bueiros")
+
+
+func test_algumas_bocas_de_lobo_estao_sem_tampa() -> void:
+	var track := _flood_track()
+	RoadFlood.install(track, 0.0)
+	var open := {}
+	for seg in track.segments:
+		for spill: Dictionary in seg.get("spills", []):
+			open[spill.index * signf(spill.x)] = spill.open
+	assert_true(true in open.values() and false in open.values(), str(open))
 
 
 func test_agua_funda_segura_o_carro() -> void:

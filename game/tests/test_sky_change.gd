@@ -45,7 +45,9 @@ func test_todo_ceu_tem_icone_e_o_da_mudanca_e_outro() -> void:
 			if weather != DayTime.NIGHT:
 				var icon := SkyChange.icon_for(weather, period)
 				assert_true(UiKit.has_icon(icon), "sem ícone: " + icon)
-		for weather in ["clear", "cloudy", "rain", "storm", "fog", "windy"]:
+		for weather in [
+			"clear", "cloudy", "rain", "storm", "fog", "windy", "rain_wind", "storm_wind"
+		]:
 			for kind: String in SkyChange.odds({}, weather, period):
 				var pair := _change(kind, weather, period).icons()
 				assert_true(pair[0] != pair[1], "%s com %s, %s" % [kind, weather, period])
@@ -163,15 +165,14 @@ func test_lama_so_aparece_fora_da_vista_e_seca_ao_recomecar() -> void:
 func test_ventania_vem_em_rajadas_e_empurra_de_leve() -> void:
 	var gusts := WindGusts.new(4)
 	gusts.step(1.0)
-	assert_eq(gusts.push(), 0.0, "sem vento no clima, nada")
+	assert_eq(gusts.gust(), 0.0, "sem vento no clima, nada")
 	gusts.level = 1.0
 	var calm := 0
 	var strong := 0
 	for i in 60 * 60:
 		gusts.step(1.0 / 60.0)
-		assert_true(gusts.push() * gusts.side >= 0.0, "sempre do mesmo lado")
-		calm += 1 if absf(gusts.push()) < 0.05 else 0
-		strong += 1 if absf(gusts.push()) > 0.6 else 0
+		calm += 1 if gusts.gust() < 0.05 else 0
+		strong += 1 if gusts.gust() > 0.6 else 0
 	assert_true(calm > 600 and strong > 600, "calmo %d, forte %d" % [calm, strong])
 	var track := Track.new()
 	track.add_section(0, 300, 0, 0.0, 0.0)
@@ -180,7 +181,64 @@ func test_ventania_vem_em_rajadas_e_empurra_de_leve() -> void:
 	car.wind = 1.0
 	for i in 60:
 		car.update(1.0 / 60.0, CarInput.new(), track, 0.0)
-	assert_true(car.x > 0.08 and car.x < 0.25, "um segundo de rajada: %.2f" % car.x)
+	assert_true(car.x > 0.15 and car.x < 0.35, "um segundo de rajada: %.2f" % car.x)
+
+
+func test_climas_se_combinam_no_meio_da_corrida() -> void:
+	assert_eq(_change("rain", "windy").to_weather, "rain_wind", "a chuva não leva o vento")
+	assert_eq(_change("wind", "rain").to_weather, "rain_wind")
+	assert_eq(_change("wind", "storm").to_weather, "storm_wind")
+	assert_eq(_change("squall").to_weather, "rain_wind")
+	var calm := _change("calm", "rain_wind")
+	assert_eq(calm.to_weather, "rain")
+	assert_eq([calm.wind(), calm.rain()], [1.0, 1.0])
+	calm.progress = 1.0
+	assert_eq([calm.wind(), calm.rain()], [0.0, 1.0])
+	assert_true(not calm.soaks(), "já estava molhado")
+	var dry := SkyChange.odds({"weather": [["clear", 1]]}, "clear", "day")
+	assert_true(not dry.has("squall"), "onde nunca chove, nem com vento")
+	assert_eq(SkyChange.icon_for("hot_sun_wind", "night"), "w_windy+night")
+
+
+func test_vento_pega_o_carro_de_varias_direcoes_na_volta() -> void:
+	var track := Championship.load_file().build_track(4, 3)
+	var gusts := WindGusts.new(1)
+	gusts.set_track(track)
+	var low := Vector2.ONE
+	var high := -Vector2.ONE
+	for i in track.segments.size():
+		var from := gusts.local(i)
+		assert_near(from.length(), 1.0, 0.001)
+		low = low.min(from)
+		high = high.max(from)
+	assert_true(low.x < -0.9 and high.x > 0.9, "dos dois lados: %s a %s" % [low, high])
+	assert_true(low.y < -0.9 and high.y > 0.9, "de frente e pelas costas")
+
+
+func test_cada_corrida_sorteia_a_direcao_do_vento() -> void:
+	var quarters := {}
+	for i in 40:
+		quarters[posmod(roundi(WindGusts.new(i).toward.angle() / (PI / 2.0)), 4)] = true
+	assert_true(quarters.size() == 4, "só %d direções" % quarters.size())
+
+
+func test_vento_de_frente_segura_e_pelas_costas_ajuda() -> void:
+	var track := Track.new()
+	track.add_section(0, 900, 0, 0.0, 0.0)
+	var top := {}
+	for along: float in [-1.0, 0.0, 1.0]:
+		var car := CarPhysics.new()
+		var input := CarInput.new()
+		input.accelerate = 1.0
+		car.gearbox.gear = car.gearbox.gear_count()
+		car.speed = CarPhysics.MAX_SPEED
+		car.wind_along = along
+		for i in 60 * 6:
+			car.update(1.0 / 60.0, input, track, 0.0)
+		top[along] = car.speed / CarPhysics.MAX_SPEED
+	assert_near(top[-1.0], 1.0 - CarPhysics.HEADWIND, 0.01)
+	assert_near(top[0.0], 1.0, 0.01)
+	assert_near(top[1.0], 1.0 + CarPhysics.TAILWIND, 0.01)
 
 
 func test_rivais_seguem_na_pista_com_chuva_e_pneu_de_seco() -> void:
@@ -191,6 +249,7 @@ func test_rivais_seguem_na_pista_com_chuva_e_pneu_de_seco() -> void:
 	var sky := SkyChange.roll({}, "clear", PERIOD, 2, 3, "rain")
 	var gusts := WindGusts.new(1)
 	gusts.level = 1.0
+	gusts.set_track(track)
 	race.setup_grid()
 	race.state = Race.State.RUNNING
 	var offroad := 0
@@ -198,7 +257,9 @@ func test_rivais_seguem_na_pista_com_chuva_e_pneu_de_seco() -> void:
 		sky.advance(rival.distance(track.length()) / track.length())
 		gusts.step(1.0 / 60.0)
 		rival.car.set_weather(sky.weather_now())
-		rival.car.wind = gusts.push()
+		var from := gusts.local(track.find_segment(rival.z(track.length())).index)
+		rival.car.wind = from.x * gusts.gust()
+		rival.car.wind_along = from.y * gusts.strength()
 		race.update(1.0 / 60.0, {})
 		offroad += 1 if rival.car.offroad else 0
 		if rival.finished:

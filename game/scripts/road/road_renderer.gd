@@ -205,6 +205,10 @@ func set_time_blend(t: float) -> void:
 		_lit_palette[key] = (a.lit[key] as Color).lerp(b.lit[key], u)
 	fog_color = (a.fog_color as Color).lerp(b.fog_color, u)
 	fog_density = lerpf(a.fog_density, b.fog_density, u)
+	if b.fog_density < a.fog_density and b.fog_density > 0.0:
+		# Ao abrir, a névoa se desfaz logo. Em linha reta ela ainda seria densa
+		# com o céu já claro, como um paredão branco.
+		fog_density = a.fog_density * pow(b.fog_density / a.fog_density, u)
 	sprite_dim = lerpf(a.sprite_dim, b.sprite_dim, u)
 	heat = lerpf(a.heat, b.heat, u)
 	night_level = lerpf(a.night, b.night, u)
@@ -640,19 +644,16 @@ func _draw_segment(item: Dictionary, size: Vector2, fog := 0.0) -> void:
 	var dark: bool = seg.dark
 	var lanes := _track.lanes
 
-	var grass: Color = palette.grass_dark if dark else palette.grass_light
-	if solid_near_grass and p1.y - p2.y > size.y * NEAR_GRASS_BAND:
-		grass = palette.grass_light.lerp(palette.grass_dark, 0.5)
 	var works: bool = seg.has("works")
 	var light := RoadWorks.lamp_light(seg) * night_level
+	if RoadWorks.is_outside(self, seg):
+		# Em volta do túnel vale a luz de fora, com a neblina inteira.
+		var outside_fog := fog / lerpf(1.0, RoadWorks.FOG_LEFT, indoor)
+		RoadWorks.set_light(self, {})
+		_draw_verge(item, size, outside_fog)
+		RoadWorks.set_light(self, seg)
 	if works:
 		RoadWorks.draw_ground(self, item, size.x, fog, light)
-	elif PixelDetail.is_high():
-		ground_texture.add(_verge(), item, camera_depth, _fogged(grass, fog), size.x)
-	else:
-		_rect(0.0, p2.y, size.x, p1.y - p2.y, _fogged(grass, fog))
-	if not works and (grass_detail or dirt_detail):
-		_draw_grass_tufts(item, size, fog)
 
 	var street: bool = seg.has("curb") or works
 	if seg.has("curb"):
@@ -693,12 +694,25 @@ func _draw_segment(item: Dictionary, size: Vector2, fog := 0.0) -> void:
 			RoadCracks.draw(self, item, fog, light)
 	if seg.has("hazards"):
 		RoadHazard.draw_ground(self, item, fog, light)
-	if seg.has("flood") and _track.flood > 0.0:
+	if _track.flood > 0.0:
 		RoadFlood.draw(self, item, _track, fog, light)
 	if heat > 0.0 and paved:
 		HotSun.draw_mirage(self, item)
 	if light > 0.0 and not works:
 		PowerLine.draw_pools(self, item, fog)
+
+
+## O gramado, a areia ou a terra dos lados, de um lado ao outro da tela.
+func _draw_verge(item: Dictionary, size: Vector2, fog: float) -> void:
+	var grass: Color = palette.grass_dark if item.seg.dark else palette.grass_light
+	if solid_near_grass and item.p1.y - item.p2.y > size.y * NEAR_GRASS_BAND:
+		grass = palette.grass_light.lerp(palette.grass_dark, 0.5)
+	if PixelDetail.is_high():
+		ground_texture.add(_verge(), item, camera_depth, _fogged(grass, fog), size.x)
+	else:
+		_rect(0.0, item.p2.y, size.x, item.p1.y - item.p2.y, _fogged(grass, fog))
+	if grass_detail or dirt_detail:
+		_draw_grass_tufts(item, size, fog)
 
 
 ## Faixa do chão num segmento, de [param from] a [param to] na borda de perto e
@@ -849,6 +863,7 @@ func _has_sprites(seg: Dictionary) -> bool:
 		or seg.has("bonus")
 		or seg.has("hazards")
 		or seg.has("walkers")
+		or seg.has("spills")
 		or seg.index == 0
 	)
 
@@ -867,10 +882,14 @@ func _draw_scenery(item: Dictionary, size: Vector2) -> void:
 		_draw_bonus(item, bonus, px_per_unit)
 	if seg.has("hazards"):
 		RoadHazard.draw_solids(self, item, px_per_unit)
+	if seg.has("spills") and _track.flood > 0.0:
+		DrainSpill.draw(self, item, _track.flood, px_per_unit)
 	if seg.has("pigeons"):
 		Pigeons.draw(self, item, px_per_unit)
 	if seg.has("walkers"):
 		RoadCrossing.draw_people(self, item, px_per_unit)
+	if seg.has("rescue"):
+		Ambulance.draw(self, item, px_per_unit)
 	if seg.index == 0 and p1.y <= item.clip + 1.0:
 		# Pórtico da linha de chegada, na frente dos carros deste segmento.
 		FinishGate.draw(self, p1.x, p1.w, p1.y, px_per_unit)
@@ -882,8 +901,12 @@ func _draw_scenery(item: Dictionary, size: Vector2) -> void:
 		# Objetos com a base escondida atrás de um morro não são desenhados.
 		if bottom > item.clip + 1.0:
 			continue
+		if obj.has("fled"):
+			ShyAnimals.draw(self, obj, center_x, bottom, px_per_unit)
+			continue
 		var left: bool = obj.offset < 0.0
 		var pose := SandDune.pose(obj)
+		Tint.lamp = obj.get("lamp", 1.0)
 		SceneryCatalog.draw(self, obj.type, center_x, bottom, px_per_unit, left, pose)
 
 

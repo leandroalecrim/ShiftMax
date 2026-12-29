@@ -66,7 +66,7 @@ static func _draw_low(
 	var left := box.position + Vector2(16, 12)
 	UiKit.label(ci, left, "RESULTADO", 8, UiKit.ICE)
 	if player.best_lap_time > 0.0:
-		var best := "MELHOR VOLTA " + RaceOverlay.format_time(player.best_lap_time)
+		var best := Lang.t("MELHOR VOLTA") + " " + RaceOverlay.format_time(player.best_lap_time)
 		UiKit.label(ci, Vector2(box.end.x - 20, left.y), best, 8, UiKit.MIST, 1)
 	ci.draw_rect(Rect2(box.position + Vector2(9, 16), Vector2(box.size.x - 18, 1)), UiKit.ICE)
 	var y := box.position.y + 27

@@ -96,6 +96,7 @@ func setup_grid() -> void:
 		if r.is_player:
 			order.append(r)
 	RoadHazard.reset(track)
+	ShyAnimals.reset(track)
 	RoadCrossing.reset(track)
 	Pigeons.reset(track)
 	SandDune.reset(track)
@@ -129,7 +130,9 @@ func update(dt: float, player_inputs: Dictionary) -> void:
 	var length := track.length()
 	_apply_rubber_band()
 	RoadHazard.step(track, racers, dt)
+	ShyAnimals.step(track, racers, dt)
 	RoadCrossing.step(track, racers, dt)
+	Ambulance.step(track, racers, dt)
 	Pigeons.step(track, racers, dt)
 	SandDune.step(track, dt)
 	for r in racers:

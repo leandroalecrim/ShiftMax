@@ -3,15 +3,18 @@ extends RefCounted
 ## Faixas de pedestres nas ruas de cidade ([CityStreets]), com gente que
 ## atravessa correndo na frente dos carros.
 ##
-## Ninguém é atropelado: as pessoas só saem da calçada com tempo de chegar ao
-## outro lado e, se um carro desvia para cima delas, aceleram ou voltam. Quem
-## quase encosta numa delas freia no susto e perde velocidade.
+## É difícil atropelar alguém: as pessoas só saem da calçada com tempo de chegar
+## ao outro lado e, se um carro desvia para cima delas, aceleram ou voltam. Quem
+## quase encosta numa delas freia no susto e perde velocidade. Só o jogador que
+## acerta uma em cheio e em alta a atropela: leva multa e, na volta seguinte, a
+## ambulância ([Ambulance]) está lá. Os rivais nunca atropelam.
 ##
 ## Cada faixa fica em `track.crossings` com `index` e `people`; os segmentos dela
 ## ganham `crossing` (a linha, ou [constant STOP_LINE]) e, onde alguém passa,
 ## `walkers`.
 
 const PERSON := "person"  ## Em [member CarPhysics.jolt_kind]: freada de susto.
+const HIT := "person_hit"  ## Idem: atropelou.
 const PEOPLE := ["ped_fan", "ped_dress", "ped_student", "ped_office"]
 const SIZE := 5  ## Segmentos de uma faixa.
 const STOP_LINE := -2  ## A linha de retenção fica dois segmentos antes.
@@ -34,6 +37,11 @@ const ESCAPE := 0.75  ## Com um carro a tantos segundos, tratam de sair da frent
 const MARGIN := 0.07  ## Folga entre a pessoa e o carro.
 const BEHIND := 3.0 * Track.SEGMENT_LENGTH  ## O carro ainda conta logo depois de passar.
 const SCARE_KEEP := 0.7  ## Velocidade que sobra da freada de susto.
+const HIT_SPEED := 0.6  ## Fração da máxima a partir da qual atropela...
+const HIT_CORE := 0.6  ## ...se pegar em cheio: fração do alcance do carro.
+const DISTRACTED := 0.25  ## Chance de a pessoa decidir a fuga uma vez só.
+const HIT_KEEP := 0.45  ## Velocidade que sobra.
+const FINE := 2000  ## Multa por pessoa (só no campeonato).
 const LEAP := 0.2  ## Quanto a pessoa salta para longe nessa hora.
 const GAIT := 2.4  ## Passadas por segundo.
 const NEAR_BAND := 3.0  ## Altura do segmento, em pixels, a partir da qual há desgaste.
@@ -113,10 +121,13 @@ static func _send_home(person: Dictionary) -> void:
 	person.merge(
 		{"x": person.home, "dir": -signf(person.home), "running": false, "gait": 0.0}, true
 	)
+	person.erase("dash")
+	person.erase("trips")
 
 
 ## Todos de volta ao lugar (corrida recomeçada).
 static func reset(track: Track) -> void:
+	Ambulance.reset(track)
 	for crossing in track.crossings:
 		for person: Dictionary in crossing.people:
 			_send_home(person)
@@ -135,6 +146,8 @@ static func step(track: Track, racers: Array[Racer], dt: float) -> void:
 				car = racer.car
 		for person: Dictionary in crossing.people:
 			if not person.running:
+				if person.has("hurt"):
+					continue  # Espera o socorro na calçada.
 				# Só com a rua livre até o carro mais perto, que ainda está longe.
 				if eta > person.start or eta < person.start - WINDOW:
 					continue
@@ -154,13 +167,23 @@ static func _arrival(track: Track, index: int, racer: Racer) -> float:
 static func _run(person: Dictionary, car: CarPhysics, eta: float, dt: float) -> void:
 	var pace := RUN
 	if car and eta < ESCAPE and absf(person.x) < 1.0:
-		pace = _escape(person, car, eta)
+		# Distraída, não reage se o carro muda de direção depois; a quem vai reto
+		# ela escapa do mesmo jeito.
+		if not person.has("dash") or not _is_distracted(person):
+			person["dash"] = _escape(person, car, eta)
+		pace = person.dash
 	person.x += person.dir * pace * dt
 	person.gait = fposmod(person.gait + GAIT * pace / RUN * dt, 1.0)
 	if person.x * person.dir >= absf(person.home):
 		person.x = person.dir * absf(person.home)
 		person.dir = -person.dir
 		person.running = false
+		person.erase("dash")
+		person["trips"] = person.get("trips", 0) + 1
+
+
+static func _is_distracted(person: Dictionary) -> bool:
+	return RoadPaint.roll(person.index, person.get("trips", 0), 74) < DISTRACTED
 
 
 ## Velocidade para sair da frente do carro a tempo; volta se não der para passar.
@@ -189,17 +212,36 @@ static func touch(track: Track, racer: Racer) -> void:
 	for i in range(floori((now - moved) / Track.SEGMENT_LENGTH), last + 1):
 		var seg := track.segments[posmod(i, track.segments.size())]
 		for person: Dictionary in seg.get("walkers", []):
-			if absf(person.x - car.x) >= HALF + CarPhysics.CAR_WIDTH / 2.0:
+			var off := absf(person.x - car.x)
+			if person.has("hurt") or off >= HALF + CarPhysics.CAR_WIDTH / 2.0:
 				continue
+			var crossing := _crossing_of(track, person)
+			var hit := _is_hit(racer, off) and not crossing.has("rescue")
 			person.dir = 1.0 if person.x >= car.x else -1.0
 			person.x = car.x + person.dir * (HALF + CarPhysics.CAR_WIDTH / 2.0 + LEAP)
 			person.running = absf(person.x) < absf(person.home)
 			car.hazard_cooldown = RoadHazard.HIT_COOLDOWN
-			car.speed *= SCARE_KEEP
+			car.speed *= HIT_KEEP if hit else SCARE_KEEP
 			car.jolted = true
-			car.jolt_power = 0.4
-			car.jolt_kind = PERSON
+			car.jolt_power = 0.7 if hit else 0.4
+			car.jolt_kind = HIT if hit else PERSON
+			if hit:
+				racer.people_hit += 1
+				Ambulance.request(track, crossing, person, racer)
 			return
+
+
+static func _is_hit(racer: Racer, off: float) -> bool:
+	if not racer.is_player or racer.finished or racer.car.speed_percent() < HIT_SPEED:
+		return false
+	return off < (HALF + CarPhysics.CAR_WIDTH / 2.0) * HIT_CORE
+
+
+static func _crossing_of(track: Track, person: Dictionary) -> Dictionary:
+	for crossing in track.crossings:
+		if person.index >= crossing.index and person.index < crossing.index + SIZE:
+			return crossing
+	return {}
 
 
 ## Desenho da pessoa agora: "" = parada, esperando.
@@ -245,10 +287,20 @@ static func draw_ground(road: RoadRenderer, item: Dictionary, fog: float, light:
 
 static func draw_people(road: RoadRenderer, item: Dictionary, px_per_unit: float) -> void:
 	for person: Dictionary in item.seg.walkers:
+		if person.has("away"):
+			continue
 		var ground: float = item.p1.y - CityCurb.lift(item.seg, person.x, px_per_unit)
 		if ground > item.clip + 1.0:
 			continue
 		var x: float = item.p1.x + item.p1.w * person.x
+		if person.has("flight"):
+			var from: float = item.p1.x + item.p1.w * person.flight.x
+			Umbrella.draw_flight(road, person, from, ground, px_per_unit)
+		if person.has("hurt"):
+			Ambulance.draw_stars(road, x, ground, px_per_unit)
+		if Umbrella.is_out(person):
+			Umbrella.draw_person(road, person, x, ground, px_per_unit)
+			continue
 		SceneryCatalog.draw(
 			road, person.kind, x, ground, px_per_unit, person.dir < 0.0, pose(person)
 		)

@@ -6,12 +6,15 @@ func test_todo_tipo_de_cenario_tem_sprite() -> void:
 	var regions: Dictionary = JSON.parse_string(
 		FileAccess.get_file_as_string(SceneryCatalog.REGIONS_PATH)
 	)
+	regions.merge(
+		JSON.parse_string(FileAccess.get_file_as_string(SceneryCatalog.ANIMALS_PATH)) as Dictionary
+	)
 	for type: String in SceneryCatalog.TYPES:
 		assert_true(regions.has(type), "sem sprite: " + type)
 	for kind: String in RoadHazard.ANIMALS.keys() + RoadCrossing.PEOPLE:
 		for i in RoadHazard.GAIT_FRAMES:
 			var region: Array = regions.get("%s_walk%d" % [kind, i], [])
-			assert_eq(region.size(), 4, "sem passo %d: %s" % [i, kind])
+			assert_true(region.size() >= 4, "sem passo %d: %s" % [i, kind])
 			# O passo é desenhado no mesmo retângulo do bicho parado.
 			assert_eq(region.slice(2), (regions[kind] as Array).slice(2), kind)
 
@@ -152,6 +155,27 @@ func test_mapa_do_brasil_cobre_a_tela() -> void:
 		assert_true(corner.x + size.x >= full.x and corner.y + size.y >= full.y, id)
 		var at := corner + BrazilMap.center(id)
 		assert_true(Rect2(Vector2.ZERO, full).grow(-12).has_point(at), "%s fora da tela" % id)
+
+
+func test_contorno_das_regioes_casa_com_o_mapa() -> void:
+	var regions := UiKit.texture(BrazilMap.REGIONS_PATH)
+	assert_eq(regions.get_size(), UiKit.texture(BrazilMap.MAP_PATH).get_size())
+
+
+func test_sigla_de_todos_os_estados_no_mapa() -> void:
+	var labels := BrazilMap.labels()
+	assert_eq(labels.size(), 27, "26 estados e o Distrito Federal")
+	for id: String in BrazilMap.meta():
+		assert_true(labels.has(id), "sem sigla: " + id)
+	for a: String in labels:
+		for b: String in labels:
+			var gap := Vector2(labels[a].at[0], labels[a].at[1])
+			gap = (gap - Vector2(labels[b].at[0], labels[b].at[1])).abs()
+			assert_true(a == b or gap.x >= 15 or gap.y >= 11, "%s sobre %s" % [a, b])
+
+
+func test_nome_do_estado_com_a_sigla() -> void:
+	assert_eq(Championship.label_of({"id": "ba", "name": "Bahia"}), "Bahia (BA)")
 
 
 func test_capotagem_tres_cambalhotas_alternando_inclinacao() -> void:

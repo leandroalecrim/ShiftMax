@@ -146,7 +146,7 @@ func stats() -> Array:
 	var rows := []
 	for stat: Array in CarPicker.STATS:
 		var value := float(car.get(stat[1], 1.0))
-		rows.append([String(stat[0]).to_upper(), clampf((value - 0.8) / 0.4, 0.05, 1.0)])
+		rows.append([Lang.t(stat[0]).to_upper(), clampf((value - 0.8) / 0.4, 0.05, 1.0)])
 	return rows
 
 
@@ -203,19 +203,14 @@ func draw(ci: CanvasItem, size: Vector2) -> void:
 		)
 
 
-static func _ellipse(center: Vector2, radius: Vector2) -> PackedVector2Array:
-	var points := PackedVector2Array()
-	for i in 48:
-		points.append(center + Vector2.from_angle(TAU * i / 48.0) * radius)
-	return points
-
-
 ## Palco redondo: as marcas da borda giram junto com o carro.
 func _draw_stage(ci: CanvasItem, c: Vector2) -> void:
 	var dark := 0.75 * (1.0 - light())
 	var down := Vector2(0, STAGE_H)
-	ci.draw_colored_polygon(_ellipse(c + down * 1.6, STAGE + Vector2(5, 3)), _a(Color.BLACK, 0.6))
-	ci.draw_colored_polygon(_ellipse(c + down, STAGE), STAGE_SIDE.darkened(dark))
+	ci.draw_colored_polygon(
+		Showroom.ellipse(c + down * 1.6, STAGE + Vector2(5, 3)), _a(Color.BLACK, 0.6)
+	)
+	ci.draw_colored_polygon(Showroom.ellipse(c + down, STAGE), STAGE_SIDE.darkened(dark))
 	ci.draw_rect(Rect2(c.x - STAGE.x, c.y, STAGE.x * 2.0, STAGE_H), STAGE_SIDE.darkened(dark))
 	# Lâmpadas na lateral do palco, correndo.
 	for i in 40:
@@ -224,8 +219,8 @@ func _draw_stage(ci: CanvasItem, c: Vector2) -> void:
 		var color := GOLD if on else GOLD_DARK.darkened(0.4)
 		var at := c + Vector2.from_angle(angle) * STAGE + Vector2(-1, 3)
 		ci.draw_rect(Rect2(at.floor(), Vector2(2, 2)), color.darkened(dark * 0.5))
-	ci.draw_colored_polygon(_ellipse(c, STAGE), UiKit.ACCENT.darkened(dark))
-	ci.draw_colored_polygon(_ellipse(c, STAGE - Vector2(2, 1)), STAGE_TOP.darkened(dark))
+	ci.draw_colored_polygon(Showroom.ellipse(c, STAGE), UiKit.ACCENT.darkened(dark))
+	ci.draw_colored_polygon(Showroom.ellipse(c, STAGE - Vector2(2, 1)), STAGE_TOP.darkened(dark))
 	var turn := time / TURN_TIME * TAU
 	for i in 24:
 		var dir := Vector2.from_angle(turn + TAU * i / 24.0)
@@ -234,8 +229,12 @@ func _draw_stage(ci: CanvasItem, c: Vector2) -> void:
 			c + dir * STAGE * inner, c + dir * STAGE * 0.96, STAGE_MARK.darkened(dark), 1.0
 		)
 	# Poça de luz no centro.
-	ci.draw_colored_polygon(_ellipse(c, STAGE * Vector2(0.8, 0.76)), _a(BEAM, 0.1 * light()))
-	ci.draw_colored_polygon(_ellipse(c, STAGE * Vector2(0.62, 0.58)), _a(BEAM, 0.1 * light()))
+	ci.draw_colored_polygon(
+		Showroom.ellipse(c, STAGE * Vector2(0.8, 0.76)), _a(BEAM, 0.1 * light())
+	)
+	ci.draw_colored_polygon(
+		Showroom.ellipse(c, STAGE * Vector2(0.62, 0.58)), _a(BEAM, 0.1 * light())
+	)
 
 
 ## Três pares de holofotes no teto; cada par acende na sua vez.
@@ -273,26 +272,11 @@ func _draw_beams(ci: CanvasItem, cx: float) -> void:
 
 func _draw_car(ci: CanvasItem, c: Vector2) -> void:
 	var info := meta()
-	var size := Vector2(info.frame[0], info.frame[1])
-	var anchor := Vector2(info.anchor[0], info.anchor[1])
-	var columns := int(info.columns)
 	var frame := car_frame()
 	var yaw := TAU * frame / float(info.frames)
-	var model := String(CarSprite.meta().models[Cars.model_of(car_id)])
-	var tex := UiKit.texture(CAR_PATH % model)
-	# Sombra: comprida de lado, estreita de frente.
-	var shadow := Vector2(lerpf(56.0, 108.0, absf(sin(yaw))), lerpf(20.0, 11.0, absf(sin(yaw))))
-	ci.draw_colored_polygon(_ellipse(c, shadow), _a(Color.BLACK, 0.5))
-	var src := Rect2(Vector2(frame % columns, floori(frame / float(columns))) * size, size)
-	var dest := Rect2(c - anchor, size)
 	var on := headlights_on()
-	var tag := CarSprite.CAR_ALPHA_BRAKING if on else CarSprite.CAR_ALPHA
-	ci.draw_texture_rect_region(tex, dest, src, Color(Cars.color_of(car_id), tag))
-	var dark := 1.0 - light()
-	if dark > 0.0:
-		ci.draw_texture_rect_region(
-			CarSprite.silhouette_texture(tex), dest, src, _a(Color("06070c"), dark * 0.96)
-		)
+	Showroom.turning_car(ci, c, car_id, frame, Cars.color_of(car_id), on, 1.0 - light())
+	var model := String(CarSprite.meta().models[Cars.model_of(car_id)])
 	if on:
 		_draw_headlights(ci, c, info.lamps[model][frame], yaw)
 	if time >= REVEAL_AT:

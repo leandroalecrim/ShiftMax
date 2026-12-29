@@ -16,6 +16,7 @@ FINE_UNIT = 4.0  # o bueiro, que passa bem perto da câmera
 BUILDINGS = {
     "apartment": (1700, 3600), "office_tower": (1800, 4400), "shop_house": (1600, 1750), "mural_building": (1700, 3100),
 }
+# O bueiro aparece no jogo 20% menor que aqui (SceneryCatalog): o desenho só fica mais denso.
 PROPS = {
     "bus_stop": (1100, 820), "phone_booth": (330, 640), "newsstand": (900, 760), "dumpster": (820, 420),
     "food_cart": (640, 760), "graffiti_wall": (1500, 620), "traffic_light": (900, 1560),

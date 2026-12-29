@@ -40,5 +40,5 @@ func test_campaign_end_order_of_events() -> void:
 
 func test_campaign_end_shows_place_and_region() -> void:
 	var scene := _scene()
-	var region := String(Championship.load_file().region(1).name).to_upper()
+	var region := Championship.label_of(Championship.load_file().region(1)).to_upper()
 	assert_eq(scene.subtitle(), "%s: 3º LUGAR" % region)

@@ -20,6 +20,8 @@ var map_heading := 0.0
 var segments: Array[Dictionary] = []
 ## Lados com postes de energia (-1 e 1; vazio sem postes). Veja [PowerLine].
 var pole_sides: Array[float] = []
+## Postes com a luz falhando. Veja [method PowerLine.flicker].
+var faulty_lamps: Array[Dictionary] = []
 ## Por onde a rede de energia passa ("street", "road" ou "" = sem rede).
 var power_line := ""
 ## Obstáculos sobre a pista. Veja [RoadHazard].
@@ -32,6 +34,8 @@ var flocks: Array[Dictionary] = []
 var broken_dunes: Array[Dictionary] = []
 ## Nível da água nas ruas que alagam (0 a 1). Veja [RoadFlood].
 var flood := 0.0
+## Até onde a água pode subir por enquanto: cresce a cada volta de chuva.
+var flood_crest := 0.0
 
 
 ## Comprimento total da pista em unidades de mundo.

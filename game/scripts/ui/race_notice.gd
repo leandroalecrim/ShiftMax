@@ -5,10 +5,11 @@ extends Control
 ## aviso por vez, sem fundo, e some sozinho; a volta passa na frente da posição.
 ## A mudança do tempo aparece à parte, no topo ([SkyNotice]).
 
-enum Kind { NONE, LAP, UP, DOWN }
+enum Kind { NONE, LAP, UP, DOWN, HIT }
 
 const LAP_TIME := 1.8  ## Segundos na tela, com a entrada e a saída.
 const POSITION_TIME := 1.2
+const HIT_TIME := 2.2
 const FADE_IN := 0.1
 const FADE_OUT := 0.3
 const RISE := 4.0  ## Pixels que o aviso sobe ao entrar.
@@ -26,6 +27,7 @@ var title := ""
 var detail := ""
 var _left := 0.0
 var _duration := 0.0
+var _hits := 0  ## Atropelamentos já avisados ([member Racer.people_hit]).
 var _lap := 1  ## Maior volta já iniciada: recuar sobre a linha não repete o aviso.
 var _position := 0  ## Última posição avisada; 0 = ainda no grid.
 var _candidate := 0
@@ -41,6 +43,7 @@ func update_from(race: Race, racer: Racer, delta: float) -> void:
 	elif racer.finished:
 		_clear()  # O quadro de resultado já mostra tudo.
 	elif not hold:
+		_check_hit(racer)
 		_check_lap(race, racer)
 		_check_position(race, racer, delta)
 	modulate.a = opacity()
@@ -67,11 +70,21 @@ func _clear() -> void:
 	_left = 0.0
 
 
+func _check_hit(racer: Racer) -> void:
+	if racer.people_hit <= _hits:
+		return
+	_hits = racer.people_hit
+	var text := Lang.t("Ambulância a caminho")
+	if Session.in_championship():
+		text = Lang.t("Multa: %s") % CarPicker.money(RoadCrossing.FINE)
+	_show(Kind.HIT, "PEDESTRE ATROPELADO", text, HIT_TIME)
+
+
 func _check_lap(race: Race, racer: Racer) -> void:
 	if racer.lap <= _lap:
 		return
 	_lap = racer.lap
-	var text := "ÚLTIMA VOLTA" if _lap == race.laps else "VOLTA %d COMPLETA" % (_lap - 1)
+	var text := "ÚLTIMA VOLTA" if _lap == race.laps else Lang.t("VOLTA %d COMPLETA") % (_lap - 1)
 	_show(Kind.LAP, text, RaceOverlay.format_time(racer.last_lap_time), LAP_TIME)
 
 
@@ -84,7 +97,7 @@ func _check_position(race: Race, racer: Racer, delta: float) -> void:
 	_candidate_time += delta
 	if place == _position or _candidate_time < SETTLE:
 		return
-	if race.clock < QUIET_START or kind == Kind.LAP:
+	if race.clock < QUIET_START or kind == Kind.LAP or kind == Kind.HIT:
 		return  # Espera a vez; a mudança continua pendente.
 	var change := Kind.UP if place < _position else Kind.DOWN
 	_position = place
@@ -109,8 +122,9 @@ func _draw() -> void:
 		return
 	var entering := 1.0 - clampf((_duration - _left) / FADE_IN, 0.0, 1.0)
 	var pos := Vector2(size.x / 2.0, size.y / 2.0 - ABOVE_CENTER + RISE * entering).floor()
-	if kind == Kind.LAP:
-		PixelFont.draw_outlined(self, pos - Vector2(0, 11), title, 8, ACCENT, 0)
+	if kind == Kind.LAP or kind == Kind.HIT:
+		var tone := ACCENT if kind == Kind.LAP else UiKit.BAD
+		PixelFont.draw_outlined(self, pos - Vector2(0, 11), title, 8, tone, 0)
 		PixelFont.draw_outlined(self, pos, detail, 8, TEXT, 0)
 		return
 	var color := UiKit.GOOD if kind == Kind.UP else UiKit.BAD

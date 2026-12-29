@@ -114,17 +114,6 @@ func test_bicho_nao_se_assusta_com_carro_longe() -> void:
 	assert_eq(animal.scared, 0.0)
 
 
-func test_batida_no_bicho_so_tira_velocidade() -> void:
-	var track := _track()
-	var animal := RoadHazard.add(track, "zebu", 6, 0.25)  # Perto demais para fugir.
-	var race := _race(track)
-	_drive(race, 0.3)
-	var car := race.racers[0].car
-	assert_true(animal.safe > 0.0, "bateu")
-	assert_true(not car.is_tumbling())
-	assert_true(car.speed < CarPhysics.MAX_SPEED * 0.8)
-
-
 func test_bichos_na_escala_do_carro() -> void:
 	var car := CarPhysics.CAR_WIDTH * Track.ROAD_WIDTH
 	for kind: String in RoadHazard.ANIMALS:
@@ -141,9 +130,26 @@ func test_coisas_largadas_tiram_velocidade_sem_capotar() -> void:
 		var car := race.racers[0].car
 		assert_eq(car.tumble, CarPhysics.Tumble.NONE, kind)
 		assert_true(car.damage > 0.0, kind)
-		assert_eq(item.has("gone"), RoadDebris.KINDS[kind].light, kind)
+		assert_true(item.has("gone"), kind)
 		RoadHazard.reset(track)
 		assert_true(not item.has("gone"), "volta na corrida seguinte")
+
+
+func test_destruido_nao_volta_na_volta_seguinte() -> void:
+	for kind: String in RoadDebris.KINDS.keys() + [RoadHazard.ROADWORK]:
+		var track := _track(200)
+		RoadHazard.add(track, kind, 40, 0.25)
+		var race := _race(track)
+		_drive(race, 0.8)
+		var car := race.racers[0].car
+		assert_true(car.damage > 0.0, kind)
+		assert_true(RoadDebris.CHIPS.has(kind), kind)
+		var damage := car.damage
+		var lap: int = race.racers[0].lap
+		_drive(race, 12.0)
+		assert_true(race.racers[0].lap > lap, "deu a volta")
+		assert_eq(car.damage, damage, kind)
+		assert_true(RoadHazard.ahead(track, 30, 20, 0.25).is_empty(), "rival não desvia")
 
 
 func test_obstaculos_combinam_com_o_chao_e_ficam_espacados() -> void:

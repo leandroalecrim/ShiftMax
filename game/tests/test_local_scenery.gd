@@ -77,9 +77,25 @@ func test_cada_cidade_tem_algo_que_so_ela_tem() -> void:
 		assert_eq(seen[type].size(), 1, "%s em mais de uma cidade" % type)
 		cities[seen[type].keys()[0]] = true
 	assert_eq(cities.size(), 64)
+	for kind: String in RoadHazard.ANIMALS:
+		seen[kind] = {}  # Atravessam a pista (veja RoadHazard).
 	seen[PowerLine.ROAD_TYPE] = {}  # Entra só na corrida, com a hora do dia.
 	for type: String in SceneryCatalog.TYPES:
 		assert_true(SceneryCatalog.atlas_of(type) == "" or seen.has(type), "%s sem uso" % type)
+
+
+func test_cada_cidade_tem_um_marco_ou_passagem() -> void:
+	var champ := Championship.load_file()
+	for region in champ.region_count():
+		for i in champ.races_per_region():
+			var race := champ.race(region, i)
+			assert_true(race.has("passage") or race.has("landmarks"), race.name)
+			for entry: Array in race.get("landmarks", []):
+				var count := 0
+				for seg in champ.build_track(region, i).segments:
+					for obj in seg.scenery:
+						count += 1 if obj.type == entry[0] else 0
+				assert_eq(count, 1, "%s em %s" % [entry[0], race.name])
 
 
 func test_cada_estado_tem_uma_passagem() -> void:

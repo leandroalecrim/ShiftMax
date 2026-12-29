@@ -13,6 +13,7 @@ const MAP_SIZE := 56.0
 const CUTSCENE_MAX_ZOOM := 4.0
 const MAP_SIZE_SPLIT := 44.0
 const PIGEONS_DB := 0.0  ## Revoada, comparada ao motor.
+const SIREN_DB := 2.0
 const BONUS_DB := 4.0  ## Sons dos bônus em relação ao motor.
 
 var player_number := 1
@@ -207,6 +208,9 @@ func refresh(delta: float) -> void:
 	car_view.update_from(car, racer.braking, delta)
 	weather_fx.speed_factor = car.speed_percent()
 	wind_fx.speed_factor = car.speed_percent()
+	wind_fx.turn_to(seg.index, delta)
+	wind_fx.wet = 1.0 if car_view.snow else _sky.wetness()
+	weather_fx.wind = wind_fx.side()
 	var running := race.state != Race.State.COUNTDOWN
 	engine_sound.update_from(car, running, racer.throttle, racer.braking, delta)
 	hud.update_from(car, car.nitro_capacity)
@@ -238,6 +242,8 @@ func refresh(delta: float) -> void:
 		InputSetup.rumble(player_number, strength, 0.4 if long else 0.12)
 	if Pigeons.startled_near(track, racer.z(length)):
 		Audio.play("pigeons", randf_range(0.92, 1.08), engine_sound.volume_db + PIGEONS_DB)
+	if Ambulance.calls(track, racer, delta):
+		Audio.play("siren", 1.0, engine_sound.volume_db + SIREN_DB)
 	_shiver -= delta
 	var rough := car.surface == "cobble" or car.patch == RoadHazard.WASHBOARD
 	if _shiver <= 0.0 and (rough or car.stuck > 0.0) and car.speed > 1.0:
@@ -268,6 +274,7 @@ func render(delta: float, alpha: float) -> void:
 	var sky := lerpf(_sky_prev, _sky_offset, alpha)
 	var position := racer.render_position(alpha, length)
 	road.anim_time += delta
+	PowerLine.flicker(race.track, road.anim_time)
 	road.lens = boost.lens()
 	road.position = boost.shake() + car_view.screen_shake()
 	road.update_view(race.track, position, racer.render_x(alpha), sky, _other_cars(alpha))
@@ -287,6 +294,7 @@ func render(delta: float, alpha: float) -> void:
 	weather_fx.shelter = indoor
 	weather_fx.modulate.a = 1.0 - indoor
 	wind_fx.modulate.a = 1.0 - indoor
+	wind_fx.center = road.vanishing_point() / PixelDetail.factor
 	hot_sun.modulate.a = 1.0 - indoor
 	shimmer.visible = shimmer.visible and indoor <= 0.0
 	weather_fx.step(delta)
@@ -393,7 +401,7 @@ func _map_dots(length: float) -> Array:
 		if r.is_player:
 			number += 1
 			dot.kind = MiniMap.Kind.ME if r == racer else MiniMap.Kind.PLAYER
-			dot.label = "J%d" % number
+			dot.label = Lang.t("J%d") % number
 		elif r == leader:
 			dot.kind = MiniMap.Kind.LEADER
 			dot.label = RaceOverlay.ordinal(1)

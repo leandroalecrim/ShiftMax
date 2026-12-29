@@ -9,7 +9,8 @@ extends RefCounted
 ## em que tocam. Cada um é um Dictionary com `kind`, `index` (segmento em que
 ## começa), `size` (segmentos), `x`, `half` (meia largura) e, nos bichos,
 ## `home`, `dir`, `scared` (segundos de susto que faltam) e `safe` (segundos em
-## que não apanha de novo depois de uma batida).
+## que não apanha de novo depois de uma batida). Coisas largadas e obras
+## destruídas ganham `gone` e não voltam nas voltas seguintes.
 
 ## Manchas: `grip` multiplica a aderência em cima delas e `limit` é a fração da
 ## velocidade máxima até onde seguram o carro ([constant DRAG] por segundo).
@@ -45,6 +46,14 @@ const ANIMALS := {
 	"maned_wolf": {"half": 0.08, "walk": 0.12, "run": 2.8},
 	"coati": {"half": 0.05, "walk": 0.12, "run": 2.2},
 	"stray_dog": {"half": 0.06, "walk": 0.16, "run": 2.6},
+	"goat": {"half": 0.08, "walk": 0.08, "run": 2.4},
+	"armadillo": {"half": 0.05, "walk": 0.09, "run": 2.1},
+	"tapir": {"half": 0.12, "walk": 0.06, "run": 2.0},
+	"buffalo": {"half": 0.15, "walk": 0.04, "run": 1.8},
+	"rhea": {"half": 0.08, "walk": 0.12, "run": 2.9},
+	"seriema": {"half": 0.05, "walk": 0.12, "run": 2.7},
+	"sheep": {"half": 0.08, "walk": 0.06, "run": 2.1},
+	"horse": {"half": 0.14, "walk": 0.07, "run": 2.7},
 }
 const POTHOLE := "pothole"
 const MANHOLE := "manhole"  ## Bueiro com a tampa fora do lugar.
@@ -60,7 +69,7 @@ const SIGNS := {
 	BUMP: "sign_bump",
 	"stray_dog": "",
 }
-const MANHOLE_HALF := 0.11
+const MANHOLE_HALF := 0.09
 # Água parada no atoleiro: posição, primeira linha, quantas linhas e meia largura.
 const BOG_POOLS := [[-0.1, 1, 5, 0.09], [0.08, 3, 6, 0.07], [-0.05, 6, 3, 0.05]]
 const MANHOLE_SIZE := 3
@@ -72,9 +81,10 @@ const LID_COOLDOWN := 0.3  ## Curto, para não livrar o carro do obstáculo segu
 const ROADWORK_HALF := 0.14
 const ROADWORK_KEEP := 0.6
 const ROADWORK_DAMAGE := 0.05
-## O bicho foge sem se machucar; o carro perde velocidade.
-const ANIMAL_KEEP := 0.55
-const ANIMAL_DAMAGE := 0.05
+const ANIMAL := "animal"  ## Em [member CarPhysics.jolt_kind]: freada de susto.
+## Nenhum bicho é atropelado: ele salta para longe e o carro freia, sem dano.
+const ANIMAL_KEEP := 0.7
+const ANIMAL_JOLT := 0.4
 const URBAN := [MANHOLE, LID, BUMP, ROADWORK, "stray_dog"]  ## Procuram as ruas de prédios.
 const HALVES := {
 	MANHOLE: MANHOLE_HALF,
@@ -197,7 +207,7 @@ static func add(track: Track, kind: String, index: int, x: float) -> Dictionary:
 	return item
 
 
-## Devolve os bichos e o que voou ao lugar (corrida recomeçada).
+## Devolve os bichos e o que foi destruído ao lugar (corrida recomeçada).
 static func reset(track: Track) -> void:
 	for item in track.hazards:
 		item.erase("gone")
@@ -216,7 +226,8 @@ static func step(track: Track, racers: Array[Racer], dt: float) -> void:
 			continue
 		var pace: Dictionary = ANIMALS[item.kind]
 		item.safe = maxf(item.safe - dt, 0.0)
-		var car := _approaching(track, item, racers)
+		var racer := _approaching(track, item, racers)
+		var car: CarPhysics = racer.car if racer else null
 		if car:
 			if item.scared <= 0.0:
 				# Corre para longe do carro; de frente, para a beira mais perto.
@@ -225,7 +236,13 @@ static func step(track: Track, racers: Array[Racer], dt: float) -> void:
 			item.scared = SCARE_TIME
 		if item.scared > 0.0:
 			item.scared -= dt
-			item.x = clampf(item.x + item.dir * pace.run * dt, -VERGE, VERGE)
+			var run: float = pace.run
+			if car:
+				var eta := _gap(track, item, racer) / car.speed
+				run = ShyAnimals.escape(item, item.x, item.half, car, eta, run)
+			# Com um carro em cima dele na beira, vai mais longe.
+			var limit := maxf(VERGE, absf(item.x)) if run <= pace.run else ShyAnimals.FAR
+			item.x = clampf(item.x + item.dir * run * dt, -limit, limit)
 			_stride(item, GAIT_RUN * dt)
 			continue
 		if absf(item.x) > ROAM:
@@ -249,17 +266,24 @@ static func pose(item: Dictionary) -> String:
 	return "%s_walk%d" % [item.kind, mini(int(item.gait * GAIT_FRAMES), GAIT_FRAMES - 1)]
 
 
-## Carro que está chegando no bicho (null = nenhum).
-static func _approaching(track: Track, item: Dictionary, racers: Array[Racer]) -> CarPhysics:
-	var length := track.length()
+## Quem vai chegar primeiro no bicho (null = ninguém por perto).
+static func _approaching(track: Track, item: Dictionary, racers: Array[Racer]) -> Racer:
+	var first: Racer = null
+	var soonest := INF
 	for racer in racers:
 		var speed := racer.car.speed
 		if speed < CarPhysics.MAX_SPEED * 0.05:
 			continue
-		var gap := fposmod(item.index * Track.SEGMENT_LENGTH - racer.z(length), length)
-		if gap < maxf(speed * REACTION, REACTION_MIN):
-			return racer.car
-	return null
+		var gap := _gap(track, item, racer)
+		if gap < maxf(speed * REACTION, REACTION_MIN) and gap / speed < soonest:
+			soonest = gap / speed
+			first = racer
+	return first
+
+
+static func _gap(track: Track, item: Dictionary, racer: Racer) -> float:
+	var length := track.length()
+	return fposmod(item.index * Track.SEGMENT_LENGTH - racer.z(length), length)
 
 
 ## Bate [param racer] nos obstáculos entre a posição do tique anterior e a atual
@@ -299,17 +323,28 @@ static func _hit(item: Dictionary, car: CarPhysics) -> void:
 	if RoadDebris.KINDS.has(item.kind):
 		RoadDebris.hit(item, car)
 		return
+	if ANIMALS.has(item.kind):
+		_startle(item, car, -away)
+		return
 	car.crashed = true
 	car.push_sideways(away * 0.12)
 	if item.kind == ROADWORK:
 		car.speed *= ROADWORK_KEEP
 		car.add_damage(ROADWORK_DAMAGE)
+		item["gone"] = true
 		return
-	car.speed *= ANIMAL_KEEP
-	car.add_damage(ANIMAL_DAMAGE)
-	item.dir = -away
+
+
+## O bicho que o carro ia pegar salta para o lado [param side], ileso.
+static func _startle(item: Dictionary, car: CarPhysics, side: float) -> void:
+	item.dir = side
+	item.x = car.x + side * ShyAnimals.clearance(item.half)
 	item.scared = SCARE_TIME
 	item.safe = SAFE_TIME
+	car.speed *= ANIMAL_KEEP
+	car.jolted = true
+	car.jolt_power = ANIMAL_JOLT
+	car.jolt_kind = ANIMAL
 
 
 ## O que o carro atravessa sem bater.
@@ -555,11 +590,12 @@ static func draw_solids(road: RoadRenderer, item: Dictionary, px_per_unit: float
 		var x: float = item.p1.x + item.p1.w * hazard.x
 		if hazard.kind == MANHOLE and item.seg.index == hazard.index:
 			# O galho fica fincado atrás da borda, sem tapar o buraco.
-			var branch := Vector2(x - 250.0 * px_per_unit, item.p1.y - 150.0 * px_per_unit)
+			var branch := Vector2(x - 200.0 * px_per_unit, item.p1.y - 120.0 * px_per_unit)
 			SceneryCatalog.draw(road, "warning_branch", branch.x, branch.y, px_per_unit)
 			SceneryCatalog.draw(road, MANHOLE, x, item.p1.y, px_per_unit)
 		if hazard.kind == LID:
-			SceneryCatalog.draw(road, LID, x, item.p1.y, px_per_unit)
+			var jump := DrainSpill.rattle(road, road._track.flood, hazard.index) * px_per_unit
+			SceneryCatalog.draw(road, LID, x, item.p1.y - jump, px_per_unit)
 		if not is_solid(hazard.kind) or hazard.has("gone"):
 			continue
 		var left: bool = hazard.get("dir", 1.0) < 0.0

@@ -96,6 +96,7 @@ static func draw_outlined(
 	outline := Color("101018"),
 	font: FontFile = get_font()
 ) -> void:
+	text = Lang.t(text)
 	if align != -1:
 		var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
 		pos.x -= w if align == 1 else floorf(w / 2.0)

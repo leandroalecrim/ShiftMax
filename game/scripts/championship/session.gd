@@ -7,7 +7,7 @@ extends Node
 var championship: Championship
 var catalog: Upgrades
 var career: CareerState  ## null na corrida rápida.
-var last_result := {}  ## {place, points, prize, bonus} da última corrida do campeonato.
+var last_result := {}  ## {place, points, prize, bonus, fine} da última corrida do campeonato.
 var tires_swapped := false  ## O jogador trocou o pneu automático da próxima corrida.
 
 ## Corrida rápida: jogadores, pista (0 = circuito de teste; depois as 64 do
@@ -83,9 +83,9 @@ func rival_power_scale() -> float:
 
 
 ## Registra a corrida e salva (checkpoint de corrida). [param bonus] é o
-## dinheiro das moedas da pista.
-func record_race(finish_order: Array, car_damage: float, bonus := 0) -> void:
-	last_result = career.apply_race_result(championship, finish_order, car_damage, bonus)
+## dinheiro das moedas da pista e [param fine], a multa por atropelamento.
+func record_race(finish_order: Array, car_damage: float, bonus := 0, fine := 0) -> void:
+	last_result = career.apply_race_result(championship, finish_order, car_damage, bonus, fine)
 	tires_swapped = false
 	career.save()
 
@@ -116,7 +116,7 @@ func quick_track_label(index: int) -> String:
 	var ref := quick_track_ref(index)
 	if ref[0] < 0:
 		return "Circuito de Teste"
-	var region: String = championship.region(ref[0]).name
+	var region := Championship.label_of(championship.region(ref[0]))
 	return "%s - %s" % [region, championship.race(ref[0], ref[1]).name]
 
 
@@ -139,6 +139,7 @@ func quick_resolve_weather() -> String:
 		return quick_weather
 	var ref := quick_track_ref(quick_track)
 	if ref[0] >= 0:
-		return Weather.pick(championship.theme_for(ref[0], ref[1]).get("weather", []), randi())
+		var weights: Array = championship.theme_for(ref[0], ref[1]).get("weather", [])
+		return Weather.mix_in(Weather.pick(weights, randi()), randi())
 	var ids := Weather.ids()
 	return ids[randi() % ids.size()]

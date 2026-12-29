@@ -35,9 +35,10 @@ Cada mecânica traz: **o que observamos na referência** (só como inspiração 
   - Sem bônus de velocidade na pista: no lugar dele há o vácuo (2.3.2).
 
 ### 2.3.2 Vácuo
-- Seguir um rival de perto (até 24 segmentos) e na mesma linha enche o vácuo em 2 s; riscos de vento e um letreiro mostram quando está cheio (`Slipstream`, `SlipstreamFx`).
-- Atrás do rival o carro já ganha até 3% de velocidade máxima. Com o vácuo cheio, sair de trás dá +10% por 2,5 s, sem gastar nitro.
+- Seguir um rival de perto (até 24 segmentos) e na mesma linha enche o vácuo em 2 s; riscos de vento azuis e o som mostram quando está cheio, sem aviso em texto (`Slipstream`, `SlipstreamFx`).
+- Atrás do rival o carro já ganha até 2% de velocidade máxima. Com o vácuo cheio, sair de trás dá +7% por 2,5 s, sem gastar nitro.
 - Bater perde o vácuo; sair antes da hora o esvazia. Não funciona devagar (abaixo de 55% da máxima) nem fora da pista.
+- Na ventania o vácuo não se forma: o que estava enchendo se perde. Dentro dos túneis, sem vento, ele funciona.
 - Só os jogadores usam. Em dois jogadores, um pode pegar o vácuo do outro.
 
 ## 2.4 Corrida
@@ -59,12 +60,14 @@ Cada mecânica traz: **o que observamos na referência** (só como inspiração 
 - **Checkpoints (no lugar de senhas):**
   - O jogo salva sozinho em `user://save_N.json` (3 slots) no início de cada região e depois de cada corrida.
   - O início da região é o checkpoint. Se o jogador não se classificar, volta a ele: mesmo dinheiro, upgrades e dano de quando a região começou.
+  - Repetir (opção REPETIR dos boxes): os estados já vencidos podem ser corridos de novo, com a mesma dificuldade e os mesmos prêmios. A campanha fica guardada onde parou; dinheiro, carros e upgrades são os mesmos nas duas, e não se classificar na repetição não tira nada. Ao voltar, o checkpoint da campanha passa a ter o dinheiro e as compras de agora. Com o último estado vencido, o save continua direto nessa tela. Código em `Replay` e `ReplayView`.
 
 ## 2.6 Economia e prêmios
 - Prêmio pelas posições 1º a 15º: $12.000, 9.000, 7.000, 5.500, 4.500, 3.800, 3.200, 2.700, 2.300, 2.000 (até o 10º, zona de classificação) e $1.000, 800, 600, 400, 200 do 11º ao 15º.
 - Começa com $5.000.
 - Reparo entre corridas: dano total custa $8.000 (proporcional). Sem dinheiro suficiente, conserta só o que der.
 - Moedas na pista: $500 cada (veja 2.3.1).
+- Atropelar um pedestre: multa de $2.000, descontada no resultado (o saldo não fica negativo). O carro cai para 45% da velocidade, sem dano, e na volta seguinte a ambulância socorre a pessoa ao lado da faixa. Na corrida rápida não há multa. Bichos continuam sempre escapando.
 
 ## 2.7 Upgrades (oficina)
 Entre corridas, na oficina. Tudo fica numa lista só (reparo, peças, pintura e voltar): cima/baixo escolhe e confirmar conserta ou compra o próximo nível, sempre um de cada vez.
@@ -93,17 +96,20 @@ Dados em `game/data/weather.json`; o clima de cada corrida sai dos pesos do tema
 | Sol | 100% / 88% | Névoa leve no horizonte |
 | Sol forte | 93% / 70% | Sol grande no céu, brilho quando a pista aponta para ele, cores quentes, miragens e ar tremendo ao longe |
 | Nublado | 100% / 88% | Céu cinza, cores um pouco apagadas |
-| Ventania | 100% / 88% | Céu empoeirado, folhas e poeira na tela; rajadas empurram os carros de leve para o lado |
+| Ventania | 100% / 88% | Céu empoeirado, folhas e poeira na tela; rajadas de lado, de frente ou pelas costas; não há vácuo |
+| Combinados | A do clima principal | Chuva, tempestade, neve ou sol forte com vento, e chuva com neblina |
 | Chuva | 62% / 95% | De garoa a chuva forte, céu escuro, neblina média; trovoada em metade das corridas |
 | Tempestade | 55% / 90% | De chuva forte a aguaceiro, raios e trovões, faróis acesos |
 | Neve | 55% / 82% | Flocos, campo branco, neblina clara |
 | Neblina | 95% / 88% | Visibilidade bem curta |
 | Noite | 100% / 88% | Céu estrelado, escuridão pela distância, faróis |
 
-- No campeonato, a tela da região mostra a **previsão** e o jogo monta sozinho o **pneu** certo para o clima: chuva em chuva, tempestade e neve; seco nos demais. Nos boxes, em PNEUS, o jogador pode trocar; a troca vale só para aquela corrida e a seguinte volta ao automático. Os níveis de upgrade de cada pneu multiplicam a aderência.
+- No campeonato, a tela da região mostra a **previsão** e o jogo monta sozinho o **pneu** certo para o clima: chuva em chuva, tempestade e neve; seco nos demais. Na OFICINA, na gaveta PNEUS, o jogador pode trocar, de graça; a troca vale só para aquela corrida e a seguinte volta ao automático. Os níveis de upgrade de cada pneu multiplicam a aderência.
 - A chuva muda de intensidade durante a corrida (campo `storm` do clima: faixa de 0 a 1 e chance de raios). Muda o que se vê e se ouve, não a aderência.
 - O sol forte (campo `heat` do clima) some se a corrida anoitece, mas o asfalto continua quente: a aderência não muda. Fora da pista o carro levanta mais poeira.
 - A escuridão da noite varia de corrida para corrida (campo `darkness` da noite em `game/data/time_of_day.json`): noite clara, noite e noite escura. Quanto mais escura, mais postes de energia iluminam a pista (`PowerLine`); a partir da noite escura, dos dois lados. Se o período muda durante a corrida, os postes acendem ao anoitecer e apagam ao amanhecer.
+- **Climas combinados** (campo `mix`: os climas que se somam, o principal primeiro): juntam as partículas, o vento e o sol, com a aderência do principal e a neblina mais densa. O que estiver escrito na própria entrada vale no lugar da soma. Sete corridas do campeonato largam com um deles: Recife e Santos (chuva e vento), São Luís e Joinville (tempestade e vento), Canoa Quebrada e Jericoacoara (sol forte e vento) e Morretes (chuva e neblina). No clima aleatório da corrida rápida, `mix_chance` diz a chance de o sorteado virar um combinado.
+- A ventania (campo `wind` do clima) sopra para um ponto fixo do mapa, sorteado a cada corrida. Como a pista vira, ela pega o carro de lado, de frente, por trás ou na diagonal conforme o trecho, e as folhas e a poeira mostram de onde vem. De lado, uma rajada forte leva o carro, em alta, até 0,28 meia largura de pista por segundo, e o volante corrige com folga. De frente, tira até 8% da velocidade máxima; pelas costas, dá até 5%. Vale para todos, menos dentro dos túneis.
 - Pouca aderência aumenta a força que empurra o carro para fora nas curvas e alonga a frenagem.
 - Os rivais sempre usam o pneu certo. Na corrida rápida, F4 troca o clima, F5 o horário e F6 força uma mudança de céu (atalhos de teste).
 
@@ -111,10 +117,11 @@ Dados em `game/data/weather.json`; o clima de cada corrida sai dos pesos do tema
 Regras em `change`, em `game/data/weather.json`; código em `SkyChange`.
 
 - Em 60% das corridas o céu muda **uma vez**, num ponto sorteado a cada largada, ao longo de 0,6 a 0,9 volta. O jogador mais adiantado comanda a mudança, que é igual para todos.
-- O que pode acontecer depende da largada: com sol, nublar, chover ou ventar; nublado, chover, ventar ou abrir; com chuva, neblina ou ventania, abrir; na tempestade, ela passar. O horário avança um período: de manhã o sol sobe, de dia entardece, à tarde anoitece e à noite amanhece.
-- O peso da chuva acompanha a parte de `rain` e `storm` nos climas do tema: onde nunca chove, não começa a chover. Nos boxes, PNEUS mostra a chance.
+- O que pode acontecer depende da largada: com sol, nublar, chover, ventar ou chover com vento; nublado, isso ou abrir; com chuva, abrir ou começar a ventar; com ventania, abrir ou começar a chover, com o vento soprando; nos climas com vento, ele também pode parar sozinho; na tempestade, ela passar. O horário avança um período: de manhã o sol sobe, de dia entardece, à tarde anoitece e à noite amanhece.
+- O peso da chuva acompanha a parte de `rain` e `storm` nos climas do tema: onde nunca chove, não começa a chover. Na OFICINA, a mecânica diz a chance na gaveta PNEUS.
 - Ninguém troca de pneu no meio da prova. Por isso, quando a chuva começa na corrida, só vale 70% da perda de aderência: o pneu de seco fica com 73% (e não 62%).
-- A terra vira lama fora da vista dos jogadores, e a chuva forte também alaga as ruas.
+- Quando a chuva para, o contrário: o pneu de chuva mantém a aderência que tinha no molhado (95%, e não os 88% do seco), a lama e os atoleiros voltam a ser terra fora da vista dos jogadores e a névoa se desfaz antes de o céu clarear de todo.
+- A terra vira lama fora da vista dos jogadores, e a chuva forte também alaga as ruas: a água sobe mais a cada volta e baixa se a chuva parar.
 
 ## 2.9 IA dos rivais
 - Cada rival tem perfil (velocidade, agressividade, consistência).

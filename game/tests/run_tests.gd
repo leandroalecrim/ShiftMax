@@ -8,6 +8,9 @@ const TEST_DIR := "res://tests"
 
 
 func _initialize() -> void:
+	# Os textos esperados estão em português, seja qual for o idioma da máquina.
+	root.get_node("Settings").language = Lang.DEFAULT
+	Lang.code = Lang.DEFAULT
 	var failures := 0
 	var total := 0
 	for file in DirAccess.get_files_at(TEST_DIR):

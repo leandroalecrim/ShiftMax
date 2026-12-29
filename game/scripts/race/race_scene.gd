@@ -16,7 +16,7 @@ const DIVIDER := 2
 const DIVIDER_COLOR := Color("101010")
 const PLAYER_NAMES: Array[String] = ["Jogador 1", "Jogador 2"]
 const MUSIC_FADE := 3.0  ## Duração da troca de música, em segundos.
-const SOAK_EVERY := 0.5  ## Segundos entre um trecho de terra encharcado e outro.
+const SOAK_EVERY := 0.5  ## Segundos entre um trecho de terra encharcado (ou seco) e outro.
 const SOAK_MARGIN := 8  ## Segmentos de folga além do que o jogador vê.
 const MAIN_MENU := "res://scenes/main_menu.tscn"
 const CHAMPIONSHIP := "res://scenes/championship.tscn"
@@ -38,6 +38,7 @@ var sky: SkyChange
 var forced_change := ""  ## Teste: mudança de céu certa, em vez do sorteio.
 var _beep := 0
 var _storm: RainStorm  ## Só existe quando chove em algum momento.
+var _flood_laps := 0.0  ## Voltas já contadas na subida da água.
 var _wind: WindGusts  ## Só existe quando venta em algum momento.
 var _sky_turned := false  ## Já avisou a mudança e trocou a música.
 var _soak_in := 0.0
@@ -81,6 +82,8 @@ func start_race() -> void:
 	sky = SkyChange.roll(theme, weather_id, period, race.laps, randi(), forced_change)
 	PowerLine.install(track, sky.period())
 	RoadBonus.install(track, champ)
+	if not track.crossings.is_empty():
+		Ambulance.prepare()
 	for i in count:
 		var name: String = Session.career.player_name if champ else PLAYER_NAMES[i]
 		var car_id := _car_id(i)
@@ -149,14 +152,19 @@ func _install_weather() -> void:
 	_soak_in = 0.0
 	_storm = RainStorm.for_weather(sky.rainy_weather(), randi())
 	_wind = WindGusts.new(randi()) if sky.has_wind() else null
+	if _wind:
+		_wind.set_track(track)
 	RoadSurface.dry(track)
 	track.flood = 0.0
+	_flood_laps = 0.0
 	if _storm:
+		Umbrella.prepare()
 		_storm.amount = sky.rain()
 		_storm.intensity *= _storm.amount
 		if Weather.is_wet(sky.from_weather):
 			RoadSurface.soak(track, track.segments.size())
 		RoadFlood.install(track, _storm.intensity)
+	Umbrella.install(track, sky.rain())
 
 
 ## Cidade (`place`), estado e etapa (`detail`), estado (`region`) e
@@ -166,14 +174,15 @@ func _race_info() -> Dictionary:
 	if Session.in_championship():
 		ref = [Session.career.region_index, Session.career.race_index]
 	if ref[0] < 0:
-		return {"place": "Circuito de Teste", "detail": "Corrida rápida", "region": "", "state": ""}
+		var place := Lang.t("Circuito de Teste")
+		return {"place": place, "detail": Lang.t("Corrida rápida"), "region": "", "state": ""}
 	var champ := Session.championship
 	var region := champ.region(ref[0])
-	var stage := [region.name, ref[1] + 1, champ.races_per_region()]
+	var stage := [Championship.label_of(region), ref[1] + 1, champ.races_per_region()]
 	return {
 		"place": champ.race(ref[0], ref[1]).name,
-		"detail": "%s - Corrida %d de %d" % stage,
-		"region": region.name,
+		"detail": Lang.t("%s - Corrida %d de %d") % stage,
+		"region": Championship.label_of(region),
 		"state": String(region.id),
 	}
 
@@ -348,24 +357,43 @@ func _update_race_audio() -> void:
 func _update_sky(delta: float) -> void:
 	if not sky.changes():
 		return
-	var length := track.length()
-	for p in players:
-		sky.advance(p.distance(length) / length)
+	sky.advance(_laps_done())
 	var now := sky.weather_now()
 	for r in race.racers:
 		r.car.set_weather(now)
 	if _storm:
 		_storm.amount = sky.rain()
+	Umbrella.step(track, sky.rain(), delta)
 	_soak_in -= delta
 	if sky.soaks() and _soak_in <= 0.0:
 		_soak_in = SOAK_EVERY
 		RoadSurface.soak(track, randi(), _out_of_sight)
+	elif sky.dries() and _soak_in <= 0.0:
+		_soak_in = SOAK_EVERY
+		RoadSurface.dry(track, _out_of_sight)
 	if not _sky_turned and sky.turned() and race.state == Race.State.RUNNING:
 		_sky_turned = true
 		if Audio.current_song != _next_song:
 			Audio.fade_to_music(_next_song, MUSIC_FADE)
 		for view in views:
 			view.sky_notice.announce(sky.icons())
+
+
+## A água das ruas sobe com as voltas do jogador mais adiantado.
+func _update_flood(delta: float) -> void:
+	var laps_done := maxf(_laps_done(), _flood_laps)
+	var ran := (laps_done - _flood_laps) / race.laps
+	_flood_laps = laps_done
+	RoadFlood.step(track, _storm.intensity, _storm.amount, ran, delta)
+
+
+## Voltas percorridas pelo jogador mais adiantado.
+func _laps_done() -> float:
+	var length := track.length()
+	var most := 0.0
+	for p in players:
+		most = maxf(most, p.distance(length) / length)
+	return most
 
 
 ## Se nenhum jogador vê o segmento [param index] agora.
@@ -378,14 +406,23 @@ func _out_of_sight(index: int) -> bool:
 	return true
 
 
-## O vento empurra todos os carros para o mesmo lado.
+## O vento desfaz o vácuo e pega cada carro conforme a direção da pista onde ele
+## está.
 func _update_wind(delta: float) -> void:
 	if _wind == null:
 		return
 	_wind.level = sky.wind()
 	_wind.step(delta)
 	for r in race.racers:
-		r.car.wind = _wind.push()
+		var from := _wind.local(track.find_segment(r.z(track.length())).index)
+		r.car.wind = from.x * _wind.gust()
+		r.car.wind_along = from.y * _wind.strength()
+		r.car.wind_level = _wind.level
+	if _storm:
+		var cars := PackedFloat32Array()
+		for p in players:
+			cars.append(p.z(track.length()))
+		Umbrella.blow(track, _wind, sky.rain(), cars, delta)
 
 
 func _car_id(player_index: int) -> String:
@@ -402,7 +439,8 @@ func _finish_championship_race() -> void:
 	var order := []
 	for r in race.standings():
 		order.append(r.name)
-	Session.record_race(order, players[0].car.damage, players[0].money)
+	var fine := players[0].people_hit * RoadCrossing.FINE
+	Session.record_race(order, players[0].car.damage, players[0].money, fine)
 	get_tree().change_scene_to_file(CHAMPIONSHIP)
 
 
@@ -436,7 +474,7 @@ func _process(delta: float) -> void:
 		return
 	if _storm:
 		_storm.step(delta)
-		RoadFlood.step(track, _storm.intensity, delta)
+		_update_flood(delta)
 	if _cutscene:
 		_cutscene.tick(delta)
 		if not _cutscene.finished():

@@ -89,7 +89,7 @@ func update_from(car: CarPhysics, braking: bool, delta: float) -> void:
 		if car.jolt_kind == RoadHazard.MANHOLE:
 			_rattle = 1.0
 		_big_jump = car.jolt_kind == RoadHazard.BUMP and car.jolt_power > SpeedBump.BIG_JUMP
-	if (car.jolted or car.crashed) and RoadDebris.KINDS.has(car.jolt_kind):
+	if (car.jolted or car.crashed) and RoadDebris.CHIPS.has(car.jolt_kind):
 		_hit_debris(car)
 	if car.patch == RoadHazard.WASHBOARD:
 		shake = WASHBOARD_SHAKE
@@ -319,12 +319,14 @@ func _draw_jump_shadow(size: Vector2) -> void:
 				)
 
 
-## Pedaços do que estava na pista; o que é leve sai voando inteiro.
+## Pedaços do que estava na pista; o que é leve sai voando inteiro e o
+## resto se desfaz em mais pedaços.
 func _hit_debris(car: CarPhysics) -> void:
 	var p := particles
 	var k := _particle_scale()
 	var chips: Array = RoadDebris.CHIPS[car.jolt_kind]
-	for i in 22:
+	var light := RoadDebris.is_light(car.jolt_kind)
+	for i in 22 if light else 44:
 		var out := p.randf_range(-1.0, 1.0)
 		p.emit(
 			_particle_base() + Vector2(out * 40.0, p.randf_range(-26, -2)) * k,
@@ -336,7 +338,7 @@ func _hit_debris(car: CarPhysics) -> void:
 			true,
 			330.0
 		)
-	if RoadDebris.KINDS[car.jolt_kind].light:
+	if light:
 		var side := -1.0 if p.chance(0.5) else 1.0
 		_thrown = {"kind": car.jolt_kind, "time": 0.0, "side": side}
 

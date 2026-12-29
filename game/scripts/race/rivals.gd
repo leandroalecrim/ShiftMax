@@ -52,11 +52,11 @@ static func home_of(pilot: String) -> String:
 
 
 static func style_name(entry: Dictionary) -> String:
-	return String(states().styles[entry.style].name)
+	return Lang.t(states().styles[entry.style].name)
 
 
 static func strength_name(entry: Dictionary) -> String:
-	return String(states().strengths[entry.strong])
+	return Lang.t(states().strengths[entry.strong])
 
 
 ## Grid do estado, do mais forte ao mais fraco, no formato de `rivals.json`.
@@ -133,7 +133,7 @@ static func conditions(race: Dictionary, weather_id: String, period: Dictionary)
 	if Weather.is_wet(weather_id):
 		out.append("rain")
 	for id: String in [Weather.HOT_SUN, "fog"]:
-		if weather_id == id:
+		if id in Weather.parts(weather_id):
 			out.append(id)
 	if weather_id == DayTime.NIGHT or DayTime.has_night(period):
 		out.append("night")

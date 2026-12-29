@@ -82,3 +82,30 @@ func test_ai_stays_on_road_in_snow() -> void:
 			break
 	assert_true(rival.finished, "IA completa a volta na neve")
 	assert_true(offroad < 60, "IA na pista na neve (%d quadros fora)" % offroad)
+
+
+func test_clima_combinado_soma_os_dois() -> void:
+	var rain := Weather.get_weather("rain")
+	var both := Weather.get_weather("rain_wind")
+	assert_eq([both.wind, both.particles, both.grip], [1.0, "rain", rain.grip])
+	assert_true(both.has("storm") and Weather.is_wet("rain_wind"))
+	var misty := Weather.get_weather("rain_fog")
+	assert_true(misty.fog.density > rain.fog.density and misty.grip == rain.grip)
+	assert_true(not rain.has("wind"), "o clima simples não muda")
+	assert_eq(Audio.mood_for("storm_wind", "day"), "storm")
+	assert_eq(
+		Rivals.conditions({}, "rain_fog", {"from": "day", "to": "day"}),
+		["rain", "fog"] as Array[String]
+	)
+
+
+func test_campeonato_tem_climas_combinados() -> void:
+	var champ := Championship.load_file()
+	var mixed := {}
+	for ri in champ.region_count():
+		for ki in champ.races_per_region():
+			var id := champ.weather_for(ri, ki)
+			assert_eq(id, champ.weather_for(ri, ki), "sempre o mesmo")
+			if Weather.parts(id).size() > 1:
+				mixed[id] = mixed.get(id, 0) + 1
+	assert_true(mixed.size() >= 4, "combinados: %s" % mixed)

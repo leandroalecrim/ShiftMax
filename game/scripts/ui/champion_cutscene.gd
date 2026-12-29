@@ -379,31 +379,32 @@ func _draw_trophy(ci: CanvasItem) -> void:
 
 
 func _draw_title(ci: CanvasItem, size: Vector2) -> void:
+	var title := Lang.t(TITLE)
 	if time < TITLE_AT:
 		return
-	var width := UiKit.text_width(TITLE, TITLE_SIZE)
+	var width := UiKit.text_width(title, TITLE_SIZE)
 	var font_size := TITLE_SIZE if width <= size.x - 8 else 16
-	width = UiKit.text_width(TITLE, font_size)
+	width = UiKit.text_width(title, font_size)
 	var x := floorf((size.x - width) / 2.0)
 	var base_y := 38.0 if font_size == TITLE_SIZE else 26.0
-	for i in TITLE.length():
-		var ch := TITLE[i]
+	for i in title.length():
+		var ch := title[i]
 		var start := TITLE_AT + i * LETTER_STEP
 		if time < start:
 			break
-		var lx := x + UiKit.text_width(TITLE.left(i), font_size)
+		var lx := x + UiKit.text_width(title.left(i), font_size)
 		var k := clampf((time - start) / LETTER_FALL, 0.0, 1.0)
 		# Cai de cima e quica uma vez.
 		var drop := (1.0 - k) * (1.0 - k) * -40.0 + sin(k * PI) * -3.0 * (1.0 - k)
 		var color := Color.WHITE.lerp(GOLD, k) if k < 1.0 else GOLD
 		if ch != " ":
 			UiKit.bold_outlined(ci, Vector2(lx, base_y + drop), ch, font_size, color)
-	if time >= TITLE_AT + TITLE.length() * LETTER_STEP + 0.3:
+	if time >= TITLE_AT + title.length() * LETTER_STEP + 0.3:
 		_center(ci, Vector2(size.x / 2, base_y + 14), _subtitle(), 9, UiKit.ICE)
 
 
 func _subtitle() -> String:
-	return "Você venceu os %d estados!" % championship.region_count()
+	return Lang.t("Você venceu os %d estados!") % championship.region_count()
 
 
 func stats() -> Array:
