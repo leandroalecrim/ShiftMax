@@ -396,10 +396,6 @@ func _draw_road_sign(full: Vector2) -> void:
 		t = clampf(_title_time / 0.7, 0.0, 1.0)
 	var logo_x := lerpf(-full.x, full.x / 2, 1.0 - pow(1.0 - t, 3.0))
 	UiKit.logo(self, logo_x, top + LOGO_Y)
-	var champ := Session.championship
-	var races := champ.region_count() * champ.races_per_region()
-	var line := Lang.t("%d ESTADOS   %d CORRIDAS") % [champ.region_count(), races]
-	UiKit.label(self, Vector2(logo_x + 24, top + LOGO_Y + 74), line, 8, UiKit.ICE, 0)
 	var bob := roundf(sin(_time * 9.0) * 0.6)
 	CarSprite.draw(
 		self,
