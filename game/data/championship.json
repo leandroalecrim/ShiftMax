@@ -1487,6 +1487,7 @@
 					"hilliness": 0.7,
 					"steep": [2, 0.8],
 					"laps": 2,
+					"landmarks": [["stone_market", 0.32]],
 					"surfaces": [["cobble", 2, 150]],
 					"hazards": [["fallen_branch", 1]]
 				},
@@ -1501,6 +1502,7 @@
 					"hilliness": 0.3,
 					"works": [["bridge", "cable", 190, "sea"]],
 					"laps": 4,
+					"landmarks": [["cacao_palace", 0.95]],
 					"hazards": [["pothole", 4], ["puddle", 3], ["tire_scrap", 2], ["fallen_branch", 1]]
 				},
 				{
@@ -1536,6 +1538,7 @@
 					"hilliness": 0.15,
 					"works": [["bridge", "beam", 240, "river"]],
 					"laps": 2,
+					"landmarks": [["goat_statue", 0.93]],
 					"hazards": [["donkey", 2], ["pothole", 4], ["speed_bump", 2], ["manhole_closed", 3], ["tire_scrap", 2]]
 				},
 				{
@@ -1549,6 +1552,7 @@
 					"length": 1600,
 					"hilliness": 0.4,
 					"laps": 3,
+					"landmarks": [["giant_couscous", 0.9]],
 					"hazards": [["pothole", 6], ["donkey", 1], ["speed_bump", 3], ["stray_dog", 2], ["manhole_closed", 3], ["market_crate", 3]]
 				},
 				{
@@ -1574,6 +1578,7 @@
 					"hilliness": 0.22,
 					"works": [["bridge", "beam", 150, "river_dark"], ["tunnel", "city", 130]],
 					"laps": 4,
+					"landmarks": [["dome_tower", 0.87]],
 					"streets": [3, 280],
 					"hazards": [["puddle", 5], ["pothole", 3], ["speed_bump", 1], ["manhole", 3], ["stray_dog", 1], ["manhole_closed", 3], ["old_sofa", 1], ["traffic_cone", 1]]
 				}
@@ -1596,6 +1601,7 @@
 					"hilliness": 0.6,
 					"steep": [2, 0.75],
 					"laps": 4,
+					"landmarks": [["cordel_stall", 0.82]],
 					"hazards": [["donkey", 3], ["pothole", 3], ["tire_scrap", 2]]
 				},
 				{
@@ -1622,6 +1628,7 @@
 					"hilliness": 0.15,
 					"works": [["bridge", "beam", 180, "sea"]],
 					"laps": 2,
+					"landmarks": [["old_lighthouse", 0.82]],
 					"streets": [2, 300],
 					"hazards": [["pothole", 4], ["sand_drift", 2], ["speed_bump", 2], ["manhole", 2], ["roadwork", 1], ["manhole_closed", 3], ["traffic_cone", 2], ["market_crate", 1]]
 				},
@@ -1655,6 +1662,7 @@
 					"length": 1700,
 					"hilliness": 0.45,
 					"laps": 5,
+					"landmarks": [["buriti_craft_hut", 0.62]],
 					"hazards": [["sand_drift", 7], ["pothole", 3]]
 				},
 				{
@@ -1667,6 +1675,7 @@
 					"hilliness": 0.4,
 					"works": [["bridge", "beam", 150, "sea"]],
 					"laps": 2,
+					"landmarks": [["gargoyle_fountain", 0.33]],
 					"surfaces": [["cobble", 1, 200]],
 					"streets": [2, 280],
 					"hazards": [["pothole", 6], ["puddle", 3], ["speed_bump", 1], ["manhole", 2], ["stray_dog", 2], ["manhole_closed", 3], ["market_crate", 1], ["old_sofa", 1]]
@@ -1682,6 +1691,7 @@
 					"hilliness": 0.2,
 					"works": [["bridge", "beam", 240, "river_muddy"]],
 					"laps": 4,
+					"landmarks": [["babassu_shed", 0.91]],
 					"hazards": [["pothole", 6], ["mud", 4], ["speed_bump", 2], ["stray_dog", 1], ["manhole_closed", 3], ["tire_scrap", 2]]
 				},
 				{
@@ -1733,6 +1743,7 @@
 					"hilliness": 0.75,
 					"steep": [2, 0.8],
 					"laps": 4,
+					"landmarks": [["filigree_workshop", 0.63]],
 					"surfaces": [["dirt", 2, 240]],
 					"hazards": [["pothole", 5], ["zebu", 1], ["washboard", 2]]
 				},
@@ -1745,6 +1756,7 @@
 					"length": 1700,
 					"hilliness": 0.6,
 					"laps": 2,
+					"landmarks": [["golden_grass_shop", 0.95]],
 					"surfaces": [["sand"]],
 					"hazards": [["sand_drift", 8]]
 				},
@@ -1781,6 +1793,7 @@
 					"hilliness": 0.35,
 					"works": [["bridge", "steel", 200, "river_muddy"]],
 					"laps": 2,
+					"landmarks": [["nut_monument", 0.95]],
 					"surfaces": [["red_dirt", 2, 320]],
 					"hazards": [["mud", 5], ["zebu", 2], ["pothole", 4], ["washboard", 2]]
 				},
@@ -1793,6 +1806,7 @@
 					"length": 1700,
 					"hilliness": 0.25,
 					"laps": 4,
+					"landmarks": [["iron_lighthouse", 0.93]],
 					"surfaces": [["sand", 2, 260]],
 					"hazards": [["sand_drift", 4]]
 				},
@@ -1822,6 +1836,7 @@
 					"length": 1700,
 					"hilliness": 0.4,
 					"laps": 3,
+					"landmarks": [["jade_frog", 0.35]],
 					"surfaces": [["red_dirt", 2, 280]],
 					"hazards": [["mud", 3], ["pothole", 5], ["washboard", 2]]
 				}
@@ -1858,6 +1873,7 @@
 					"hilliness": 0.25,
 					"works": [["bridge", "beam", 200, "river_dark"]],
 					"laps": 4,
+					"landmarks": [["fiber_racks", 0.93]],
 					"surfaces": [["red_dirt", 1, 260]],
 					"hazards": [["mud", 5], ["puddle", 4], ["pothole", 4]]
 				},
@@ -1873,6 +1889,7 @@
 					"hilliness": 0.5,
 					"steep": [2, 0.7],
 					"laps": 2,
+					"landmarks": [["orange_bird", 0.56]],
 					"hazards": [["pothole", 6], ["mud", 3], ["fallen_branch", 2]]
 				},
 				{
@@ -1886,6 +1903,7 @@
 					"hilliness": 0.4,
 					"works": [["bridge", "cable", 200, "river_dark"]],
 					"laps": 3,
+					"landmarks": [["iron_market", 0.83]],
 					"streets": [3, 280],
 					"hazards": [["puddle", 5], ["pothole", 5], ["speed_bump", 1], ["manhole", 3], ["roadwork", 1], ["manhole_closed", 3], ["market_crate", 1], ["traffic_cone", 1]]
 				}
@@ -1907,6 +1925,7 @@
 					"length": 1700,
 					"hilliness": 0.2,
 					"laps": 3,
+					"landmarks": [["crop_duster", 0.9]],
 					"surfaces": [["red_dirt", 1, 300]],
 					"hazards": [["grain", 6], ["mud", 2], ["tire_scrap", 3]]
 				},
@@ -1934,6 +1953,7 @@
 					"hilliness": 0.6,
 					"steep": [2, 0.85],
 					"laps": 4,
+					"landmarks": [["mushroom_rock", 0.93]],
 					"hazards": [["pothole", 2], ["landslide", 2], ["fallen_branch", 1], ["tire_scrap", 1]]
 				},
 				{
@@ -1970,6 +1990,7 @@
 					"hilliness": 0.2,
 					"works": [["bridge", "beam", 260, "river"]],
 					"laps": 5,
+					"landmarks": [["deco_clock", 0.84]],
 					"hazards": [["anteater", 2], ["capybara", 2], ["tire_scrap", 3]]
 				},
 				{
@@ -1983,6 +2004,7 @@
 					"length": 1800,
 					"hilliness": 0.4,
 					"laps": 2,
+					"landmarks": [["river_fort", 0.93]],
 					"surfaces": [["dirt", 2, 320], ["wood", 5, 16]],
 					"hazards": [["anteater", 2], ["capybara", 2], ["caiman", 1], ["washboard", 2], ["pothole", 2]]
 				},
@@ -2048,6 +2070,7 @@
 					"length": 1800,
 					"hilliness": 0.35,
 					"laps": 5,
+					"landmarks": [["giant_bucket", 0.37]],
 					"hazards": [["pothole", 4], ["anteater", 1], ["tire_scrap", 2]]
 				},
 				{
@@ -2061,6 +2084,7 @@
 					"hilliness": 0.7,
 					"steep": [2, 0.8],
 					"laps": 2,
+					"landmarks": [["deco_cinema", 0.44]],
 					"surfaces": [["cobble", 3, 190]],
 					"hazards": [["puddle", 2]]
 				},
@@ -2075,6 +2099,7 @@
 					"hilliness": 0.3,
 					"works": [["tunnel", "city", 130]],
 					"laps": 3,
+					"landmarks": [["deco_clock_tower", 0.83]],
 					"streets": [3, 280],
 					"hazards": [["pothole", 4], ["grain", 2], ["speed_bump", 2], ["manhole", 2], ["roadwork", 1], ["manhole_closed", 3], ["traffic_cone", 2], ["old_sofa", 1]]
 				}
@@ -2098,6 +2123,7 @@
 					"steep": [2, 0.75],
 					"works": [["bridge", "beam", 200, "river"]],
 					"laps": 4,
+					"landmarks": [["canyon_lookout", 0.95]],
 					"hazards": [["pothole", 2], ["landslide", 2], ["tire_scrap", 2]]
 				},
 				{
@@ -2125,6 +2151,7 @@
 					"hilliness": 0.8,
 					"steep": [4, 1.0],
 					"laps": 2,
+					"landmarks": [["gold_mine", 0.78]],
 					"surfaces": [["cobble", 4, 230]],
 					"hazards": [["landslide", 1], ["market_crate", 1]]
 				},
@@ -2161,6 +2188,7 @@
 					"length": 1900,
 					"hilliness": 0.3,
 					"laps": 4,
+					"landmarks": [["net_canoe", 0.93]],
 					"hazards": [["sand_drift", 5]]
 				},
 				{
@@ -2172,6 +2200,7 @@
 					"length": 1900,
 					"hilliness": 0.3,
 					"laps": 2,
+					"landmarks": [["horse_cart", 0.66]],
 					"surfaces": [["cobble", 2, 200]],
 					"hazards": [["puddle", 4], ["landslide", 1], ["fallen_branch", 1]]
 				},
@@ -2236,6 +2265,7 @@
 					"length": 2000,
 					"hilliness": 0.35,
 					"laps": 3,
+					"landmarks": [["water_tower", 0.89]],
 					"surfaces": [["red_dirt", 1, 240]],
 					"hazards": [["capybara", 3], ["speed_bump", 2], ["roadwork", 1], ["manhole_closed", 3], ["tire_scrap", 3]]
 				},
@@ -2250,6 +2280,7 @@
 					"hilliness": 0.15,
 					"works": [["tunnel", "hill", 190]],
 					"laps": 4,
+					"landmarks": [["open_tram", 0.7]],
 					"streets": [2, 260],
 					"hazards": [["puddle", 5], ["sand_drift", 2], ["grain", 2], ["speed_bump", 1], ["manhole", 2], ["manhole_closed", 3], ["tire_scrap", 1], ["traffic_cone", 1]]
 				},
@@ -2299,6 +2330,7 @@
 					"hilliness": 0.35,
 					"works": [["bridge", "beam", 150, "river"]],
 					"laps": 6,
+					"landmarks": [["coffee_cup", 0.93]],
 					"surfaces": [["red_dirt", 2, 300]],
 					"hazards": [["grain", 3], ["speed_bump", 2], ["stray_dog", 1], ["manhole_closed", 3], ["tire_scrap", 2], ["washboard", 1], ["pothole", 2]]
 				},
@@ -2328,6 +2360,7 @@
 					"hilliness": 0.3,
 					"works": [["tunnel", "city", 130]],
 					"laps": 3,
+					"landmarks": [["book_lighthouse", 0.23]],
 					"streets": [2, 300],
 					"hazards": [["capybara", 3], ["pothole", 2], ["speed_bump", 2], ["roadwork", 1], ["manhole_closed", 3], ["traffic_cone", 2]]
 				}
@@ -2390,6 +2423,7 @@
 					"hilliness": 0.4,
 					"works": [["bridge", "beam", 200, "sea"], ["tunnel", "hill", 150]],
 					"laps": 3,
+					"landmarks": [["giant_oyster", 0.27]],
 					"streets": [2, 280],
 					"hazards": [["sand_drift", 4], ["capybara", 1], ["speed_bump", 2], ["manhole", 1], ["manhole_closed", 3], ["traffic_cone", 1]]
 				}
@@ -2410,6 +2444,7 @@
 					"length": 2000,
 					"hilliness": 0.4,
 					"laps": 4,
+					"landmarks": [["swing_bridge", 0.89]],
 					"hazards": [["sand_drift", 4], ["fallen_branch", 1]]
 				},
 				{
@@ -2423,6 +2458,7 @@
 					"hilliness": 0.25,
 					"works": [["bridge", "beam", 180, "river_dark"]],
 					"laps": 6,
+					"landmarks": [["iron_fountain", 0.95]],
 					"surfaces": [["dirt", 1, 280]],
 					"hazards": [["hereford", 3], ["capybara", 2], ["washboard", 1], ["pothole", 2]]
 				},
