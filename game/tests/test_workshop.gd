@@ -40,7 +40,9 @@ func test_falas_e_nomes_cabem_na_tela_4_3() -> void:
 			"Está tudo em ordem aqui",
 			"Melhor que isso não tem",
 			"Com esse saldo não dá",
-			"Boa corrida!"
+			"Boa corrida!",
+			"Chance de chover: %d%%",
+			"Pode parar de chover: %d%%"
 		]
 	)
 	var view := _view()
@@ -49,7 +51,8 @@ func test_falas_e_nomes_cabem_na_tela_4_3() -> void:
 	for code: String in Lang.NAMES:
 		Lang.code = code
 		for text: String in texts:
-			assert_true(UiKit.text_width(text, 8) <= room, "%s: %s" % [code, text])
+			var said := Lang.t(text).replace("%d%%", "100%")
+			assert_true(UiKit.text_width(said, 8) <= room, "%s: %s" % [code, text])
 		for id in view.menu.rows:
 			var end := 11 + UiKit.text_width(view.menu.row_name(id), 8)
 			var limit := GarageView.PIPS_X if id != GarageMenu.PAINT else 120.0
@@ -60,7 +63,7 @@ func test_falas_e_nomes_cabem_na_tela_4_3() -> void:
 func test_toda_peca_tem_lugar_marcado_no_carro() -> void:
 	var car := Rect2(-Workshop.CAR_ANCHOR, Workshop.CAR_SIZE)
 	for car_id in Cars.ids():
-		for part in Upgrades.load_file().ids() + [GarageMenu.REPAIR]:
+		for part in Upgrades.load_file().ids() + [GarageMenu.REPAIR, GarageMenu.TIRES]:
 			var spots := Workshop.spots(car_id, part)
 			assert_true(not spots.is_empty(), "%s sem lugar" % part)
 			for spot in spots:
@@ -69,11 +72,11 @@ func test_toda_peca_tem_lugar_marcado_no_carro() -> void:
 
 func test_clique_na_gaveta_e_no_botao() -> void:
 	var view := _view(20000)
-	view._row_rects.assign([Rect2(9, 36, 144, 17), Rect2(9, 55, 144, 17)])
+	view._row_rects.assign([Rect2(9, 36, 144, 15), Rect2(9, 53, 144, 15)])
 	view._action_rect = Rect2(165, 190, 143, 19)
 	assert_eq(view.click(Vector2(20, 60)), GarageMenu.Result.NONE)
-	assert_eq(view.menu.row, 1)
-	assert_eq(view.click(Vector2(200, 200)), GarageMenu.Result.DONE)
+	assert_eq(view.menu.row_id(), GarageMenu.TIRES)
+	assert_eq(view.click(Vector2(200, 200)), GarageMenu.Result.SWAPPED)
 
 
 func test_arte_da_oficina_bate_com_as_medidas() -> void:

@@ -135,7 +135,7 @@ func test_oficina_compra_direto_da_lista() -> void:
 	var menu := _garage(20000)
 	assert_eq(menu.row_id(), GarageMenu.REPAIR, "começa no reparo")
 	assert_eq(_press(menu, "ui_accept"), GarageMenu.Result.DENIED, "carro inteiro")
-	_press(menu, "ui_down")
+	menu.select(menu.rows.find("engine"))
 	assert_eq(menu.row_id(), "engine")
 	assert_eq(menu.action(), ["COMPRAR $20.000", true])
 	assert_eq(_press(menu, "ui_accept"), GarageMenu.Result.DONE)
@@ -160,7 +160,20 @@ func test_oficina_lista_da_a_volta_e_sai() -> void:
 	assert_eq(menu.row_id(), GarageMenu.REPAIR)
 	assert_eq(_press(menu, "ui_cancel"), GarageMenu.Result.BACK)
 	menu.handle(InputEventKey.new(), Vector2i.DOWN)
-	assert_eq(menu.row_id(), "engine", "WASD também anda")
+	assert_eq(menu.row_id(), GarageMenu.TIRES, "WASD também anda")
+
+
+func test_oficina_troca_o_pneu_de_graca() -> void:
+	var menu := _garage()
+	menu.select(menu.rows.find(GarageMenu.TIRES))
+	var automatic := menu.rain_tires()
+	assert_eq(automatic, Weather.is_wet(menu.weather()), "começa no pneu do clima")
+	assert_eq(_press(menu, "ui_accept"), GarageMenu.Result.SWAPPED)
+	assert_true(menu.tires_swapped and menu.rain_tires() != automatic)
+	assert_eq(_press(menu, "ui_left"), GarageMenu.Result.SWAPPED, "esquerda também troca")
+	assert_eq(menu.rain_tires(), automatic)
+	assert_eq(menu.career.money, 0)
+	assert_true(menu.change_odds() >= 0.0 and menu.change_odds() <= 1.0)
 
 
 func test_oficina_conserta_o_que_o_dinheiro_paga() -> void:
