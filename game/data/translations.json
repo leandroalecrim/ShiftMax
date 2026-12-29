@@ -263,5 +263,13 @@
 	"ESTADOS": {"en": "STATES", "es": "ESTADOS"},
 	"SALDO FINAL": {"en": "FINAL CASH", "es": "SALDO FINAL"},
 	"FIM DE CAMPANHA": {"en": "END OF THE ROAD", "es": "FIN DE CAMPAÑA"},
-	"%s: %s LUGAR": {"en": "%s: %s PLACE", "es": "%s: %s PUESTO"}
+	"%s: %s LUGAR": {"en": "%s: %s PLACE", "es": "%s: %s PUESTO"},
+	"REPETIR": {"en": "REPLAY", "es": "REPETIR"},
+	"REPETIÇÃO": {"en": "REPLAY", "es": "REPETICIÓN"},
+	"REPETIR CAMPEONATO": {"en": "REPLAY CHAMPIONSHIP", "es": "REPETIR CAMPEONATO"},
+	"VOLTAR À CAMPANHA": {"en": "BACK TO CAMPAIGN", "es": "VOLVER A LA CAMPAÑA"},
+	"MENU PRINCIPAL": {"en": "MAIN MENU", "es": "MENÚ PRINCIPAL"},
+	"Conclua este estado na campanha": {"en": "Complete this state in the campaign", "es": "Completa este estado en la campaña"},
+	"para poder repetir.": {"en": "to be able to replay it.", "es": "para poder repetirlo."},
+	"Dinheiro e upgrades mantidos.": {"en": "Money and upgrades are kept.", "es": "Conservas el dinero y las mejoras."}
 }

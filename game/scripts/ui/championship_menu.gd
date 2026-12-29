@@ -4,7 +4,8 @@ extends Control
 ## [NewCarCutscene]), resultado, classificação, pódio da região
 ## ([PodiumCutscene]) ou fim de campanha ([CampaignEndCutscene], quando não se
 ## classifica), fim de região (com a viagem ao próximo estado, [TravelCutscene]),
-## adversários do estado ([RivalsView]) e a cena de campeão ([ChampionCutscene]).
+## adversários do estado ([RivalsView]), escolha de um estado vencido para
+## repetir ([ReplayView]) e a cena de campeão ([ChampionCutscene]).
 ##
 ## Cima/baixo (setas ou WASD) escolhe, esquerda/direita alterna, Enter/Start/A
 ## confirma e Esc/B volta. Nos boxes e na oficina o mouse também serve. Todo
@@ -26,6 +27,7 @@ enum Screen {
 	TRAVEL,
 	RIVALS,
 	CHAMPION,
+	REPLAY,
 }
 
 const RACE := "res://scenes/race.tscn"
@@ -48,12 +50,13 @@ const LOT_FLOORS := {
 	Screen.PITS: 152.0,
 	Screen.HUB: 73.0,
 }
-const PIT_OPTIONS: Array[String] = ["CORRER", "OFICINA", "CARROS", "RIVAIS", "SAIR"]
+const PIT_OPTIONS: Array[String] = ["CORRER", "OFICINA", "CARROS", "RIVAIS", "REPETIR", "SAIR"]
 const PIT_GARAGE := 1
 const PIT_DEALER := 2
 const PIT_RIVALS := 3
-const PIT_EXIT := 4
-const PIT_ARROWS: Array[String] = ["up", "tune", "right", "right", "exit"]
+const PIT_REPLAY := 4
+const PIT_EXIT := 5
+const PIT_ARROWS: Array[String] = ["up", "tune", "right", "right", "right", "exit"]
 const PIT_BAR := Vector2(150, 20)  ## Tamanho das placas dos boxes.
 const PIT_STEP := 27.0  ## Distância vertical entre as placas.
 const PIT_TOP := 44.0
@@ -66,6 +69,7 @@ const REDRAWN := [
 	Screen.RESULT,
 	Screen.STANDINGS,
 	Screen.RIVALS,
+	Screen.REPLAY,
 ]
 ## WASD também navega nos menus do campeonato (setas já vêm em ui_*).
 const WASD := {
@@ -78,6 +82,7 @@ var slot_new_game := false  ## No slot com save: false = continuar, true = novo.
 var region_qualified := false
 var region_place := 0
 var region_name := ""
+var replayed := ""  ## Estado repetido que acabou de terminar; vazio na campanha.
 var picker: CarPicker
 var garage: GarageMenu
 var garage_view: GarageView
@@ -149,13 +154,16 @@ func _close_region() -> void:
 	region_name = Championship.label_of(Session.current_region())
 	region_place = c.player_region_place()
 	region_qualified = c.is_qualified(Session.championship)
+	replayed = String(Session.current_region().id) if Replay.active(c) else ""
 	if region_qualified:
 		podium = PodiumCutscene.new(c, Session.championship)
-	else:
+	elif replayed.is_empty():
 		campaign_end = CampaignEndCutscene.new(c, Session.championship)
 	Session.close_region()
 	if region_qualified:
 		_go(Screen.PODIUM)
+	elif not replayed.is_empty():
+		_go(Screen.REGION_END)
 	else:
 		_go(Screen.CAMPAIGN_END)
 
@@ -221,7 +229,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_dealer_input(event)
 		_mark_handled()
 		return
-	if event is InputEventMouse and screen in [Screen.PITS, Screen.GARAGE]:
+	if event is InputEventMouse and screen in [Screen.PITS, Screen.GARAGE, Screen.REPLAY]:
 		if _mouse(event):
 			_mark_handled()
 		return
@@ -242,6 +250,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		if screen == Screen.SLOTS and selected < CareerState.SLOT_COUNT:
 			slot_new_game = not slot_new_game
 			queue_redraw()
+		elif screen == Screen.REPLAY:
+			var left := event.is_action_pressed("ui_left") or dir == Vector2i.LEFT
+			selected = ReplayView.step(selected, Vector2i.LEFT if left else Vector2i.RIGHT)
 	else:
 		return
 	_mark_handled()
@@ -255,7 +266,7 @@ func _gui_input(event: InputEvent) -> void:
 
 ## Mouse nas telas que o aceitam. Devolve true se o evento foi usado.
 func _mouse(event: InputEventMouse) -> bool:
-	if screen == Screen.PITS:
+	if screen in [Screen.PITS, Screen.REPLAY]:
 		return _pit_mouse(event)
 	var button := event as InputEventMouseButton
 	if screen != Screen.GARAGE or button == null or not button.pressed:
@@ -277,8 +288,8 @@ static func _wasd(event: InputEvent) -> Vector2i:
 	return Vector2i.ZERO
 
 
-## Mouse nos boxes: passar por cima escolhe, clicar confirma. Devolve
-## true se o evento caiu num botão.
+## Mouse nos boxes e na escolha do estado a repetir: passar por cima
+## escolhe, clicar confirma. Devolve true se o evento caiu num botão.
 func _pit_mouse(event: InputEventMouse) -> bool:
 	var at := get_local_mouse_position() - _content_offset
 	for i in _pit_rects.size():
@@ -300,6 +311,9 @@ func _pit_mouse(event: InputEventMouse) -> bool:
 
 
 func _move(dir: int) -> void:
+	if screen == Screen.REPLAY:
+		selected = ReplayView.step(selected, Vector2i(0, dir))
+		return
 	var count := 0
 	match screen:
 		Screen.SLOTS:
@@ -319,7 +333,10 @@ func _confirm() -> void:
 				_back()
 			elif CareerState.has_save(selected) and not slot_new_game:
 				Session.continue_career(selected)
-				_go_hub_or_region_end()
+				if Session.career.champion:
+					_go(Screen.REPLAY)  # A cena de campeão só passa na conquista.
+				else:
+					_go_hub_or_region_end()
 			else:
 				_new_slot = selected
 				picker = CarPicker.new(1, Cars.DEFAULT_ID, Settings.manual_gearbox[0])
@@ -339,6 +356,8 @@ func _confirm() -> void:
 				PIT_RIVALS:
 					_go(Screen.RIVALS)
 					_from_pits = true
+				PIT_REPLAY:
+					_go(Screen.REPLAY)
 				PIT_EXIT:
 					_exit_to_menu()
 		Screen.HUB:
@@ -355,7 +374,10 @@ func _confirm() -> void:
 		Screen.CAMPAIGN_END:
 			_advance_campaign_end()
 		Screen.REGION_END:
-			if region_qualified and not Session.career.champion:
+			if not replayed.is_empty():
+				replayed = ""
+				_go(Screen.REPLAY)
+			elif region_qualified and not Session.career.champion:
 				_go(Screen.TRAVEL)
 			else:
 				_go_hub_or_region_end()
@@ -368,9 +390,35 @@ func _confirm() -> void:
 			_leave_rivals()
 		Screen.CHAMPION:
 			if cutscene.finished():
-				_exit_to_menu()
+				_go(Screen.REPLAY)
 			else:
 				cutscene.skip()
+		Screen.REPLAY:
+			_confirm_replay()
+
+
+## Estado vencido: começa a repetição. Botão de baixo: volta à campanha, aos
+## boxes ou, com a campanha terminada, ao menu principal.
+func _confirm_replay() -> void:
+	var c := Session.career
+	if selected < c.route.size():
+		if Replay.start(c, Session.championship, c.route[selected]):
+			_save_replay()
+			_go(Screen.RIVALS)
+		else:
+			Audio.play("beep", 0.6)
+	elif ReplayView.returns_to_campaign(c):
+		Replay.stop(c)
+		_save_replay()
+		_go(Screen.PITS)
+	else:
+		_back()
+
+
+func _save_replay() -> void:
+	Session.last_result = {}
+	Session.tires_swapped = false
+	Session.career.save()
 
 
 func _back() -> void:
@@ -379,6 +427,12 @@ func _back() -> void:
 			_go(Screen.PITS)
 		Screen.PODIUM, Screen.TRAVEL, Screen.CAMPAIGN_END, Screen.RIVALS:
 			_confirm()
+		Screen.REPLAY:
+			if Session.career.champion:
+				_exit_to_menu()
+			else:
+				_go(Screen.PITS)
+				selected = PIT_REPLAY
 		Screen.SLOTS, Screen.PITS:
 			_exit_to_menu()
 
@@ -546,6 +600,8 @@ func _draw() -> void:
 			travel.draw(self, size)
 		Screen.CHAMPION:
 			cutscene.draw(self, size)
+		Screen.REPLAY:
+			_pit_rects = ReplayView.draw(self, size, Session.career, Session.championship, selected)
 	UiKit.end_content(self)
 	if screen == Screen.CHAMPION:
 		cutscene.draw_front(self, full)
@@ -600,6 +656,8 @@ func _draw_hub(size: Vector2) -> void:
 	_draw_panorama(Rect2(0, 0, get_viewport_rect().size.x, 72))
 	draw_set_transform(_content_offset)
 	var region_label := Lang.t("ESTADO %d/%d") % [champ.stage_of(c) + 1, champ.region_count()]
+	if Replay.active(c):
+		region_label = Lang.t("REPETIÇÃO")
 	PixelFont.draw_outlined(self, Vector2(6, 11), region_label, 8, UiKit.WHITE)
 	PixelFont.draw_outlined(self, Vector2(size.x - 6, 11), money(c.money), 8, UiKit.GOOD, 1)
 	var dmg := Lang.t("DANO %d%%") % roundi(c.damage * 100)
@@ -853,8 +911,12 @@ func result_status() -> String:
 func _draw_region_end(size: Vector2) -> void:
 	var c := Session.career
 	var lines: Array[String] = [Lang.t("%s lugar - %s") % [Lang.ordinal(region_place), region_name]]
-	if not region_qualified:
-		var top := Session.championship.qualify_position()
+	var top := Session.championship.qualify_position()
+	if not replayed.is_empty():
+		if not region_qualified:
+			lines.append(Lang.t("Precisa ficar entre os %d primeiros.") % top)
+		lines.append("Dinheiro e upgrades mantidos.")
+	elif not region_qualified:
 		lines.append(Lang.t("Precisa ficar entre os %d primeiros.") % top)
 		lines.append("Voltando ao início do estado, com o")
 		lines.append("dinheiro e os upgrades de antes.")
@@ -884,6 +946,9 @@ func _draw_map_backdrop(full: Vector2) -> void:
 		here -= 1
 	var done := c.route.slice(0, here + (1 if region_qualified else 0))
 	var id := c.route[here]
+	if not replayed.is_empty():
+		done = Replay.states(c, Session.championship)
+		id = replayed
 	BrazilMap.draw(self, full, BrazilMap.center(id), done, id, _screen_time)
 	var dark := 1.0 - clampf(_screen_time / MAP_FADE, 0.0, 1.0)
 	if dark > 0.0:

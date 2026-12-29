@@ -60,6 +60,7 @@ Cada mecânica traz: **o que observamos na referência** (só como inspiração 
 - **Checkpoints (no lugar de senhas):**
   - O jogo salva sozinho em `user://save_N.json` (3 slots) no início de cada região e depois de cada corrida.
   - O início da região é o checkpoint. Se o jogador não se classificar, volta a ele: mesmo dinheiro, upgrades e dano de quando a região começou.
+  - Repetir (opção REPETIR dos boxes): os estados já vencidos podem ser corridos de novo, com a mesma dificuldade e os mesmos prêmios. A campanha fica guardada onde parou; dinheiro, carros e upgrades são os mesmos nas duas, e não se classificar na repetição não tira nada. Ao voltar, o checkpoint da campanha passa a ter o dinheiro e as compras de agora. Com o último estado vencido, o save continua direto nessa tela. Código em `Replay` e `ReplayView`.
 
 ## 2.6 Economia e prêmios
 - Prêmio pelas posições 1º a 15º: $12.000, 9.000, 7.000, 5.500, 4.500, 3.800, 3.200, 2.700, 2.300, 2.000 (até o 10º, zona de classificação) e $1.000, 800, 600, 400, 200 do 11º ao 15º.
