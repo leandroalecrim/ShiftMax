@@ -131,12 +131,7 @@ static func _arrive(track: Track, rescue: Dictionary) -> void:
 	seg.scenery.append({"type": TYPE, "offset": rescue.side * X, "hit": WIDTH, "rescue": true})
 	var before := track.segments[rescue.index - CONE_BEFORE]
 	before.scenery.append(
-		{
-			"type": "traffic_cone",
-			"offset": rescue.side * CONE_AT,
-			"hit": CONE_WIDTH,
-			"rescue": true
-		}
+		{"type": "traffic_cone", "offset": rescue.side * CONE_AT, "hit": CONE_WIDTH, "rescue": true}
 	)
 
 
