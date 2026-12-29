@@ -249,6 +249,9 @@ static func draw_people(road: RoadRenderer, item: Dictionary, px_per_unit: float
 		if ground > item.clip + 1.0:
 			continue
 		var x: float = item.p1.x + item.p1.w * person.x
+		if person.has("flight"):
+			var from: float = item.p1.x + item.p1.w * person.flight.x
+			Umbrella.draw_flight(road, person, from, ground, px_per_unit)
 		if Umbrella.is_out(person):
 			Umbrella.draw_person(road, person, x, ground, px_per_unit)
 			continue
