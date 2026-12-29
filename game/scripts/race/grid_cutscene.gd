@@ -71,7 +71,7 @@ static func condition_text(
 	if weather_id == DayTime.NIGHT:
 		weather_id = Weather.CLEAR
 	if weather_id in Weather.SUNNY and period_id == DayTime.NIGHT:
-		return "%s - Céu limpo" % when
+		return Lang.t("%s - Céu limpo") % when
 	if period_id == DayTime.NIGHT:
 		weather_id = Weather.without_sun(weather_id)
 	return "%s - %s" % [when, Weather.display_name(weather_id)]

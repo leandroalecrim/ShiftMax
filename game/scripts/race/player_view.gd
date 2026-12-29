@@ -397,7 +397,7 @@ func _map_dots(length: float) -> Array:
 		if r.is_player:
 			number += 1
 			dot.kind = MiniMap.Kind.ME if r == racer else MiniMap.Kind.PLAYER
-			dot.label = "J%d" % number
+			dot.label = Lang.t("J%d") % number
 		elif r == leader:
 			dot.kind = MiniMap.Kind.LEADER
 			dot.label = RaceOverlay.ordinal(1)

@@ -565,7 +565,7 @@ func _draw_steam(ci: CanvasItem, nose: Vector2) -> void:
 
 
 func subtitle() -> String:
-	return "%s: %dº LUGAR" % [region_name.to_upper(), region_place]
+	return Lang.t("%s: %s LUGAR") % [region_name.to_upper(), Lang.ordinal(region_place).to_upper()]
 
 
 func draw(ci: CanvasItem, size: Vector2) -> void:
@@ -581,9 +581,10 @@ func draw(ci: CanvasItem, size: Vector2) -> void:
 
 
 func _draw_title(ci: CanvasItem, size: Vector2) -> void:
-	var font_size := 32 if UiKit.text_width(TITLE, 32) <= size.x - 8 else 16
-	var x := floorf((size.x - UiKit.text_width(TITLE, font_size)) / 2.0)
-	var shown := mini(TITLE.length(), int((time - TITLE_AT) / LETTER_STEP) + 1)
-	UiKit.bold_outlined(ci, Vector2(x, 38), TITLE.left(shown), font_size, UiKit.ACCENT)
-	if shown == TITLE.length():
+	var title := Lang.t(TITLE)
+	var font_size := 32 if UiKit.text_width(title, 32) <= size.x - 8 else 16
+	var x := floorf((size.x - UiKit.text_width(title, font_size)) / 2.0)
+	var shown := mini(title.length(), int((time - TITLE_AT) / LETTER_STEP) + 1)
+	UiKit.bold_outlined(ci, Vector2(x, 38), title.left(shown), font_size, UiKit.ACCENT)
+	if shown == title.length():
 		PixelFont.draw_outlined(ci, Vector2(size.x / 2, 54), subtitle(), 8, UiKit.ICE, 0)

@@ -51,7 +51,7 @@ func row_name(id: String) -> String:
 			return "PINTURA"
 		BACK:
 			return "VOLTAR"
-	return String(catalog.category(id).name).replace(" de ", " ").to_upper()
+	return Lang.t(String(catalog.category(id).name)).replace(" de ", " ").to_upper()
 
 
 ## Preço da próxima compra da linha [param id]; -1 se não há o que comprar.
@@ -86,9 +86,9 @@ func action() -> Array:
 	if id == REPAIR and career.money > 0:
 		cost = mini(cost, career.money)
 	if cost > career.money:
-		return ["FALTAM %s" % CarPicker.money(cost - career.money), false]
+		return [Lang.t("FALTAM %s") % CarPicker.money(cost - career.money), false]
 	var verb: String = {REPAIR: "REPARAR", PAINT: "PINTAR"}.get(id, "COMPRAR")
-	return ["%s %s" % [verb, CarPicker.money(cost) if cost > 0 else "GRÁTIS"], true]
+	return ["%s %s" % [Lang.t(verb), CarPicker.money(cost) if cost > 0 else Lang.t("GRÁTIS")], true]
 
 
 ## Trata teclado, controle e botões de toque. [param dir] é a direção de WASD.

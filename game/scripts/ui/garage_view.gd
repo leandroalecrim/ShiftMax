@@ -89,7 +89,7 @@ static func effect(catalog: Upgrades, id: String, level: int) -> String:
 	var value := catalog.value(id, level)
 	match id:
 		"nitro":
-			return "%d cargas" % int(value)
+			return Lang.t("%d cargas") % int(value)
 		"body":
 			return "-%d%%" % roundi(value * 100.0) if value > 0.0 else "0%"
 	var gain := roundi((value - 1.0) * 100.0)
@@ -268,7 +268,11 @@ func _draw_info(
 	var y := rect.position.y
 	var name := menu.row_name(menu.row_id())
 	var big := UiKit.text_width(name, 16) <= rect.size.x - 14
-	UiKit.label(ci, Vector2(x, y + 17), name, 16 if big else 8, UiKit.ICE)
+	var names := _wrap(name, INF if big else rect.size.x - 14)
+	for i in names.size():
+		# Nome comprido na placa estreita: duas linhas miúdas.
+		var at := Vector2(x, y + (17 if names.size() == 1 else 11 + i * 9))
+		UiKit.label(ci, at, names[i], 16 if big else 8, UiKit.ICE)
 	ci.draw_rect(Rect2(x, y + 22, rect.size.x - 16, 1), UiKit.ICE)
 	UiKit.label(ci, Vector2(x, y + 35), title, 8, UiKit.ICE)
 	# Na tela 4:3 a placa é estreita: o valor desce e a explicação sai.
@@ -287,7 +291,7 @@ func _draw_info(
 		line += 13
 	if narrow:
 		return
-	for part in _wrap(String(HINTS.get(menu.row_id(), "")), rect.size.x - 14):
+	for part in _wrap(Lang.t(String(HINTS.get(menu.row_id(), ""))), rect.size.x - 14):
 		UiKit.label(ci, Vector2(x, line), part, 8, UiKit.MIST)
 		line += 10
 
@@ -313,9 +317,10 @@ func _draw_part(ci: CanvasItem, info: Rect2) -> void:
 	var levels := str(level) if next == level else "%d→%d" % [level, next]
 	var gain := effect(menu.catalog, id, level)
 	if next != level:
-		gain = "%s → %s" % [gain.trim_suffix(" cargas"), effect(menu.catalog, id, next)]
-		gain = gain.trim_suffix(" cargas")
-	_draw_info(ci, info, "NÍVEL", levels, gain, String(STATS.get(id, "")))
+		var unit := Lang.t("%d cargas").trim_prefix("%d")
+		gain = "%s → %s" % [gain.trim_suffix(unit), effect(menu.catalog, id, next)]
+		gain = gain.trim_suffix(unit)
+	_draw_info(ci, info, "NÍVEL", levels, gain, Lang.t(String(STATS.get(id, ""))))
 
 
 ## Pintura: a cartela de cores na placa ao lado; o carro no losango e o de

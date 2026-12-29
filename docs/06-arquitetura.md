@@ -25,6 +25,7 @@
 ## Decisões iniciais
 - Resolução interna 320×224 com escala inteira; filtro *nearest*. Na definição alta (`PixelDetail`), só a corrida é desenhada com 2 ou 3 pixels por pixel do jogo, numa SubViewport maior; HUD, menus e cenas continuam na resolução interna.
 - Simulação em `_physics_process` a 60 Hz; renderização da estrada desacoplada da física.
+- Textos em português no código e nos dados, traduzidos na tela por `Lang` (veja `docs/08-idiomas.md`).
 - Dados de jogo (pistas, carros, preços) em arquivos de dados, nunca hardcoded.
 - Registro de decisões em `docs/adr/` (Architecture Decision Records) a partir do M1.
 

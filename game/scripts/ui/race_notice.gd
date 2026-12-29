@@ -71,7 +71,7 @@ func _check_lap(race: Race, racer: Racer) -> void:
 	if racer.lap <= _lap:
 		return
 	_lap = racer.lap
-	var text := "ÚLTIMA VOLTA" if _lap == race.laps else "VOLTA %d COMPLETA" % (_lap - 1)
+	var text := "ÚLTIMA VOLTA" if _lap == race.laps else Lang.t("VOLTA %d COMPLETA") % (_lap - 1)
 	_show(Kind.LAP, text, RaceOverlay.format_time(racer.last_lap_time), LAP_TIME)
 
 

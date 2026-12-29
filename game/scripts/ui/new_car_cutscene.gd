@@ -146,7 +146,7 @@ func stats() -> Array:
 	var rows := []
 	for stat: Array in CarPicker.STATS:
 		var value := float(car.get(stat[1], 1.0))
-		rows.append([String(stat[0]).to_upper(), clampf((value - 0.8) / 0.4, 0.05, 1.0)])
+		rows.append([Lang.t(stat[0]).to_upper(), clampf((value - 0.8) / 0.4, 0.05, 1.0)])
 	return rows
 
 

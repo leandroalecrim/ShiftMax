@@ -52,11 +52,11 @@ static func home_of(pilot: String) -> String:
 
 
 static func style_name(entry: Dictionary) -> String:
-	return String(states().styles[entry.style].name)
+	return Lang.t(states().styles[entry.style].name)
 
 
 static func strength_name(entry: Dictionary) -> String:
-	return String(states().strengths[entry.strong])
+	return Lang.t(states().strengths[entry.strong])
 
 
 ## Grid do estado, do mais forte ao mais fraco, no formato de `rivals.json`.

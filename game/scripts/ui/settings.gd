@@ -4,6 +4,7 @@ extends Node
 const PATH := "user://settings.json"
 const BUSES: Array[String] = ["Music", "SFX"]
 
+var language := "pt"  ## Idioma dos textos (veja [Lang]).
 var music_volume := 0.7  ## 0 a 1.
 var sfx_volume := 0.8
 var manual_gearbox: Array[bool] = [false, false]  ## Por jogador.
@@ -23,6 +24,7 @@ var pad_bindings := {"1": {}, "2": {}}
 func _ready() -> void:
 	PixelFont.install()
 	_ensure_buses()
+	language = Lang.system_code()
 	load_settings()
 	apply()
 
@@ -36,6 +38,8 @@ func load_settings() -> void:
 
 
 func from_dict(d: Dictionary) -> void:
+	var code := String(d.get("language", language))
+	language = code if Lang.NAMES.has(code) else language
 	music_volume = clampf(float(d.get("music_volume", music_volume)), 0.0, 1.0)
 	sfx_volume = clampf(float(d.get("sfx_volume", sfx_volume)), 0.0, 1.0)
 	var gears: Array = d.get("manual_gearbox", [])
@@ -65,6 +69,7 @@ static func _bindings(raw: Variant) -> Dictionary:
 
 func to_dict() -> Dictionary:
 	return {
+		"language": language,
 		"music_volume": music_volume,
 		"sfx_volume": sfx_volume,
 		"manual_gearbox": manual_gearbox.duplicate(),
@@ -97,8 +102,9 @@ func save() -> void:
 		f.store_string(JSON.stringify(to_dict(), "\t"))
 
 
-## Aplica volume, vibração e tela cheia.
+## Aplica idioma, volume, vibração e tela cheia.
 func apply() -> void:
+	Lang.code = language
 	_set_bus_volume("Music", music_volume)
 	_set_bus_volume("SFX", sfx_volume)
 	InputSetup.rumble_enabled = rumble

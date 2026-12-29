@@ -168,13 +168,14 @@ func _race_info() -> Dictionary:
 	if Session.in_championship():
 		ref = [Session.career.region_index, Session.career.race_index]
 	if ref[0] < 0:
-		return {"place": "Circuito de Teste", "detail": "Corrida rápida", "region": "", "state": ""}
+		var place := Lang.t("Circuito de Teste")
+		return {"place": place, "detail": Lang.t("Corrida rápida"), "region": "", "state": ""}
 	var champ := Session.championship
 	var region := champ.region(ref[0])
 	var stage := [Championship.label_of(region), ref[1] + 1, champ.races_per_region()]
 	return {
 		"place": champ.race(ref[0], ref[1]).name,
-		"detail": "%s - Corrida %d de %d" % stage,
+		"detail": Lang.t("%s - Corrida %d de %d") % stage,
 		"region": Championship.label_of(region),
 		"state": String(region.id),
 	}

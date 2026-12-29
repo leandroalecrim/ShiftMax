@@ -97,7 +97,7 @@ static func get_weather(id: String) -> Dictionary:
 
 
 static func display_name(id: String) -> String:
-	return String(get_weather(id).get("name", id))
+	return Lang.t(String(get_weather(id).get("name", id)))
 
 
 static func is_wet(id: String) -> bool:
