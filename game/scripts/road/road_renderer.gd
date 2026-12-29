@@ -205,6 +205,10 @@ func set_time_blend(t: float) -> void:
 		_lit_palette[key] = (a.lit[key] as Color).lerp(b.lit[key], u)
 	fog_color = (a.fog_color as Color).lerp(b.fog_color, u)
 	fog_density = lerpf(a.fog_density, b.fog_density, u)
+	if b.fog_density < a.fog_density and b.fog_density > 0.0:
+		# Ao abrir, a névoa se desfaz logo. Em linha reta ela ainda seria densa
+		# com o céu já claro, como um paredão branco.
+		fog_density = a.fog_density * pow(b.fog_density / a.fog_density, u)
 	sprite_dim = lerpf(a.sprite_dim, b.sprite_dim, u)
 	heat = lerpf(a.heat, b.heat, u)
 	night_level = lerpf(a.night, b.night, u)

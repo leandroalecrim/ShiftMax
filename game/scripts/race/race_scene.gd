@@ -16,7 +16,7 @@ const DIVIDER := 2
 const DIVIDER_COLOR := Color("101010")
 const PLAYER_NAMES: Array[String] = ["Jogador 1", "Jogador 2"]
 const MUSIC_FADE := 3.0  ## Duração da troca de música, em segundos.
-const SOAK_EVERY := 0.5  ## Segundos entre um trecho de terra encharcado e outro.
+const SOAK_EVERY := 0.5  ## Segundos entre um trecho de terra encharcado (ou seco) e outro.
 const SOAK_MARGIN := 8  ## Segmentos de folga além do que o jogador vê.
 const MAIN_MENU := "res://scenes/main_menu.tscn"
 const CHAMPIONSHIP := "res://scenes/championship.tscn"
@@ -149,6 +149,8 @@ func _install_weather() -> void:
 	_soak_in = 0.0
 	_storm = RainStorm.for_weather(sky.rainy_weather(), randi())
 	_wind = WindGusts.new(randi()) if sky.has_wind() else null
+	if _wind:
+		_wind.set_track(track)
 	RoadSurface.dry(track)
 	track.flood = 0.0
 	if _storm:
@@ -360,6 +362,9 @@ func _update_sky(delta: float) -> void:
 	if sky.soaks() and _soak_in <= 0.0:
 		_soak_in = SOAK_EVERY
 		RoadSurface.soak(track, randi(), _out_of_sight)
+	elif sky.dries() and _soak_in <= 0.0:
+		_soak_in = SOAK_EVERY
+		RoadSurface.dry(track, _out_of_sight)
 	if not _sky_turned and sky.turned() and race.state == Race.State.RUNNING:
 		_sky_turned = true
 		if Audio.current_song != _next_song:
@@ -378,14 +383,18 @@ func _out_of_sight(index: int) -> bool:
 	return true
 
 
-## O vento empurra todos os carros para o mesmo lado.
+## O vento desfaz o vácuo e pega cada carro conforme a direção da pista onde ele
+## está.
 func _update_wind(delta: float) -> void:
 	if _wind == null:
 		return
 	_wind.level = sky.wind()
 	_wind.step(delta)
 	for r in race.racers:
-		r.car.wind = _wind.push()
+		var from := _wind.local(track.find_segment(r.z(track.length())).index)
+		r.car.wind = from.x * _wind.gust()
+		r.car.wind_along = from.y * _wind.strength()
+		r.car.wind_level = _wind.level
 
 
 func _car_id(player_index: int) -> String:

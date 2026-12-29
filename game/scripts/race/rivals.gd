@@ -133,7 +133,7 @@ static func conditions(race: Dictionary, weather_id: String, period: Dictionary)
 	if Weather.is_wet(weather_id):
 		out.append("rain")
 	for id: String in [Weather.HOT_SUN, "fog"]:
-		if weather_id == id:
+		if id in Weather.parts(weather_id):
 			out.append(id)
 	if weather_id == DayTime.NIGHT or DayTime.has_night(period):
 		out.append("night")

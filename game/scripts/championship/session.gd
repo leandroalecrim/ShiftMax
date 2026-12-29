@@ -139,6 +139,7 @@ func quick_resolve_weather() -> String:
 		return quick_weather
 	var ref := quick_track_ref(quick_track)
 	if ref[0] >= 0:
-		return Weather.pick(championship.theme_for(ref[0], ref[1]).get("weather", []), randi())
+		var weights: Array = championship.theme_for(ref[0], ref[1]).get("weather", [])
+		return Weather.mix_in(Weather.pick(weights, randi()), randi())
 	var ids := Weather.ids()
 	return ids[randi() % ids.size()]

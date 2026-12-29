@@ -639,8 +639,14 @@ func _draw_hub(size: Vector2) -> void:
 		draw_rect(Rect2(name_x + i * 14, 116, 10, 3), color)
 	# Clima e pneus.
 	var weather := Session.current_weather()
+	# O nome de um clima combinado ocupa as duas linhas da caixa.
+	var words := Weather.display_name(weather).split(" e ")
+	var mixed := words.size() > 1
 	_info_box(
-		Rect2(left + 116, 171, 90, 30), "CLIMA", "w_" + weather, Weather.display_name(weather)
+		Rect2(left + 116, 171, 90, 30),
+		words[0] if mixed else "CLIMA",
+		"w_" + weather,
+		"e " + words[1] if mixed else words[0]
 	)
 	var rain := Session.uses_rain_tires()
 	var tire_icon := "wet_tires" if rain else "dry_tires"
@@ -673,8 +679,10 @@ func _draw_pits(size: Vector2) -> void:
 	UiKit.label(self, Vector2(x, 79), "Corrida %d/%d" % [c.race_index + 1, races], 8, UiKit.YELLOW)
 	draw_rect(Rect2(board.position.x + 9, 88, board.size.x - 18, 1), TEXT)
 	var weather := Session.current_weather()
+	# O nome de um clima combinado não cabe ao lado do rótulo.
 	var rows := [
-		["CLIMA", Weather.display_name(weather)], ["DANO", "%d%%" % roundi(c.damage * 100)]
+		["CLIMA" if Weather.parts(weather).size() == 1 else "", Weather.display_name(weather)],
+		["DANO", "%d%%" % roundi(c.damage * 100)]
 	]
 	for i in rows.size():
 		var y := 101.0 + i * 12
@@ -710,7 +718,8 @@ func _change_forecast() -> String:
 	if Weather.is_wet(weather):
 		var stops := float(odds.get("open", 0.0)) + float(odds.get("ease", 0.0))
 		return "Chance de a chuva parar: %d%%" % roundi(stops * 100)
-	return "Chance de chover na corrida: %d%%" % roundi(float(odds.get("rain", 0.0)) * 100)
+	var starts := float(odds.get("rain", 0.0)) + float(odds.get("squall", 0.0))
+	return "Chance de chover na corrida: %d%%" % roundi(starts * 100)
 
 
 ## Caixa com título, ícone 24x24 e legenda.

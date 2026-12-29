@@ -5,6 +5,8 @@ extends RefCounted
 ## Atrás do rival, [member charge] enche em [constant FILL_TIME] segundos e o
 ## carro já é puxado de leve. Com o vácuo cheio, sair de trás solta o embalo
 ## por [constant BOOST_TIME] segundos. Bater no rival perde tudo.
+## Na ventania ([member CarPhysics.windswept]) o vento de lado espalha o ar: o
+## vácuo não enche, e o que já estava cheio se perde sem embalo.
 ## Só os jogadores usam.
 
 const RANGE := 24.0 * Track.SEGMENT_LENGTH  ## Distância máxima até o carro da frente.
@@ -28,12 +30,12 @@ func update(me: Racer, racers: Array[Racer], track_length: float, dt: float) -> 
 	if car.crashed or car.is_tumbling():
 		charge = 0.0
 		car.draft_time = 0.0
-	leader = _find_leader(me, racers, track_length)
+	leader = null if car.windswept else _find_leader(me, racers, track_length)
 	if leader:
 		if charge < 1.0:
 			charge = minf(charge + dt / FILL_TIME, 1.0)
 			ready_count += 1 if charge >= 1.0 else 0
-	elif is_ready():
+	elif is_ready() and not car.windswept:
 		charge = 0.0
 		car.draft_time = BOOST_TIME
 		car.draft_count += 1

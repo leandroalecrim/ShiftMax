@@ -207,6 +207,9 @@ func refresh(delta: float) -> void:
 	car_view.update_from(car, racer.braking, delta)
 	weather_fx.speed_factor = car.speed_percent()
 	wind_fx.speed_factor = car.speed_percent()
+	wind_fx.turn_to(seg.index, delta)
+	wind_fx.wet = 1.0 if car_view.snow else _sky.wetness()
+	weather_fx.wind = wind_fx.side()
 	var running := race.state != Race.State.COUNTDOWN
 	engine_sound.update_from(car, running, racer.throttle, racer.braking, delta)
 	hud.update_from(car, car.nitro_capacity)
@@ -287,6 +290,7 @@ func render(delta: float, alpha: float) -> void:
 	weather_fx.shelter = indoor
 	weather_fx.modulate.a = 1.0 - indoor
 	wind_fx.modulate.a = 1.0 - indoor
+	wind_fx.center = road.vanishing_point() / PixelDetail.factor
 	hot_sun.modulate.a = 1.0 - indoor
 	shimmer.visible = shimmer.visible and indoor <= 0.0
 	weather_fx.step(delta)

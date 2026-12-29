@@ -184,8 +184,16 @@ def mix(a, b, t):
     return tuple(round(p + (q - p) * t) for p, q in zip(a, b))
 
 
+# Climas combinados: o ícone do principal, com vento ou neblina embaixo.
+MIXES = {
+    "rain_wind": ("rain", "wind"), "storm_wind": ("storm", "wind"), "snow_wind": ("snow", "wind"),
+    "hot_sun_wind": ("hot_sun", "wind"), "rain_fog": ("rain", "fog"),
+}
+
+
 def weather_icon(c, w, period=""):
     n = 24
+    w, extra = MIXES.get(w, (w, ""))
     sky = {
         "clear": "3f8fe8", "hot_sun": "f0a040", "cloudy": "6f9cc8", "rain": "5a6b80", "storm": "353d4c",
         "snow": "8fa6bf", "fog": "9aa4ad", "night": "141c3d", "windy": "9a9a86",
@@ -259,6 +267,16 @@ def weather_icon(c, w, period=""):
     if w == "fog":
         for i, y in enumerate((7, 11, 15)):
             c.rect(3 + i * 2, y, 20 - i, y + 1, hexc("e4e8ec"))
+    if extra == "wind":
+        gust = hexc("f4f0e2")
+        for x0, x1, y in ((2, 9, 16), (4, 16, 20)):
+            c.line(x0, y, x1, y, gust)
+            for dx, dy in ((1, 1), (2, 2), (1, 3), (0, 3)):
+                c.set(x1 + dx, y - dy, gust)
+            c.line(x0, y + 1, x1, y + 1, hexc("56606e"))
+    if extra == "fog":
+        for i, y in enumerate((17, 20)):
+            c.rect(2 + i * 3, y, 18 + i * 3, y + 1, hexc("e4e8ec"))
     # moldura
     for i in range(n):
         for p in ((i, 0), (i, n - 1), (0, i), (n - 1, i)):
@@ -272,6 +290,11 @@ ICONS = [
 ] + [
     f"w_{w}+{period}"
     for w in ("cloudy", "rain", "storm", "snow", "fog", "windy")
+    for period in ("morning", "afternoon", "night")
+] + [f"w_{w}" for w in MIXES] + [
+    # O sol forte com vento só existe de dia: depois vira ventania.
+    f"w_{w}+{period}"
+    for w in MIXES if w != "hot_sun_wind"
     for period in ("morning", "afternoon", "night")
 ]
 

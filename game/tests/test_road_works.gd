@@ -154,11 +154,13 @@ func test_wind_does_not_push_inside_a_tunnel() -> void:
 		var track := _tube(kind)
 		var car := CarPhysics.new()
 		car.wind = 1.0
+		car.wind_level = 1.0
 		car.position = 140.0 * Track.SEGMENT_LENGTH
 		car.speed = CarPhysics.MAX_SPEED * 0.8
 		for i in 10:
 			car.update(DT, CarInput.new(), track, PLAYER_Z)
 		drift[kind] = car.x
+		assert_eq(car.windswept, kind == RoadWorks.BRIDGE, "vácuo só no túnel")
 	assert_near(drift[RoadWorks.TUNNEL], 0.0, 0.0001, "o túnel protege do vento")
 	assert_true(drift[RoadWorks.BRIDGE] > 0.0, "a ponte não protege")
 

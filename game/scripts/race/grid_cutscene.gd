@@ -72,12 +72,16 @@ static func condition_text(
 		weather_id = Weather.CLEAR
 	if weather_id in Weather.SUNNY and period_id == DayTime.NIGHT:
 		return "%s - Céu limpo" % when
+	if period_id == DayTime.NIGHT:
+		weather_id = Weather.without_sun(weather_id)
 	return "%s - %s" % [when, Weather.display_name(weather_id)]
 
 
 static func icon_for(weather_id: String, period_id: String) -> String:
 	if weather_id in Weather.SUNNY and period_id == DayTime.NIGHT:
 		return "w_" + DayTime.NIGHT
+	if period_id == DayTime.NIGHT:
+		weather_id = Weather.without_sun(weather_id)
 	return "w_" + weather_id
 
 

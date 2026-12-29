@@ -115,3 +115,36 @@ func test_vento_aparece_atras_do_rival_e_some() -> void:
 		fx.update_from(race.racers[0].slipstream, DT)
 	assert_eq(fx.level, 0.0)
 	fx.node.free()
+
+
+func test_ventania_nao_deixa_o_vacuo_encher() -> void:
+	var race := _race(10)
+	var me := race.racers[0]
+	me.car.windswept = true
+	_follow(race, Slipstream.FILL_TIME * 2.0)
+	assert_eq(me.slipstream.charge, 0.0)
+	assert_eq(me.slipstream.leader, null)
+	assert_eq(me.car.draft, 1.0)
+
+
+func test_ventania_leva_o_vacuo_cheio_sem_embalo() -> void:
+	var race := _race(10)
+	var me := race.racers[0]
+	_follow(race, Slipstream.FILL_TIME + 0.1)
+	assert_true(me.slipstream.is_ready())
+	me.car.windswept = true
+	_follow(race, Slipstream.DRAIN_TIME + 0.1)
+	assert_eq(me.slipstream.charge, 0.0)
+	assert_eq(me.car.draft_count, 0)
+	me.car.windswept = false
+	_follow(race, Slipstream.FILL_TIME + 0.1)
+	assert_true(me.slipstream.is_ready(), "sem vento, volta a encher")
+
+
+func test_vento_fraco_nao_desfaz_o_vacuo() -> void:
+	var track := _race(10).track
+	var car := CarPhysics.new()
+	for case: Array in [[0.0, false], [0.3, false], [1.0, true]]:
+		car.wind_level = case[0]
+		car.update(DT, CarInput.new(), track, 0.0)
+		assert_eq(car.windswept, case[1], str(case))

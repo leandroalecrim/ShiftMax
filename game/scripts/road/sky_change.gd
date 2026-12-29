@@ -19,6 +19,7 @@ const SOAK_IN := Vector2(0.45, 1.0)
 const RAIN_OUT := Vector2(0.0, 0.55)
 const DRY_OUT := Vector2(0.35, 1.0)
 const WET_FROM := 0.15  ## Chão molhado a partir deste tanto de [method wetness].
+const DRY_FROM := 0.6  ## A lama começa a secar abaixo deste tanto de [method wetness].
 const EVEN_SHARE := 0.5  ## Peso da chuva numa pista sem climas no tema.
 
 var kind := ""  ## Chave de `kinds` ("" = nada muda).
@@ -49,7 +50,7 @@ static func odds(
 		):
 			continue
 		var weight := float(entry.weight)
-		if id == "rain":
+		if _rains(_target(entry, weather)) > _rains(weather):
 			weight *= _rain_share(theme)
 		if weight > 0.0:
 			out[id] = weight
@@ -94,10 +95,15 @@ static func roll(
 func _plan(id: String, laps: int, rng: RandomNumberGenerator) -> void:
 	var rules := Weather.change_rules()
 	kind = id
-	to_weather = String(rules.kinds[id].get("weather", from_weather))
+	to_weather = _target(rules.kinds[id], from_weather)
 	to_period = String(rules.kinds[id].get("period", from_period))
 	span = minf(rng.randf_range(rules.laps[0], rules.laps[1]), laps - FIRST - 0.1)
 	start = rng.randf_range(FIRST, maxf(FIRST, laps - span - TAIL))
+
+
+## Clima a que a mudança [param entry] leva quem larga com [param weather].
+static func _target(entry: Dictionary, weather: String) -> String:
+	return String(entry.get("to", {}).get(weather, entry.get("weather", weather)))
 
 
 ## O clima "noite" é o período da noite com céu limpo.
@@ -146,10 +152,9 @@ func icons() -> Array[String]:
 static func icon_for(weather_id: String, period_id: String) -> String:
 	if period_id == DayTime.DAY:
 		return "w_" + weather_id
-	if weather_id in Weather.SUNNY:
-		weather_id = Weather.CLEAR
-		if period_id == DayTime.NIGHT:
-			return "w_" + DayTime.NIGHT
+	weather_id = Weather.without_sun(weather_id)
+	if weather_id == Weather.CLEAR and period_id == DayTime.NIGHT:
+		return "w_" + DayTime.NIGHT
 	return "w_%s+%s" % [weather_id, period_id]
 
 
@@ -194,6 +199,11 @@ func soaks() -> bool:
 	return is_wet() and _rains(from_weather) == 0.0
 
 
+## A chuva parou no meio da corrida e a lama já volta a ser terra.
+func dries() -> bool:
+	return _rains(from_weather) > 0.0 and wetness() < DRY_FROM
+
+
 func has_wind() -> bool:
 	return _winds(from_weather) > 0.0 or _winds(to_weather) > 0.0
 
@@ -205,7 +215,8 @@ func wind() -> float:
 
 ## A aderência de agora, no formato de [method CarPhysics.set_weather]. Quando a
 ## chuva começa no meio da corrida ninguém pode trocar de pneu, então só uma
-## parte da perda vale (`grip` nas regras).
+## parte da perda vale (`grip` nas regras). E, quando para, o pneu de chuva não
+## perde aderência no chão que seca.
 func weather_now() -> Dictionary:
 	var from: Dictionary = Weather.get_weather(from_weather).grip
 	var to: Dictionary = Weather.get_weather(to_weather).grip
@@ -215,6 +226,8 @@ func weather_now() -> Dictionary:
 		t = wetness() if was_dry else 1.0 - wetness()
 	if was_dry and _rains(to_weather) > 0.0:
 		t *= float(Weather.change_rules().grip)
+	elif not was_dry and _rains(to_weather) == 0.0:
+		to.rain = maxf(to.rain, from.rain)
 	return {"grip": {"dry": lerpf(from.dry, to.dry, t), "rain": lerpf(from.rain, to.rain, t)}}
 
 
