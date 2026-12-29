@@ -104,7 +104,7 @@ Cada corrida de `championship.json` pode ter dois campos com o que é típico da
 - **Montes de areia** (`SandDune`): o `dune` do cenário não para o carro; tira de 15% a 50% da velocidade, conforme quanto pegou, e fica desfeito até o fim da corrida.
 - **Aquaplanagem**: acima de 60% da máxima, a `puddle` faz o carro escorregar de leve para o lado e tira parte do volante por cerca de 0,7 s. Os pneus de chuva cortam um quarto do efeito.
 - **Pintura das faixas** (`RoadPaint`): também não tem campo. Cada linha é sorteada em trechos de 18 a 60 segmentos: boa, desbotada, falhada, torta ou repintada fora do lugar, com os pesos de `STATES`. Em cima dos remendos não há pintura. Só muda o visual.
-- **Remendos** (`RoadPatches`): não têm campo. São sorteados pela semente em todo trecho de asfalto, com mais deles nas ruas de cidade e nas corridas com mais `pothole`. Só mudam o visual.
+- **Remendos** (`RoadPatches`): não têm campo. São sorteados pela semente em todo trecho de asfalto, muitos nas ruas de cidade (`street`), poucos fora delas, e mais nas corridas com mais `pothole`. Só mudam o visual.
 
 ## Ruas de cidade
 
