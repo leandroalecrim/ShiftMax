@@ -315,15 +315,11 @@ static func draw(
 		ci.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
 	var dest := Rect2(cx - w / 2.0, bottom - h, w, h)
 	if TYPES[type].get("shadow", false) and w >= 3.0:
-		_shadow(ci, cx, bottom, w)
+		draw_shadow(ci, cx, bottom, w)
 	if flip:
 		dest.size.x = -w  # Largura negativa espelha sem mudar o lugar.
 	var src: Rect2 = _regions.get(pose, _regions[type])
-	ci.draw_texture_rect_region(atlas[0], dest, src)
-	if Tint.amount > 0.0:
-		var fog := Tint.color
-		fog.a = CarSprite.safe_alpha(Tint.amount)
-		ci.draw_texture_rect_region(atlas[1], dest, src, fog)
+	stamp(ci, atlas, dest, src)
 	# Luzes ficam acesas mesmo na neblina e na noite.
 	match type:
 		"lamp":
@@ -338,8 +334,17 @@ static func draw(
 			_draw_pole_lamp(ci, cx, bottom, w, h, flip)
 
 
+## Um pedaço de [param sheet] (veja [method load_sheet]) com a neblina e a noite por cima.
+static func stamp(ci: CanvasItem, sheet: Array, dest: Rect2, src: Rect2) -> void:
+	ci.draw_texture_rect_region(sheet[0], dest, src)
+	if Tint.amount > 0.0:
+		var fog := Tint.color
+		fog.a = CarSprite.safe_alpha(Tint.amount)
+		ci.draw_texture_rect_region(sheet[1], dest, src, fog)
+
+
 ## Sombra oval no chão, um pouco deslocada para a direita (luz da esquerda).
-static func _shadow(ci: CanvasItem, cx: float, bottom: float, w: float) -> void:
+static func draw_shadow(ci: CanvasItem, cx: float, bottom: float, w: float) -> void:
 	var pts := PackedVector2Array()
 	var rx := w * 0.62
 	var ry := maxf(1.0, w * 0.09)
@@ -440,17 +445,21 @@ static func prepare(track: Track) -> void:
 
 static func _atlas(id: String) -> Array:
 	if not _atlases.has(id):
-		var path := ATLAS_PATH if id == "" else TYPICAL_PATH % id
-		var img := (load(path) as Texture2D).get_image()
-		img.decompress()
-		img.convert(Image.FORMAT_RGBA8)
-		var area := Rect2i(Vector2i.ZERO, img.get_size())
-		var white := Image.create(area.size.x, area.size.y, false, Image.FORMAT_RGBA8)
-		white.fill(Color.WHITE)
-		var mask := Image.create(area.size.x, area.size.y, false, Image.FORMAT_RGBA8)
-		mask.fill(Color(1, 1, 1, 0))
-		mask.blit_rect_mask(white, img, area, Vector2i.ZERO)
-		img.generate_mipmaps()
-		mask.generate_mipmaps()
-		_atlases[id] = [ImageTexture.create_from_image(img), ImageTexture.create_from_image(mask)]
+		_atlases[id] = load_sheet(ATLAS_PATH if id == "" else TYPICAL_PATH % id)
 	return _atlases[id]
+
+
+## Folha de desenhos com mipmaps e a silhueta branca dela, para a neblina.
+static func load_sheet(path: String) -> Array:
+	var img := (load(path) as Texture2D).get_image()
+	img.decompress()
+	img.convert(Image.FORMAT_RGBA8)
+	var area := Rect2i(Vector2i.ZERO, img.get_size())
+	var white := Image.create(area.size.x, area.size.y, false, Image.FORMAT_RGBA8)
+	white.fill(Color.WHITE)
+	var mask := Image.create(area.size.x, area.size.y, false, Image.FORMAT_RGBA8)
+	mask.fill(Color(1, 1, 1, 0))
+	mask.blit_rect_mask(white, img, area, Vector2i.ZERO)
+	img.generate_mipmaps()
+	mask.generate_mipmaps()
+	return [ImageTexture.create_from_image(img), ImageTexture.create_from_image(mask)]
