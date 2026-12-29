@@ -132,4 +132,4 @@ O atlas "flora" (`tools/art/typical_flora.py`) guarda as plantas de cada bioma, 
 
 ### Postes de energia
 
-`"power_line"` na corrida diz se há rede aérea de dia (`PowerLine`): `"street"` põe postes de concreto nos trechos de rua e `"road"`, postes de madeira na beira da estrada, sempre à direita. Sem o campo não há rede, como nas vilas de areia, nos parques e nos centros históricos. A rede para nas passagens e nos pisos de pedra, areia e madeira. À noite valem os postes com luz, em qualquer corrida.
+`"power_line"` na corrida diz se há rede aérea de dia (`PowerLine`): `"street"` põe postes de concreto nos trechos de rua e `"road"`, postes de madeira na beira da estrada, sempre à direita. Sem o campo não há rede, como nas vilas de areia, nos parques e nos centros históricos. A rede para nas passagens e nos pisos de pedra, areia e madeira. À noite valem os postes com luz, em qualquer corrida. À noite, uns quatro postes por volta têm a luz falhando (`PowerLine.FAULTS`).
