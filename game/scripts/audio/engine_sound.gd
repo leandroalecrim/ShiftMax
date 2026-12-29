@@ -41,6 +41,7 @@ const COBBLE_GAIN := 0.45  ## O "tum-tum" dos blocos, comparado ao da calçada.
 const JOLTS := {
 	RoadHazard.MANHOLE: ["manhole_open", -2.0],
 	RoadHazard.LID: ["manhole_lid", -1.0],
+	RoadHazard.ANIMAL: ["tire_yelp", -3.0],
 	SandDune.TYPE: ["sand_hit", 0.0],
 	"tire_scrap": ["rubber_hit", -1.0],
 	"fallen_branch": ["branch_snap", 0.0],

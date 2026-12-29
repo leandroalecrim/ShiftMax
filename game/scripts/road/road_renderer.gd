@@ -882,6 +882,9 @@ func _draw_scenery(item: Dictionary, size: Vector2) -> void:
 		# Objetos com a base escondida atrás de um morro não são desenhados.
 		if bottom > item.clip + 1.0:
 			continue
+		if obj.has("fled"):
+			ShyAnimals.draw(self, obj, center_x, bottom, px_per_unit)
+			continue
 		var left: bool = obj.offset < 0.0
 		var pose := SandDune.pose(obj)
 		SceneryCatalog.draw(self, obj.type, center_x, bottom, px_per_unit, left, pose)

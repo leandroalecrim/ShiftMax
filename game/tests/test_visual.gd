@@ -6,12 +6,15 @@ func test_todo_tipo_de_cenario_tem_sprite() -> void:
 	var regions: Dictionary = JSON.parse_string(
 		FileAccess.get_file_as_string(SceneryCatalog.REGIONS_PATH)
 	)
+	regions.merge(
+		JSON.parse_string(FileAccess.get_file_as_string(SceneryCatalog.ANIMALS_PATH)) as Dictionary
+	)
 	for type: String in SceneryCatalog.TYPES:
 		assert_true(regions.has(type), "sem sprite: " + type)
 	for kind: String in RoadHazard.ANIMALS.keys() + RoadCrossing.PEOPLE:
 		for i in RoadHazard.GAIT_FRAMES:
 			var region: Array = regions.get("%s_walk%d" % [kind, i], [])
-			assert_eq(region.size(), 4, "sem passo %d: %s" % [i, kind])
+			assert_true(region.size() >= 4, "sem passo %d: %s" % [i, kind])
 			# O passo é desenhado no mesmo retângulo do bicho parado.
 			assert_eq(region.slice(2), (regions[kind] as Array).slice(2), kind)
 

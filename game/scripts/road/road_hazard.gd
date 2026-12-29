@@ -45,6 +45,14 @@ const ANIMALS := {
 	"maned_wolf": {"half": 0.08, "walk": 0.12, "run": 2.8},
 	"coati": {"half": 0.05, "walk": 0.12, "run": 2.2},
 	"stray_dog": {"half": 0.06, "walk": 0.16, "run": 2.6},
+	"goat": {"half": 0.08, "walk": 0.08, "run": 2.4},
+	"armadillo": {"half": 0.05, "walk": 0.09, "run": 2.1},
+	"tapir": {"half": 0.12, "walk": 0.06, "run": 2.0},
+	"buffalo": {"half": 0.15, "walk": 0.04, "run": 1.8},
+	"rhea": {"half": 0.08, "walk": 0.12, "run": 2.9},
+	"seriema": {"half": 0.05, "walk": 0.12, "run": 2.7},
+	"sheep": {"half": 0.08, "walk": 0.06, "run": 2.1},
+	"horse": {"half": 0.14, "walk": 0.07, "run": 2.7},
 }
 const POTHOLE := "pothole"
 const MANHOLE := "manhole"  ## Bueiro com a tampa fora do lugar.
@@ -72,9 +80,10 @@ const LID_COOLDOWN := 0.3  ## Curto, para não livrar o carro do obstáculo segu
 const ROADWORK_HALF := 0.14
 const ROADWORK_KEEP := 0.6
 const ROADWORK_DAMAGE := 0.05
-## O bicho foge sem se machucar; o carro perde velocidade.
-const ANIMAL_KEEP := 0.55
-const ANIMAL_DAMAGE := 0.05
+const ANIMAL := "animal"  ## Em [member CarPhysics.jolt_kind]: freada de susto.
+## Nenhum bicho é atropelado: ele salta para longe e o carro freia, sem dano.
+const ANIMAL_KEEP := 0.7
+const ANIMAL_JOLT := 0.4
 const URBAN := [MANHOLE, LID, BUMP, ROADWORK, "stray_dog"]  ## Procuram as ruas de prédios.
 const HALVES := {
 	MANHOLE: MANHOLE_HALF,
@@ -216,7 +225,8 @@ static func step(track: Track, racers: Array[Racer], dt: float) -> void:
 			continue
 		var pace: Dictionary = ANIMALS[item.kind]
 		item.safe = maxf(item.safe - dt, 0.0)
-		var car := _approaching(track, item, racers)
+		var racer := _approaching(track, item, racers)
+		var car: CarPhysics = racer.car if racer else null
 		if car:
 			if item.scared <= 0.0:
 				# Corre para longe do carro; de frente, para a beira mais perto.
@@ -225,7 +235,13 @@ static func step(track: Track, racers: Array[Racer], dt: float) -> void:
 			item.scared = SCARE_TIME
 		if item.scared > 0.0:
 			item.scared -= dt
-			item.x = clampf(item.x + item.dir * pace.run * dt, -VERGE, VERGE)
+			var run: float = pace.run
+			if car:
+				var eta := _gap(track, item, racer) / car.speed
+				run = ShyAnimals.escape(item, item.x, item.half, car, eta, run)
+			# Com um carro em cima dele na beira, vai mais longe.
+			var limit := maxf(VERGE, absf(item.x)) if run <= pace.run else ShyAnimals.FAR
+			item.x = clampf(item.x + item.dir * run * dt, -limit, limit)
 			_stride(item, GAIT_RUN * dt)
 			continue
 		if absf(item.x) > ROAM:
@@ -249,17 +265,24 @@ static func pose(item: Dictionary) -> String:
 	return "%s_walk%d" % [item.kind, mini(int(item.gait * GAIT_FRAMES), GAIT_FRAMES - 1)]
 
 
-## Carro que está chegando no bicho (null = nenhum).
-static func _approaching(track: Track, item: Dictionary, racers: Array[Racer]) -> CarPhysics:
-	var length := track.length()
+## Quem vai chegar primeiro no bicho (null = ninguém por perto).
+static func _approaching(track: Track, item: Dictionary, racers: Array[Racer]) -> Racer:
+	var first: Racer = null
+	var soonest := INF
 	for racer in racers:
 		var speed := racer.car.speed
 		if speed < CarPhysics.MAX_SPEED * 0.05:
 			continue
-		var gap := fposmod(item.index * Track.SEGMENT_LENGTH - racer.z(length), length)
-		if gap < maxf(speed * REACTION, REACTION_MIN):
-			return racer.car
-	return null
+		var gap := _gap(track, item, racer)
+		if gap < maxf(speed * REACTION, REACTION_MIN) and gap / speed < soonest:
+			soonest = gap / speed
+			first = racer
+	return first
+
+
+static func _gap(track: Track, item: Dictionary, racer: Racer) -> float:
+	var length := track.length()
+	return fposmod(item.index * Track.SEGMENT_LENGTH - racer.z(length), length)
 
 
 ## Bate [param racer] nos obstáculos entre a posição do tique anterior e a atual
@@ -299,17 +322,27 @@ static func _hit(item: Dictionary, car: CarPhysics) -> void:
 	if RoadDebris.KINDS.has(item.kind):
 		RoadDebris.hit(item, car)
 		return
+	if ANIMALS.has(item.kind):
+		_startle(item, car, -away)
+		return
 	car.crashed = true
 	car.push_sideways(away * 0.12)
 	if item.kind == ROADWORK:
 		car.speed *= ROADWORK_KEEP
 		car.add_damage(ROADWORK_DAMAGE)
 		return
-	car.speed *= ANIMAL_KEEP
-	car.add_damage(ANIMAL_DAMAGE)
-	item.dir = -away
+
+
+## O bicho que o carro ia pegar salta para o lado [param side], ileso.
+static func _startle(item: Dictionary, car: CarPhysics, side: float) -> void:
+	item.dir = side
+	item.x = car.x + side * ShyAnimals.clearance(item.half)
 	item.scared = SCARE_TIME
 	item.safe = SAFE_TIME
+	car.speed *= ANIMAL_KEEP
+	car.jolted = true
+	car.jolt_power = ANIMAL_JOLT
+	car.jolt_kind = ANIMAL
 
 
 ## O que o carro atravessa sem bater.
