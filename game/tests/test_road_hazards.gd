@@ -114,17 +114,6 @@ func test_bicho_nao_se_assusta_com_carro_longe() -> void:
 	assert_eq(animal.scared, 0.0)
 
 
-func test_batida_no_bicho_so_tira_velocidade() -> void:
-	var track := _track()
-	var animal := RoadHazard.add(track, "zebu", 6, 0.25)  # Perto demais para fugir.
-	var race := _race(track)
-	_drive(race, 0.3)
-	var car := race.racers[0].car
-	assert_true(animal.safe > 0.0, "bateu")
-	assert_true(not car.is_tumbling())
-	assert_true(car.speed < CarPhysics.MAX_SPEED * 0.8)
-
-
 func test_bichos_na_escala_do_carro() -> void:
 	var car := CarPhysics.CAR_WIDTH * Track.ROAD_WIDTH
 	for kind: String in RoadHazard.ANIMALS:

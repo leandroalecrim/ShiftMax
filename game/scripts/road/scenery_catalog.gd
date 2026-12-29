@@ -66,6 +66,15 @@ const TYPES := {
 	"house_white": {"w": 1300.0, "h": 1250.0, "solid": true},
 	"maned_wolf": {"w": 330.0, "h": 348.0, "solid": true, "shadow": true},
 	"anteater": {"w": 560.0, "h": 290.0, "solid": true, "shadow": true},
+	# Bichos de cada região (atlas "animals", de tools/art/make_animals.py).
+	"goat": {"w": 330.0, "h": 309.0, "solid": true, "shadow": true},
+	"armadillo": {"w": 215.0, "h": 116.0, "solid": true, "shadow": true},
+	"tapir": {"w": 490.0, "h": 309.0, "solid": true, "shadow": true},
+	"buffalo": {"w": 650.0, "h": 448.0, "solid": true, "shadow": true},
+	"rhea": {"w": 330.0, "h": 421.0, "solid": true, "shadow": true},
+	"seriema": {"w": 230.0, "h": 259.0, "solid": true, "shadow": true},
+	"sheep": {"w": 330.0, "h": 258.0, "solid": true, "shadow": true},
+	"horse": {"w": 600.0, "h": 512.0, "solid": true, "shadow": true},
 	# Sudeste.
 	"araucaria": {"w": 1500.0, "h": 2400.0, "hit": 260.0, "solid": true},
 	"chalet": {"w": 1600.0, "h": 1600.0, "solid": true},
@@ -292,6 +301,7 @@ const ATLAS_PATH := "res://assets/sprites/scenery.png"
 ## Atlas do que é típico de cada estado, carregado só quando a corrida usa.
 const TYPICAL_PATH := "res://assets/sprites/typical/%s.png"
 const REGIONS_PATH := "res://data/scenery_sprites.json"
+const ANIMALS_PATH := "res://data/animal_sprites.json"
 const GAP_WALL := 0.6  ## Largura do que ladeia uma passagem, em meias larguras.
 const LAMP_LIGHT := Color("ffe9a0")
 ## Luminária do poste de energia, em frações do sprite a partir do centro e do topo.
@@ -324,6 +334,8 @@ static func draw_plain(ci: CanvasItem, type: String, k: float) -> void:
 ## Meio e largura (em meias larguras) do que um carro em [param x] pode bater em
 ## [param obj]; largura 0 = nada. Uma passagem é sólida fora do vão dela.
 static func hit_span(obj: Dictionary, x: float) -> Vector2:
+	if obj.type in ShyAnimals.KINDS:
+		return Vector2.ZERO  # Foge antes.
 	var info: Dictionary = TYPES.get(obj.type, {})
 	if info.has("gap"):
 		var side := 1.0 if x >= 0.0 else -1.0
@@ -460,6 +472,7 @@ static func _draw_pole_lamp(
 static func atlas_of(type: String) -> String:
 	if _regions.is_empty():
 		var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(REGIONS_PATH))
+		data.merge(JSON.parse_string(FileAccess.get_file_as_string(ANIMALS_PATH)))
 		for key: String in data:
 			var r: Array = data[key]
 			_regions[key] = Rect2(r[0], r[1], r[2], r[3])
@@ -475,6 +488,8 @@ static func prepare(track: Track) -> void:
 	for seg in track.segments:
 		for obj in seg.scenery:
 			needed[atlas_of(obj.type)] = true
+	for item in track.hazards:
+		needed[atlas_of(item.kind)] = true
 	for id: String in _atlases.keys():
 		if not needed.has(id):
 			_atlases.erase(id)
