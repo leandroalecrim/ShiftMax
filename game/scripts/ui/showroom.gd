@@ -251,10 +251,10 @@ static func seller(ci: CanvasItem, feet: Vector2, pose: int) -> void:
 	ci.draw_texture_rect_region(UiKit.texture(SELLER_PATH), dest, src)
 
 
-## Balão de fala centrado em [param center], com a ponta para cima em
-## [param tail_x].
+## Balão de fala centrado em [param center], com a ponta em [param tail_x],
+## para cima ou, com [param down], para baixo.
 static func speech(
-	ci: CanvasItem, center: Vector2, text: String, tail_x: float, color := UiKit.INK
+	ci: CanvasItem, center: Vector2, text: String, tail_x: float, color := UiKit.INK, down := false
 ) -> Rect2:
 	var extent := Vector2(UiKit.text_width(text, 8) + 14, 13)
 	var rect := Rect2((center - extent / 2.0).round(), extent)
@@ -267,7 +267,11 @@ static func speech(
 		ci.draw_rect(rect.grow_individual(grow, grow - 1, grow, grow - 1), paint)
 		for i in 5:
 			var line := Rect2(tail.end.x - 1 - i, tail.position.y + i, i + 1, 1)
-			ci.draw_rect(line.grow_individual(grow, grow, grow, 0), paint)
+			if down:
+				line = Rect2(tail.position.x, rect.end.y + 3 - i, i + 1, 1)
+				ci.draw_rect(line.grow_individual(grow, 0, grow, grow), paint)
+			else:
+				ci.draw_rect(line.grow_individual(grow, grow, grow, 0), paint)
 	UiKit.label(ci, Vector2(rect.get_center().x, rect.position.y + 10), text, 8, color, 0)
 	return rect
 

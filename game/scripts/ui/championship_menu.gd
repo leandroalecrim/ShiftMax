@@ -43,11 +43,10 @@ const SCREEN_SONGS := {
 	Screen.TRAVEL: "travel",
 	Screen.CHAMPION: "champion",
 }
-## Telas que passam na garagem e a altura do piso em cada uma.
+## Telas que passam na garagem de concreto e a altura do piso em cada uma.
 const LOT_FLOORS := {
 	Screen.PITS: 152.0,
 	Screen.HUB: 73.0,
-	Screen.GARAGE: GarageView.FLOOR_Y,
 }
 const PIT_OPTIONS: Array[String] = ["CORRER", "PNEUS", "OFICINA", "CARROS", "RIVAIS", "SAIR"]
 const PIT_TIRES := 1  ## Índice da opção PNEUS (esquerda/direita alterna).
@@ -478,6 +477,7 @@ func _garage_done(result: GarageMenu.Result) -> void:
 			_go(Screen.PITS)
 			selected = 2
 		GarageMenu.Result.DONE:
+			garage_view.work()
 			Audio.play("coin")
 			Session.career.save()
 		GarageMenu.Result.DENIED:
@@ -495,6 +495,8 @@ func _draw() -> void:
 		_draw_map_backdrop(full)
 	elif screen in LOT_FLOORS:
 		MenuBackdrop.lot(self, full, _content_top(full) + LOT_FLOORS[screen])
+	elif screen == Screen.GARAGE:
+		Workshop.backdrop(self, full, _content_top(full))
 	elif screen in [Screen.CAR, Screen.DEALER]:
 		Showroom.backdrop(self, full, _content_top(full), _time)
 	elif screen == Screen.NEW_CAR:
