@@ -2,11 +2,12 @@ class_name BrazilMap
 extends RefCounted
 ## Mapa do Brasil da tela de fim de região e da viagem ([TravelCutscene]).
 ##
-## Cada região do país tem uma cor; os estados já vencidos ficam dourados e um
-## deles pode piscar. Todos levam a sigla, mais viva nos do
+## Cada região do país tem uma cor e um contorno grosso; os estados já vencidos
+## ficam dourados e um deles pode piscar. Todos levam a sigla, mais viva nos do
 ## campeonato. Arte e pontos de tools/art/make_brazil_map.py.
 
 const MAP_PATH := "res://assets/ui/brazil_map.png"
+const REGIONS_PATH := "res://assets/ui/brazil_regions.png"
 const STATES_PATH := "res://assets/ui/brazil_states.png"
 const META_PATH := "res://data/brazil_map.json"
 const LABELS_PATH := "res://data/brazil_labels.json"
@@ -57,6 +58,8 @@ static func draw(
 		_tint(ci, corner, id, Color(DONE, 0.62))
 	if blink != "":
 		_tint(ci, corner, blink, Color(UiKit.WHITE, 0.3 + 0.3 * sin(time * 7.0)))
+	# Por cima das cores, para o dourado não esconder a divisa das regiões.
+	ci.draw_texture(UiKit.texture(REGIONS_PATH), corner)
 	_draw_labels(ci, corner)
 	return corner
 
