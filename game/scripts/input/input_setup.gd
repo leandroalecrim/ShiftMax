@@ -180,14 +180,14 @@ func pad_family(player: int) -> PadFamily:
 func device_label(player: int) -> String:
 	match pad_family(player):
 		PadFamily.XBOX:
-			return "Controle Xbox"
+			return Lang.t("Controle Xbox")
 		PadFamily.PLAYSTATION:
-			return "Controle PlayStation"
+			return Lang.t("Controle PlayStation")
 		PadFamily.NINTENDO:
-			return "Controle Nintendo"
+			return Lang.t("Controle Nintendo")
 		PadFamily.GENERIC:
-			return "Controle"
-	return "Teclado"
+			return Lang.t("Controle")
+	return Lang.t("Teclado")
 
 
 ## Nome do botão da ação para o jogador, conforme o controle dele.
@@ -207,7 +207,7 @@ static func pad_button_label(family: PadFamily, index: int) -> String:
 	var labels: Array = BUTTON_LABELS.get(family, BUTTON_LABELS[PadFamily.XBOX])
 	if index >= 0 and index < labels.size():
 		return labels[index]
-	return "Botão %d" % index
+	return Lang.t("Botão %d") % index
 
 
 ## Texto da tecla da ação no teclado do jogador (a trocada ou a padrão).
@@ -221,7 +221,7 @@ func key_label(player: int, action: String) -> String:
 		var code: int = spec[0] if spec is Array else spec
 		var label := keycode_label(code)
 		if spec is Array:
-			label += " dir." if spec[1] == KEY_LOCATION_RIGHT else " esq."
+			label += Lang.t(" dir.") if spec[1] == KEY_LOCATION_RIGHT else Lang.t(" esq.")
 		names.append(label)
 	return " / ".join(names)
 
@@ -232,7 +232,7 @@ static func keycode_label(code: int) -> String:
 		KEY_DOWN: "↓",
 		KEY_LEFT: "←",
 		KEY_RIGHT: "→",
-		KEY_SPACE: "Espaço",
+		KEY_SPACE: Lang.t("Espaço"),
 		KEY_SHIFT: "Shift",
 		KEY_CTRL: "Ctrl",
 		KEY_ENTER: "Enter",
@@ -255,7 +255,7 @@ func pad_label(player: int, action: String) -> String:
 	var buttons: Array = PAD_BUTTONS.get(action, [])
 	var label := pad_button_label(family, buttons[0]) if not buttons.is_empty() else ""
 	if PAD_AXES.has(action):
-		label += " / analógico" if action in ["left", "right"] else " / gatilho"
+		label += Lang.t(" / analógico") if action in ["left", "right"] else Lang.t(" / gatilho")
 	return label
 
 

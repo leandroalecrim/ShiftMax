@@ -147,7 +147,7 @@ func _go_hub_or_region_end() -> void:
 ## Calcula a classificação final, depois avança ou volta ao checkpoint (e salva).
 func _close_region() -> void:
 	var c := Session.career
-	region_name = String(Session.current_region().name)
+	region_name = Championship.label_of(Session.current_region())
 	region_place = c.player_region_place()
 	region_qualified = c.is_qualified(Session.championship)
 	if region_qualified:
@@ -569,16 +569,18 @@ func _draw_slots(size: Vector2) -> void:
 		var save := CareerState.load_slot(i)
 		var tx := rect.position.x + 12
 		if save == null:
-			UiKit.label(self, Vector2(tx, y + 19), "SLOT %d  -  novo jogo" % (i + 1), 8, ink)
+			UiKit.label(
+				self, Vector2(tx, y + 19), Lang.t("SLOT %d  -  novo jogo") % (i + 1), 8, ink
+			)
 			continue
 		champ.adopt_route(save)
-		var region: String = champ.region(save.region_index).name
+		var region := Championship.label_of(champ.region(save.region_index))
 		var info := (
-			"CAMPEÃO!"
+			Lang.t("CAMPEÃO!")
 			if save.champion
-			else "%s, corrida %d/4" % [region, mini(save.race_index + 1, 4)]
+			else Lang.t("%s, corrida %d/4") % [region, mini(save.race_index + 1, 4)]
 		)
-		UiKit.label(self, Vector2(tx, y + 13), "SLOT %d  %s" % [i + 1, info], 8, ink)
+		UiKit.label(self, Vector2(tx, y + 13), Lang.t("SLOT %d  %s") % [i + 1, info], 8, ink)
 		UiKit.label(self, Vector2(tx, y + 24), money(save.money), 8, ink)
 		if sel:
 			var action := "< NOVO JOGO >" if slot_new_game else "< CONTINUAR >"
@@ -597,10 +599,10 @@ func _draw_hub(size: Vector2) -> void:
 	draw_set_transform(Vector2(0, _content_offset.y))
 	_draw_panorama(Rect2(0, 0, get_viewport_rect().size.x, 72))
 	draw_set_transform(_content_offset)
-	var region_label := "ESTADO %d/%d" % [champ.stage_of(c) + 1, champ.region_count()]
+	var region_label := Lang.t("ESTADO %d/%d") % [champ.stage_of(c) + 1, champ.region_count()]
 	PixelFont.draw_outlined(self, Vector2(6, 11), region_label, 8, UiKit.WHITE)
 	PixelFont.draw_outlined(self, Vector2(size.x - 6, 11), money(c.money), 8, UiKit.GOOD, 1)
-	var dmg := "DANO %d%%" % roundi(c.damage * 100)
+	var dmg := Lang.t("DANO %d%%") % roundi(c.damage * 100)
 	PixelFont.draw_outlined(self, Vector2(size.x - 6, 22), dmg, 8, _damage_color(), 1)
 	var left := floorf((size.x - 304.0) / 2.0)
 	# Mapa da pista atual, numa placa cor de asfalto.
@@ -612,20 +614,20 @@ func _draw_hub(size: Vector2) -> void:
 	UiKit.board(self, box)
 	HighwayShield.draw(self, box.position + Vector2(27, 24), String(region.id))
 	var name_x := box.position.x + 54
-	var state := String(region.name).to_upper()
+	var state := Championship.label_of(region).to_upper()
 	var big := UiKit.text_width(state, 16) <= box.end.x - name_x - 6
 	UiKit.label(self, Vector2(name_x, 98), state, 16 if big else 8, TEXT)
 	var race_label := "%d. %s" % [c.race_index + 1, String(race.name)]
 	UiKit.label(self, Vector2(name_x, 111), race_label, 8, UiKit.YELLOW)
 	var km := int(race.length) * Track.SEGMENT_LENGTH / 100000.0
-	var course := ("%d × %.1f km" % [int(race.laps), km]).replace(".", ",")
+	var course := "%d × %s km" % [int(race.laps), Lang.decimal(km)]
 	var place := c.player_region_place()
 	var pts := int(c.points.get(c.player_name, 0))
 	var when := Session.current_period()
 	var rows := [
 		["VOLTAS", course],
 		["HORÁRIO", DayTime.full_name(String(when.from), DayTime.darkness_of(when))],
-		["PONTOS", "%dº  %d pts" % [place, pts] if pts > 0 else "-"],
+		["PONTOS", "%s  %d pts" % [Lang.ordinal(place), pts] if pts > 0 else "-"],
 	]
 	for i in rows.size():
 		var y := 138.0 + i * 10
@@ -640,13 +642,14 @@ func _draw_hub(size: Vector2) -> void:
 	# Clima e pneus.
 	var weather := Session.current_weather()
 	# O nome de um clima combinado ocupa as duas linhas da caixa.
-	var words := Weather.display_name(weather).split(" e ")
+	var joint := Lang.t(" e ")
+	var words := Weather.display_name(weather).split(joint)
 	var mixed := words.size() > 1
 	_info_box(
 		Rect2(left + 116, 171, 90, 30),
 		words[0] if mixed else "CLIMA",
 		"w_" + weather,
-		"e " + words[1] if mixed else words[0]
+		joint.strip_edges() + " " + words[1] if mixed else words[0]
 	)
 	var rain := Session.uses_rain_tires()
 	var tire_icon := "wet_tires" if rain else "dry_tires"
@@ -673,10 +676,15 @@ func _draw_pits(size: Vector2) -> void:
 	UiKit.board(self, board)
 	HighwayShield.draw(self, board.position + Vector2(27, 25), String(region.id))
 	var x := board.position.x + 53
-	UiKit.label(self, Vector2(x, 55), String(region.name), 8, UiKit.MIST)
+	# Na tela 4:3 a placa é estreita: o nome comprido dá lugar à sigla.
+	var state := Championship.label_of(region)
+	if UiKit.text_width(state, 8) > board.end.x - x - 6:
+		state = String(region.id).to_upper()
+	UiKit.label(self, Vector2(x, 55), state, 8, UiKit.MIST)
 	UiKit.label(self, Vector2(x, 67), String(Session.current_race().name), 8, TEXT)
 	var races := Session.championship.races_per_region()
-	UiKit.label(self, Vector2(x, 79), "Corrida %d/%d" % [c.race_index + 1, races], 8, UiKit.YELLOW)
+	var stage := Lang.t("Corrida %d/%d") % [c.race_index + 1, races]
+	UiKit.label(self, Vector2(x, 79), stage, 8, UiKit.YELLOW)
 	draw_rect(Rect2(board.position.x + 9, 88, board.size.x - 18, 1), TEXT)
 	var weather := Session.current_weather()
 	# O nome de um clima combinado não cabe ao lado do rótulo.
@@ -700,13 +708,14 @@ func _draw_pits(size: Vector2) -> void:
 		_pit_rects.append(rect)
 		var label := PIT_OPTIONS[i]
 		if i == PIT_TIRES:
-			label += ": CHUVA" if Session.uses_rain_tires() else ": SECO"
+			var tires := "CHUVA" if Session.uses_rain_tires() else "SECO"
+			label = "%s: %s" % [Lang.t(label), Lang.t(tires)]
 		UiKit.bar(self, rect, label, i == selected, true, PIT_ARROWS[i])
 	var hint := "↑↓ escolhe   ENTER confirma"
 	if Session.tires_swapped:
 		hint = "Pneu trocado por você, só para esta corrida"
 	elif selected == PIT_TIRES:
-		hint = "Pneu automático. " + _change_forecast()
+		hint = "%s %s" % [Lang.t("Pneu automático."), _change_forecast()]
 	UiKit.hint(self, Vector2(size.x / 2, size.y - 6), hint)
 
 
@@ -717,9 +726,9 @@ func _change_forecast() -> String:
 	var odds := SkyChange.odds(Session.current_theme(), weather, when)
 	if Weather.is_wet(weather):
 		var stops := float(odds.get("open", 0.0)) + float(odds.get("ease", 0.0))
-		return "Chance de a chuva parar: %d%%" % roundi(stops * 100)
+		return Lang.t("Chance de a chuva parar: %d%%") % roundi(stops * 100)
 	var starts := float(odds.get("rain", 0.0)) + float(odds.get("squall", 0.0))
-	return "Chance de chover na corrida: %d%%" % roundi(starts * 100)
+	return Lang.t("Chance de chover na corrida: %d%%") % roundi(starts * 100)
 
 
 ## Caixa com título, ícone 24x24 e legenda.
@@ -829,11 +838,11 @@ func _draw_result(size: Vector2) -> void:
 	UiKit.board(self, top)
 	HighwayShield.draw(self, top.position + Vector2(28, 25), String(region.id))
 	UiKit.label(self, top.position + Vector2(56, 20), String(race.name).to_upper(), 16, TEXT)
-	UiKit.label(self, top.position + Vector2(56, 34), String(region.name), 8, UiKit.MIST)
+	UiKit.label(self, top.position + Vector2(56, 34), Championship.label_of(region), 8, UiKit.MIST)
 	draw_rect(Rect2(top.position + Vector2(9, 48), Vector2(top.size.x - 18, 1)), TEXT)
 	var line := top.position.y + 65
 	var pos_text := RaceOverlay.ordinal(place) if place > 0 else "-"
-	var pts := "%d PONTO" % points if points == 1 else "%d PONTOS" % points
+	var pts := Lang.t("%d PONTO") % points if points == 1 else Lang.t("%d PONTOS") % points
 	UiKit.label(self, Vector2(top.position.x + 13, line), pos_text, 16, UiKit.YELLOW)
 	UiKit.label(self, Vector2(cx, line), pts, 16, TEXT, 0)
 	var prize := money(int(r.get("prize", 0)))
@@ -843,9 +852,9 @@ func _draw_result(size: Vector2) -> void:
 	var kind := UiKit.Sign.YELLOW if qualified else UiKit.Sign.RED
 	UiKit.plate(self, Vector2(cx, 132), result_status(), 16, kind)
 	var bonus := int(r.get("bonus", 0))
-	var balance := "Saldo: %s" % money(c.money)
+	var balance := Lang.t("Saldo: %s") % money(c.money)
 	if bonus > 0:
-		balance = "Moedas da pista: +%s   %s" % [money(bonus), balance]
+		balance = Lang.t("Moedas da pista: +%s   %s") % [money(bonus), balance]
 	UiKit.plate(self, Vector2(cx, 157), balance, 8, UiKit.Sign.BLUE)
 	UiKit.hint(self, Vector2(cx, size.y - 6), "START / ENTER: continuar")
 
@@ -863,14 +872,14 @@ func result_status() -> String:
 
 func _draw_region_end(size: Vector2) -> void:
 	var c := Session.career
-	var lines: Array[String] = ["%dº lugar - %s" % [region_place, region_name]]
+	var lines: Array[String] = [Lang.t("%s lugar - %s") % [Lang.ordinal(region_place), region_name]]
 	if not region_qualified:
 		var top := Session.championship.qualify_position()
-		lines.append("Precisa ficar entre os %d primeiros." % top)
+		lines.append(Lang.t("Precisa ficar entre os %d primeiros.") % top)
 		lines.append("Voltando ao início do estado, com o")
 		lines.append("dinheiro e os upgrades de antes.")
 	elif not c.champion:
-		lines.append("Próximo estado: %s" % String(Session.current_region().name))
+		lines.append(Lang.t("Próximo estado: %s") % Championship.label_of(Session.current_region()))
 		lines.append("Checkpoint salvo.")
 	var cx := size.x / 2
 	var box := Rect2(cx - 120, 24, 240, 26 + lines.size() * 13)

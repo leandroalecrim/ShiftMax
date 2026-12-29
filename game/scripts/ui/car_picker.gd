@@ -114,7 +114,9 @@ func draw(ci: CanvasItem, size: Vector2, title: String) -> void:
 		_draw_dealer_bar(ci, size)
 		return
 	var gear := "MANUAL" if manual else "AUTOMÁTICO"
-	UiKit.bar(ci, Rect2(size.x / 2 - 70, 186, 140, 13), "CÂMBIO: %s" % gear, row == 1)
+	UiKit.bar(
+		ci, Rect2(size.x / 2 - 70, 186, 140, 13), Lang.t("CÂMBIO: %s") % Lang.t(gear), row == 1
+	)
 	var hint := "←→ troca   ↑↓ linha   START confirma"
 	if _denied > 0.0:
 		hint = "Compre este carro na concessionária do campeonato"
@@ -127,7 +129,7 @@ func _draw_stats(ci: CanvasItem, rect: Rect2, car: Dictionary) -> void:
 	for i in STATS.size():
 		var y := rect.position.y + 13 + i * 12
 		UiKit.label(
-			ci, Vector2(rect.position.x + 12, y), String(STATS[i][0]).to_upper(), 8, UiKit.ICE
+			ci, Vector2(rect.position.x + 12, y), Lang.t(STATS[i][0]).to_upper(), 8, UiKit.ICE
 		)
 		# 0,8 a 1,2 vira 0 a 100%.
 		var fill := clampf((float(car.get(STATS[i][1], 1.0)) - 0.8) / 0.4, 0.05, 1.0)
@@ -141,7 +143,7 @@ func _draw_stats(ci: CanvasItem, rect: Rect2, car: Dictionary) -> void:
 ## Ação da concessionária: comprar, usar ou "em uso", mais o saldo.
 func _draw_dealer_bar(ci: CanvasItem, size: Vector2) -> void:
 	var price := Cars.price_of(car_id())
-	var label := "COMPRAR  " + money(price)
+	var label := Lang.t("COMPRAR") + "  " + money(price)
 	if car_id() == dealer_current:
 		label = "EM USO"
 	elif is_unlocked():
@@ -149,7 +151,7 @@ func _draw_dealer_bar(ci: CanvasItem, size: Vector2) -> void:
 	UiKit.bar(ci, Rect2(size.x / 2 - 70, 186, 140, 13), label, true, car_id() != dealer_current)
 	UiKit.money_sign(ci, size.x - 9, 7, money(dealer_money))
 	if _denied > 0.0:
-		var hint := "Saldo insuficiente: faltam %s" % money(price - dealer_money)
+		var hint := Lang.t("Saldo insuficiente: faltam %s") % money(price - dealer_money)
 		UiKit.hint(ci, Vector2(size.x / 2, size.y - 6), hint, UiKit.BAD)
 	else:
 		UiKit.hint(ci, Vector2(size.x / 2, size.y - 6), "←→ troca   ENTER confirma   ESC volta")
@@ -170,11 +172,11 @@ func _draw_lock(ci: CanvasItem, c: Vector2, car: Dictionary) -> void:
 	UiKit.plate(ci, Vector2(c.x, c.y + 20), money(price), 8, UiKit.Sign.YELLOW)
 
 
-## Dinheiro no formato do jogo ($12.000).
+## Dinheiro no formato do jogo ($12.000; em inglês, $12,000).
 static func money(value: int) -> String:
 	var digits := str(absi(value))
 	var out := ""
 	while digits.length() > 3:
-		out = "." + digits.right(3) + out
+		out = Lang.thousands() + digits.right(3) + out
 		digits = digits.left(digits.length() - 3)
 	return ("-$" if value < 0 else "$") + digits + out

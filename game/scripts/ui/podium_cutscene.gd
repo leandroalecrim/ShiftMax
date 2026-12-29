@@ -494,7 +494,7 @@ func _draw_step(ci: CanvasItem, i: int) -> void:
 	_draw_car(ci, i, Vector2(c, top - 5))
 	_draw_driver(ci, i)
 	if FLOOR_Y - top >= 17:
-		var number := "%dº" % (i + 1)
+		var number := str(i + 1) if Lang.code == "en" else Lang.ordinal(i + 1)
 		var y := top + 3 + floorf((STEP_H[i] - 3) / 2.0) + 5
 		UiKit.bold_outlined(ci, Vector2(c, y), number, 32 if i == 0 else 16, medal, 0)
 
@@ -610,8 +610,8 @@ func subtitle() -> String:
 		1:
 			return "Você venceu o estadual!"
 		2, 3:
-			return "Você subiu ao pódio em %dº lugar!" % player_place
-	return "Você: %dº lugar, classificado!" % player_place
+			return Lang.t("Você subiu ao pódio em %s lugar!") % Lang.ordinal(player_place)
+	return Lang.t("Você: %s lugar, classificado!") % Lang.ordinal(player_place)
 
 
 func draw_front(ci: CanvasItem, full: Vector2) -> void:

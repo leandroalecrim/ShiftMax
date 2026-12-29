@@ -44,6 +44,11 @@ func region(index: int) -> Dictionary:
 	return regions[index]
 
 
+## Nome do estado com a sigla: "Bahia (BA)".
+static func label_of(state: Dictionary) -> String:
+	return "%s (%s)" % [state.name, String(state.id).to_upper()]
+
+
 ## Ids dos estados na ordem dos dados (a da corrida rápida).
 func region_ids() -> Array[String]:
 	var ids: Array[String] = []

@@ -43,7 +43,7 @@ static func get_period(id: String) -> Dictionary:
 
 
 static func display_name(id: String) -> String:
-	return String(get_period(id).get("name", id))
+	return Lang.t(_raw_name(id))
 
 
 ## Período que vem depois de [param id] na ordem do dia.
@@ -99,12 +99,16 @@ static func night_scale(key: String, darkness: float) -> float:
 
 ## Nome do período; a noite diz também se é clara ou escura.
 static func full_name(id: String, darkness := NORMAL_DARKNESS) -> String:
-	var name := display_name(id)
+	var name := _raw_name(id)
 	if id == NIGHT and darkness < DARKNESS_STEPS[0]:
-		return name + " clara"
+		return Lang.t(name + " clara")
 	if id == NIGHT and darkness >= DARKNESS_STEPS[1]:
-		return name + " escura"
-	return name
+		return Lang.t(name + " escura")
+	return Lang.t(name)
+
+
+static func _raw_name(id: String) -> String:
+	return String(get_period(id).get("name", id))
 
 
 static func _weighted(rng: RandomNumberGenerator) -> String:
