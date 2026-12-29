@@ -28,7 +28,9 @@ const GAP_MAX := 80.0
 const LONG := 10
 const ROOM := 8  ## Segmentos livres em volta dos obstáculos.
 const CLUSTER := 0.12  ## Chance de o seguinte vir colado, formando a colcha.
+const RURAL_CLUSTER := 0.04  ## A mesma chance fora das ruas de cidade.
 const STREET_DENSITY := 1.35  ## Nas ruas de cidade há mais.
+const RURAL_DENSITY := 0.35  ## Fora delas, na estrada, são poucos.
 const HOLE_DENSITY := 0.04  ## Cada buraco da corrida indica asfalto pior.
 
 
@@ -49,12 +51,20 @@ static func install(track: Track, hazards: Array, seed_value: int) -> void:
 			at += 1
 			continue
 		var size := _add(track, rng, at)
-		if rng.randf() < CLUSTER:
+		var urban: bool = track.segments[at].has("street")
+		if rng.randf() < (CLUSTER if urban else RURAL_CLUSTER):
 			at += rng.randi_range(1, mini(size, LONG) + 1)
 			continue
-		var here := density * (STREET_DENSITY if track.segments[at].has("street") else 1.0)
+		var here := density * (STREET_DENSITY if urban else RURAL_DENSITY)
 		# Uma vala comprida divide o trecho com outros remendos.
-		at += mini(size, LONG) + int(rng.randf_range(GAP_MIN, GAP_MAX) / here)
+		var next := at + mini(size, LONG) + int(rng.randf_range(GAP_MIN, GAP_MAX) / here)
+		if not urban:
+			# O intervalo longo da estrada não invade a rua seguinte.
+			for k in range(at, mini(next, count)):
+				if track.segments[k].has("street"):
+					next = mini(next, k + rng.randi_range(0, int(GAP_MIN)))
+					break
+		at = next
 
 
 ## Há algum obstáculo a menos de [param room] segmentos de [param at].
