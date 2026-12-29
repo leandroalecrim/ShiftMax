@@ -108,6 +108,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 ### Alterado
 - Menu principal e tela de título sem o texto "16 ESTADOS   64 CORRIDAS" na placa do logotipo.
 - Bueiros 20% menores: os da rua (aberto e fechado), as bocas de lobo e os tampões da calçada. A área que pega a roda, o galho de aviso e o jorro do alagamento acompanham.
+- Obstáculos destruídos não voltam mais nas voltas seguintes: o galho, o sofá e o cavalete de obra agora se despedaçam na batida e somem até o fim da corrida, como já acontecia com o cone, o caixote e o pneu. Vale para quem bater, jogador ou rival, e a pista volta inteira na corrida seguinte.
 - Os pneus cantam nas curvas muito fechadas. Antes o som dependia do volante no fim e de mais de 75% da velocidade máxima, e a própria curva fechada segura o carro abaixo disso; agora vale o esforço lateral (velocidade, aperto da curva e aderência). O som cresce com o esforço e sempre começa cheio na entrada da curva; em curvas abertas e trocas de faixa ficou mais discreto. A fumaça dos pneus acompanha.
 - Os avisos em texto "FORA DA PISTA" e "VÁCUO!" saíram da tela da corrida. A poeira, os riscos de vento e os sons continuam mostrando as duas coisas.
 - HUD da corrida: o câmbio (seta, AUTO/MAN e marchas), o tempo da volta e o melhor tempo ficaram menores, numa fonte miúda própria de 5 pixels de altura (`tools/art/make_small_font.py`), para a velocidade, a posição e a volta aparecerem mais.
