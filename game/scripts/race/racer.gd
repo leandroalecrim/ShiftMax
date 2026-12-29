@@ -23,6 +23,7 @@ var lap_start_time := 0.0
 var last_lap_time := 0.0
 var best_lap_time := 0.0  ## 0 = ainda sem volta completa.
 var money := 0  ## Dinheiro das moedas pegas na pista.
+var people_hit := 0  ## Pedestres atropelados na corrida (veja [RoadCrossing]).
 var last_bonus := RoadBonus.Kind.NITRO  ## Último bônus pego (veja [member bonus_count]).
 var bonus_count := 0  ## Bônus pegos na corrida.
 var slipstream := Slipstream.new()  ## Vácuo atrás dos rivais (só jogadores).

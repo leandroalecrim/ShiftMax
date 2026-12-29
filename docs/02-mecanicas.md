@@ -66,6 +66,7 @@ Cada mecânica traz: **o que observamos na referência** (só como inspiração 
 - Começa com $5.000.
 - Reparo entre corridas: dano total custa $8.000 (proporcional). Sem dinheiro suficiente, conserta só o que der.
 - Moedas na pista: $500 cada (veja 2.3.1).
+- Atropelar um pedestre: multa de $2.000, descontada no resultado (o saldo não fica negativo). O carro cai para 45% da velocidade, sem dano, e na volta seguinte a ambulância socorre a pessoa ao lado da faixa. Na corrida rápida não há multa. Bichos continuam sempre escapando.
 
 ## 2.7 Upgrades (oficina)
 Entre corridas, na oficina. Tudo fica numa lista só (reparo, peças, pintura e voltar): cima/baixo escolhe e confirmar conserta ou compra o próximo nível, sempre um de cada vez.

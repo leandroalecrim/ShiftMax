@@ -66,11 +66,14 @@ func test_desviar_para_cima_da_pessoa_so_da_um_susto() -> void:
 	var crossing := track.crossings[0]
 	var person: Dictionary = crossing.people[0]
 	var race := _race(track, (person.index - 1) * Track.SEGMENT_LENGTH, 0.0)
-	person.x = 0.0
+	# Raspando: em cheio seria atropelamento (veja test_ambulance.gd).
+	person.x = 0.15
 	person.running = true
-	var car := race.racers[0].car
-	for i in 6:
-		race.update(DT, {race.racers[0]: CarInput.new()})
+	var racer := race.racers[0]
+	var car := racer.car
+	racer.save_previous()
+	car.position += 2.0 * Track.SEGMENT_LENGTH
+	RoadCrossing.touch(track, racer)
 	assert_eq(car.jolt_kind, RoadCrossing.PERSON)
 	assert_true(car.speed < CarPhysics.MAX_SPEED * 0.8)
 	assert_eq(car.damage, 0.0)

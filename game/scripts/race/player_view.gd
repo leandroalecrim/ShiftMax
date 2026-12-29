@@ -13,6 +13,7 @@ const MAP_SIZE := 56.0
 const CUTSCENE_MAX_ZOOM := 4.0
 const MAP_SIZE_SPLIT := 44.0
 const PIGEONS_DB := 0.0  ## Revoada, comparada ao motor.
+const SIREN_DB := 2.0
 const BONUS_DB := 4.0  ## Sons dos bônus em relação ao motor.
 
 var player_number := 1
@@ -241,6 +242,8 @@ func refresh(delta: float) -> void:
 		InputSetup.rumble(player_number, strength, 0.4 if long else 0.12)
 	if Pigeons.startled_near(track, racer.z(length)):
 		Audio.play("pigeons", randf_range(0.92, 1.08), engine_sound.volume_db + PIGEONS_DB)
+	if Ambulance.calls(track, racer, delta):
+		Audio.play("siren", 1.0, engine_sound.volume_db + SIREN_DB)
 	_shiver -= delta
 	var rough := car.surface == "cobble" or car.patch == RoadHazard.WASHBOARD
 	if _shiver <= 0.0 and (rough or car.stuck > 0.0) and car.speed > 1.0:

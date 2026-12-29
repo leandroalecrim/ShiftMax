@@ -5,6 +5,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 ## [Não lançado]
 
 ### Adicionado
+- Atropelamento de pedestre, possível mas difícil: só em cheio e em alta. Custa uma multa de $2.000 no campeonato e, na volta seguinte, uma ambulância com sirene e luzes socorre a pessoa ao lado da faixa. Os bichos continuam escapando sempre.
 - Jogo em inglês e espanhol, além do português: menus, oficina, corrida, resultados, cenas e botões de toque. Na primeira vez vale o idioma do aparelho (inglês se não for um dos três), e a opção "Idioma", a primeira de OPÇÕES, troca na hora. Posições, dinheiro e distâncias seguem o idioma (1st e $12,000 em inglês). Nomes de estados, cidades, carros e pilotos não mudam. Textos em `data/translations.json`, código em `Lang`; veja `docs/08-idiomas.md`.
 - Contorno das cinco regiões no mapa do Brasil (fim de estado e viagem): divisa escura e grossa, com um filete claro na cor de cada região, visível também entre estados já vencidos, que ficam dourados.
 - Siglas dos estados: no mapa do Brasil (fim de estado e viagem), os 26 estados e o Distrito Federal mostram a sua, com um traço nos pequenos demais para ela; nos menus, o nome do estado vem com a sigla, como "Bahia (BA)".

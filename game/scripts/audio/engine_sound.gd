@@ -47,6 +47,7 @@ const JOLTS := {
 	"traffic_cone": ["cone_hit", -1.0],
 	"market_crate": ["crate_break", 0.0],
 	RoadCrossing.PERSON: ["tire_yelp", -3.0],
+	RoadCrossing.HIT: ["rubber_hit", 1.0],
 	"curb": ["curb_hit", 0.0],
 	"curb_touch": ["curb_hit", -5.0],
 	"curb_drop": ["curb_drop", -4.0],

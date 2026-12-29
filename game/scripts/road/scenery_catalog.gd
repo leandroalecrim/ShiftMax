@@ -291,6 +291,8 @@ static func hit_span(obj: Dictionary, x: float) -> Vector2:
 	if info.has("gap"):
 		var side := 1.0 if x >= 0.0 else -1.0
 		return Vector2(side * (info.gap + GAP_WALL / 2.0), GAP_WALL)
+	if obj.has("hit"):  # Largura própria (veja Ambulance).
+		return Vector2(obj.offset, obj.hit)
 	if not is_solid(obj.type):
 		return Vector2.ZERO
 	return Vector2(obj.offset, width_in_road_units(obj.type))

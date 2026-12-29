@@ -875,6 +875,8 @@ func _draw_scenery(item: Dictionary, size: Vector2) -> void:
 		Pigeons.draw(self, item, px_per_unit)
 	if seg.has("walkers"):
 		RoadCrossing.draw_people(self, item, px_per_unit)
+	if seg.has("rescue"):
+		Ambulance.draw(self, item, px_per_unit)
 	if seg.index == 0 and p1.y <= item.clip + 1.0:
 		# Pórtico da linha de chegada, na frente dos carros deste segmento.
 		FinishGate.draw(self, p1.x, p1.w, p1.y, px_per_unit)
