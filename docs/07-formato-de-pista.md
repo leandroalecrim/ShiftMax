@@ -110,7 +110,7 @@ Cada corrida de `championship.json` pode ter dois campos com o que é típico da
 
 `"streets": [3, 280]` na corrida cria 3 trechos de 280 segmentos com calçada e prédios colados dos dois lados (`CityStreets`). Neles o cenário solto do tema dá lugar aos prédios e ao que fica na calçada; as placas continuam e os balizadores saem. O tema pode trocar as listas `[[tipo, peso], ...]` com `street_buildings` e `street_props`. Lombada, bueiro, obra e vira-lata procuram esses trechos. Os desenhos estão em `tools/art/scenery_city.py`; os prédios mostram a fachada da rua à esquerda e são espelhados do outro lado, por isso não têm letreiros.
 
-Cada 95 segmentos de rua, mais ou menos, ganham uma faixa de pedestres (`RoadCrossing`), longe dos obstáculos e com placa antes. De uma a três pessoas esperam na calçada e correm para o outro lado quando o primeiro carro está a 1,2 a 1,8 s. Elas nunca são atropeladas: com um carro em cima, aceleram ou voltam; se ele desviar para cima delas, saltam para longe e o carro perde 30% da velocidade, sem dano.
+Cada 95 segmentos de rua, mais ou menos, ganham uma faixa de pedestres (`RoadCrossing`), longe dos obstáculos e com placa antes. De uma a três pessoas esperam na calçada e correm para o outro lado quando o primeiro carro está a 1,2 a 1,8 s. Elas nunca são atropeladas: com um carro em cima, aceleram ou voltam; se ele desviar para cima delas, saltam para longe e o carro perde 30% da velocidade, sem dano. Com chuva, usam guarda-chuva (`Umbrella`), que abre e fecha conforme `SkyChange.rain`.
 
 Nesses trechos a zebra dá lugar a sarjeta, meio-fio e calçada com altura (`CityCurb`), irregulares e sem pintura. O piso muda de um lote para o outro, com os pesos de `PAVINGS`. O degrau vale também para os rivais:
 

@@ -24,6 +24,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 - Aquaplanagem leve ao passar rápido numa poça: o carro flutua por um instante, escorrega para o lado e o volante responde menos, com lençóis de água e som próprio.
 - Obstáculos comuns nas ruas e estradas do Brasil no lugar dos pedregulhos no meio da pista: recapagem de pneu, galho caído, cone, caixote de feira, sofá velho, barreira caída na beira e costela de vaca na terra. Cone, caixote e pneu voam na batida. Cada um tem o seu som. Código em `RoadDebris`.
 - Cinco tipos de lombada (tachões, baixa, padrão, travessia elevada e quebra-molas sem pintura), com relevo. Quanto mais alta e mais rápido o carro, maior o pulo. Código em `SpeedBump`.
+- Guarda-chuvas: com chuva ou tempestade, os pedestres das faixas esperam e atravessam de guarda-chuva, cada um com o seu. Se a chuva começa no meio da corrida, eles abrem; se para, fecham. Código em `Umbrella`; arte em `tools/art/make_umbrellas.py`.
 - Pombas nas ruas de cidade, que levantam voo quando um carro se aproxima. Código em `Pigeons`.
 - Buracos próprios das estradas de terra: panelas e valas de barro, que se enchem de água barrenta com chuva.
 - Mais espaço entre remendos, rachaduras, bueiros, buracos e poças, e nenhum bueiro em estrada de terra.

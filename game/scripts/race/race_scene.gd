@@ -154,11 +154,13 @@ func _install_weather() -> void:
 	RoadSurface.dry(track)
 	track.flood = 0.0
 	if _storm:
+		Umbrella.prepare()
 		_storm.amount = sky.rain()
 		_storm.intensity *= _storm.amount
 		if Weather.is_wet(sky.from_weather):
 			RoadSurface.soak(track, track.segments.size())
 		RoadFlood.install(track, _storm.intensity)
+	Umbrella.install(track, sky.rain())
 
 
 ## Cidade (`place`), estado e etapa (`detail`), estado (`region`) e
@@ -358,6 +360,7 @@ func _update_sky(delta: float) -> void:
 		r.car.set_weather(now)
 	if _storm:
 		_storm.amount = sky.rain()
+	Umbrella.step(track, sky.rain(), delta)
 	_soak_in -= delta
 	if sky.soaks() and _soak_in <= 0.0:
 		_soak_in = SOAK_EVERY
