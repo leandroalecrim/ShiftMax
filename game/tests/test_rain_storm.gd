@@ -10,7 +10,7 @@ func _storm(id: String, seed_value := 1) -> RainStorm:
 
 func test_so_chove_nos_climas_de_chuva() -> void:
 	for id in Weather.ids():
-		assert_eq(_storm(id) != null, id in ["rain", "storm"], id)
+		assert_eq(_storm(id) != null, Weather.parts(id)[0] in ["rain", "storm"], id)
 
 
 func test_intensidade_varia_aos_poucos_dentro_da_faixa() -> void:

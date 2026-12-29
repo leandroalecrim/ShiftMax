@@ -1,15 +1,23 @@
 {
-	"_comment": "Climas do Shift Max. grip: aderência do piso com pneus de seco (dry) e de chuva (rain). fog: cor e densidade da neblina pela distância. tint: escurece toda a paleta. palette: cores trocadas. blend: cores da paleta puxadas para outra ([cor, quanto de 0 a 1]). heat: sol forte (0 a 1), com o sol no céu, brilho, miragens e ar tremendo. particles: rain, storm, snow ou nada. storm: faixa de intensidade da chuva (0 a 1), que varia durante a corrida, e a chance de a corrida ter raios. wind: ventania (0 a 1), com folhas, poeira e rajadas que empurram os carros. change: mudança de céu durante a corrida. chance: corridas em que algo muda; laps: duração da mudança, em voltas; grip: quanto da perda de aderência vale quando a chuva pega todos no meio da corrida; kinds: from (climas) e at (períodos) dizem quando cada uma pode acontecer, weather ou period para o que ela muda, e weight o peso no sorteio (o da chuva cresce com a chuva nos pesos do tema).",
+	"_comment": "Climas do Shift Max. grip: aderência do piso com pneus de seco (dry) e de chuva (rain). fog: cor e densidade da neblina pela distância. tint: escurece toda a paleta. palette: cores trocadas. blend: cores da paleta puxadas para outra ([cor, quanto de 0 a 1]). heat: sol forte (0 a 1), com o sol no céu, brilho, miragens e ar tremendo. particles: rain, storm, snow ou nada. storm: faixa de intensidade da chuva (0 a 1), que varia durante a corrida, e a chance de a corrida ter raios. wind: ventania (0 a 1), com folhas, poeira e rajadas de uma direção sorteada, que empurram, seguram ou ajudam os carros e desfazem o vácuo. mix: clima combinado, com os climas que se somam (o principal primeiro); os outros campos da entrada valem no lugar da soma. mix_chance: chance de um clima sorteado na corrida rápida virar cada combinado. change: mudança de céu durante a corrida. chance: corridas em que algo muda; laps: duração da mudança, em voltas; grip: quanto da perda de aderência vale quando a chuva pega todos no meio da corrida; kinds: from (climas) e at (períodos) dizem quando cada uma pode acontecer, weather ou period para o que ela muda, to troca o destino conforme o clima de antes, e weight o peso no sorteio (o da chuva cresce com a chuva nos pesos do tema).",
+	"mix_chance": {
+		"rain": {"rain_wind": 0.25, "rain_fog": 0.15},
+		"storm": {"storm_wind": 0.4},
+		"snow": {"snow_wind": 0.4},
+		"hot_sun": {"hot_sun_wind": 0.15}
+	},
 	"change": {
 		"chance": 0.6,
 		"laps": [0.6, 0.9],
 		"grip": 0.7,
 		"kinds": {
 			"cloud": {"weight": 2, "from": ["clear", "hot_sun"], "weather": "cloudy"},
-			"rain": {"weight": 6, "from": ["clear", "hot_sun", "cloudy", "windy"], "weather": "rain"},
-			"wind": {"weight": 2, "from": ["clear", "hot_sun", "cloudy"], "weather": "windy"},
-			"open": {"weight": 4, "from": ["cloudy", "rain", "fog", "windy"], "weather": "clear"},
-			"ease": {"weight": 4, "from": ["storm"], "weather": "cloudy"},
+			"rain": {"weight": 6, "from": ["clear", "hot_sun", "cloudy", "windy", "hot_sun_wind"], "weather": "rain", "to": {"windy": "rain_wind", "hot_sun_wind": "rain_wind"}},
+			"squall": {"weight": 2, "from": ["clear", "hot_sun", "cloudy"], "weather": "rain_wind"},
+			"wind": {"weight": 2, "from": ["clear", "hot_sun", "cloudy", "rain", "storm", "snow"], "weather": "windy", "to": {"hot_sun": "hot_sun_wind", "rain": "rain_wind", "storm": "storm_wind", "snow": "snow_wind"}},
+			"calm": {"weight": 2, "from": ["hot_sun_wind", "rain_wind", "storm_wind", "snow_wind"], "to": {"hot_sun_wind": "hot_sun", "rain_wind": "rain", "storm_wind": "storm", "snow_wind": "snow"}},
+			"open": {"weight": 4, "from": ["cloudy", "rain", "fog", "windy", "rain_wind", "rain_fog"], "weather": "clear"},
+			"ease": {"weight": 4, "from": ["storm", "storm_wind"], "weather": "cloudy"},
 			"sunrise": {"weight": 2, "at": ["morning"], "period": "day"},
 			"dusk": {"weight": 3, "at": ["day"], "period": "afternoon"},
 			"nightfall": {"weight": 3, "at": ["afternoon"], "period": "night"},
@@ -103,6 +111,11 @@
 			"palette": {"sky_top": "03040a", "sky_horizon": "1a2040"},
 			"stars": true,
 			"headlights": true
-		}
+		},
+		"rain_wind": {"name": "Chuva e vento", "mix": ["rain", "windy"]},
+		"storm_wind": {"name": "Tempestade e vento", "mix": ["storm", "windy"]},
+		"snow_wind": {"name": "Neve e vento", "mix": ["snow", "windy"]},
+		"hot_sun_wind": {"name": "Sol forte e vento", "mix": ["hot_sun", "windy"]},
+		"rain_fog": {"name": "Chuva e neblina", "mix": ["rain", "fog"], "fog": {"color": "a4aeb6", "density": 15.0}}
 	}
 }
