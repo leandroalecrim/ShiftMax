@@ -31,7 +31,8 @@ const PASSAGES := {
 const FIRST := 120  ## Segmentos livres depois da largada.
 const LAST := 60  ## Segmentos livres antes da chegada.
 const FRONT := 1.5  ## Beira de dentro do casario, em meias larguras.
-const CLEARING := 8  ## Segmentos livres antes e depois de um monumento.
+const CLEARING := 8  ## Segmentos livres depois de um monumento...
+const VIEW := 18  ## ...e antes dele, para ser visto de longe.
 const GAP := [7, 9]  ## Segmentos entre uma casa e a seguinte.
 
 
@@ -72,7 +73,7 @@ static func _line_surfaces(track: Track, by_surface: Dictionary, seed_value: int
 ## Põe o monumento sozinho, sem nada na frente nem colado nele.
 static func _add_landmark(track: Track, type: String, lap: float) -> void:
 	var at := int(track.segments.size() * lap)
-	for i in range(maxi(0, at - CLEARING), mini(at + CLEARING, track.segments.size())):
+	for i in range(maxi(0, at - VIEW), mini(at + CLEARING, track.segments.size())):
 		var seg := track.segments[i]
 		seg.scenery = seg.scenery.filter(func(obj): return obj.offset < 0.0 or _stays(obj.type))
 	track.add_scenery(at, type, FRONT + SceneryCatalog.width_in_road_units(type) / 2.0)
