@@ -38,6 +38,7 @@ func test_conta_giros_cai_na_troca_de_marcha() -> void:
 
 func test_folhas_da_abertura_batem_com_as_medidas() -> void:
 	var cars := load(IntroCutscene.CARS_PATH) as Texture2D
+	assert_eq(cars.get_width(), int(IntroCutscene.CAR_FRAME.x) * IntroCutscene.CAR_PHASES)
 	assert_eq(cars.get_height(), int(IntroCutscene.CAR_FRAME.y) * CarSprite.model_count())
 	var wheel := load(IntroCutscene.WHEEL_PATH) as Texture2D
 	assert_eq(wheel.get_width(), int(IntroCutscene.WHEEL_SIZE) * IntroCutscene.WHEEL_FRAMES)

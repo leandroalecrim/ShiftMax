@@ -489,7 +489,7 @@ func _draw_car(ci: CanvasItem) -> void:
 		bob = roundf(sin((time - STOP) * TAU * 2.5) * (STOP + 0.4 - time) * 3.0)
 	elif moving:
 		bob = -1.0 if fmod(time, 0.34) < 0.06 else 0.0
-	var phase := posmod(int((CAR_FROM - car_x()) / 2.9), 4)
+	var phase := posmod(int((CAR_FROM - car_x()) / 1.45), IntroCutscene.CAR_PHASES)
 	var src := Rect2(Vector2(phase, _model) * CAR_FRAME, CAR_FRAME)
 	var at := Rect2(Vector2(x, FLOOR_Y + bob) - CAR_ANCHOR, CAR_FRAME)
 	var tex := UiKit.texture(CARS_PATH)

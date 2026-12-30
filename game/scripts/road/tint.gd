@@ -32,12 +32,16 @@ static func rect(ci: CanvasItem, r: Rect2, c: Color) -> void:
 
 ## Cobre com a neblina e a escuridão o carro que acabou de ser desenhado. O shader
 ## pinta a silhueta a partir da própria folha: uma cópia só para isso dobraria a
-## memória de vídeo.
-static func cover(ci: CanvasItem, tex: Texture2D, dest: Rect2, src: Rect2) -> void:
+## memória de vídeo. [param sheet_tag] é [constant CarSprite.INDEXED] nas folhas de
+## números da paleta.
+static func cover(
+	ci: CanvasItem, tex: Texture2D, dest: Rect2, src: Rect2, sheet_tag := 0.0
+) -> void:
 	if amount <= 0.0:
 		return
 	var fog := Color(color, CarSprite.safe_alpha(amount))
 	fog.r += SILHOUETTE
+	fog.g += sheet_tag
 	ci.draw_texture_rect_region(tex, dest, src, fog)
 
 

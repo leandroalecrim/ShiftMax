@@ -2,11 +2,12 @@ class_name CarSprite
 extends RefCounted
 ## Carro visto de trás em pixel art, em qualquer escala e cor.
 ##
-## O desenho vem de assets/sprites/car_rear.png (gerado por
-## tools/art/make_cars.py): cada modelo ocupa algumas linhas (uma por fase de
-## giro das rodas) e cada coluna é um ângulo, do carro virado para a esquerda
-## ao virado para a direita, mostrando a lateral em perspectiva nas curvas e
-## trocas de faixa. A carroceria e as lanternas
+## O desenho vem de assets/sprites/car_rear_<modelo>.png (gerados por
+## tools/art/make_cars.py): uma grade com todos os ângulos, do carro virado para
+## a esquerda ao virado para a direita, em cada fase de giro das rodas. Nas
+## curvas e trocas de faixa aparece a lateral em perspectiva. Cada pixel é o
+## número de uma cor da paleta, que o shader consulta: um quarto da memória de
+## uma folha RGBA, o que paga os quadros a mais. A carroceria e as lanternas
 ## usam cores-marcador trocadas aqui, então um único desenho serve para todas
 ## as cores e para a lanterna de freio. Escalas menores usam mipmaps para os
 ## carros distantes não virarem ruído.
@@ -20,18 +21,16 @@ const RIVAL_LEAN_SMOOTH := 2.0
 const RIVAL_LEAN_DEADZONE := 0.25
 const RIVAL_LEAN_SCALE := 0.6
 
-const SHEET_PATH := "res://assets/sprites/car_rear.png"
-const MIPS_PATH := "res://assets/sprites/car_rear_mips.png"
 ## Distância (em unidades da pista) que a roda percorre entre duas fases.
-const WHEEL_STEP := Track.SEGMENT_LENGTH * 4.0
-## Folha em dobro da definição alta: um nível acima da folha normal.
-const HD_PATH := "res://assets/sprites/car_rear_hd.png"
+const WHEEL_STEP := Track.SEGMENT_LENGTH * 2.0
 const HD_SCALE := 2.0
 const META_PATH := "res://data/car_sprites.json"
 const SHADER_PATH := "res://shaders/car_recolor.gdshader"
 ## Alfa do modulate que avisa o shader que o desenho é um carro.
 const CAR_ALPHA := 0.997
 const CAR_ALPHA_BRAKING := 0.993
+## Somado ao verde do modulate, avisa o shader que a folha é de números da paleta.
+const INDEXED := 2.0
 const SHADOW := Color(0, 0, 0, 0.35)
 const BODY_MARKS := [
 	Color8(250, 0, 250),
@@ -44,8 +43,6 @@ const LIGHT_MARKS := [Color8(0, 250, 0), Color8(0, 180, 0), Color8(0, 110, 0)]
 const LIGHTS_OFF := [Color("c84a3c"), Color("9a2018"), Color("58100c")]
 const LIGHTS_ON := [Color("fff0c8"), Color("ff3b30"), Color("b01c14")]
 
-static var _sheet: Texture2D
-static var _hd_sheet: Texture2D
 static var _silhouettes := {}  ## Folha -> silhueta branca.
 static var _meta := {}
 static var _material: ShaderMaterial
@@ -72,19 +69,19 @@ static func draw(
 	var s := scale
 	var size := frame_size()
 	ci.draw_rect(Rect2(cx - 42 * s, by - 3 * s, 84 * s, 5 * s), Tint.of(SHADOW))
-	var row := model_row(model) * wheel_frames() + posmod(wheel, wheel_frames())
-	var src := Rect2(Vector2(frame_for(lean) * size.x, row * size.y), size)
+	var src := Rect2(Vector2(cell(frame_for(lean), wheel)) * size, size)
 	var pos := Vector2(cx, by) - anchor() * s
 	if s >= 0.9:
 		pos = pos.round()
 	var dest := Rect2(pos, size * s)
 	use_material(ci)
 	var tag := Color(body, CAR_ALPHA_BRAKING if braking else CAR_ALPHA)
-	var tex := sheet()
+	tag.g += INDEXED
+	var tex := CarSheet.of(model)
 	if PixelDetail.is_high():
 		src = Rect2(src.position * HD_SCALE, src.size * HD_SCALE)
 	ci.draw_texture_rect_region(tex, dest, src, tag)
-	Tint.cover(ci, tex, dest, src)
+	Tint.cover(ci, tex, dest, src, INDEXED)
 
 
 ## Inclinação desejada do desenho de um rival para o volante [param steer].
@@ -98,6 +95,14 @@ static func frame_for(lean: float) -> int:
 	var frames := frame_count()
 	var half := (frames - 1) / 2
 	return clampi(roundi(lean * half) + half, 0, frames - 1)
+
+
+## Coluna e linha da grade para o quadro de ângulo [param frame] na fase de roda
+## [param wheel].
+static func cell(frame: int, wheel: int) -> Vector2i:
+	var i := posmod(wheel, wheel_frames()) * frame_count() + frame
+	var columns := maxi(1, int(meta().get("columns", 1)))
+	return Vector2i(i % columns, i / columns)
 
 
 ## Fase do giro das rodas para um carro que já percorreu [param distance]
@@ -198,62 +203,19 @@ static func use_material(ci: CanvasItem) -> void:
 	if _material == null:
 		_material = ShaderMaterial.new()
 		_material.shader = load(SHADER_PATH)
+		var colors := PackedVector3Array()
+		for hex: String in meta().get("palette", []):
+			var c := Color(hex)
+			colors.append(Vector3(c.r, c.g, c.b))
+		_material.set_shader_parameter("palette", colors)
+		_material.set_shader_parameter("index_step", float(meta().get("index_step", 1)))
 	if ci.material != _material:
 		ci.material = _material
-
-
-## Folha dos carros na definição atual.
-static func sheet() -> Texture2D:
-	if PixelDetail.is_high():
-		return _high_sheet()
-	if _sheet == null:
-		_sheet = ImageTexture.create_from_image(sheet_image(SHEET_PATH, MIPS_PATH, meta()))
-	return _sheet
-
-
-## Folha em dobro com a normal e os mipmaps dela como níveis seguintes: os
-## carros distantes continuam com os mesmos desenhos.
-static func _high_sheet() -> Texture2D:
-	if _hd_sheet == null:
-		var top := PixelDetail.load_rgba(HD_PATH)
-		var data := top.get_data()
-		data.append_array(sheet_image().get_data())
-		_hd_sheet = ImageTexture.create_from_image(
-			Image.create_from_data(
-				top.get_width(), top.get_height(), true, Image.FORMAT_RGBA8, data
-			)
-		)
-	return _hd_sheet
 
 
 static func ensure_filter(ci: CanvasItem) -> void:
 	if ci.texture_filter != CanvasItem.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS:
 		ci.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
-
-
-## Folha com os mipmaps prontos (car_rear_mips.png, gerados por voto da cor
-## mais comum de cada bloco 2x2 em vez de média): as cores-marcador continuam
-## exatas nos carros distantes e o shader consegue trocá-las.
-static func sheet_image(
-	path: String = SHEET_PATH, mips_path: String = MIPS_PATH, info: Dictionary = {}
-) -> Image:
-	if info.is_empty():
-		info = meta()
-	var img := PixelDetail.load_rgba(path)
-	var levels: Array = info.get("mip_levels", [])
-	if levels.is_empty() or not ResourceLoader.exists(mips_path):
-		return img
-	var mips := PixelDetail.load_rgba(mips_path)
-	var data := img.get_data()
-	var y := 0
-	for lv: Array in levels:
-		var rect := Rect2i(0, y, int(lv[0]), int(lv[1]))
-		data.append_array(mips.get_region(rect).get_data())
-		y += rect.size.y
-	var out := Image.create_from_data(
-		img.get_width(), img.get_height(), true, Image.FORMAT_RGBA8, data
-	)
-	return out
 
 
 ## Silhueta branca usada para aplicar neblina e escuridão por cima do carro.

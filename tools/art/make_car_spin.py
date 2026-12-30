@@ -276,10 +276,8 @@ def main():
             spin = pool.map(spin_model, mc.MODELS)
             save("spin", spin, ANCHOR, {"yaws": YAWS}, OUT, OUT_MIPS, META)
         flip = pool.map(flip_model, mc.MODELS)
-    sheet, meta = save("flip", flip, FLIP_ANCHOR, {"tilt": FLIP_TILT}, FLIP_OUT, FLIP_OUT_MIPS, FLIP_META)
+    sheet, _ = save("flip", flip, FLIP_ANCHOR, {"tilt": FLIP_TILT}, FLIP_OUT, FLIP_OUT_MIPS, FLIP_META)
     if "--preview" in sys.argv:
-        mc.WHEEL_PHASES = math.ceil(FLIP_STEPS / COLUMNS)
-        mc.FH = meta["frame"][1]
         mc.preview(sheet, Path(sys.argv[sys.argv.index("--preview") + 1]))
 
 

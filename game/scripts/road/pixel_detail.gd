@@ -86,8 +86,13 @@ static func enlarge(img: Image, times: int) -> Image:
 
 ## Imagem de uma textura do projeto, em RGBA e sem mipmaps.
 static func load_rgba(path: String) -> Image:
+	return load_as(path, Image.FORMAT_RGBA8)
+
+
+## O mesmo em outro formato de 8 bits por canal ([param format]).
+static func load_as(path: String, format: Image.Format) -> Image:
 	var img := (load(path) as Texture2D).get_image()
 	img.decompress()
 	img.clear_mipmaps()
-	img.convert(Image.FORMAT_RGBA8)
+	img.convert(format)
 	return img
