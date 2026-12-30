@@ -46,6 +46,8 @@ Cada mecânica traz: **o que observamos na referência** (só como inspiração 
 - Corridas de **2 a 6 voltas**, com quantidades diferentes dentro de cada estado: as pistas mais demoradas têm menos voltas e as rápidas têm mais (cerca de 1min15 a 4 min por corrida).
 - HUD: posição, volta, tempo, velocímetro, marcha, cargas de nitro, mini-mapa do traçado, nível de combustível/dano.
 - Avisos rápidos no centro da tela: volta completa (com o tempo) e posição ganha ou perdida.
+- A partir da segunda corrida de cada estado, o grid é a chegada anterior invertida: o vencedor larga em 20º (`StartGrid`).
+- Os rivais falam em balões quando passam o jogador ou são passados, conforme o estilo (`RivalTalk`, `data/rival_lines.json`).
 - Em 2P: tela dividida horizontal; cada jogador tem HUD próprio.
 
 ## 2.5 Campeonato
@@ -56,7 +58,7 @@ Cada mecânica traz: **o que observamos na referência** (só como inspiração 
   - Cada região tem um tema visual (paleta e cenário).
   - Pontos por posição: 1º 25, 2º 20, 3º 16, 4º 13, 5º 11, 6º 10, 7º 9, 8º 8, 9º 7, 10º 6, 11º 5, 12º 4, 13º 3, 14º 2, 15º 1.
   - Para avançar é preciso terminar a região entre os **10 primeiros em pontos**. Os pontos zeram a cada região.
-  - Os rivais ganham +1,4% de potência por região (ajustado com a simulação `tools/sim/balance.gd`).
+  - Os rivais ganham +0,13% de potência por corrida (`rival_power_per_race`) e, além disso, compram peças (veja 2.9).
 - **Checkpoints (no lugar de senhas):**
   - O jogo salva sozinho em `user://save_N.json` (3 slots) no início de cada região e depois de cada corrida.
   - O início da região é o checkpoint. Se o jogador não se classificar, volta a ele: mesmo dinheiro, upgrades e dano de quando a região começou.
@@ -71,6 +73,8 @@ Cada mecânica traz: **o que observamos na referência** (só como inspiração 
 
 ## 2.7 Upgrades (oficina)
 Entre corridas, na oficina. Tudo fica numa lista só (reparo, peças, pintura e voltar): cima/baixo escolhe e confirmar conserta ou compra o próximo nível, sempre um de cada vez.
+
+As peças são de cada carro: o recém-comprado sai de fábrica sem nenhuma e o antigo guarda as dele. A concessionária mostra quantas cada um tem.
 
 Valores em `game/data/upgrades.json` (nível 0 = de fábrica):
 
@@ -113,6 +117,8 @@ Dados em `game/data/weather.json`; o clima de cada corrida sai dos pesos do tema
 - Pouca aderência aumenta a força que empurra o carro para fora nas curvas e alonga a frenagem.
 - Os rivais sempre usam o pneu certo. Na corrida rápida, F4 troca o clima, F5 o horário e F6 força uma mudança de céu (atalhos de teste).
 
+- Nuvens (`SkyClouds`, campo `clouds` de `weather.json`): cobrem parte do céu quando está nublado, chovendo, em tempestade ou nevando, e se formam ou se desfazem na mudança de tempo.
+
 ### Mudança durante a corrida
 Regras em `change`, em `game/data/weather.json`; código em `SkyChange`.
 
@@ -127,6 +133,7 @@ Regras em `change`, em `game/data/weather.json`; código em `SkyChange`.
 - Cada rival tem perfil (velocidade, agressividade, consistência).
 - O grid de cada estado tem seis pilotos da casa (`data/state_rivals.json`) e 13 do campeonato inteiro (`data/rivals.json`). A potência vem do lugar no grid, não do piloto: a dificuldade é a mesma em todo estado.
 - Estilos dos pilotos da casa: ataque (nitro e porta fechada), técnica (curvas), constância (linha limpa), reta (mais velocidade, pior nas curvas) e bloqueio (fecha a porta). Cada um ganha 3% de potência na sua condição forte.
+- **Evolução na campanha** (`RivalGarage`): os dez primeiros de cada estado seguem para o seguinte com as peças que têm; quem não se classifica perde as dele. Todos gastam em upgrades o prêmio de cada corrida, mais uma verba por estado (`rival_money_per_state`), na ordem de preferência do estilo.
 - *Rubber band* leve e configurável por dificuldade.
 - Rivais desviam do jogador e de outros carros, mas podem bater.
 
