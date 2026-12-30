@@ -25,6 +25,38 @@ const RACE_SONGS: Array[String] = [
 const MENU_SONGS: Array[String] = ["title", "garage", "travel"]
 ## Climas com versão própria de cada tema de corrida (veja [method mood_for]).
 const WEATHER_MOODS: Array[String] = ["rain", "storm", "snow", "fog"]
+## Efeitos que podem tocar a qualquer momento da corrida (veja [method prepare_race]).
+const RACE_SFX: Array[String] = [
+	"beep",
+	"go",
+	"shift",
+	"nitro",
+	"draft_boost",
+	"pickup_nitro",
+	"coin",
+	"crash",
+	"flip_hit",
+	"flip_air",
+	"flip_land0",
+	"flip_land1",
+	"flip_land2",
+	"flip_scrape",
+	"puddle",
+	"thunder_near",
+	"thunder_far",
+	"manhole_open",
+	"manhole_lid",
+	"tire_yelp",
+	"sand_hit",
+	"rubber_hit",
+	"branch_snap",
+	"cone_hit",
+	"crate_break",
+	"curb_hit",
+	"curb_drop",
+	"pigeons",
+	"siren",
+]
 const SFX_VOICES := 8
 const ECHO_WET := 0.32  ## Quanto de eco os efeitos ganham dentro de um túnel.
 
@@ -93,6 +125,14 @@ func load_stream(path: String, loop := false) -> AudioStream:
 		stream.loop = loop
 	_cache[key] = stream
 	return stream
+
+
+## Deixa carregados os efeitos e a música que tocam no meio da corrida: ler cada
+## um na hora trava o jogo por um instante, mais ainda no navegador.
+func prepare_race() -> void:
+	for sfx in RACE_SFX:
+		load_stream(SFX_DIR + sfx + ".wav")
+	load_stream(music_path("finish"), false)
 
 
 ## Toca a música [param song] (sem reiniciar se já estiver tocando).

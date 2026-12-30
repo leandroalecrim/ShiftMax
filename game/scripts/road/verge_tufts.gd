@@ -3,6 +3,10 @@ extends RefCounted
 ## O que cresce ou fica solto nos lados da pista: tufos de grama, manchas de terra
 ## e pedrinhas.
 
+const COUNT := 16  ## Por segmento, metade de cada lado.
+
+static var _places := {}
+
 
 ## Tufos de grama e manchas claras ou de terra espalhados pelo gramado do segmento, em
 ## posições fixas por segmento (não piscam com o movimento).
@@ -19,19 +23,22 @@ static func draw(road: RoadRenderer, item: Dictionary, size: Vector2, fog: float
 	var tip := road._fogged(base.lightened(0.22), fog)
 	var patch := road._fogged(base.lightened(0.1), fog)
 	var earth := road._fogged(base.lerp(Color("8a6a3f"), 0.55), fog)
-	var h := int(item.seg.index) * 2654435 + 977
-	for k in 16:
-		h = (h * 1103515245 + 12345) & 0x7fffffff
-		var r1 := float(h % 4096) / 4096.0
-		h = (h * 1103515245 + 12345) & 0x7fffffff
-		var r2 := float(h % 4096) / 4096.0
-		var side := -1.0 if k % 2 == 0 else 1.0
-		var t := 0.15 + r2 * 0.3
-		var y: float = lerpf(p1.y, p2.y, t)
-		var half: float = lerpf(p1.w, p2.w, t)
-		var x: float = lerpf(p1.x, p2.x, t) + half * side * (1.3 + r1 * r1 * 7.0)
-		if x < -tuft * 3.0 or x > size.x + tuft * 3.0:
+	var x1: float = p1.x
+	var y1: float = p1.y
+	var w1: float = p1.w
+	var x2: float = p2.x
+	var y2: float = p2.y
+	var w2: float = p2.w
+	var left := -tuft * 3.0
+	var right := size.x + tuft * 3.0
+	var spots := _spots(item.seg.index)
+	for k in COUNT:
+		var spot := spots[k]
+		var t := spot.y
+		var x := lerpf(x1, x2, t) + lerpf(w1, w2, t) * spot.x
+		if x < left or x > right:
 			continue
+		var y := lerpf(y1, y2, t)
 		if k % 4 == 3:
 			var ph := maxf(1.0, band * 0.3)
 			road._rect(x - tuft * 2.0, y - ph, tuft * 4.0, ph, earth if k % 8 == 7 else patch)
@@ -62,6 +69,23 @@ static func draw(road: RoadRenderer, item: Dictionary, size: Vector2, fog: float
 		road._rect(x + tuft * 0.4, y - th * 0.8, bw, th * 0.8, blade)
 		if tuft > 1.6 * px:
 			road._rect(x - bw * 0.5, y - th, bw, maxf(1.0, th * 0.25), tip)
+
+
+## Lugares fixos do segmento [param index]: x em meias larguras da pista e fração
+## do comprimento. Sorteados uma vez só.
+static func _spots(index: int) -> PackedVector2Array:
+	if _places.has(index):
+		return _places[index]
+	var out := PackedVector2Array()
+	var h := index * 2654435 + 977
+	for k in COUNT:
+		h = (h * 1103515245 + 12345) & 0x7fffffff
+		var r1 := float(h % 4096) / 4096.0
+		h = (h * 1103515245 + 12345) & 0x7fffffff
+		var r2 := float(h % 4096) / 4096.0
+		out.append(Vector2((-1.0 if k % 2 == 0 else 1.0) * (1.3 + r1 * r1 * 7.0), 0.15 + r2 * 0.3))
+	_places[index] = out
+	return out
 
 
 ## Tufo da definição alta: folhas de um ponto de largura, abertas em leque.

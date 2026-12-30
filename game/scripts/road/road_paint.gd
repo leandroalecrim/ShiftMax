@@ -159,6 +159,9 @@ static func stripe(
 		return
 	var left := x + minf(from, far_from)
 	var right := x + maxf(to, far_to)
+	if not RoadPatches.covers(seg, left, right):
+		road.strip(where, from, to, far_from, far_to, color, x)
+		return
 	for part in RoadPatches.uncovered(seg, left, right):
 		if part.y - part.x < (right - left) * SLIVER:
 			continue  # Um fiapo de tinta ao lado do remendo só faria ruído.

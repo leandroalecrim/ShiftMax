@@ -132,6 +132,8 @@ func start_race() -> void:
 		add_child(_divider)
 	race.setup_grid(StartGrid.order_for(Session.career) if champ else [])
 	_start_audio()
+	Audio.prepare_race()
+	CarTumble.prepare(players.map(func(r: Racer) -> int: return r.model))
 	_perf_label = Label.new()
 	_perf_label.add_theme_font_size_override("font_size", 8)
 	_perf_label.position = Vector2(screen.x / 2.0 - 30, 2)

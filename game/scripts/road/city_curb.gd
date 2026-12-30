@@ -185,20 +185,60 @@ static func draw(road: RoadRenderer, item: Dictionary, fog: float, light: float)
 	var near: bool = item.p1.y - item.p2.y >= NEAR_BAND * PixelDetail.factor
 	var p1: Dictionary = item.p1
 	var camera: float = (road.vanishing_point().x - p1.x) / maxf(p1.w, 1.0)
+	if not near:
+		_draw_far(road, item, fog, light, camera, lot)
+		return
 	for side: float in [-1.0, 1.0]:
 		var slab := Slab.new(road, item, side)
 		var paving: String = seg.paving[side]
 		var walk := road.lit("walk_" + paving, fog, light)
 		slab.top(seg.walk_end, CityStreets.LOT, 0.0, 1.0, lot)
 		slab.top(AT + TOP, seg.walk_end, 0.0, 1.0, walk)
-		if near:
-			_draw_paving(slab, seg, paving, walk)
-			_draw_wear(slab, seg, road, fog, light)
-		_draw_stone(slab, seg, road, fog, light, near, side * camera < AT)
-		if near:
-			for drain: Array in seg.get("drains", []):
-				if drain[0] == side:
-					_draw_drain(slab, drain[1], is_open(seg, drain), road, fog, light)
+		_draw_paving(slab, seg, paving, walk)
+		_draw_wear(slab, seg, road, fog, light)
+		_draw_stone(slab, seg, road, fog, light, side * camera < AT)
+		for drain: Array in seg.get("drains", []):
+			if drain[0] == side:
+				_draw_drain(slab, drain[1], is_open(seg, drain), road, fog, light)
+
+
+## De longe só aparecem o lote, a calçada e a pedra, sem detalhe. É a maioria dos
+## segmentos, então as contas do [Slab] vêm direto aqui.
+static func _draw_far(
+	road: RoadRenderer, item: Dictionary, fog: float, light: float, camera: float, lot: Color
+) -> void:
+	var seg: Dictionary = item.seg
+	var p1: Dictionary = item.p1
+	var p2: Dictionary = item.p2
+	var x1: float = p1.x
+	var x2: float = p2.x
+	var low1: float = p1.y
+	var low2: float = p2.y
+	var w1: float = p1.w
+	var w2: float = p2.w
+	var y1 := low1 - roundf(seg.curb.x * w1 / Track.ROAD_WIDTH)
+	var y2 := low2 - roundf(seg.curb.y * w2 / Track.ROAD_WIDTH)
+	var stone := road.lit("curb", fog, light)
+	var front := road.lit("curb_face", fog, light)
+	for side: float in [-1.0, 1.0]:
+		var near := w1 * side
+		var far := w2 * side
+		var end: float = seg.walk_end
+		var a1 := Vector2(x1 + near * AT, y1)
+		var a2 := Vector2(x2 + far * AT, y2)
+		var b1 := Vector2(x1 + near * (AT + TOP), y1)
+		var b2 := Vector2(x2 + far * (AT + TOP), y2)
+		var c1 := Vector2(x1 + near * end, y1)
+		var c2 := Vector2(x2 + far * end, y2)
+		var d1 := Vector2(x1 + near * CityStreets.LOT, y1)
+		var d2 := Vector2(x2 + far * CityStreets.LOT, y2)
+		road.quad_points(c1, d1, d2, c2, lot)
+		road.quad_points(b1, c1, c2, b2, road.lit("walk_" + seg.paving[side], fog, light))
+		var tone := 0.84 + 0.22 * _roll(seg, side, 1)
+		var tint := Color(tone, tone, tone)
+		road.quad_points(a1, b1, b2, a2, stone * tint)
+		if side * camera < AT:
+			road.quad_points(Vector2(a1.x, low1), a1, a2, Vector2(a2.x, low2), front * tint)
 
 
 ## Sorteio fixo de um detalhe do segmento, de 0 a 1.
@@ -209,26 +249,18 @@ static func _roll(seg: Dictionary, side: float, what: int) -> float:
 ## Pedra do meio-fio: concreto cru, cada uma num tom, com a emenda, cantos
 ## lascados e, de vez em quando, uma faltando. [param seen]: a frente aparece.
 static func _draw_stone(
-	slab: Slab,
-	seg: Dictionary,
-	road: RoadRenderer,
-	fog: float,
-	light: float,
-	near: bool,
-	seen: bool
+	slab: Slab, seg: Dictionary, road: RoadRenderer, fog: float, light: float, seen: bool
 ) -> void:
 	var tone := 0.84 + 0.22 * _roll(seg, slab.side, 1)
 	var top := road.lit("curb", fog, light) * Color(tone, tone, tone)
 	var face := road.lit("curb_face", fog, light) * Color(tone, tone, tone)
 	var dirt := road.lit("walk_dirt", fog, light)
-	if near and not seg.has("drains") and _roll(seg, slab.side, 2) < 0.07:
+	if not seg.has("drains") and _roll(seg, slab.side, 2) < 0.07:
 		top = dirt.darkened(0.1)  # Pedra arrancada: só a terra.
 		face = dirt.darkened(0.35)
 	slab.top(AT, AT + TOP, 0.0, 1.0, top)
 	if seen:
 		slab.face(0.0, 1.0, 0.0, 1.0, face)
-	if not near:
-		return
 	slab.top(AT, AT + TOP, 0.0, 0.05, face.darkened(0.3))
 	if not seen:
 		return
@@ -440,8 +472,9 @@ class Slab:
 		)
 
 	func _area(from: float, to: float, t1: float, t2: float, up: float, color: Color) -> void:
-		var near := _edge(t1)
-		var far := _edge(t2)
+		# Quase sempre vai de uma borda à outra: sem [method _edge], que é uma chamada a mais.
+		var near := _near if t1 == 0.0 else _edge(t1)
+		var far := _far if t2 == 1.0 else _edge(t2)
 		var y1 := near.y - roundf(near.w * up)
 		var y2 := far.y - roundf(far.w * up)
 		var w1 := near.z * side

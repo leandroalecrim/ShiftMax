@@ -136,11 +136,22 @@ static func _panel(
 	y2: float,
 	color: Color
 ) -> void:
+	# As contas de [method RoadWorks.at] direto aqui: um túnel tem centenas de placas.
+	var p1: Dictionary = item.p1
+	var p2: Dictionary = end.p2
+	var near: float = road.frame_scale_x * p1.scale
+	var far: float = road.frame_scale_x * p2.scale
+	var ax: float = p1.x
+	var ay: float = p1.y
+	var bx: float = p2.x
+	var by: float = p2.y
+	var clip: float = item.clip
+	var far_clip: float = end.clip
 	road.quad_points(
-		RoadWorks.at(road, item, "p1", x1, y1),
-		RoadWorks.at(road, item, "p1", x2, y2),
-		RoadWorks.at(road, end, "p2", x2, y2),
-		RoadWorks.at(road, end, "p2", x1, y1),
+		Vector2(ax + near * x1 * Track.ROAD_WIDTH, minf(ay - near * y1, clip)),
+		Vector2(ax + near * x2 * Track.ROAD_WIDTH, minf(ay - near * y2, clip)),
+		Vector2(bx + far * x2 * Track.ROAD_WIDTH, minf(by - far * y2, far_clip)),
+		Vector2(bx + far * x1 * Track.ROAD_WIDTH, minf(by - far * y1, far_clip)),
 		color
 	)
 

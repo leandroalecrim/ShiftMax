@@ -104,11 +104,21 @@ static func _draw_rails(
 static func _side(
 	road: RoadRenderer, item: Dictionary, x: float, low: float, high: float, color: Color
 ) -> void:
+	# As contas de [method RoadWorks.at] direto aqui: são centenas de peças por quadro.
+	var p1: Dictionary = item.p1
+	var p2: Dictionary = item.p2
+	var near: float = road.frame_scale_x * p1.scale
+	var far: float = road.frame_scale_x * p2.scale
+	var ax: float = p1.x + near * x * Track.ROAD_WIDTH
+	var bx: float = p2.x + far * x * Track.ROAD_WIDTH
+	var ay: float = p1.y
+	var by: float = p2.y
+	var clip: float = item.clip
 	road.quad_points(
-		RoadWorks.at(road, item, "p1", x, low),
-		RoadWorks.at(road, item, "p1", x, high),
-		RoadWorks.at(road, item, "p2", x, high),
-		RoadWorks.at(road, item, "p2", x, low),
+		Vector2(ax, minf(ay - near * low, clip)),
+		Vector2(ax, minf(ay - near * high, clip)),
+		Vector2(bx, minf(by - far * high, clip)),
+		Vector2(bx, minf(by - far * low, clip)),
 		color
 	)
 
