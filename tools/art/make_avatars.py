@@ -49,8 +49,6 @@ HAIRS = {
     "ruivo": ("#e8803e", "#b9541f", "#803412"),
     "grisalho": ("#d5d8de", "#9da2ad", "#6d727e"),
     "branco": ("#ffffff", "#dcdfe6", "#a9aeba"),
-    "azul": ("#6cc4f0", "#2f86c8", "#1c5690"),
-    "rosa": ("#ff9cc4", "#dc5590", "#983361"),
 }
 LOOKS = {
     "topete": dict(skin="morena", hair="preto", style="quiff", beard="stubble"),
@@ -74,9 +72,9 @@ LOOKS = {
     "escuros": dict(skin="parda", hair="preto", style="buzz", glasses="dark"),
     "faixa": dict(skin="escura", hair="preto", style="tied", lips=1, band="#e2571e"),
     "mullet": dict(skin="rosada", hair="mel", style="mullet", beard="stubble"),
-    "azul": dict(skin="clara", hair="azul", style="undercut", lips=1, earring="#e6f0f7"),
-    "moicano": dict(skin="morena", hair="loiro", style="mohawk", brow="castanho", earring="#e6f0f7"),
-    "rosa": dict(skin="parda", hair="rosa", style="curls", lips=1, brow="castanho"),
+    "curto": dict(skin="rosada", hair="castanho", style="undercut", lips=1, earring="#ffc726"),
+    "grisalho": dict(skin="parda", hair="grisalho", style="side", beard="full"),
+    "ondulado": dict(skin="parda", hair="preto", style="wavy", lips=1, earring="#ffc726"),
     "nerd": dict(skin="clara", hair="castanho", style="bowl", glasses="square"),
     "crespo": dict(skin="retinta", hair="preto", style="short_afro", lips=1, earring="#ffc726"),
     "gorro": dict(skin="rosada", hair="loiro", style="beanie", cap="#2f6fb0", freckles=1),
@@ -241,15 +239,8 @@ def hair_front(d, look, colors, skin):
             d.point((26 + (x - 26) * 3 // 4, 11), fill=hi)
         d.rectangle([12, 14, 39, 17], fill="#2d8a4e")
         d.rectangle([12, 15, 39, 15], fill="#ffc726")
-    elif style == "mohawk":
-        crown(d, (skin[2], skin[2], skin[2]), side=26, top=8)
-        forehead(16)
-        d.polygon([(20, 17), (18, 4), (22, 0), (31, 0), (34, 5), (31, 17)], fill=base)
-        for x in (21, 25, 29):
-            d.line([(x, 2), (x + 1, 15)], fill=hi)
-        d.line([(32, 4), (30, 16)], fill=lo)
     elif style == "undercut":
-        crown(d, (HAIRS["castanho"][2],) * 3, side=28)
+        crown(d, (lo,) * 3, side=28)
         forehead(16)
         d.polygon([(14, 12), (20, 3), (34, 3), (43, 12), (43, 34), (39, 38), (38, 22), (30, 17), (17, 17)], fill=base)
         d.line([(18, 9), (32, 6), (40, 14)], fill=hi, width=2)
@@ -337,7 +328,7 @@ def eyes(d, look, skin, hostile, blink):
 
 
 def brows(d, look, skin, hostile, won):
-    colors = HAIRS[look.get("brow", look["hair"])]
+    colors = HAIRS[look["hair"]]
     tone = colors[2] if look["hair"] not in ("branco", "grisalho") else colors[1]
     thick = 0 if look.get("lips") else 1
     for k in range(8):
