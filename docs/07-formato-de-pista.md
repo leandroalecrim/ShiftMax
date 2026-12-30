@@ -134,4 +134,6 @@ O atlas "flora" (`tools/art/typical_flora.py`) guarda as plantas de cada bioma, 
 
 ### Postes de energia
 
+A linha de chegada vem do estado da corrida (`Track.state`), sem campo próprio: o pórtico é `game/assets/sprites/gates/<uf>.png` (`FinishGate`) e a faixa no chão, uma linha em `FinishLine.STATES`. Para mudar um pórtico: a função com a sigla em `tools/art/finish_gates.py` e `python3 tools/art/make_finish_gates.py <uf>`. O vão sobre a pista tem de ficar livre (um teste confere).
+
 `"power_line"` na corrida diz se há rede aérea de dia (`PowerLine`): `"street"` põe postes de concreto nos trechos de rua e `"road"`, postes de madeira na beira da estrada, sempre à direita. Sem o campo não há rede, como nas vilas de areia, nos parques e nos centros históricos. A rede para nas passagens e nos pisos de pedra, areia e madeira. À noite valem os postes com luz, em qualquer corrida. À noite, uns quatro postes por volta têm a luz falhando (`PowerLine.FAULTS`).
