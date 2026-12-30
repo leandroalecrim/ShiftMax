@@ -75,6 +75,8 @@ func test_every_name_in_data_has_translation() -> void:
 			texts.append_array(
 				RivalTalk.lines()[style]["pass"] + RivalTalk.lines()[style]["passed"]
 			)
+	for lines: Array in Challenge.data().lines.values():
+		texts.append_array(lines)
 	for region: Dictionary in Championship.load_file().regions:
 		texts.append(PodiumLook.for_state(region.id).greeting)
 	for text in texts:

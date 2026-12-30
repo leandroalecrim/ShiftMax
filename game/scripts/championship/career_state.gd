@@ -30,6 +30,8 @@ var champion := false
 ## Lugar da campanha guardado enquanto o jogador repete um estado já vencido
 ## ([Replay]). Vazio fora da repetição.
 var campaign := {}
+var challenge := {}  ## Desafio de um rival à espera de resposta (veja [Challenge]).
+var challenged: Array[String] = []  ## Estados em que já correu um desafio.
 var checkpoint := {}  ## Cópia do estado no início da região.
 
 
@@ -245,6 +247,8 @@ func _snapshot() -> Dictionary:
 		"last_results": last_results.duplicate(),
 		"champion": champion,
 		"campaign": campaign.duplicate(true),
+		"challenge": challenge.duplicate(),
+		"challenged": challenged.duplicate(),
 	}
 
 
@@ -292,6 +296,10 @@ func _read(d: Dictionary) -> void:
 	last_results = Array(d.get("last_results", [])).duplicate()
 	champion = bool(d.get("champion", false))
 	campaign = Dictionary(d.get("campaign", {})).duplicate(true)
+	challenge = Dictionary(d.get("challenge", {})).duplicate()
+	challenged = []
+	for id in d.get("challenged", []):
+		challenged.append(String(id))
 
 
 ## Inteiros por nome lidos de um save, em que todo número é fracionário.

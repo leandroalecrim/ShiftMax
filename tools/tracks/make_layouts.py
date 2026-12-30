@@ -4,7 +4,8 @@
 Cada traçado é uma lista de cantos [x, y] vistos de cima, em sentido horário
 na tela. O primeiro ponto é a largada e fica no meio de uma reta, com espaço
 atrás para o grid. Os cantos são arredondados e gravados no campo `layout` da
-corrida de mesmo nome em game/data/championship.json.
+corrida de mesmo nome em game/data/championship.json (campanha) ou
+game/data/challenges.json (desafios).
 
 Nada de anel: cada pista precisa de reentrâncias, grampos ou zigue-zagues. O
 script recusa traçado que some menos de MIN_TURNING graus de curva (um círculo
@@ -19,6 +20,7 @@ import sys
 from pathlib import Path
 
 DATA = Path(__file__).resolve().parents[2] / "game/data/championship.json"
+CHALLENGE_DATA = DATA.with_name("challenges.json")
 ROUND = 60  # distância do canto em que a curva começa
 MIN_TURNING = 700
 GRID = 0.055  # parte da volta que precisa ser reta antes da largada
@@ -327,6 +329,65 @@ LAYOUTS = {
         (480, 510), (400, 610), (270, 650), (110, 610)],
 }
 
+# Desafios dos rivais ([Challenge]), nos estados fora da campanha.
+CHALLENGES = {
+    # O forte dos Reis Magos, uma estrela na foz do Potengi, e a Via Costeira.
+    "Natal": [
+        (120, 420), (120, 200), (60, 90), (190, 60), (330, 150), (470, 40), (580, 90), (540, 230), (680, 290),
+        (860, 250), (950, 340), (900, 460), (740, 450), (620, 520), (650, 660), (500, 690), (400, 560), (270, 540),
+        (240, 680), (120, 670)],
+    # O encontro do Poti com o Parnaíba: dois rios que serpenteiam lado a lado.
+    "Teresina": [
+        (110, 360), (110, 130), (230, 70), (330, 170), (300, 300), (420, 360), (520, 270), (480, 130), (580, 60),
+        (720, 110), (700, 260), (800, 340), (930, 330), (950, 480), (800, 530), (690, 450), (570, 500), (590, 640),
+        (430, 680), (350, 540), (230, 520), (210, 660), (110, 640)],
+    # A sanfona aberta de lado, com o Açude Velho no meio.
+    "Campina Grande": [
+        (470, 660), (260, 660), (240, 560), (90, 540), (80, 420), (250, 390), (250, 300), (90, 270), (100, 130),
+        (300, 110), (420, 210), (540, 110), (640, 60), (900, 90), (910, 210), (730, 250), (730, 340), (910, 370),
+        (900, 490), (740, 520), (750, 660)],
+    # O avião do Plano Piloto: as duas asas e o Eixo Monumental.
+    "Brasília": [
+        (440, 440), (440, 350), (300, 360), (90, 500), (30, 410), (210, 240), (430, 200), (450, 60), (560, 60),
+        (580, 200), (800, 240), (980, 410), (920, 500), (710, 360), (570, 350), (570, 520), (680, 600), (650, 690),
+        (440, 690)],
+    # A ilha contornada: baía de um lado, porto do outro e a Terceira Ponte.
+    "Vitória": [
+        (480, 80), (780, 80), (930, 140), (900, 280), (760, 270), (690, 370), (800, 460), (950, 450), (940, 600),
+        (760, 650), (660, 560), (540, 600), (480, 690), (300, 660), (320, 520), (450, 440), (400, 330), (240, 370),
+        (150, 500), (50, 420), (90, 250), (220, 210), (200, 80)],
+    # A praia de Pajuçara em arco e os canais da lagoa Mundaú.
+    "Maceió": [
+        (500, 660), (220, 660), (80, 580), (110, 440), (260, 420), (290, 300), (150, 240), (170, 100), (330, 70),
+        (430, 180), (560, 160), (600, 50), (760, 60), (800, 200), (690, 290), (740, 390), (900, 370), (960, 500),
+        (860, 660)],
+    # O quadriculado do centro antigo e as pontes sobre o rio Sergipe.
+    "Aracaju": [
+        (110, 350), (110, 110), (280, 110), (290, 260), (410, 260), (420, 90), (590, 90), (600, 330), (720, 330),
+        (730, 160), (900, 170), (910, 460), (760, 470), (750, 610), (580, 620), (560, 470), (420, 460), (400, 630),
+        (110, 640)],
+    # As voltas do rio Acre no meio da cidade.
+    "Rio Branco": [
+        (520, 80), (800, 90), (940, 170), (900, 300), (740, 300), (650, 220), (540, 270), (560, 400), (700, 440),
+        (880, 430), (930, 560), (820, 670), (640, 640), (560, 540), (430, 530), (380, 660), (210, 680), (110, 570),
+        (190, 450), (330, 400), (320, 280), (160, 280), (80, 170), (170, 80)],
+    # A linha do Equador corta a pista em zigue-zague, de um hemisfério ao outro.
+    "Macapá": [
+        (470, 90), (760, 90), (780, 260), (640, 330), (660, 450), (800, 420), (870, 260), (960, 300), (950, 580),
+        (800, 640), (690, 560), (560, 600), (500, 450), (380, 460), (360, 620), (190, 650), (80, 540), (130, 410),
+        (280, 360), (260, 250), (110, 230), (120, 90)],
+    # Os trilhos da Madeira-Mamoré: retas compridas e retornos de pátio de trem.
+    "Porto Velho": [
+        (500, 640), (110, 640), (70, 500), (200, 440), (520, 450), (560, 340), (450, 290), (150, 300), (70, 190),
+        (150, 80), (560, 80), (660, 190), (780, 170), (850, 70), (960, 130), (950, 330), (800, 390), (780, 500),
+        (930, 540), (910, 640)],
+    # O leque de avenidas de Boa Vista, que abre a partir do rio Branco.
+    "Boa Vista": [
+        (450, 660), (330, 660), (330, 540), (170, 560), (60, 450), (120, 330), (290, 390), (370, 300), (230, 180),
+        (300, 70), (440, 110), (500, 250), (590, 230), (610, 80), (760, 70), (800, 200), (690, 320), (760, 400),
+        (900, 330), (970, 440), (880, 560), (720, 540), (720, 660)],
+}
+
 
 def soften(corners):
     """Troca cada canto por dois pontos nas retas vizinhas e o próprio canto."""
@@ -385,14 +446,14 @@ def check(name, corners):
     print(f"{name}: {absolute:.0f} graus de curva")
 
 
-def preview(path):
+def preview(path, layouts):
     from PIL import Image, ImageDraw
 
     cell, cols = 260, 4
-    rows = math.ceil(len(LAYOUTS) / cols)
+    rows = math.ceil(len(layouts) / cols)
     img = Image.new("RGB", (cell * cols, cell * rows), (30, 40, 50))
     draw = ImageDraw.Draw(img)
-    for i, (name, corners) in enumerate(LAYOUTS.items()):
+    for i, (name, corners) in enumerate(layouts.items()):
         pts = soften(corners)
         for _ in range(3):
             pts = [
@@ -408,19 +469,25 @@ def preview(path):
     img.save(path)
 
 
-def main():
-    for name, corners in LAYOUTS.items():
-        check(name, corners)
-    if "--preview" in sys.argv:
-        preview(sys.argv[sys.argv.index("--preview") + 1])
-    text = DATA.read_text()
-    for name, corners in LAYOUTS.items():
+def write(path, layouts):
+    text = path.read_text()
+    for name, corners in layouts.items():
         points = json.dumps([list(p) for p in soften(corners)])
         text, count = re.subn(
             r'("name": "%s",[^{}]*?"layout": )\[\[.*?\]\]' % re.escape(name), lambda m: m[1] + points, text, count=1)
         if count != 1:
-            raise SystemExit(f"{name}: corrida sem campo layout em {DATA.name}")
-    DATA.write_text(text)
+            raise SystemExit(f"{name}: corrida sem campo layout em {path.name}")
+    path.write_text(text)
+
+
+def main():
+    layouts = LAYOUTS | CHALLENGES
+    for name, corners in layouts.items():
+        check(name, corners)
+    if "--preview" in sys.argv:
+        preview(sys.argv[sys.argv.index("--preview") + 1], layouts)
+    write(DATA, LAYOUTS)
+    write(CHALLENGE_DATA, CHALLENGES)
 
 
 if __name__ == "__main__":

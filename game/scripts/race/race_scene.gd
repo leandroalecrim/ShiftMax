@@ -100,7 +100,7 @@ func start_race() -> void:
 	var power_scale: float = Session.rival_power_scale() if champ else 1.0
 	var ref: Array = Session.quick_track_ref(Session.quick_track)
 	if champ:
-		ref = [Session.career.region_index, Session.career.race_index]
+		ref = Challenge.place(Session.career)
 	var rivals := Rivals.grid_for(Session.championship, ref, weather_id, period, Session.career)
 	race.add_rivals(rivals, FIELD_SIZE - count, randi(), power_scale)
 	for r in race.racers:
@@ -172,16 +172,19 @@ func _install_weather() -> void:
 func _race_info() -> Dictionary:
 	var ref: Array = Session.quick_track_ref(Session.quick_track)
 	if Session.in_championship():
-		ref = [Session.career.region_index, Session.career.race_index]
+		ref = Challenge.place(Session.career)
 	if ref[0] < 0:
 		var place := Lang.t("Circuito de Teste")
 		return {"place": place, "detail": Lang.t("Corrida rápida"), "region": "", "state": ""}
-	var champ := Session.championship
+	var champ := Challenge.venue(Session.career, Session.championship)
 	var region := champ.region(ref[0])
 	var stage := [Championship.label_of(region), ref[1] + 1, champ.races_per_region()]
+	var detail := Lang.t("%s - Corrida %d de %d") % stage
+	if Challenge.active(Session.career):
+		detail = Lang.t("%s - Desafio do rival") % stage[0]
 	return {
 		"place": champ.race(ref[0], ref[1]).name,
-		"detail": Lang.t("%s - Corrida %d de %d") % stage,
+		"detail": detail,
 		"region": Championship.label_of(region),
 		"state": String(region.id),
 	}
@@ -273,7 +276,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				_quit()
 		else:
 			Audio.play("menu_ok")
-			_pause.open(not Session.in_championship())
+			_open_pause()
 		_mark_handled()
 	elif event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F3:
 		_perf_label.visible = not _perf_label.visible
@@ -310,9 +313,23 @@ func _exit_tree() -> void:
 	TouchControls.race_rect = Rect2()
 
 
-## Sai da corrida. No campeonato, sair no meio não conta a corrida.
+## Num desafio, a opção de sair diz quanto custa desistir.
+func _open_pause() -> void:
+	var leave := "SAIR"
+	if Challenge.active(Session.career):
+		var cost := Challenge.loss(Session.career, Session.championship)
+		leave = Lang.t("DESISTIR: %s") % CarPicker.money(-cost)
+	_pause.open(not Session.in_championship(), leave)
+
+
+## Sai da corrida. No campeonato, sair no meio não conta a corrida; num desafio,
+## vale como derrota.
 func _quit() -> void:
 	get_tree().paused = false
+	if Challenge.active(Session.career):
+		var order := [Session.career.challenge.rival, Session.career.player_name]
+		var fine := players[0].people_hit * RoadCrossing.FINE
+		Session.record_race(order, players[0].car.damage, 0, fine)
 	var target := CHAMPIONSHIP if Session.in_championship() else MAIN_MENU
 	get_tree().change_scene_to_file(target)
 
@@ -321,7 +338,8 @@ func _start_audio() -> void:
 	var number := maxi(0, Session.quick_track - 1)
 	if Session.in_championship():
 		var per_region := Session.championship.races_per_region()
-		number = Session.career.region_index * per_region + Session.career.race_index
+		var ref := Challenge.place(Session.career)
+		number = ref[0] * per_region + ref[1]
 	var dark := DayTime.darkness_of(period)
 	var mood := Audio.mood_for(sky.from_weather, sky.from_period, dark)
 	var next_mood := Audio.mood_for(sky.to_weather, sky.to_period, dark)

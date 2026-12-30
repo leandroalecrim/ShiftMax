@@ -6,9 +6,10 @@ extends RefCounted
 ## Nomes na ordem do grid da próxima corrida, da pole ao último: a chegada da
 ## corrida anterior ao contrário, então quem venceu larga em último. Vazio na
 ## primeira corrida do estado, em que os rivais largam do mais forte ao mais fraco
-## e o jogador, atrás.
+## e o jogador, atrás; também no desafio de um rival, que larga na pole.
 static func order_for(career: CareerState) -> Array:
-	var order := career.last_results.duplicate() if career.race_index > 0 else []
+	var first := career.race_index == 0 or Challenge.active(career)
+	var order := [] if first else career.last_results.duplicate()
 	order.reverse()
 	return order
 

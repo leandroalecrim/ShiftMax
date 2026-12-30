@@ -63,6 +63,12 @@ Cada mecânica traz: **o que observamos na referência** (só como inspiração 
   - O jogo salva sozinho em `user://save_N.json` (3 slots) no início de cada região e depois de cada corrida.
   - O início da região é o checkpoint. Se o jogador não se classificar, volta a ele: mesmo dinheiro, upgrades e dano de quando a região começou.
   - Repetir (opção REPETIR dos boxes): os estados já vencidos podem ser corridos de novo, com a mesma dificuldade e os mesmos prêmios. A campanha fica guardada onde parou; dinheiro, carros e upgrades são os mesmos nas duas, e não se classificar na repetição não tira nada. Ao voltar, o checkpoint da campanha passa a ter o dinheiro e as compras de agora. Com o último estado vencido, o save continua direto nessa tela. Código em `Replay` e `ReplayView`.
+- **Desafio do rival** (dados em `game/data/challenges.json`, código em `Challenge` e `ChallengeView`):
+  - Ao se classificar num estado, da campanha ou repetido, há 60% de chance (`chance`) de um piloto que ficou atrás do jogador na classificação desafiá-lo. Só desafiam os que vêm de fora da campanha (`rivals.json`), e a corrida é no estado deles: 10 estados e o Distrito Federal, uma pista em cada. Nenhuma se repete até o jogador correr em todas.
+  - É um duelo: só os dois na pista, com o rival na pole. Vale metade do prêmio do 1º lugar (`prize_share`): $6.000 para quem vence, e o jogador perde o mesmo valor se for vencido (o saldo não fica negativo). Não vale pontos.
+  - Aceitar é opcional, e recusar não custa nada. Dá para passar na oficina antes de responder. Sair no meio da corrida conta como derrota.
+  - O desafiante usa peças no valor das que o carro do jogador tinha no convite, ou as que já comprou, se forem mais.
+  - O resultado entra no checkpoint: não se classificar no estado seguinte não desfaz o que se ganhou ou perdeu.
 
 ## 2.6 Economia e prêmios
 - Prêmio pelas posições 1º a 15º: $12.000, 9.000, 7.000, 5.500, 4.500, 3.800, 3.200, 2.700, 2.300, 2.000 (até o 10º, zona de classificação) e $1.000, 800, 600, 400, 200 do 11º ao 15º.

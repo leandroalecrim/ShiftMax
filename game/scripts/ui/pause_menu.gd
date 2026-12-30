@@ -23,8 +23,9 @@ func _ready() -> void:
 	visible = false
 
 
-func open(can_restart: bool) -> void:
-	options.assign(["CONTINUAR", "RECOMEÇAR", "SAIR"] if can_restart else ["CONTINUAR", "SAIR"])
+## [param leave] é o texto da última opção, a de sair.
+func open(can_restart: bool, leave := "SAIR") -> void:
+	options.assign(["CONTINUAR", "RECOMEÇAR", leave] if can_restart else ["CONTINUAR", leave])
 	selected = 0
 	visible = true
 	get_tree().paused = true
@@ -51,7 +52,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				resumed.emit()
 			"RECOMEÇAR":
 				restart_requested.emit()
-			"SAIR":
+			_:
 				quit_requested.emit()
 	elif event.is_action_pressed("ui_up"):
 		selected = wrapi(selected - 1, 0, options.size())
