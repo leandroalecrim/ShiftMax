@@ -122,3 +122,17 @@ static func draw_small(
 	ci: CanvasItem, pos: Vector2, text: String, color: Color, align := -1
 ) -> void:
 	draw_outlined(ci, pos, text, SMALL_SIZE, color, align, Color("101018"), get_small_font())
+
+
+## Quebra [param text] em linhas de até [param width] pixels.
+static func wrap(text: String, width: float) -> Array[String]:
+	var lines: Array[String] = []
+	var line := ""
+	for word in text.split(" ", false):
+		var longer := word if line.is_empty() else line + " " + word
+		if UiKit.text_width(longer, 8) > width and not line.is_empty():
+			lines.append(line)
+			longer = word
+		line = longer
+	lines.append(line)
+	return lines

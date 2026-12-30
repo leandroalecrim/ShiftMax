@@ -1,0 +1,76 @@
+{
+	"_comment": "Entrevistas dos rivais no fim de um estado (InterviewCutscene). tempers = gênio de cada estilo de state_rivals.json; quem não tem estilo é hostil a partir de hostile_aggression (aggression de rivals.json). Situações: title = o rival venceu o estadual; ahead = ficou à frente do jogador classificado; out = ficou à frente do jogador, que não se classificou; behind = ficou atrás do jogador; champion = ficou atrás do jogador campeão. questions = perguntas do repórter, que servem para qualquer resposta da situação. As falas valem para qualquer piloto e jogador, sem marcar gênero, e têm tradução em translations.json.",
+	"tempers": {"attack": "hostile", "block": "hostile", "straight": "hostile", "technique": "friendly", "steady": "friendly"},
+	"hostile_aggression": 0.6,
+	"questions": {
+		"title": ["Vitória no estadual! O que você tem a dizer?", "O título é seu! Algum recado para os rivais?"],
+		"ahead": ["Que disputa! Como foi terminar na frente?", "Você levou a melhor na disputa. O que achou?"],
+		"out": ["Nem todos seguem no campeonato. Algum recado?", "Quem não se classificou está ouvindo. O que você diz?"],
+		"behind": ["Desta vez você ficou para trás. O que aconteceu?", "Não deu para alcançar. Como fica a cabeça agora?"],
+		"champion": ["O título escapou. O que você diz de quem venceu?", "Perdeu para quem levou o estadual. Dá para aceitar?"]
+	},
+	"friendly": {
+		"title": [
+			"Treino e paciência. Valeu pela disputa, a gente se vê na pista!",
+			"O mérito é da equipe toda. E você corre bem, continue assim!",
+			"Nem acredito! Hoje a festa é de todo mundo, sua também.",
+			"Cada corrida foi dura. Meu respeito a quem correu comigo."
+		],
+		"ahead": [
+			"Que briga boa! Você corre muito, quero outra dessas.",
+			"Dei sorte em umas curvas. Na próxima pode ser a sua vez.",
+			"Respeito muito o seu jeito de correr. Até a próxima pista!",
+			"Se precisar de uma dica para acertar o carro, me procura nos boxes."
+		],
+		"out": [
+			"Cabeça erguida! Todo mundo já ficou de fora um dia.",
+			"Não desiste. Revisa o carro, treina e volta mais forte!",
+			"A pista fica sem graça sem você. Volta logo!",
+			"Respira fundo e tenta de novo. Eu torço por você."
+		],
+		"behind": [
+			"Perdi para quem correu melhor. Parabéns, você mereceu!",
+			"Tentei de tudo e não deu. Que campeonato você fez!",
+			"Faz parte. Vou trabalhar no carro e a gente se vê na pista.",
+			"Dá gosto perder assim. Depois me conta o seu segredo."
+		],
+		"champion": [
+			"Título merecido! Hoje eu só tenho que aplaudir.",
+			"Você é o nome deste estado. Pode comemorar, eu ajudo!",
+			"Eu queria esse troféu, mas ele está em boas mãos.",
+			"Aprendi muito correndo contra você. Parabéns pelo título!"
+		]
+	},
+	"hostile": {
+		"title": [
+			"Eu avisei. Só existe um primeiro lugar, e ele é meu!",
+			"Foi fácil. Da próxima vez, tragam alguém que saiba correr.",
+			"Você aí! Decorou a traseira do meu carro? Vai ver de novo.",
+			"Anota aí: comprem motores de verdade. Próxima pergunta!"
+		],
+		"ahead": [
+			"Disputa? Que disputa? Eu nem vi você no retrovisor.",
+			"Ficou atrás de mim e vai continuar assim. Se acostuma.",
+			"Você freia onde eu acelero. É só isso.",
+			"Comemorou a vaga? Aproveita, porque eu não vou dar moleza."
+		],
+		"out": [
+			"Menos um carro para me atrapalhar. Boa viagem de volta!",
+			"Corrida é para quem aguenta. Você não aguentou.",
+			"Já vai? Que pena. Eu nem tinha começado a correr.",
+			"Vende esse carro e compra uma bicicleta. Vai mais longe."
+		],
+		"behind": [
+			"Você teve sorte, só isso. E sorte acaba.",
+			"Meu carro falhou. Com ele inteiro, você comia poeira.",
+			"Aproveita enquanto dura. Eu não esqueço uma ultrapassagem.",
+			"Sem comentários. Desliga essa câmera!"
+		],
+		"champion": [
+			"Esse troféu era meu. Cuida bem dele, eu vou buscar!",
+			"Ganhou um estadual e já se acha. Quero ver na próxima.",
+			"Comemora bastante. Da próxima vez eu não alivio.",
+			"Não engulo essa derrota. A conta vai chegar!"
+		]
+	}
+}
