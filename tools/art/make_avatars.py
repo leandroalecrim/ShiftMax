@@ -58,7 +58,7 @@ LOOKS = {
     "bigode": dict(skin="rosada", hair="castanho", style="side", beard="moustache"),
     "chanel": dict(skin="clara", hair="preto", style="bob", lips=1),
     "barba": dict(skin="clara", hair="ruivo", style="short", beard="full"),
-    "trancas": dict(skin="retinta", hair="preto", style="braids", lips=1, band="#ffc726"),
+    "coques": dict(skin="retinta", hair="preto", style="puffs", lips=1, earring="#ffc726"),
     "careca": dict(skin="parda", hair="preto", style="bald", beard="goatee"),
     "loira": dict(skin="clara", hair="loiro", style="long", lips=1),
     "chapeu": dict(skin="morena", hair="preto", style="leather_hat", beard="moustache"),
@@ -130,12 +130,10 @@ def hair_back(d, style, colors):
             for y in range(18, 50, 4):
                 d.point((x, y), fill=hi)
                 d.point((x - 1, y + 1), fill=base)
-    elif style == "braids":
-        for x in (9, 42):
-            for y in range(26, 54, 6):
-                d.ellipse([x - 4, y - 3, x + 4, y + 4], fill=base)
-                d.line([(x - 2, y - 1), (x + 1, y + 2)], fill=hi)
-            d.rectangle([x - 2, 50, x + 2, 52], fill="#ffc726")
+    elif style == "puffs":
+        for x in (10, 41):
+            curls(d, [(x - 3, 11), (x + 3, 11), (x, 7), (x, 14), (x, 10)], colors, 5)
+
 
 
 def crown(d, colors, line=17, side=26, top=6):
@@ -213,12 +211,16 @@ def hair_front(d, look, colors, skin):
         else:
             d.rectangle([10, 18, 13, 27], fill=base)
             d.rectangle([38, 18, 41, 27], fill=lo)
-    elif style in ("ponytail", "bun", "tied", "braids"):
+    elif style in ("ponytail", "bun", "tied", "puffs"):
         crown(d, colors, side=27)
         forehead(16, r=9)
         for x in (18, 23, 28, 33):
             d.line([(x, 14), (25 + (x - 25) // 2, 8)], fill=lo)
         d.line([(17, 11), (22, 8)], fill=hi)
+        if style == "puffs":  # Risca no meio e elásticos.
+            d.line([(26, 7), (26, 15)], fill=skin[2])
+            for x in (14, 37):
+                d.rectangle([x - 1, 12, x + 1, 15], fill="#e2571e")
         if look.get("band"):
             d.polygon([(11, 17), (14, 12), (37, 12), (40, 17), (37, 17), (14, 17)], fill=look["band"])
             d.line([(15, 13), (30, 13)], fill="#ffffff")
