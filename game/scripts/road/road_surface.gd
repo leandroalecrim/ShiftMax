@@ -71,7 +71,6 @@ static func install(track: Track, plan: Array) -> void:
 			for k in range(r.x, r.y):
 				track.segments[k]["surface"] = id
 				track.segments[k]["octagon"] = octagon
-	BlockGaps.install(track)
 
 
 ## Começo e fim (sem incluir) dos trechos de um piso: um no meio de cada fatia da
@@ -166,15 +165,19 @@ static func is_loose(car: CarPhysics) -> bool:
 
 
 ## Cobre a largura da pista num segmento com a cor do piso dele e, na definição
-## alta, a textura.
-static func pave(road: RoadRenderer, item: Dictionary, color: Color) -> void:
+## alta, a textura. [param piece] é o segmento de onde vem o piso (vazio = o mesmo).
+static func pave(road: RoadRenderer, item: Dictionary, color: Color, piece := {}) -> void:
 	if PixelDetail.is_high():
-		var kind: String = GroundTexture.SURFACES[item.seg.get("surface", "")]
-		if kind == "cobble" and item.seg.get("octagon", false):
-			kind = "octagon"
+		var kind := texture_of(item.seg if piece.is_empty() else piece)
 		road.ground_texture.add(kind, item, road.camera_depth, color)
 	else:
 		road.strip(item, -1.0, 1.0, -1.0, 1.0, color)
+
+
+## Textura do piso do segmento (veja [GroundTexture]).
+static func texture_of(seg: Dictionary) -> String:
+	var kind: String = GroundTexture.SURFACES[seg.get("surface", "")]
+	return "octagon" if kind == "cobble" and seg.get("octagon", false) else kind
 
 
 ## Desenha um segmento da pista neste piso, no lugar do asfalto e das faixas.

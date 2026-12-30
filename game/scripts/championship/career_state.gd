@@ -20,8 +20,11 @@ var race_index := 0
 var money := 0
 var damage := 0.0  ## Do carro em uso.
 var parked_damage := {}  ## {id do carro: dano} dos que ficaram na garagem.
-var upgrades := {}  ## {id da categoria: nível}
+var upgrades := {}  ## {id da categoria: nível} do carro em uso.
+var parked_upgrades := {}  ## {id do carro: {categoria: nível}} dos que ficaram na garagem.
 var points := {}  ## {nome do piloto: pontos na região atual}
+var guests: Array[String] = []  ## Rivais de fora do estado atual; vazio = os de sempre.
+var rival_money := {}  ## {nome do rival: total de prêmios} (veja [RivalGarage]).
 var last_results: Array = []  ## Nomes na ordem de chegada da última corrida.
 var champion := false
 ## Lugar da campanha guardado enquanto o jogador repete um estado já vencido
@@ -96,7 +99,7 @@ func is_region_complete(championship: Championship) -> bool:
 
 
 ## Registra a chegada ([param finish_order] = nomes do 1º ao último).
-## Soma pontos de todos, paga o prêmio do jogador e o dinheiro das moedas da
+## Soma pontos de todos, paga os rivais, o prêmio do jogador e o dinheiro das moedas da
 ## pista ([param bonus]), desconta a multa ([param fine]; o saldo não fica
 ## negativo) e avança uma corrida.
 ## Devolve {place, points, prize, bonus, fine}.
@@ -106,6 +109,7 @@ func apply_race_result(
 	for i in finish_order.size():
 		var name: String = finish_order[i]
 		points[name] = int(points.get(name, 0)) + championship.points_for(i + 1)
+	RivalGarage.pay(self, championship, finish_order)
 	var place := finish_order.find(player_name) + 1
 	var prize := championship.prize_for(place) if place > 0 else 0
 	money += prize + bonus
@@ -166,6 +170,7 @@ func finish_region(championship: Championship) -> bool:
 		champion = true
 		race_index = championship.races_per_region()
 	else:
+		RivalGarage.promote(self, championship)
 		region_index = championship.index_of(route[next])
 		start_region()
 	return true
@@ -233,7 +238,10 @@ func _snapshot() -> Dictionary:
 		"damage": damage,
 		"parked_damage": parked_damage.duplicate(),
 		"upgrades": upgrades.duplicate(),
+		"parked_upgrades": parked_upgrades.duplicate(true),
 		"points": points.duplicate(),
+		"guests": guests.duplicate(),
+		"rival_money": rival_money.duplicate(),
 		"last_results": last_results.duplicate(),
 		"champion": champion,
 		"campaign": campaign.duplicate(true),
@@ -263,15 +271,35 @@ func _read(d: Dictionary) -> void:
 	parked_damage = {}
 	for id in d.get("parked_damage", {}):
 		parked_damage[id] = float(d.parked_damage[id])
-	upgrades = {}
-	for k in d.get("upgrades", {}):
-		upgrades[k] = int(d.upgrades[k])
+	upgrades = _integers(d.get("upgrades", {}))
+	parked_upgrades = {}
+	if d.has("parked_upgrades"):
+		for id in d.parked_upgrades:
+			parked_upgrades[id] = _integers(d.parked_upgrades[id])
+	else:
+		# Saves antigos: as peças valiam para todos os carros, então cada um
+		# já comprado fica com as suas.
+		for id in owned_cars:
+			if id != car_id and not upgrades.is_empty():
+				parked_upgrades[id] = upgrades.duplicate()
 	points = {}
 	for k in d.get("points", {}):
 		points[k] = int(d.points[k])
+	guests = []
+	for name in d.get("guests", []):
+		guests.append(String(name))
+	rival_money = _integers(d.get("rival_money", {}))
 	last_results = Array(d.get("last_results", [])).duplicate()
 	champion = bool(d.get("champion", false))
 	campaign = Dictionary(d.get("campaign", {})).duplicate(true)
+
+
+## Inteiros por nome lidos de um save, em que todo número é fracionário.
+static func _integers(saved: Dictionary) -> Dictionary:
+	var out := {}
+	for id in saved:
+		out[id] = int(saved[id])
+	return out
 
 
 static func _order_index(order: Array, name: String) -> int:

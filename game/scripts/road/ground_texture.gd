@@ -17,6 +17,7 @@ const BLOCKS := ["cobble", "octagon"]
 const SEGMENTS := 16  ## Segmentos da pista por repetição.
 const SLICE := 6.0  ## Altura, em pixels, de cada fatia com perspectiva própria.
 const MAX_SLICES := 8
+const OVER := "+"  ## Antes do nome: a mesma textura, por cima das outras.
 ## Textura de cada piso do [RoadSurface].
 const SURFACES := {
 	"": "road",
@@ -92,6 +93,37 @@ func add(
 	_colors[kind] = colors
 
 
+## Junta pedaços do chão de um segmento, por cima das outras texturas. Cada um é um
+## quadrilátero de pontos com x em meias larguras da pista (±1 = bordas) e y em
+## segmentos (0 a 1).
+func add_shapes(kind: String, item: Dictionary, color: Color, shapes: Array) -> void:
+	if not _points.has("patch"):
+		start_with("patch")  # Os remendos ficam embaixo.
+	kind = OVER + kind
+	if not _points.has(kind):
+		start_with(kind)
+	var points: PackedVector2Array = _points[kind]
+	var uvs: PackedVector2Array = _uvs[kind]
+	var start := float(item.seg.index % SEGMENTS)
+	for shape: Array in shapes:
+		var on_screen := []
+		var on_texture := []
+		for point: Vector2 in shape.slice(0, 4):
+			on_screen.append(SurfaceEdge.at(item, point))
+			on_texture.append(Vector2(point.x * 0.5 + 0.5, -(start + point.y) / SEGMENTS))
+		for i: int in [0, 1, 2, 0, 2, 3]:
+			points.append(on_screen[i])
+			uvs.append(on_texture[i])
+	_points[kind] = points
+	_uvs[kind] = uvs
+	var colors: PackedColorArray = _colors[kind]
+	var first := colors.size()
+	colors.resize(points.size())
+	for i in range(first, colors.size()):
+		colors[i] = Color(color.r / MEAN, color.g / MEAN, color.b / MEAN)
+	_colors[kind] = colors
+
+
 ## Reserva o lugar de [param kind] embaixo das texturas pedidas depois: num túnel
 ## ou numa ponte a pista vem antes do gramado.
 func start_with(kind: String) -> void:
@@ -114,7 +146,7 @@ func flush(ci: CanvasItem) -> void:
 			_uvs[kind],
 			PackedInt32Array(),
 			PackedFloat32Array(),
-			texture(kind).get_rid()
+			texture(kind.trim_prefix(OVER)).get_rid()
 		)
 	_points.clear()
 	_uvs.clear()

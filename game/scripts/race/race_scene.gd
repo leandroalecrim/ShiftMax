@@ -101,7 +101,7 @@ func start_race() -> void:
 	var ref: Array = Session.quick_track_ref(Session.quick_track)
 	if champ:
 		ref = [Session.career.region_index, Session.career.race_index]
-	var rivals := Rivals.grid_for(Session.championship, ref, weather_id, period)
+	var rivals := Rivals.grid_for(Session.championship, ref, weather_id, period, Session.career)
 	race.add_rivals(rivals, FIELD_SIZE - count, randi(), power_scale)
 	for r in race.racers:
 		r.car.set_weather(sky.weather_now())
@@ -129,7 +129,7 @@ func start_race() -> void:
 		_divider = ColorRect.new()
 		_divider.color = DIVIDER_COLOR
 		add_child(_divider)
-	race.setup_grid()
+	race.setup_grid(StartGrid.order_for(Session.career) if champ else [])
 	_start_audio()
 	_perf_label = Label.new()
 	_perf_label.add_theme_font_size_override("font_size", 8)

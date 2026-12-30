@@ -66,6 +66,10 @@ func add_rivals(grid: Array, count: int, seed_value := 0, power_scale := 1.0) ->
 			float(entry.aggression),
 			seed_value + i
 		)
+		if entry.has("upgrades"):
+			RivalGarage.catalog().apply_to_car(rival.car, entry.upgrades)
+			_base_power[rival] *= rival.car.power  # Motor sobre a potência do piloto.
+			rival.car.power = _base_power[rival]
 		rival.model = CarSprite.model_index(str(entry.model))
 		rival.ai.block = float(entry.get("block", entry.aggression))
 		if entry.has("weave"):
@@ -86,8 +90,10 @@ func add_rival(
 	return r
 
 
-## Monta o grid: rivais na ordem em que foram adicionados, jogadores no fim.
-func setup_grid() -> void:
+## Monta o grid: rivais na ordem em que foram adicionados, jogadores no fim. Com
+## [param names] (veja [method StartGrid.order_for]), cada um larga no lugar do
+## seu nome na lista, e quem não está nela, atrás.
+func setup_grid(names: Array = []) -> void:
 	var order: Array[Racer] = []
 	for r in racers:
 		if not r.is_player:
@@ -95,6 +101,12 @@ func setup_grid() -> void:
 	for r in racers:
 		if r.is_player:
 			order.append(r)
+	if not names.is_empty():
+		var sorted: Array[Racer] = []
+		for name: String in names:
+			sorted.append_array(order.filter(func(r: Racer) -> bool: return r.name == name))
+		sorted.append_array(order.filter(func(r: Racer) -> bool: return not r.name in names))
+		order = sorted
 	RoadHazard.reset(track)
 	ShyAnimals.reset(track)
 	RoadCrossing.reset(track)

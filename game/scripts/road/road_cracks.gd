@@ -123,7 +123,12 @@ static func _line(track: Track, a: Vector2, b: Vector2, width: float) -> void:
 		var p := a.lerp(b, from)
 		var q := a.lerp(b, to)
 		var middle := (p.x + q.x) / 2.0
-		if seg.has("hazards") or seg.has("surface") or maxf(absf(p.x), absf(q.x)) > EDGE:
+		if (
+			seg.has("hazards")
+			or seg.has("surface")
+			or seg.has("edge")
+			or maxf(absf(p.x), absf(q.x)) > EDGE
+		):
 			continue
 		# O remendo é mais novo que a rachadura e a cobre.
 		if RoadPatches.uncovered(seg, middle - 0.002, middle + 0.002).is_empty():

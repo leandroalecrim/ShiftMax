@@ -97,6 +97,8 @@ var _time := 0.0
 var _screen_time := 0.0  ## Segundos desde a última troca de tela.
 var _pano := Backdrop.new()
 var _pano_key := ""
+var _pano_clouds := SkyClouds.new()
+var _pano_colors := {}
 var _pano_scenery: Array = []  ## [tipo, x, base, k] do panorama.
 var _track_path := PackedVector2Array()
 var _pit_rects: Array[Rect2] = []  ## Botões dos boxes, em coordenadas do conteúdo.
@@ -250,6 +252,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		if screen == Screen.SLOTS and selected < CareerState.SLOT_COUNT:
 			slot_new_game = not slot_new_game
 			queue_redraw()
+		elif screen == Screen.RIVALS:
+			selected = 1 - selected
 		elif screen == Screen.REPLAY:
 			var left := event.is_action_pressed("ui_left") or dir == Vector2i.LEFT
 			selected = ReplayView.step(selected, Vector2i.LEFT if left else Vector2i.RIGHT)
@@ -468,6 +472,8 @@ func _sync_dealer() -> void:
 	picker.dealer_current = Session.career.car_id
 	for id in picker.owned:
 		picker.body_colors[id] = Dealer.car_color(Session.career, id)
+		var parts := [Dealer.parts_of(Session.career, id), Session.catalog.full_level()]
+		picker.parts[id] = Lang.t("PEÇAS %d/%d") % parts
 
 
 func _dealer_input(event: InputEvent) -> void:
@@ -507,7 +513,11 @@ func _advance_new_car() -> void:
 
 
 ## Aberta pelos boxes, a tela dos adversários volta para a mesma opção.
+## Da primeira página (os da casa) segue antes para a dos rivais de fora.
 func _leave_rivals() -> void:
+	if selected == RivalsView.Page.HOME:
+		selected = RivalsView.Page.GUESTS
+		return
 	var option := PIT_RIVALS if _from_pits else 0
 	_go(Screen.PITS)
 	selected = option
@@ -588,8 +598,7 @@ func _draw() -> void:
 			var now := Rivals.conditions(
 				Session.current_race(), Session.current_weather(), Session.current_period()
 			)
-			var mine := Dealer.car_color(Session.career)
-			RivalsView.draw(self, size, Session.current_region(), now, mine)
+			RivalsView.draw(self, size, Session.career, Session.championship, now, selected)
 		Screen.PODIUM:
 			podium.draw(self, size)
 		Screen.CAMPAIGN_END:
@@ -686,9 +695,10 @@ func _draw_hub(size: Vector2) -> void:
 		["VOLTAS", course],
 		["HORÁRIO", DayTime.full_name(String(when.from), DayTime.darkness_of(when))],
 		["PONTOS", "%s  %d pts" % [Lang.ordinal(place), pts] if pts > 0 else "-"],
+		["LARGADA", Lang.ordinal(StartGrid.player_place(c))],
 	]
 	for i in rows.size():
-		var y := 138.0 + i * 10
+		var y := 132.0 + i * 9
 		UiKit.label(self, Vector2(box.position.x + 10, y), rows[i][0], 8, UiKit.MIST)
 		UiKit.label(self, Vector2(box.end.x - 10, y), rows[i][1], 8, TEXT, 1)
 	# Um traço por corrida do estado, como a faixa da pista.
@@ -787,6 +797,9 @@ func _draw_panorama(rect: Rect2) -> void:
 	var ground_y := rect.end.y - 16
 	draw_texture(_pano.sky, rect.position)
 	var shift := _time * 4.0
+	var cover := float(Weather.get_weather(Session.current_weather()).get("clouds", 0.0))
+	var sky := Vector2(rect.size.x, ground_y - rect.position.y)
+	_pano_clouds.draw(self, rect.position, sky, cover, _pano_colors, shift, _time)
 	Backdrop.draw_layer(self, _pano.far, ground_y, shift * 0.5, rect.size.x)
 	Backdrop.draw_layer(self, _pano.near, ground_y, shift, rect.size.x)
 	var grass: Color = _pano_scenery[0] if not _pano_scenery.is_empty() else UiKit.GREEN
@@ -812,6 +825,8 @@ func _build_panorama(rect: Rect2, key: String) -> void:
 		Session.current_period()
 	)
 	var palette := road.palette
+	_pano_colors = palette
+	_pano_clouds.sow(hash(key))
 	var fog := road.fog_color
 	road.free()
 	var horizon := int(rect.size.y - 16)

@@ -1,13 +1,13 @@
 {
-	"_comment": "Os nomes combinam nomes e sobrenomes comuns em cada lugar (Censo 2022, IBGE: prenomes e sobrenomes entre os 300 primeiros do estado); ao trocar, evite pessoas famosas. Adversários de cada estado: seis pilotos fictícios da casa, que só correm no próprio estado, somados aos 13 primeiros de rivals.json, que disputam o campeonato inteiro. A chave do estado é o id da região em championship.json. slots = lugares dos seis no grid (0 = o mais forte), na ordem da lista; a potência vem do lugar, então a dificuldade é a mesma em todo estado. color = cor do carro, só dele no jogo todo (veja rivals.json). styles: skill = quão bem contorna curvas; nitro = vontade de usar nitro; block = vontade de fechar a porta; weave = velocidade do ziguezague; power multiplica a potência. strong = condição em que o piloto ganha strong_bonus de potência.",
+	"_comment": "Os nomes combinam nomes e sobrenomes comuns em cada lugar (Censo 2022, IBGE: prenomes e sobrenomes entre os 300 primeiros do estado); ao trocar, evite pessoas famosas. Adversários de cada estado: seis pilotos fictícios da casa, que só correm no próprio estado, somados aos 13 primeiros de rivals.json, que disputam o campeonato inteiro. A chave do estado é o id da região em championship.json. slots = lugares dos seis no grid (0 = o mais forte), na ordem da lista; a potência vem do lugar, então a dificuldade é a mesma em todo estado. color = cor do carro, só dele no jogo todo (veja rivals.json). styles: skill = quão bem contorna curvas; nitro = vontade de usar nitro; block = vontade de fechar a porta; weave = velocidade do ziguezague; power multiplica a potência; shop = peças que compra primeiro com os prêmios (o resto na ordem de RivalGarage). strong = condição em que o piloto ganha strong_bonus de potência.",
 	"slots": [0, 1, 3, 5, 8, 11],
 	"strong_bonus": 0.03,
 	"styles": {
-		"attack": {"name": "Ataque", "skill": 0.88, "nitro": 1.0, "block": 0.9, "weave": 0.24, "power": 1.0},
-		"technique": {"name": "Técnica", "skill": 0.97, "nitro": 0.5, "block": 0.3, "weave": 0.2, "power": 1.0},
-		"steady": {"name": "Constância", "skill": 0.92, "nitro": 0.4, "block": 0.1, "weave": 0.12, "power": 1.0},
-		"straight": {"name": "Reta", "skill": 0.8, "nitro": 0.9, "block": 0.4, "weave": 0.2, "power": 1.015},
-		"block": {"name": "Bloqueio", "skill": 0.88, "nitro": 0.4, "block": 2.3, "weave": 0.3, "power": 1.0}
+		"attack": {"name": "Ataque", "skill": 0.88, "nitro": 1.0, "block": 0.9, "weave": 0.24, "power": 1.0, "shop": ["nitro", "engine"]},
+		"technique": {"name": "Técnica", "skill": 0.97, "nitro": 0.5, "block": 0.3, "weave": 0.2, "power": 1.0, "shop": ["dry_tires", "wet_tires"]},
+		"steady": {"name": "Constância", "skill": 0.92, "nitro": 0.4, "block": 0.1, "weave": 0.12, "power": 1.0, "shop": ["body", "gearbox"]},
+		"straight": {"name": "Reta", "skill": 0.8, "nitro": 0.9, "block": 0.4, "weave": 0.2, "power": 1.015, "shop": ["engine", "nitro"]},
+		"block": {"name": "Bloqueio", "skill": 0.88, "nitro": 0.4, "block": 2.3, "weave": 0.3, "power": 1.0, "shop": ["body", "engine"]}
 	},
 	"strengths": {"city": "Cidade", "rain": "Chuva", "dirt": "Terra e areia", "cobble": "Calçamento", "night": "Noite", "hot_sun": "Sol forte", "fog": "Neblina"},
 	"states": {

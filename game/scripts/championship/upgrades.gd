@@ -36,6 +36,11 @@ func max_level(id: String) -> int:
 	return category(id).get("levels", []).size() - 1
 
 
+## Soma dos níveis de um carro com tudo no máximo.
+func full_level() -> int:
+	return ids().reduce(func(sum: int, id: String) -> int: return sum + max_level(id), 0)
+
+
 ## Preço para subir do nível atual para o próximo; -1 se já está no máximo.
 func next_price(id: String, current_level: int) -> int:
 	var levels: Array = category(id).get("levels", [])

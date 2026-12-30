@@ -1,0 +1,27 @@
+{
+	"_comment": "Falas dos rivais nos balões da corrida (RivalTalk), pelo estilo do piloto em state_rivals.json; veteran = quem disputa o campeonato inteiro. pass: ele passou o jogador; passed: o jogador passou por ele. Frases curtas, que sirvam para qualquer piloto e jogador, com tradução em translations.json.",
+	"attack": {
+		"pass": ["Sai da frente!", "Come poeira!", "Aqui não tem freio!", "Fica aí atrás!"],
+		"passed": ["Isso não fica assim!", "Eu te pego já!", "Vai ter volta!", "Abusou da sorte!"]
+	},
+	"technique": {
+		"pass": ["Olha o traçado!", "Por dentro, com calma.", "É assim que se faz curva.", "Freou cedo demais!"],
+		"passed": ["Boa linha!", "Essa foi bonita.", "Errei a tangente...", "Vou estudar essa."]
+	},
+	"steady": {
+		"pass": ["Devagar e sempre!", "Com licença...", "Sem pressa, sem erro.", "Boa corrida!"],
+		"passed": ["Vai lá, boa sorte!", "A prova é longa.", "Pode ir, eu chego.", "Capricha aí!"]
+	},
+	"straight": {
+		"pass": ["Na reta ninguém segura!", "Pé no fundo!", "Isso que é motor!", "Tchau, até a chegada!"],
+		"passed": ["Espera a próxima reta!", "Na reta eu te busco!", "Que motor é esse?", "Cadê o meu nitro?"]
+	},
+	"block": {
+		"pass": ["Agora tenta passar!", "A pista é minha!", "Daqui você não passa!", "Porta fechada!"],
+		"passed": ["Por onde você passou?", "Achou uma brecha!", "Não vai ter outra!", "Ei, eu estava aqui!"]
+	},
+	"veteran": {
+		"pass": ["Olha eu aqui!", "Quem chega, passa!", "Te vejo na chegada!", "Tenho anos de estrada!"],
+		"passed": ["Ih, me passou!", "Boa ultrapassagem!", "Volta aqui!", "Já te alcanço!"]
+	}
+}

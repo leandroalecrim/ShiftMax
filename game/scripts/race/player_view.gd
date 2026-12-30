@@ -26,6 +26,7 @@ var overlay: RaceOverlay
 var notice: RaceNotice
 var sky_notice: SkyNotice
 var popup: BonusPopup
+var talk: RivalTalk
 var boost: BoostFx
 var wind: SlipstreamFx
 var mini_map: MiniMap
@@ -104,7 +105,8 @@ func setup(p_race: Race, p_racer: Racer, number: int, view_size: Vector2i) -> vo
 	notice = RaceNotice.new()
 	sky_notice = SkyNotice.new()
 	popup = BonusPopup.new()
-	for control in [popup, hud, notice, sky_notice, overlay]:
+	talk = RivalTalk.new()
+	for control in [popup, hud, notice, talk, sky_notice, overlay]:
 		control.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		control.size = view_size
 		layer.add_child(control)
@@ -121,7 +123,7 @@ func setup(p_race: Race, p_racer: Racer, number: int, view_size: Vector2i) -> vo
 func resize(view_size: Vector2i) -> void:
 	_resize_viewport(view_size)
 	_hud_layer.scale = Vector2.ONE * PixelDetail.factor
-	for control in [popup, hud, notice, sky_notice, overlay]:
+	for control in [popup, hud, notice, talk, sky_notice, overlay]:
 		control.size = view_size
 	# Canto superior direito, com volta e posição centralizadas embaixo; o
 	# esquerdo é do conta-giros e do câmbio.
@@ -223,6 +225,7 @@ func refresh(delta: float) -> void:
 	sky_notice.hold = _split and notice.kind != RaceNotice.Kind.NONE
 	notice.hold = _split and sky_notice.is_active()
 	notice.update_from(race, racer, delta)
+	talk.update_from(race, racer, delta)
 	sky_notice.wind = wind_fx.from
 	sky_notice.step(delta)
 	sky_notice.visible = not racer.finished  # O resultado cobre a tela.
@@ -279,6 +282,7 @@ func render(delta: float, alpha: float) -> void:
 	road.lens = boost.lens()
 	road.position = boost.shake() + car_view.screen_shake()
 	road.update_view(race.track, position, racer.render_x(alpha), sky, _other_cars(alpha))
+	talk.follow(road, race.track, alpha)
 	# Com a câmera mais aberta o carro fica menor e mais perto do horizonte.
 	var zoom := road.lens * boost.lunge()
 	car_view.car_scale = road.player_car_scale() * boost.lunge()
@@ -351,7 +355,7 @@ func render_cutscene(delta: float, shot: Dictionary) -> void:
 
 ## Liga ([param active]) ou desliga o modo da cena de pré-largada, sem HUD.
 func set_cutscene(active: bool) -> void:
-	for control in [popup, hud, notice, sky_notice, overlay, mini_map]:
+	for control in [popup, hud, notice, talk, sky_notice, overlay, mini_map]:
 		control.visible = not active
 	if active:
 		return

@@ -114,8 +114,9 @@ func qualify_position() -> int:
 
 
 ## Os rivais começam mais lentos e ficam um pouco mais fortes a cada corrida
-## (0,5% por corrida: de 90% na primeira a ~121% na última). [param stage] é
-## a posição do estado na campanha (0 = primeiro).
+## (de 90% na primeira a ~98% na última), além das peças que compram com os
+## prêmios ([RivalGarage]). [param stage] é a posição do estado na campanha (0 =
+## primeiro).
 func rival_power_scale(stage: int, race_index := 0) -> float:
 	var races_done := stage * races_per_region() + race_index
 	return (

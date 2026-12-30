@@ -83,6 +83,7 @@ Cada corrida de `championship.json` pode ter dois campos com o que é típico da
 ```
 
 - **`surfaces`** (`RoadSurface`): `[piso]` cobre a volta inteira; `[piso, trechos, segmentos de cada um]` cobre só trechos, com asfalto na largada e no grid. O seguinte cobre o anterior (pontes numa estrada de terra). Pisos: `dirt`, `red_dirt`, `sand`, `cobble` e `wood`. Cada um tem aderência e velocidade máxima próprias, que valem também para os rivais.
+- A passagem de um piso para outro é irregular (`SurfaceEdge`): só no desenho, a aderência muda no mesmo segmento. Pontes de madeira e túneis terminam retos.
 - **`hazards`** (`RoadHazard`): `[tipo, quantos]`.
   - `pothole` (`Pothole`): formato e tamanho sorteados; tira de 8% a 20% da velocidade e dá um pouco de dano, conforme o tamanho.
   - Manchas: `mud` e `sand_drift` seguram o carro; `puddle` e `grain` tiram a aderência.

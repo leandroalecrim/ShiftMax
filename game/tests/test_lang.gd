@@ -70,6 +70,11 @@ func test_every_name_in_data_has_translation() -> void:
 		texts.append(String(style.name))
 	for strength: String in Rivals.states().strengths.values():
 		texts.append(strength)
+	for style: String in RivalTalk.lines():
+		if style != "_comment":
+			texts.append_array(
+				RivalTalk.lines()[style]["pass"] + RivalTalk.lines()[style]["passed"]
+			)
 	for region: Dictionary in Championship.load_file().regions:
 		texts.append(PodiumLook.for_state(region.id).greeting)
 	for text in texts:

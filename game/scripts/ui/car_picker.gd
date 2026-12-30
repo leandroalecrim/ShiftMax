@@ -30,6 +30,7 @@ var dealer := false
 var dealer_money := 0  ## Saldo mostrado na concessionária.
 var dealer_current := ""  ## Carro em uso na carreira.
 var body_colors := {}  ## {id do carro: Color} dos carros pintados na oficina.
+var parts := {}  ## {id do carro: texto com as peças já compradas} dos que são da carreira.
 var _time := 0.0
 var _shown := 0.0  ## Tempo desde que o carro atual entrou no palco.
 var _spin_dir := 1  ## Lado do giro na troca de carro.
@@ -192,7 +193,10 @@ func _draw_sheet(ci: CanvasItem, rect: Rect2) -> void:
 	var tag := Rect2(rect.end.x - 97, rect.position.y + 6, 91, 25)
 	if is_unlocked():
 		UiKit.board(ci, tag, UiKit.Sign.BLUE)
-		UiKit.label(ci, tag.get_center() + Vector2(0, 4), "SEU CARRO", 8, UiKit.ICE, 0)
+		var lift := 2 if parts.has(car_id()) else -4
+		UiKit.label(ci, tag.get_center() - Vector2(0, lift), "SEU CARRO", 8, UiKit.ICE, 0)
+		if parts.has(car_id()):
+			UiKit.label(ci, tag.get_center() + Vector2(0, 9), parts[car_id()], 8, UiKit.ICE, 0)
 		return
 	UiKit.board(ci, tag, UiKit.Sign.YELLOW)
 	var price := money(Cars.price_of(car_id()))

@@ -1,5 +1,5 @@
 {
-	"_comment": "Climas do Shift Max. grip: aderência do piso com pneus de seco (dry) e de chuva (rain). fog: cor e densidade da neblina pela distância. tint: escurece toda a paleta. palette: cores trocadas. blend: cores da paleta puxadas para outra ([cor, quanto de 0 a 1]). heat: sol forte (0 a 1), com o sol no céu, brilho, miragens e ar tremendo. particles: rain, storm, snow ou nada. storm: faixa de intensidade da chuva (0 a 1), que varia durante a corrida, e a chance de a corrida ter raios. wind: ventania (0 a 1), com folhas, poeira e rajadas de uma direção sorteada, que empurram, seguram ou ajudam os carros e desfazem o vácuo. mix: clima combinado, com os climas que se somam (o principal primeiro); os outros campos da entrada valem no lugar da soma. mix_chance: chance de um clima sorteado na corrida rápida virar cada combinado. change: mudança de céu durante a corrida. chance: corridas em que algo muda; laps: duração da mudança, em voltas; grip: quanto da perda de aderência vale quando a chuva pega todos no meio da corrida; kinds: from (climas) e at (períodos) dizem quando cada uma pode acontecer, weather ou period para o que ela muda, to troca o destino conforme o clima de antes, e weight o peso no sorteio (o da chuva cresce com a chuva nos pesos do tema).",
+	"_comment": "Climas do Shift Max. grip: aderência do piso com pneus de seco (dry) e de chuva (rain). fog: cor e densidade da neblina pela distância. tint: escurece toda a paleta. palette: cores trocadas. blend: cores da paleta puxadas para outra ([cor, quanto de 0 a 1]). heat: sol forte (0 a 1), com o sol no céu, brilho, miragens e ar tremendo. clouds: quanto do céu as nuvens cobrem (0 a 1), e na mudança de clima elas se formam ou se desfazem. particles: rain, storm, snow ou nada. storm: faixa de intensidade da chuva (0 a 1), que varia durante a corrida, e a chance de a corrida ter raios. wind: ventania (0 a 1), com folhas, poeira e rajadas de uma direção sorteada, que empurram, seguram ou ajudam os carros e desfazem o vácuo. mix: clima combinado, com os climas que se somam (o principal primeiro); os outros campos da entrada valem no lugar da soma. mix_chance: chance de um clima sorteado na corrida rápida virar cada combinado. change: mudança de céu durante a corrida. chance: corridas em que algo muda; laps: duração da mudança, em voltas; grip: quanto da perda de aderência vale quando a chuva pega todos no meio da corrida; kinds: from (climas) e at (períodos) dizem quando cada uma pode acontecer, weather ou period para o que ela muda, to troca o destino conforme o clima de antes, e weight o peso no sorteio (o da chuva cresce com a chuva nos pesos do tema).",
 	"mix_chance": {
 		"rain": {"rain_wind": 0.25, "rain_fog": 0.15},
 		"storm": {"storm_wind": 0.4},
@@ -47,6 +47,7 @@
 		},
 		"cloudy": {
 			"name": "Nublado",
+			"clouds": 0.85,
 			"grip": {"dry": 1.0, "rain": 0.88},
 			"fog": {"color": "b4bcc4", "density": 1.5},
 			"tint": {"color": "5a6570", "amount": 0.15},
@@ -62,6 +63,7 @@
 		},
 		"rain": {
 			"name": "Chuva",
+			"clouds": 1.0,
 			"grip": {"dry": 0.62, "rain": 0.95},
 			"fog": {"color": "8794a0", "density": 6.0},
 			"tint": {"color": "26313c", "amount": 0.25},
@@ -71,6 +73,7 @@
 		},
 		"storm": {
 			"name": "Tempestade",
+			"clouds": 1.0,
 			"grip": {"dry": 0.55, "rain": 0.9},
 			"fog": {"color": "4d5864", "density": 9.0},
 			"tint": {"color": "141b24", "amount": 0.4},
@@ -81,6 +84,7 @@
 		},
 		"snow": {
 			"name": "Neve",
+			"clouds": 0.9,
 			"grip": {"dry": 0.55, "rain": 0.82},
 			"fog": {"color": "dfe6ee", "density": 5.0},
 			"tint": {"color": "c8d2dc", "amount": 0.1},
