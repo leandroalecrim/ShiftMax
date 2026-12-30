@@ -712,7 +712,7 @@ func _draw_verge(item: Dictionary, size: Vector2, fog: float) -> void:
 	else:
 		_rect(0.0, item.p2.y, size.x, item.p1.y - item.p2.y, _fogged(grass, fog))
 	if grass_detail or dirt_detail:
-		_draw_grass_tufts(item, size, fog)
+		VergeTufts.draw(self, item, size, fog)
 
 
 ## Faixa do chão num segmento, de [param from] a [param to] na borda de perto e
@@ -754,52 +754,6 @@ func lamp_light_at(z: float) -> float:
 	if _track == null or night_level <= 0.0:
 		return 0.0
 	return RoadWorks.lamp_light(_track.find_segment(z)) * night_level
-
-
-## Tufos de grama e manchas claras ou de terra espalhados pelo gramado do segmento, em
-## posições fixas por segmento (não piscam com o movimento).
-func _draw_grass_tufts(item: Dictionary, size: Vector2, fog: float) -> void:
-	var p1: Dictionary = item.p1
-	var p2: Dictionary = item.p2
-	var band: float = p1.y - p2.y
-	var px := float(PixelDetail.factor)
-	var tuft: float = minf(p1.w * 0.06, 4.0 * px)
-	if band < px or tuft < 0.8 * px:
-		return
-	var base: Color = palette.grass_dark if item.seg.dark else palette.grass_light
-	var blade := _fogged(base.darkened(0.28), fog)
-	var tip := _fogged(base.lightened(0.22), fog)
-	var patch := _fogged(base.lightened(0.1), fog)
-	var earth := _fogged(base.lerp(Color("8a6a3f"), 0.55), fog)
-	var h := int(item.seg.index) * 2654435 + 977
-	for k in 16:
-		h = (h * 1103515245 + 12345) & 0x7fffffff
-		var r1 := float(h % 4096) / 4096.0
-		h = (h * 1103515245 + 12345) & 0x7fffffff
-		var r2 := float(h % 4096) / 4096.0
-		var side := -1.0 if k % 2 == 0 else 1.0
-		var t := 0.15 + r2 * 0.3
-		var y: float = lerpf(p1.y, p2.y, t)
-		var half: float = lerpf(p1.w, p2.w, t)
-		var x: float = lerpf(p1.x, p2.x, t) + half * side * (1.3 + r1 * r1 * 7.0)
-		if x < -tuft * 3.0 or x > size.x + tuft * 3.0:
-			continue
-		if k % 4 == 3:
-			var ph := maxf(1.0, band * 0.3)
-			_rect(x - tuft * 2.0, y - ph, tuft * 4.0, ph, earth if k % 8 == 7 else patch)
-			continue
-		if dirt_detail:
-			var stone := _fogged(base.darkened(0.35 if k % 3 else 0.55), fog)
-			var sw := maxf(1.0, tuft * 0.8)
-			_rect(x - sw / 2.0, y - maxf(1.0, sw * 0.5), sw, maxf(1.0, sw * 0.5), stone)
-			continue
-		var th := clampf(tuft * 1.3, 1.0, band * 0.8)
-		var bw := maxf(1.0, tuft * 0.35)
-		_rect(x - tuft * 0.6, y - th * 0.7, bw, th * 0.7, blade)
-		_rect(x - bw * 0.5, y - th, bw, th, blade)
-		_rect(x + tuft * 0.4, y - th * 0.8, bw, th * 0.8, blade)
-		if tuft > 1.6 * px:
-			_rect(x - bw * 0.5, y - th, bw, maxf(1.0, th * 0.25), tip)
 
 
 ## Trapézio com base em [param y1] (x de [param bl] a [param br]) e topo em

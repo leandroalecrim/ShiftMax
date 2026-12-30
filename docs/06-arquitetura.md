@@ -23,7 +23,7 @@
 ```
 
 ## Decisões iniciais
-- Resolução interna 320×224 com escala inteira; filtro *nearest*. Na definição alta (`PixelDetail`), só a corrida é desenhada com 2 ou 3 pixels por pixel do jogo, numa SubViewport maior; HUD, menus e cenas continuam na resolução interna.
+- Resolução interna 320×224 com escala inteira; filtro *nearest*. Na definição alta (`PixelDetail`), só a corrida é desenhada com 2 ou 3 pixels por pixel do jogo, numa SubViewport maior; HUD, menus e cenas continuam na resolução interna. Os fundos das cidades são desenhados em `BackdropCanvas` com medidas em pixels do jogo que aceitam fração: o mesmo código serve às duas definições, e os detalhes finos ficam em `if _detail > 1`.
 - Simulação em `_physics_process` a 60 Hz; renderização da estrada desacoplada da física.
 - Textos em português no código e nos dados, traduzidos na tela por `Lang` (veja `docs/08-idiomas.md`).
 - Dados de jogo (pistas, carros, preços) em arquivos de dados, nunca hardcoded.

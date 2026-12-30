@@ -14,6 +14,8 @@ const MEAN := 230.0 / 255.0  ## Tom médio de todas; a cor compensa.
 ## deles na paleta é mais clara e compensa.
 const BLOCK_MEAN := 153.0 / 255.0
 const BLOCKS := ["cobble", "octagon"]
+const MIP_GAIN := 1.35  ## Contraste devolvido a cada cópia menor (veja [method texture]).
+const MIP_LEVELS := 3  ## Quantas cópias recebem o contraste; mais longe, cintilaria.
 const SEGMENTS := 16  ## Segmentos da pista por repetição.
 const SLICE := 6.0  ## Altura, em pixels, de cada fatia com perspectiva própria.
 const MAX_SLICES := 8
@@ -159,6 +161,26 @@ static func texture(kind: String) -> Texture2D:
 		img.decompress()
 		img.clear_mipmaps()
 		img.convert(Image.FORMAT_L8)
-		img.generate_mipmaps()
-		_textures[kind] = ImageTexture.create_from_image(img)
+		_textures[kind] = ImageTexture.create_from_image(_with_mipmaps(img, kind))
 	return _textures[kind]
+
+
+## Cópias menores para a distância. A média de vizinhos apagaria a textura já a
+## poucos metros do carro, então cada cópia recupera parte do contraste.
+static func _with_mipmaps(img: Image, kind: String) -> Image:
+	var mean := BLOCK_MEAN if kind in BLOCKS else MEAN
+	var gain := 1.0 if kind in BLOCKS else MIP_GAIN
+	var data := img.get_data()
+	var size := img.get_size()
+	var small := img
+	var level := 0
+	while size.x > 1 or size.y > 1:
+		size = Vector2i(maxi(size.x / 2, 1), maxi(size.y / 2, 1))
+		level += 1
+		small = small.duplicate()
+		small.resize(size.x, size.y, Image.INTERPOLATE_BILINEAR)
+		if level <= MIP_LEVELS and gain > 1.0:
+			# O contraste do Godot gira em torno de 0,5; o brilho traz a média de volta.
+			small.adjust_bcs((0.5 + (mean - 0.5) / gain) / mean, gain, 1.0)
+		data.append_array(small.get_data())
+	return Image.create_from_data(img.get_width(), img.get_height(), true, img.get_format(), data)

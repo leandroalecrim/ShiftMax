@@ -21,12 +21,14 @@ const BAYER := [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
 var sky: ImageTexture
 var far: ImageTexture
 var near: ImageTexture
+var _detail := 1
 
 
 ## Gera as camadas. [param fog] (0 a 1) mistura tudo com [param fog_color].
 ## [param style]: "" (serras) ou o estilo de uma das regiões do Brasil.
-## [param detail] amplia as camadas para a definição alta ([PixelDetail]); o céu
-## já é feito no tamanho pedido em [param size].
+## [param detail] é o fator da definição alta ([PixelDetail]): as camadas são
+## desenhadas com mais pontos ([BackdropCanvas]); o céu já é feito no tamanho
+## pedido em [param size].
 func build(
 	size: Vector2i,
 	horizon: int,
@@ -42,16 +44,14 @@ func build(
 	rng.seed = seed_value
 	if _build_region(style, palette, fog, fog_color, rng, detail):
 		return
-	far = _layer(
-		_ridge(FAR_H, palette.hills_far, fog * 0.85, fog_color, rng, [2, 5, 9], 0.0), detail
-	)
-	near = _layer(
-		_ridge(NEAR_H, palette.hills_near, fog * 0.7, fog_color, rng, [3, 7, 11], 1.0), detail
-	)
+	_detail = detail
+	far = _layer(_ridge(FAR_H, palette.hills_far, fog * 0.85, fog_color, rng, [2, 5, 9], 0.0))
+	near = _layer(_ridge(NEAR_H, palette.hills_near, fog * 0.7, fog_color, rng, [3, 7, 11], 1.0))
 
 
-static func _layer(img: Image, detail: int) -> ImageTexture:
-	return ImageTexture.create_from_image(PixelDetail.enlarge(img, detail))
+static func _layer(img: BackdropCanvas) -> ImageTexture:
+	img.smooth()
+	return ImageTexture.create_from_image(img.image)
 
 
 ## Fundo de uma corrida do Brasil; false se nenhuma região tem [param style].
@@ -68,9 +68,9 @@ func _build_region(
 		BackdropNordeste, BackdropNorte, BackdropCentroOeste, BackdropSudeste, BackdropSul
 	]:
 		if style in region.STYLES:
-			var pair: Array[Image] = region.new().layers(style, self, look, rng)
-			far = _layer(pair[0], detail)
-			near = _layer(pair[1], detail)
+			var pair: Array[BackdropCanvas] = region.new().layers(style, self, look, rng, detail)
+			far = _layer(pair[0])
+			near = _layer(pair[1])
 			return true
 	return false
 
@@ -118,8 +118,8 @@ func _ridge(
 	rng: RandomNumberGenerator,
 	periods: Array,
 	bushes: float
-) -> Image:
-	var img := Image.create(TILE_W, h, false, Image.FORMAT_RGBA8)
+) -> BackdropCanvas:
+	var img := BackdropCanvas.new(TILE_W, h, _detail)
 	var phases: Array[float] = []
 	for p in periods:
 		phases.append(rng.randf() * TAU)
@@ -139,21 +139,34 @@ func _ridge(
 	var dark := base.darkened(0.22).lerp(fog_color, fog)
 	var edge := base.lightened(0.35).lerp(fog_color, fog)
 	var speck := base.darkened(0.35).lerp(fog_color, fog)
-	for x in TILE_W:
-		var top := int(roundf((1.0 - (heights[x] - lo) / (hi - lo)) * (h - 4))) + 2
-		var slope := heights[(x + 1) % TILE_W] - heights[(x - 1 + TILE_W) % TILE_W]
-		for y in range(top, h):
+	var step := img.dot
+	for column in TILE_W * img.detail:
+		var x := column * step
+		var here := BackdropRegion.sample(heights, x)
+		var top := roundf((1.0 - (here - lo) / (hi - lo)) * (h - 4) * img.detail) * step + 2.0
+		var slope := (
+			BackdropRegion.sample(heights, x + 1.0) - BackdropRegion.sample(heights, x - 1.0)
+		)
+		for line in range(roundi(top * img.detail), h * img.detail):
 			var c := mid
-			var depth := y - top
+			var depth := line * step - top
+			var even := (column + line) % 2 == 0
 			if slope > 0.004:
-				c = light if depth < 10 or (depth < 14 and (x + y) % 2 == 0) else mid
+				c = light if depth < 10 or (depth < 14 and even) else mid
 			elif slope < -0.004:
-				c = dark if depth < 12 or (depth < 16 and (x + y) % 2 == 0) else mid
-			if depth == 0:
+				c = dark if depth < 12 or (depth < 16 and even) else mid
+			if depth < step * 0.5:
 				c = edge
 			elif bushes > 0.0 and depth > 1 and rng.randf() < 0.08 * bushes:
 				c = speck
-			img.set_pixel(x, y, c)
+			elif img.is_fine():
+				# Tufos de mata em fileiras desencontradas.
+				var row := (line + column / 5 * 2) % 4
+				if row == 3 and column % 5 < 3 and slope <= 0.004:
+					c = dark
+				elif row == 0 and column % 5 < 2 and slope >= -0.004:
+					c = light
+			img.image.set_pixel(column, line, c)
 	return img
 
 
@@ -188,19 +201,16 @@ class _HarborLook:
 		return c.lerp(fog_color, fog * 0.8 * (1.0 - night))
 
 
-static func _put(img: Image, x: int, y: int, c: Color) -> void:
-	if y >= 0 and y < img.get_height():
-		img.set_pixel(posmod(x, img.get_width()), y, c)
+static func _put(img: BackdropCanvas, x: float, y: float, c: Color) -> void:
+	img.fill(x, y, 1, 1, c)
 
 
-static func _fill(img: Image, x: int, y: int, w: int, h: int, c: Color) -> void:
-	for yy in range(y, y + h):
-		for xx in range(x, x + w):
-			_put(img, xx, yy, c)
+static func _fill(img: BackdropCanvas, x: float, y: float, w: float, h: float, c: Color) -> void:
+	img.fill(x, y, w, h, c)
 
 
 func _building(
-	img: Image,
+	img: BackdropCanvas,
 	look: _HarborLook,
 	rng: RandomNumberGenerator,
 	x: int,
@@ -245,27 +255,70 @@ func _building(
 			var c := mark
 			if rng.randf() < 0.04 + 0.4 * look.night:
 				c = look.glow(WINDOW_LIT)
-			_put(img, xx, yy, c)
+			if img.is_fine():
+				_fine_window(img, style, Vector2i(xx, yy), c, [body, lit], xx - x)
+			else:
+				_put(img, xx, yy, c)
+	if img.is_fine():
+		_fine_facade(img, Rect2i(x, top, w, h - top), [body, lit, shade])
 	_fill(img, x - 1, top, 1, h - top, look.tone(Color("1a1e26"), haze + 0.2))
+
+
+## Janela na definição alta, no lugar do pixel [param at]: em [param style] 0, vão
+## alto com peitoril claro; em 1, faixa de vidro com montantes; em 2, vidro com o
+## reflexo de um lado e a laje entre os andares. [param tones]: parede e parede
+## iluminada.
+static func _fine_window(
+	img: BackdropCanvas, style: int, at: Vector2i, c: Color, tones: Array, column: int
+) -> void:
+	var dot := img.dot
+	match style:
+		0:
+			img.fill(at.x, at.y - dot, 1, 1.0 + dot, c)
+			img.fill(at.x, at.y - dot, 1, dot, c.darkened(0.25))
+			img.fill(at.x, at.y + 1, 1, dot, tones[1])
+		1:
+			img.fill(at.x, at.y, 1, 1, c)
+			img.fill(at.x, at.y, 1, dot, c.lightened(0.16))
+			img.fill(at.x, at.y - dot, 1, dot, (tones[0] as Color).darkened(0.14))
+			if column % 2 == 0:
+				img.fill(at.x, at.y, dot, 1, tones[0])
+		_:
+			img.fill(at.x, at.y, 1, 1.0 - dot, c)
+			img.fill(at.x, at.y, dot, 1.0 - dot, c.lightened(0.18))
+
+
+## Acabamento da fachada na definição alta: platibanda, quinas e a sombra da
+## cobertura. [param tones]: parede, parede iluminada e parede na sombra.
+static func _fine_facade(img: BackdropCanvas, box: Rect2i, tones: Array) -> void:
+	var dot := img.dot
+	var x := box.position.x
+	var y := box.position.y
+	var w := box.size.x
+	var side := maxi(1, w / 6)
+	img.fill(x, y + 1, w, dot, tones[2])
+	img.fill(x, y, w, dot, (tones[1] as Color).lightened(0.2))
+	img.fill(x + w - side, y + 1, dot, box.size.y, (tones[0] as Color).lerp(tones[2], 0.5))
+	# Antena e casa de máquinas, no alto dos prédios largos.
+	if w >= 9:
+		img.fill(x + w / 3, y - 1.0 - dot, 2, 1.0 + dot, tones[2])
+		img.fill(x + w / 3, y - 1.0 - dot, 2, dot, tones[1])
+		img.fill(x + w / 3 + 2.0 + dot, y - 3, dot, 3, tones[2])
 
 
 ## Rio na base com ondulações brancas, margem distante, ponte comprida com
 ## pilares e guarda-corpo pontilhado, e barcos pequenos com mastros.
-func _harbor(look: _HarborLook, rng: RandomNumberGenerator) -> Image:
+func _harbor(look: _HarborLook, rng: RandomNumberGenerator) -> BackdropCanvas:
 	var h := HARBOR_NEAR_H
-	var img := Image.create(TILE_W, h, false, Image.FORMAT_RGBA8)
+	var img := BackdropCanvas.new(TILE_W, h, _detail)
 	var water_top := h - HARBOR_WATER_H
 	var deep := look.tone(Color("6ea7d4"), 0.05)
 	var light := deep.lerp(look.palette.sky_horizon, 0.3)
 	var foam := look.tone(Color("f4f8fb"), 0.05)
-	for y in range(water_top, h):
-		var t := float(y - water_top) / (HARBOR_WATER_H - 1)
-		for x in TILE_W:
-			var threshold: float = (BAYER[(y % 4) * 4 + (x % 4)] + 0.5) / 16.0
-			img.set_pixel(x, y, light if t > threshold else deep)
+	fill_water(img, water_top, deep, light)
 	for i in 120:
 		var y := rng.randi_range(water_top + 1, h - 1)
-		_fill(img, rng.randi() % TILE_W, y, rng.randi_range(2, 7), 1, foam)
+		draw_wave(img, rng.randi() % TILE_W, y, rng.randi_range(2, 7), foam)
 	if look.night > 0.3:
 		var glint := look.glow(WINDOW_LIT).lerp(deep, 0.45)
 		for i in int(60 * look.night):
@@ -282,7 +335,30 @@ func _harbor(look: _HarborLook, rng: RandomNumberGenerator) -> Image:
 	return img
 
 
-func _bridge(img: Image, look: _HarborLook, rng: RandomNumberGenerator, water_top: int) -> void:
+## Água em degradê pontilhado, de [param deep] em cima a [param light] na base.
+static func fill_water(img: BackdropCanvas, top: int, deep: Color, light: Color) -> void:
+	var first := top * img.detail
+	var rows := img.image.get_height()
+	for y in range(first, rows):
+		var t := float(y - first) / maxf(rows - first - 1, 1)
+		for x in img.image.get_width():
+			var threshold: float = (BAYER[(y % 4) * 4 + (x % 4)] + 0.5) / 16.0
+			img.image.set_pixel(x, y, light if t > threshold else deep)
+
+
+## Crista de onda; na definição alta, um traço fino que se parte nas pontas.
+static func draw_wave(img: BackdropCanvas, x: float, y: float, w: float, c: Color) -> void:
+	if not img.is_fine():
+		img.fill(x, y, w, 1, c)
+		return
+	img.fill(x + 0.5, y, w - 1.0, img.dot, c)
+	img.fill(x - 0.5, y + img.dot, w * 0.4, img.dot, c)
+	img.fill(x + w * 0.7, y + img.dot, w * 0.5, img.dot, c)
+
+
+func _bridge(
+	img: BackdropCanvas, look: _HarborLook, rng: RandomNumberGenerator, water_top: int
+) -> void:
 	var deck := look.tone(Color("a9adb0"))
 	var under := look.tone(Color("6f7478"))
 	var rail := look.tone(Color("33373d"))
@@ -313,7 +389,9 @@ func _bridge(img: Image, look: _HarborLook, rng: RandomNumberGenerator, water_to
 		_put(img, x + 1, y - 4, look.glow(WINDOW_LIT) if look.night > 0.3 else rail)
 
 
-func _boat(img: Image, look: _HarborLook, rng: RandomNumberGenerator, x: int, y: int) -> void:
+func _boat(
+	img: BackdropCanvas, look: _HarborLook, rng: RandomNumberGenerator, x: int, y: int
+) -> void:
 	var white := rng.randf() < 0.6
 	var hull := look.tone(Color("f2f3f4") if white else Color("8f969c"))
 	var w := rng.randi_range(6, 11)
@@ -329,17 +407,8 @@ func _boat(img: Image, look: _HarborLook, rng: RandomNumberGenerator, x: int, y:
 			for i in mast - 2:
 				_fill(img, x + w / 2 + 1, y - mast + i, 1 + i / 2, 1, look.tone(Color("f7f7f4")))
 	_fill(img, x + 1, y + 1, w - 2, 1, hull.lerp(look.palette.sky_horizon, 0.5))
-
-# --- Monólito e savana -------------------------------------------------------
-
-# --- Horizonte noturno -------------------------------------------------------
-
-# --- Cidade na chuva ---------------------------------------------------------
-
-# --- Fileira de prédios ------------------------------------------------------
-
-# --- Metrópole ---------------------------------------------------------------
-
-# --- Colinas e faixa de árvores ---------------------------------------------
-
-# --- Montanhas nevadas ------------------------------------------------------
+	if img.is_fine():
+		# Friso do casco, vigias e o vidro da cabine.
+		_fill(img, x, y - 1.0 + img.dot, w, img.dot, look.tone(Color("3a6a94")))
+		var pane := maxi(1, w / 3 - 1)
+		_fill(img, x + w / 3 + img.dot, y - 3.0 + img.dot, pane, img.dot, hull.darkened(0.6))
