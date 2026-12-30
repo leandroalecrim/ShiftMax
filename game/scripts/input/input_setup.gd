@@ -104,6 +104,11 @@ const ACTIONS: Array[String] = [
 	"accelerate", "brake", "left", "right", "nitro", "gear_up", "gear_down"
 ]
 
+## WASD também navega nos menus do campeonato (setas já vêm em ui_*).
+const WASD := {
+	KEY_W: Vector2i.UP, KEY_S: Vector2i.DOWN, KEY_A: Vector2i.LEFT, KEY_D: Vector2i.RIGHT
+}
+
 var rumble_enabled := true  ## Opção de vibração (autoload Settings).
 ## Teclas e botões trocados pelo jogador: {jogador: {ação: código}}.
 ## Tecla = physical_keycode; botão = índice do botão do controle.
@@ -257,6 +262,13 @@ func pad_label(player: int, action: String) -> String:
 	if PAD_AXES.has(action):
 		label += Lang.t(" / analógico") if action in ["left", "right"] else Lang.t(" / gatilho")
 	return label
+
+
+## Direção de W/A/S/D num aperto de tecla (ZERO para o resto).
+func wasd(event: InputEvent) -> Vector2i:
+	if event is InputEventKey and event.pressed and not event.echo:
+		return WASD.get(event.physical_keycode, Vector2i.ZERO)
+	return Vector2i.ZERO
 
 
 ## Vibra o controle do jogador, se houver.

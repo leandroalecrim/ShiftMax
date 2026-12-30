@@ -91,7 +91,7 @@ func _init(career: CareerState, championship: Championship, sounds := true) -> v
 	var look := racer_looks(career, championship)
 	for row: Array in career.region_standings().slice(0, 3):
 		var step: Dictionary = look.get(row[0], {"color": Color.WHITE, "model": 0})
-		step.name = row[0]
+		step.name = PlayerName.of(career, row[0])
 		step.points = row[1]
 		step.player = row[0] == career.player_name
 		steps.append(step)

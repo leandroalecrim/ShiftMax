@@ -409,6 +409,7 @@ func _subtitle() -> String:
 
 func stats() -> Array:
 	return [
+		["PILOTO", PlayerName.of(career, career.player_name)],
 		["CARRO", String(Cars.get_car(career.car_id).name)],
 		["ESTADOS", "%d / %d" % [championship.region_count(), championship.region_count()]],
 		["SALDO FINAL", CarPicker.money(career.money)],

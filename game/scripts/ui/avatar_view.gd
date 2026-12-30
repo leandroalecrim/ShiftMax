@@ -8,7 +8,7 @@ const SHEET_PATH := "res://assets/sprites/avatars.png"
 const SMALL_PATH := "res://assets/sprites/avatars_small.png"
 const HEAD := Vector2(52, 56)
 const SMALL := Vector2(28, 28)
-const MOODS := ["friendly_won", "friendly_lost", "hostile_won", "hostile_lost"]
+const MOODS := ["smile", "neutral", "hostile_won", "hostile_lost"]
 const FRAMES := 4  ## Calado, piscando, fala 1 e fala 2.
 const NECK := 48.0  ## Do topo da cabeça ao do tronco.
 

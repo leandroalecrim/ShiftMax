@@ -5,7 +5,8 @@ extends RefCounted
 ## Para o jogador, [member CarPhysics.position] é a posição da câmera e o carro
 ## fica [member offset] à frente; para a IA, [member offset] é 0.
 
-var name := ""
+var name := ""  ## Chave do piloto na classificação.
+var title := ""  ## Nome mostrado na tela, quando não é o mesmo.
 var color := Color.WHITE
 ## Modelo do carro no desenho (linha da folha de sprites).
 var model := 0

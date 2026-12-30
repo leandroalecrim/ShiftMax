@@ -30,7 +30,7 @@ OUT = mc.ROOT / "assets/sprites"
 DATA = mc.ROOT / "data/avatars.json"
 HEAD = (52, 56)
 SMALL = 28
-HUMORES = ("friendly_won", "friendly_lost", "hostile_won", "hostile_lost")
+HUMORES = ("smile", "neutral", "hostile_won", "hostile_lost")
 # Pele: luz, base, sombra e lábio.
 SKINS = {
     "clara": ("#fbdcc0", "#f0bf9b", "#c98f6c", "#a8564a"),
@@ -344,15 +344,20 @@ def eyes(d, look, skin, hostile, blink):
             d.line([(x + 1, 36), (x + 5, 36)], fill=skin[2])
 
 
-def brows(d, look, skin, hostile, won):
+def brows(d, look, skin, humor):
     colors = HAIRS[look["hair"]]
     tone = colors[2] if look["hair"] not in ("branco", "grisalho") else colors[1]
     thick = 0 if look.get("lips") else 1
+    hostile = humor.startswith("hostile")
     for k in range(8):
         if hostile:
             y = 25 + k // 2
+        elif humor == "smile":
+            y = 25 - min(k, 7 - k, 2)
+        elif humor == "neutral":
+            y = 25 if 0 < k < 7 else 26
         else:
-            y = 25 - (min(k, 7 - k, 2) if won else k // 3)
+            y = 25 - k // 3
         d.rectangle([15 + k, y, 15 + k, y + 1 + (thick if hostile else 0)], fill=tone)
         d.rectangle([36 - k, y, 36 - k, y + 1 + (thick if hostile else 0)], fill=tone)
     if hostile:
@@ -398,12 +403,15 @@ def mouth(d, look, skin, humor, frame):
             d.rounded_rectangle([21, 41, 30, 46], 2, fill=lip)
         d.rounded_rectangle([22, 42, 29, 45], 1, fill=inside)
         d.rectangle([23, 42, 28, 42], fill=teeth)
-    elif humor == "friendly_won":
+    elif humor == "smile":
         d.rectangle([19, 42, 32, 43], fill=teeth)
         d.rectangle([21, 44, 30, 45], fill=teeth)
         d.line([(18, 41), (33, 41)], fill=lip)
         d.line([(19, 44), (21, 46), (30, 46), (32, 44)], fill=lip)
-    elif humor == "friendly_lost":
+    elif humor == "neutral":
+        d.line([(20, 43), (31, 43)], fill=lip)
+        d.line([(22, 45), (29, 45)], fill=lip if look.get("lips") else lo)
+    elif humor == "calm":  # Só nos retratos pequenos.
         d.line([(19, 42), (22, 44), (29, 44), (32, 42)], fill=lip)
         d.line([(22, 45), (29, 45)], fill=lip if look.get("lips") else lo)
     elif humor == "hostile_won":  # Sorriso de lado.
@@ -441,9 +449,9 @@ def head(look, humor, frame):
         d.line([(20, 18), (31, 18)], fill=lo)
     if look.get("beard"):
         beard(d, look["beard"], colors, skin, frame in (2, 3))
-    hostile, won = humor.startswith("hostile"), humor.endswith("won")
+    hostile = humor.startswith("hostile")
     eyes(d, look, skin, hostile, frame == 1)
-    brows(d, look, skin, hostile, won)
+    brows(d, look, skin, humor)
     # Nariz.
     d.rectangle([25, 32, 26, 37], fill=hi)
     d.rectangle([27, 33, 27, 38], fill=lo)
@@ -485,7 +493,7 @@ def main():
         for m, humor in enumerate(HUMORES):
             for f in range(4):
                 sheet.paste(head(LOOKS[name], humor, f), ((m * 4 + f) * HEAD[0], row * HEAD[1]))
-        faces.paste(small(head(LOOKS[name], "friendly_lost", 0)), (row * SMALL, 0))
+        faces.paste(small(head(LOOKS[name], "calm", 0)), (row * SMALL, 0))
     sheet.save(OUT / "avatars.png", optimize=True)
     faces.save(OUT / "avatars_small.png", optimize=True)
 

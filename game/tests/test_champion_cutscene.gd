@@ -13,9 +13,10 @@ func test_champion_cutscene_runs_and_can_be_skipped() -> void:
 	scene.skip()
 	assert_true(scene.finished(), "confirmar pula para o fim")
 	var rows := scene.stats()
-	assert_eq(rows.size(), 3)
-	assert_eq(String(rows[0][1]), "Brasa RS")
-	assert_eq(String(rows[1][1]), "%d / %d" % [c.region_count(), c.region_count()])
+	assert_eq(rows.size(), 4)
+	assert_eq(String(rows[0][1]), "VOCÊ")
+	assert_eq(String(rows[1][1]), "Brasa RS")
+	assert_eq(String(rows[2][1]), "%d / %d" % [c.region_count(), c.region_count()])
 	# Fogos e confete continuam depois do fim, sem crescer sem limite.
 	for i in 600:
 		scene.tick(1.0 / 60.0)

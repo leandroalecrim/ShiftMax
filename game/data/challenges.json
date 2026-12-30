@@ -4,7 +4,7 @@
 	"lines": {
 		"offer": ["Na minha terra eu venço!", "Quero revanche, você e eu!", "Duvido correr lá em casa!", "Isso não acabou. Topa?"],
 		"won": ["Aqui quem manda sou eu!", "Avisei para não vir!", "Obrigado pelo prêmio!"],
-		"lost": ["Ganhou na minha casa...", "Tá bom, você é melhor.", "Essa eu não esqueço!"]
+		"lost": ["Ganhou na minha casa...", "Perdi. O prêmio é seu.", "Essa eu não esqueço!"]
 	},
 	"themes": {
 		"natal": {

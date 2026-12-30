@@ -25,6 +25,12 @@ static func t(text: String) -> String:
 	return entry.get(code, text)
 
 
+## Nome escrito pelo jogador, para desenhar sem traduzir: se for igual a um texto do
+## jogo ("Sol"), leva um espaço no fim e deixa de ser uma chave da tabela.
+static func proper(name: String) -> String:
+	return name + " " if table().has(name) else name
+
+
 ## Traduções por texto em português: {"VOLTAR": {"en": "BACK", "es": "VOLVER"}}.
 static func table() -> Dictionary:
 	if _table.is_empty():

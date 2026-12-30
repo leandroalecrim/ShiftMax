@@ -14,7 +14,8 @@ const SAME := [
 	"%d × %s km",
 	"%s  %d pts",
 	"%d pts",
-	"SFX"
+	"SFX",
+	PlayerName.LETTERS,
 ]
 
 

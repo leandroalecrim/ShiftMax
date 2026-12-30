@@ -50,15 +50,15 @@ func test_situations_follow_the_result() -> void:
 
 
 func test_every_pilot_has_a_temper_and_both_exist() -> void:
-	var count := {InterviewCutscene.FRIENDLY: 0, InterviewCutscene.HOSTILE: 0}
+	var count := {InterviewCutscene.NEUTRAL: 0, InterviewCutscene.HOSTILE: 0}
 	var names: Array = Rivals.national().rivals.map(func(e: Dictionary) -> String: return e.name)
 	for state: String in Rivals.states().states:
 		for e: Dictionary in Rivals.locals(state):
 			names.append(e.name)
 	for name: String in names:
 		count[InterviewCutscene.temper_of(name)] += 1
-	assert_eq(count.friendly + count.hostile, names.size())
-	assert_true(mini(count.friendly, count.hostile) > names.size() / 3, str(count))
+	assert_eq(count.neutral + count.hostile, names.size())
+	assert_true(mini(count.neutral, count.hostile) > names.size() / 3, str(count))
 
 
 func test_scene_plays_and_can_be_skipped() -> void:
@@ -82,7 +82,7 @@ func test_lines_are_translated_and_fit() -> void:
 	var data := InterviewCutscene.data()
 	var room := InterviewCutscene.text_room()
 	for situation: String in data.questions:
-		for temper: String in [InterviewCutscene.FRIENDLY, InterviewCutscene.HOSTILE]:
+		for temper: String in [InterviewCutscene.NEUTRAL, InterviewCutscene.HOSTILE]:
 			assert_eq(data[temper][situation].size(), 4)
 			_check(data[temper][situation], room, 3)
 		_check(data.questions[situation], room, 2)

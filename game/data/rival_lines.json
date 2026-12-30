@@ -6,11 +6,11 @@
 	},
 	"technique": {
 		"pass": ["Olha o traçado!", "Por dentro, com calma.", "É assim que se faz curva.", "Freou cedo demais!"],
-		"passed": ["Boa linha!", "Essa foi bonita.", "Errei a tangente...", "Vou estudar essa."]
+		"passed": ["Passou por dentro.", "Mudou a ordem.", "Errei a tangente...", "Sigo no meu traçado."]
 	},
 	"steady": {
-		"pass": ["Devagar e sempre!", "Com licença...", "Sem pressa, sem erro.", "Boa corrida!"],
-		"passed": ["Vai lá, boa sorte!", "A prova é longa.", "Pode ir, eu chego.", "Capricha aí!"]
+		"pass": ["Devagar e sempre!", "Passando.", "Sem pressa, sem erro.", "Sigo no meu ritmo."],
+		"passed": ["Ainda falta pista.", "A prova é longa.", "Pode ir, eu chego.", "Mantenho o ritmo."]
 	},
 	"straight": {
 		"pass": ["Na reta ninguém segura!", "Pé no fundo!", "Isso que é motor!", "Tchau, até a chegada!"],
@@ -22,6 +22,6 @@
 	},
 	"veteran": {
 		"pass": ["Olha eu aqui!", "Quem chega, passa!", "Te vejo na chegada!", "Tenho anos de estrada!"],
-		"passed": ["Ih, me passou!", "Boa ultrapassagem!", "Volta aqui!", "Já te alcanço!"]
+		"passed": ["Ih, me passou!", "Perdi uma posição.", "Volta aqui!", "Já te alcanço!"]
 	}
 }
