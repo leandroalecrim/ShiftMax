@@ -38,7 +38,7 @@ func continue_career(slot: int) -> bool:
 	tires_swapped = false
 	if career != null:
 		championship.adopt_route(career)
-		Rivals.adopt_standings(career, String(current_region().id))
+		Rivals.adopt_standings(career, String(championship.region(career.region_index).id))
 	return career != null
 
 
@@ -47,20 +47,22 @@ func quit_career() -> void:
 	last_result = {}
 
 
+## Estado, corrida, pista e clima da próxima corrida, da campanha ou de um desafio
+## ([Challenge]).
 func current_region() -> Dictionary:
-	return championship.region(career.region_index)
+	return _venue().region(Challenge.place(career)[0])
 
 
 func current_race() -> Dictionary:
-	return championship.race(career.region_index, career.race_index)
+	return _venue().race.callv(Challenge.place(career))
 
 
 func current_track() -> Track:
-	return championship.build_track(career.region_index, career.race_index)
+	return _venue().build_track.callv(Challenge.place(career))
 
 
 func current_weather() -> String:
-	return championship.weather_for(career.region_index, career.race_index)
+	return _venue().weather_for.callv(Challenge.place(career))
 
 
 ## Pneu da próxima corrida (true = chuva): o que combina com o clima, a não
@@ -75,26 +77,41 @@ func current_period() -> Dictionary:
 
 
 func current_theme() -> Dictionary:
-	return championship.theme_for(career.region_index, career.race_index)
+	return _venue().theme_for.callv(Challenge.place(career))
 
 
 func rival_power_scale() -> float:
+	if Challenge.active(career):
+		return 1.0  # A força do desafiante já vem pronta de Challenge.entry.
 	return championship.rival_power_scale(championship.stage_of(career), career.race_index)
 
 
 ## Registra a corrida e salva (checkpoint de corrida). [param bonus] é o
 ## dinheiro das moedas da pista e [param fine], a multa por atropelamento.
 func record_race(finish_order: Array, car_damage: float, bonus := 0, fine := 0) -> void:
-	last_result = career.apply_race_result(championship, finish_order, car_damage, bonus, fine)
+	if Challenge.active(career):
+		last_result = Challenge.settle(career, championship, finish_order, car_damage, bonus, fine)
+	else:
+		last_result = career.apply_race_result(championship, finish_order, car_damage, bonus, fine)
 	tires_swapped = false
 	career.save()
 
 
-## Fecha a região: avança (e salva o novo checkpoint) ou volta ao anterior.
+## Fecha a região: avança (e salva o novo checkpoint) ou volta ao anterior. Quem
+## avança pode receber o desafio de um rival que ficou para trás.
 func close_region() -> bool:
+	var choices := Challenge.options(career, championship)
 	var advanced := career.finish_region(championship)
+	if advanced:
+		var rng := RandomNumberGenerator.new()
+		rng.randomize()
+		Challenge.roll(career, choices, rng)
 	career.save()
 	return advanced
+
+
+func _venue() -> Championship:
+	return Challenge.venue(career, championship)
 
 
 # --- Corrida rápida ---------------------------------------------------------

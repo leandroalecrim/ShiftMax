@@ -5,6 +5,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 ## [Não lançado]
 
 ### Adicionado
+- Desafio do rival: no fim de um estado, um piloto que ficou atrás do jogador pode desafiá-lo para uma corrida só dos dois, na terra dele. São 11 pistas inéditas, nos estados fora da campanha e no Distrito Federal: Natal, Teresina, Campina Grande, Brasília, Vitória, Maceió, Aracaju, Rio Branco, Macapá, Porto Velho e Boa Vista. Vale metade do prêmio de uma vitória ($6.000), que o jogador ganha se vencer e perde se for vencido. Aceitar é opcional, dá para passar na oficina antes, e desistir no meio conta como derrota. Código em `Challenge` e `ChallengeView`; pistas em `challenges.json`.
 - Balões de fala dos rivais: quem ultrapassa o jogador provoca e quem é ultrapassado reclama ou elogia, num balão que acompanha o carro. As falas mudam com o estilo do piloto e estão nos três idiomas. Aparece um balão por vez, com intervalo entre eles. Código em `RivalTalk`; falas em `rival_lines.json`.
 - Nuvens no céu: aparecem quando está nublado, chovendo, em tempestade ou nevando. Se o tempo muda no meio da corrida, elas se formam aos poucos; se abre, se desfazem. Código em `SkyClouds`, campo `clouds` de `weather.json`.
 - Emendas irregulares entre os pisos: a passagem entre asfalto, terra, areia e pedra não é mais uma linha reta. A terra e a areia avançam em línguas sobre o asfalto, o asfalto acaba quebrado e as pedras e os blocos terminam em peças soltas. A aderência muda no mesmo lugar de antes. Código em `SurfaceEdge`.

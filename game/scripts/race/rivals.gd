@@ -115,7 +115,8 @@ static func grid(state: String, conditions: Array = [], guests: Array = []) -> A
 
 ## Grid da corrida [param ref] ([região, corrida]; [-1, -1] = circuito de
 ## teste), com a força de cada um para o clima e o horário dela. Numa campanha
-## ([param career]) valem os rivais e as peças dela.
+## ([param career]) valem os rivais e as peças dela ou, num desafio, só o
+## desafiante.
 static func grid_for(
 	championship: Championship,
 	ref: Array,
@@ -125,6 +126,8 @@ static func grid_for(
 ) -> Array:
 	if ref[0] < 0:
 		return grid("")
+	if Challenge.active(career):
+		return [Challenge.entry(career)]
 	var race := championship.race(ref[0], ref[1])
 	var state := String(championship.region(ref[0]).id)
 	var now := conditions(race, weather_id, period)

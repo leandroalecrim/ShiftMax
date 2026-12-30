@@ -21,6 +21,18 @@ const HIGHWAYS := {
 	"pr": 277,
 	"sc": 282,
 	"rs": 290,
+	# Só nos desafios dos rivais.
+	"ac": 364,
+	"al": 104,
+	"ap": 156,
+	"df": 20,
+	"es": 259,
+	"pb": 230,
+	"pi": 343,
+	"rn": 304,
+	"ro": 425,
+	"rr": 401,
+	"se": 235,
 }
 
 

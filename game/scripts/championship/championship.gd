@@ -2,7 +2,8 @@ class_name Championship
 extends RefCounted
 ## Dados do campeonato: regras, temas visuais e as 16 regiões com 4 corridas.
 ##
-## Lido de `data/championship.json`. Só guarda dados; o progresso do jogador
+## Lido de `data/championship.json` (e, no mesmo formato, os desafios dos rivais,
+## em [Challenge]). Só guarda dados; o progresso do jogador
 ## fica em [CareerState].
 
 const DEFAULT_PATH := "res://data/championship.json"

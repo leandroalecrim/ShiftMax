@@ -73,9 +73,9 @@ func price(id := row_id()) -> int:
 	return catalog.next_price(id, career.upgrade_level(id))
 
 
-## Clima previsto para a próxima corrida.
+## Clima previsto para a próxima corrida, da campanha ou do desafio de um rival.
 func weather() -> String:
-	return championship.weather_for(career.region_index, career.race_index)
+	return _venue().weather_for.callv(Challenge.place(career))
 
 
 ## Pneu montado para a próxima corrida (true = chuva).
@@ -86,8 +86,8 @@ func rain_tires() -> bool:
 ## Previsão que importa para o pneu, de 0 a 1: a chance de a chuva parar, se a
 ## largada é no molhado, ou a de chover no meio da corrida.
 func change_odds() -> float:
-	var theme := championship.theme_for(career.region_index, career.race_index)
-	var race := championship.race(career.region_index, career.race_index)
+	var theme: Dictionary = _venue().theme_for.callv(Challenge.place(career))
+	var race: Dictionary = _venue().race.callv(Challenge.place(career))
 	var period := DayTime.for_theme(theme, int(race.get("seed", 0)), weather())
 	var odds := SkyChange.odds(theme, weather(), String(period.from))
 	if Weather.is_wet(weather()):
@@ -196,3 +196,7 @@ func _move_in_colors(dir: Vector2i) -> void:
 	var next := color + dir.x + dir.y * PAINT_COLS
 	if next >= 0 and next < Paints.ids().size():
 		color = next
+
+
+func _venue() -> Championship:
+	return Challenge.venue(career, championship)
