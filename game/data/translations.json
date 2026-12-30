@@ -105,6 +105,7 @@
 	"PISTA": {"en": "TRACK", "es": "PISTA"},
 	"VOLTAS": {"en": "LAPS", "es": "VUELTAS"},
 	"HORÁRIO": {"en": "TIME", "es": "HORARIO"},
+	"LARGADA": {"en": "GRID", "es": "SALIDA"},
 	"PONTOS": {"en": "POINTS", "es": "PUNTOS"},
 	"START / ENTER: correr   ESC: voltar aos boxes": {"en": "START / ENTER: race   ESC: back to the pits", "es": "START / ENTER: correr   ESC: volver a boxes"},
 	"RESULTADO": {"en": "RESULTS", "es": "RESULTADO"},

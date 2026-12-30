@@ -123,6 +123,21 @@ func apply_race_result(
 	}
 
 
+## Nomes na ordem do grid da próxima corrida: a chegada da corrida anterior ao
+## contrário, então quem venceu larga em último. Vazio na primeira corrida do
+## estado, em que os rivais largam do mais forte ao mais fraco e o jogador, atrás.
+func start_order() -> Array:
+	var order := last_results.duplicate() if race_index > 0 else []
+	order.reverse()
+	return order
+
+
+## Lugar do jogador no grid da próxima corrida (1 = pole).
+func start_place() -> int:
+	var place := start_order().find(player_name) + 1
+	return place if place > 0 else Rivals.FIELD + 1
+
+
 ## Classificação da região: [[nome, pontos], ...] do maior para o menor.
 ## Empate: quem chegou na frente na última corrida fica à frente.
 func region_standings() -> Array:

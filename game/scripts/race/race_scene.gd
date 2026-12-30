@@ -129,7 +129,7 @@ func start_race() -> void:
 		_divider = ColorRect.new()
 		_divider.color = DIVIDER_COLOR
 		add_child(_divider)
-	race.setup_grid()
+	race.setup_grid(Session.career.start_order() if champ else [])
 	_start_audio()
 	_perf_label = Label.new()
 	_perf_label.add_theme_font_size_override("font_size", 8)

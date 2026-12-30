@@ -686,9 +686,10 @@ func _draw_hub(size: Vector2) -> void:
 		["VOLTAS", course],
 		["HORÁRIO", DayTime.full_name(String(when.from), DayTime.darkness_of(when))],
 		["PONTOS", "%s  %d pts" % [Lang.ordinal(place), pts] if pts > 0 else "-"],
+		["LARGADA", Lang.ordinal(c.start_place())],
 	]
 	for i in rows.size():
-		var y := 138.0 + i * 10
+		var y := 132.0 + i * 9
 		UiKit.label(self, Vector2(box.position.x + 10, y), rows[i][0], 8, UiKit.MIST)
 		UiKit.label(self, Vector2(box.end.x - 10, y), rows[i][1], 8, TEXT, 1)
 	# Um traço por corrida do estado, como a faixa da pista.
