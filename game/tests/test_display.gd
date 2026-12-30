@@ -62,3 +62,8 @@ func test_botoes_de_toque_cabem_na_tela_e_nao_se_sobrepoem() -> void:
 				for id in ids:
 					assert_true(touch.buttons[id].pos.y > 358, "%s em cima da estrada" % id)
 	touch.free()
+
+
+func test_celular_fica_sempre_deitado() -> void:
+	var orientation: int = ProjectSettings.get_setting("display/window/handheld/orientation")
+	assert_eq(orientation, DisplayServer.SCREEN_SENSOR_LANDSCAPE)
