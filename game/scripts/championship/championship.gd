@@ -139,6 +139,11 @@ func weather_for(region_index: int, race_index: int) -> String:
 ## Pista da corrida: arquivo desenhado à mão (`file`) ou gerada pela semente.
 func build_track(region_index: int, race_index: int) -> Track:
 	var r := race(region_index, race_index)
+	var track: Track
 	if r.has("file"):
-		return Track.load_json(r.file)
-	return TrackGenerator.generate(r, theme_for(region_index, race_index))
+		track = Track.load_json(r.file)
+	else:
+		track = TrackGenerator.generate(r, theme_for(region_index, race_index))
+	track.state = String(region(region_index).id)
+	track.segments[0].scenery.clear()  # O lugar é dos pilares da chegada.
+	return track

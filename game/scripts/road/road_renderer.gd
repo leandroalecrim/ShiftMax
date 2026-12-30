@@ -690,6 +690,8 @@ func _draw_segment(item: Dictionary, size: Vector2, fog := 0.0) -> void:
 			RoadPaint.draw(self, item, lanes, fog, light)
 		if seg.has("cracks"):
 			RoadCracks.draw(self, item, fog, light)
+	if seg.index < FinishLine.LENGTH:
+		FinishLine.draw(self, item, _track.state, fog, light)
 	if seg.has("hazards"):
 		RoadHazard.draw_ground(self, item, fog, light)
 	if _track.flood > 0.0:
@@ -890,7 +892,7 @@ func _draw_scenery(item: Dictionary, size: Vector2) -> void:
 		Ambulance.draw(self, item, px_per_unit)
 	if seg.index == 0 and p1.y <= item.clip + 1.0:
 		# Pórtico da linha de chegada, na frente dos carros deste segmento.
-		FinishGate.draw(self, p1.x, p1.w, p1.y, px_per_unit)
+		FinishGate.draw(self, _track.state, p1.x, p1.w, p1.y, px_per_unit)
 	if seg.scenery.is_empty():
 		return
 	for obj in seg.scenery:

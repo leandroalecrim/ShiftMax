@@ -492,6 +492,7 @@ static func atlas_of(type: String) -> String:
 ## Carrega os atlas que [param track] usa, para não travar no meio da corrida, e
 ## solta os dos outros estados.
 static func prepare(track: Track) -> void:
+	FinishGate.prepare(track.state)
 	var needed := {"": true}
 	for seg in track.segments:
 		for obj in seg.scenery:

@@ -13,6 +13,7 @@ const DEFAULT_LANES := 4
 const SLOPE_REACH := 3.0 * SEGMENT_LENGTH  ## Alcance da média em [method slope_at].
 
 var track_name := ""
+var state := ""  ## Sigla do estado (veja [FinishGate]); vazia no circuito de teste.
 var laps := 3
 var lanes := DEFAULT_LANES
 ## Direção da largada no minimapa (radianos; 0 = para a direita).
