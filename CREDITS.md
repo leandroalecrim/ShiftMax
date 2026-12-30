@@ -8,7 +8,7 @@ Registre aqui todo asset (arte, áudio, fonte) com autor e licença.
 | Efeitos sonoros (`game/assets/audio/sfx/`) | Equipe Shift Max | Mesma licença do projeto | Sintetizados por `tools/audio/make_audio.py`, `tools/audio/make_car_audio.py` e `tools/audio/make_bonus_audio.py` |
 | Fonte pixelada (`game/assets/fonts/pixel_font.png`) | Equipe Shift Max | Mesma licença do projeto | Glifos 5x7 desenhados em `tools/art/make_font.py` |
 | Fonte miúda do HUD (`game/assets/fonts/small_font.png`) | Equipe Shift Max | Mesma licença do projeto | Glifos 4x5 desenhados em `tools/art/make_small_font.py` |
-| Sprite do carro (`game/assets/sprites/car_rear.png`) | Equipe Shift Max | Mesma licença do projeto | Pixel art gerada por `tools/art/make_cars.py` |
+| Sprite do carro (`game/assets/sprites/car_rear_*.png`) | Equipe Shift Max | Mesma licença do projeto | Pixel art gerada por `tools/art/make_cars.py` |
 | Sprites de cenário (`game/assets/sprites/scenery.png`) | Equipe Shift Max | Mesma licença do projeto | Pixel art gerada por `tools/art/make_scenery.py` |
 | Bônus de pista (`game/assets/sprites/bonus.png`) | Equipe Shift Max | Mesma licença do projeto | Pixel art gerada por `tools/art/make_bonus.py` |
 | Arte da abertura (`game/assets/sprites/intro_*.png`) | Equipe Shift Max | Mesma licença do projeto | Pixel art gerada por `tools/art/make_intro.py` |

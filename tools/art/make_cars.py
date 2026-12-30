@@ -8,37 +8,43 @@ torno do eixo traseiro. Assim as curvas mostram a lateral e as rodas em
 perspectiva, em vez de só entortar o desenho.
 
 Animação:
-  - 17 ângulos (de 2,5 em 2,5 graus, até 20) para as curvas e trocas de faixa;
-  - 4 fases de roda por ângulo: a banda de rodagem dos pneus e os raios das
+  - 33 ângulos (de 1,25 em 1,25 grau, até 20) para as curvas e trocas de faixa;
+  - 8 fases de roda por ângulo: a banda de rodagem dos pneus e os raios das
     rodas giram, então o carro parece rodar de verdade na pista.
 
 O resultado é reduzido de 4x para 1x escolhendo a cor mais comum de cada
 bloco, ganha contorno escuro de 1 px e usa cores-marcador na carroceria e nas
 lanternas, que o jogo troca em tempo de execução (CarSprite).
 
-Saídas:
-  game/assets/sprites/car_rear.png       linha = modelo x fase da roda,
-                                         coluna = ângulo
-  game/assets/sprites/car_rear_hd.png    a mesma folha em dobro (definição alta)
-  game/assets/sprites/car_rear_mips.png  mipmaps prontos (voto da cor mais
-                                         comum), empilhados de cima para baixo
-  game/data/car_sprites.json             quadro, âncora, modelos, fases,
-                                         lanternas e escapamentos por ângulo
+As folhas têm um canal só: cada pixel é o número de uma cor da paleta do JSON
+(vezes "index_step"; 0 = transparente), que o shader dos carros consulta. Isso
+gasta um quarto da memória de vídeo de uma folha RGBA.
+
+Saídas, uma de cada por modelo:
+  game/assets/sprites/car_rear_<modelo>.png       grade de quadros: todos os
+                                                  ângulos da 1ª fase de roda,
+                                                  depois os da 2ª...
+  game/assets/sprites/car_rear_<modelo>_hd.png    a mesma folha em dobro
+                                                  (definição alta)
+  game/assets/sprites/car_rear_<modelo>_mips.png  mipmaps prontos (voto da cor
+                                                  mais comum), empilhados
+  game/data/car_sprites.json                      quadro, âncora, modelos, fases,
+                                                  paleta, lanternas e
+                                                  escapamentos por ângulo
 
 Uso: python3 tools/art/make_cars.py [--preview arquivo.png]
 """
 import json
 import math
 import sys
+from multiprocessing import Pool
 from pathlib import Path
 
 import numpy as np
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2] / "game"
-OUT = ROOT / "assets/sprites/car_rear.png"
-OUT_MIPS = ROOT / "assets/sprites/car_rear_mips.png"
-OUT_HD = ROOT / "assets/sprites/car_rear_hd.png"
+OUT = "assets/sprites/car_rear_%s%s.png"  # modelo e "", "_hd" ou "_mips"
 META = ROOT / "data/car_sprites.json"
 
 FW, FH = 176, 72  # quadro em 1x (folga para os ângulos de curva)
@@ -46,8 +52,10 @@ ANCHOR = (88, 62)  # centro da base (pneus traseiros) dentro do quadro
 BASE_WIDTH = 80.0  # largura da traseira, em pixels, na escala 1
 SS = 4  # superamostragem
 HD = 2  # ampliação da arte da definição alta (car_*_hd.png)
-YAWS = [round(-20 + 2.5 * i, 2) for i in range(17)]  # + = frente p/ a direita
-WHEEL_PHASES = 4
+YAWS = [round(-20 + 1.25 * i, 2) for i in range(33)]  # + = frente p/ a direita
+WHEEL_PHASES = 8
+COLUMNS = 14  # quadros por linha: a folha em dobro cabe em 4096 pixels
+CROP = 8  # o recorte dos quadros é múltiplo disto (mipmaps alinhados)
 TREAD_GROOVES = 12  # sulcos da banda de rodagem por volta
 BODY_DROP = 0.12  # metros: carroceria rebaixada em relação às rodas
 # Visual achatado: a carroceria (tudo menos as rodas) é comprimida na altura
@@ -923,37 +931,63 @@ def add_underbody(mesh, exhausts):
     rod(m, (xp, y_cat + 0.03, (zb + zfa) / 2 + 0.2), (0.18, floor(0.18, zfa - 0.2) - 0.03, zfa - 0.2), 0.035, "exhaust")
 
 
-def build_sheet():
-    rows = len(MODELS) * WHEEL_PHASES
-    sheet = np.zeros((FH * rows, FW * len(YAWS), 4), np.uint8)
-    meta = {
-        "frame": [FW, FH],
-        "anchor": list(ANCHOR),
-        "base_width": BASE_WIDTH,
-        "frames": len(YAWS),
-        "yaws": YAWS,
-        "wheel_frames": WHEEL_PHASES,
-        "models": [name for name, _ in MODELS],
-        "lights": {},
-        "exhausts": {},
-    }
+def render_phase(job):
+    """Todos os ângulos de um modelo numa fase de roda, em 1x e em dobro."""
+    mi, ph = job
     global _bias
-    for mi, (name, build) in enumerate(MODELS):
-        _bias = SHADE_BIAS.get(name, 0.0)
-        for ph in range(WHEEL_PHASES):
-            mesh, lights, exhausts = build(ph / WHEEL_PHASES)
-            lower_body(mesh)
-            lights = [body_point(x, y) for x, y in lights]
-            exhausts = [body_point(x, y) for x, y in exhausts]
-            row = mi * WHEEL_PHASES + ph
-            for col, yaw in enumerate(YAWS):
-                sheet[row * FH : (row + 1) * FH, col * FW : (col + 1) * FW] = render(mesh, yaw)
-            if ph == 0:
-                zr = min(min(p[2] for p in t[:3]) for t in mesh.tris)
-                meta["lights"][name] = [[project_point(x, y, zr, yaw) for x, y in lights] for yaw in YAWS]
-                meta["exhausts"][name] = [[project_point(x, y, zr, yaw) for x, y in exhausts] for yaw in YAWS]
-                print(f"{name}: {len(mesh.tris)} triângulos")
-    return sheet, meta
+    name, build = MODELS[mi]
+    _bias = SHADE_BIAS.get(name, 0.0)
+    mesh, lights, exhausts = build(ph / WHEEL_PHASES)
+    lower_body(mesh)
+    out = {}
+    if ph == 0:
+        zr = min(min(p[2] for p in t[:3]) for t in mesh.tris)
+        for kind, pts in (("lights", lights), ("exhausts", exhausts)):
+            pts = [body_point(x, y) for x, y in pts]
+            out[kind] = [[project_point(x, y, zr, yaw) for x, y in pts] for yaw in YAWS]
+        print(f"{name}: {len(mesh.tris)} triângulos")
+    out["frames"] = [render(mesh, yaw) for yaw in YAWS]
+    set_scale(HD)
+    out["hd"] = [render(mesh, yaw) for yaw in YAWS]
+    set_scale(1)
+    return out
+
+
+def crop_window(frames, grid=CROP):
+    """Janela (x0, y0, x1, y1) com o desenho de todos os quadros."""
+    used = np.any([f[..., 3] > 0 for f in frames], axis=0)
+    ys, xs = np.where(used)
+    # Um pixel de folga: na folha em dobro o contorno muda um pouco.
+    x0, y0 = (max(int(v.min()) - 1, 0) // grid * grid for v in (xs, ys))
+    x1, y1 = (min(-(-(int(v.max()) + 2) // grid) * grid, top) for v, top in ((xs, FW), (ys, FH)))
+    return x0, y0, x1, y1
+
+
+def grid_sheet(frames, window, scale=1):
+    """Grade com os quadros recortados, da esquerda para a direita."""
+    x0, y0, x1, y1 = (v * scale for v in window)
+    w, h = x1 - x0, y1 - y0
+    out = np.zeros((h * math.ceil(len(frames) / COLUMNS), w * COLUMNS, 4), np.uint8)
+    for i, frame in enumerate(frames):
+        edge = frame[..., 3].copy()
+        edge[y0:y1, x0:x1] = 0
+        if edge.any():
+            raise SystemExit(f"o quadro {i} passa do recorte")
+        y, x = i // COLUMNS * h, i % COLUMNS * w
+        out[y : y + h, x : x + w] = frame[y0:y1, x0:x1]
+    return out
+
+
+def colors_of(img):
+    """Cores opacas da imagem, como números 0xRRGGBB."""
+    return {int(k) for k in np.unique(_keys(img[img[..., 3] > 0]))}
+
+
+def indexed(img, palette, step):
+    """A imagem num canal só, com o número de cada cor na [param palette]."""
+    order = np.array(palette)
+    number = np.searchsorted(order, _keys(img)) + 1
+    return np.where(img[..., 3] > 0, number * step, 0).astype(np.uint8)
 
 
 def project_point(x, y, z, yaw_deg):
@@ -987,34 +1021,59 @@ def set_scale(k):
 
 
 def main():
-    # Arte em dobro da definição alta: nível extra acima da folha normal. As
-    # medidas do JSON continuam as da escala 1.
-    set_scale(HD)
-    Image.fromarray(build_sheet()[0], "RGBA").save(OUT_HD, optimize=True)
-    set_scale(1)
-    sheet, meta = build_sheet()
-    OUT.parent.mkdir(parents=True, exist_ok=True)
-    Image.fromarray(sheet, "RGBA").save(OUT, optimize=True)
-    levels = majority_mips(sheet)
-    meta["mip_levels"] = [[int(lv.shape[1]), int(lv.shape[0])] for lv in levels]
-    Image.fromarray(pack_mips(levels), "RGBA").save(OUT_MIPS, optimize=True)
+    jobs = [(mi, ph) for mi in range(len(MODELS)) for ph in range(WHEEL_PHASES)]
+    with Pool() as pool:
+        parts = pool.map(render_phase, jobs, chunksize=1)
+    names = [name for name, _ in MODELS]
+    window = crop_window([f for part in parts for f in part["frames"]])
+    x0, y0, x1, y1 = window
+    sheets = {}
+    for mi, name in enumerate(names):
+        mine = parts[mi * WHEEL_PHASES : (mi + 1) * WHEEL_PHASES]
+        sheet = grid_sheet([f for part in mine for f in part["frames"]], window)
+        hd = grid_sheet([f for part in mine for f in part["hd"]], window, HD)
+        sheets[name] = {"": sheet, "_hd": hd, "_mips": majority_mips(sheet)}
+    palette = sorted(set().union(*(colors_of(s[k]) for s in sheets.values() for k in ("", "_hd"))))
+    step = 255 // len(palette)
+    levels = sheets[names[0]]["_mips"]
+    meta = {
+        "frame": [x1 - x0, y1 - y0],
+        "anchor": [ANCHOR[0] - x0, ANCHOR[1] - y0],
+        "base_width": BASE_WIDTH,
+        "frames": len(YAWS),
+        "columns": COLUMNS,
+        "yaws": YAWS,
+        "wheel_frames": WHEEL_PHASES,
+        "models": names,
+        "palette": [f"{c:06x}" for c in palette],
+        "index_step": step,
+        "mip_levels": [[int(lv.shape[1]), int(lv.shape[0])] for lv in levels],
+    }
+    for kind in ("lights", "exhausts"):
+        meta[kind] = {name: parts[mi * WHEEL_PHASES][kind] for mi, name in enumerate(names)}
+    for name, kinds in sheets.items():
+        kinds["_mips"] = pack_mips(kinds["_mips"])
+        for suffix, img in kinds.items():
+            Image.fromarray(indexed(img, palette, step)).save(ROOT / (OUT % (name, suffix)), optimize=True)
     META.write_text(json.dumps(meta, ensure_ascii=False, separators=(",", ":")) + "\n")
     print(
-        f"{OUT.name}: {len(MODELS)} modelos x {WHEEL_PHASES} fases de roda x "
-        f"{len(YAWS)} ângulos de {FW}x{FH}; {len(levels)} mipmaps"
+        f"{len(names)} modelos x {WHEEL_PHASES} fases de roda x {len(YAWS)} ângulos "
+        f"de {x1 - x0}x{y1 - y0}; {len(palette)} cores, {len(levels)} mipmaps"
     )
     if "--preview" in sys.argv:
-        preview(sheet, Path(sys.argv[sys.argv.index("--preview") + 1]))
+        preview(np.concatenate([s[""] for s in sheets.values()]), Path(sys.argv[sys.argv.index("--preview") + 1]))
 
 
 def preview(sheet, path):
-    """Folha recolorida (vermelho, azul...) ampliada, para conferir o desenho."""
+    """Folha recolorida (vermelho, azul...), para conferir o desenho. Os modelos
+    vêm um embaixo do outro, com a mesma altura."""
     colors = ["ff4a1c", "1e9bd7", "2f3a46", "f4c430"]
     img = sheet.copy()
     rgb = img[..., :3].astype(int)
     for mi in range(len(MODELS)):
         base = np.array([int(colors[mi % 4][i : i + 2], 16) for i in (0, 2, 4)])
-        r0, r1 = mi * WHEEL_PHASES * FH, (mi + 1) * WHEEL_PHASES * FH
+        rows = len(img) // len(MODELS)
+        r0, r1 = mi * rows, (mi + 1) * rows
         part = rgb[r0:r1]
         for k, mark in enumerate(B):
             sel = np.all(part == mark, -1)
@@ -1029,7 +1088,7 @@ def preview(sheet, path):
     bg[..., 3] = 255
     a = img[..., 3:4] / 255.0
     bg[..., :3] = (img[..., :3] * a + bg[..., :3] * (1 - a)).astype(np.uint8)
-    Image.fromarray(bg, "RGBA").save(path)
+    Image.fromarray(bg).save(path)
 
 
 if __name__ == "__main__":

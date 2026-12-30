@@ -29,35 +29,38 @@ func test_fonte_tem_acentos_e_simbolos() -> void:
 
 
 func test_folha_de_carros_tem_todos_os_modelos_e_angulos() -> void:
-	var img := CarSprite.sheet().get_image()
-	img.clear_mipmaps()
-	var size := CarSprite.frame_size()
-	assert_eq(img.get_width(), int(size.x) * CarSprite.frame_count())
+	var size := Vector2i(CarSprite.frame_size())
 	var wheels := CarSprite.wheel_frames()
-	assert_eq(img.get_height(), int(size.y) * CarSprite.model_count() * wheels)
 	assert_true(CarSprite.model_count() >= 4, "poucos modelos")
-	assert_true(CarSprite.frame_count() >= 13, "poucos ângulos")
-	assert_true(wheels >= 4, "poucas fases de roda")
+	assert_true(CarSprite.frame_count() >= 33, "poucos ângulos")
+	assert_true(wheels >= 8, "poucas fases de roda")
+	var columns := int(CarSprite.meta().columns)
+	var rows := ceili(CarSprite.frame_count() * wheels / float(columns))
 	for m in CarSprite.model_count():
+		var img := CarSheet.index_image(m)
+		img.clear_mipmaps()
+		assert_eq(img.get_size(), size * Vector2i(columns, rows))
 		for f in CarSprite.frame_count():
 			for w in wheels:
-				var cell := Vector2i(f, m * wheels + w) * Vector2i(size)
-				var used := img.get_region(Rect2i(cell, Vector2i(size)))
-				assert_true(not used.is_invisible(), "quadro vazio: modelo %d, ângulo %d" % [m, f])
+				var used := img.get_region(Rect2i(CarSprite.cell(f, w) * size, size))
+				var blank := used.get_data().count(0) == size.x * size.y
+				assert_true(not blank, "quadro vazio: modelo %d, ângulo %d" % [m, f])
 		# Lanternas e escapamentos para o brilho e a chama do nitro.
 		assert_true(CarSprite.points("lights", m, 0.0).size() >= 2)
 		assert_true(CarSprite.points("exhausts", m, 0.0).size() >= 2)
 
 
 func test_rodas_giram_entre_as_fases() -> void:
-	var img := CarSprite.sheet().get_image()
-	img.clear_mipmaps()
-	var size := Vector2i(CarSprite.frame_size())
+	# Na arte em dobro: na normal, de frente, duas fases vizinhas podem coincidir.
+	var size := Vector2i(CarSprite.frame_size() * CarSprite.HD_SCALE)
 	var f := CarSprite.frame_for(0.0)
 	for m in CarSprite.model_count():
-		var a := img.get_region(Rect2i(Vector2i(f, m * CarSprite.wheel_frames()) * size, size))
-		var b := img.get_region(Rect2i(Vector2i(f, m * CarSprite.wheel_frames() + 1) * size, size))
-		assert_true(a.get_data() != b.get_data(), "rodas paradas no modelo %d" % m)
+		var path := CarSheet.HD_PATH % CarSprite.meta().models[m]
+		var img := PixelDetail.load_as(path, Image.FORMAT_R8)
+		var seen := {}
+		for w in CarSprite.wheel_frames():
+			seen[img.get_region(Rect2i(CarSprite.cell(f, w) * size, size)).get_data()] = true
+		assert_eq(seen.size(), CarSprite.wheel_frames(), "fases repetidas no modelo %d" % m)
 	# A fase avança com a distância percorrida e dá a volta.
 	assert_eq(CarSprite.wheel_phase(0.0), 0)
 	assert_eq(CarSprite.wheel_phase(CarSprite.WHEEL_STEP * 1.5), 1)
@@ -66,18 +69,18 @@ func test_rodas_giram_entre_as_fases() -> void:
 
 
 func test_mipmaps_prontos_mantem_cores_marcador() -> void:
-	# Imagem nova: sem GPU, get_image() devolve a mesma que outros testes mexem.
-	var img := CarSprite.sheet_image()
-	assert_true(img.has_mipmaps(), "folha sem mipmaps")
-	var level := img.get_mipmap_count() / 2
-	var data := img.get_data()
-	var start := img.get_mipmap_offset(level)
-	var end := img.get_mipmap_offset(level + 1)
-	var markers := 0
-	for i in range(start, end, 4):
-		if data[i + 3] == 255 and data[i] == 250 and data[i + 1] == 0 and data[i + 2] == 250:
-			markers += 1
-	assert_true(markers > 0, "cor-marcador sumiu nos mipmaps")
+	var palette: Array = CarSprite.meta().palette
+	assert_true(palette.size() <= 64, "o shader só guarda 64 cores")
+	var marker := (palette.find("fa00fa") + 1) * int(CarSprite.meta().index_step)
+	for m in CarSprite.model_count():
+		var img := CarSheet.index_image(m)
+		assert_true(img.has_mipmaps(), "folha sem mipmaps")
+		assert_eq(img.get_format(), Image.FORMAT_R8)
+		var level := img.get_mipmap_count() / 2
+		var data := img.get_data().slice(
+			img.get_mipmap_offset(level), img.get_mipmap_offset(level + 1)
+		)
+		assert_true(data.count(marker) > 0, "cor-marcador sumiu nos mipmaps")
 
 
 func test_rival_quase_nao_inclina_em_curva_leve() -> void:

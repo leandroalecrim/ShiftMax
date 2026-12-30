@@ -65,10 +65,13 @@ func test_todo_piso_tem_textura_com_o_mesmo_tom_medio() -> void:
 
 
 func test_arte_em_dobro_acompanha_a_folha_normal() -> void:
-	var normal := CarSprite.sheet().get_size()
-	PixelDetail.factor = 2
-	assert_eq(CarSprite.sheet().get_size(), normal * CarSprite.HD_SCALE)
-	PixelDetail.factor = 1
+	for m in CarSprite.model_count():
+		var normal := CarSheet.of(m).get_size()
+		PixelDetail.factor = 2
+		var high := CarSheet.of(m).get_size()
+		PixelDetail.factor = 1
+		assert_eq(high, normal * CarSprite.HD_SCALE)
+		assert_true(high.x <= 4096 and high.y <= 4096, "folha grande demais: %s" % high)
 	for kind: String in ["spin", "flip"]:
 		var m := CarTumble.spin_meta() if kind == "spin" else CarTumble.flip_meta()
 		var frame := Vector2(m.frame[0], m.frame[1]) * CarSprite.HD_SCALE

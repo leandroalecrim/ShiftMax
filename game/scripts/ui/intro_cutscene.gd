@@ -25,6 +25,7 @@ const FRONT_PATH := "res://assets/sprites/intro_front.png"
 
 # Medidas de tools/art/make_intro.py.
 const CAR_FRAME := Vector2(180, 58)
+const CAR_PHASES := 8  ## Fases do giro das rodas.
 const CAR_ANCHOR := Vector2(129, 51)
 const CAR_NOSE := -115.0  ## Bico, a partir do eixo traseiro.
 const CLOSE_AXLE := Vector2(320, 130)
@@ -364,7 +365,7 @@ func _draw_car(ci: CanvasItem, id: String, at: Vector2, t: float, nitro := false
 		var flame := 16.0 + 8.0 * float(int(t * 30.0) % 2)
 		ci.draw_rect(Rect2(pos.x + 24, pos.y - 10, flame, 4), Color("4fb4ff"))
 		ci.draw_rect(Rect2(pos.x + 24, pos.y - 9, flame * 0.6, 2), Color.WHITE)
-	var phase := posmod(int(t * 24.0), 4)
+	var phase := posmod(int(t * 48.0), CAR_PHASES)
 	var src := Rect2(Vector2(phase, Cars.model_of(id)) * CAR_FRAME, CAR_FRAME)
 	_sprite(ci, CARS_PATH, Rect2(pos - CAR_ANCHOR, CAR_FRAME), src, Cars.color_of(id), 0.18)
 	ci.draw_rect(Rect2(nose, Vector2(3, 2)), HEADLIGHT)

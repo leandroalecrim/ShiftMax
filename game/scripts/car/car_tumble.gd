@@ -46,7 +46,7 @@ static var _flip_meta := {}
 static func spin_sheet() -> Texture2D:
 	if _spin_sheet == null:
 		_spin_sheet = ImageTexture.create_from_image(
-			CarSprite.sheet_image(SPIN_PATH, SPIN_MIPS_PATH, spin_meta())
+			CarSheet.with_mips(SPIN_PATH, SPIN_MIPS_PATH, spin_meta())
 		)
 	return _spin_sheet
 
@@ -60,7 +60,7 @@ static func spin_meta() -> Dictionary:
 static func flip_sheet() -> Texture2D:
 	if _flip_sheet == null:
 		_flip_sheet = ImageTexture.create_from_image(
-			CarSprite.sheet_image(FLIP_PATH, FLIP_MIPS_PATH, flip_meta())
+			CarSheet.with_mips(FLIP_PATH, FLIP_MIPS_PATH, flip_meta())
 		)
 	return _flip_sheet
 
