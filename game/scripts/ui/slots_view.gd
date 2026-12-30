@@ -23,17 +23,32 @@ static func draw(
 		champ.adopt_route(save)
 		AvatarView.portrait(ci, tx + 10, y + 1, save.avatar)
 		tx += 30
-		var region := Championship.label_of(champ.region(save.region_index))
-		var info := (
-			Lang.t("CAMPEÃO!")
-			if save.champion
-			else Lang.t("%s, corrida %d/4") % [region, mini(save.race_index + 1, 4)]
-		)
-		UiKit.label(ci, Vector2(tx, y + 13), Lang.t("SLOT %d  %s") % [i + 1, info], 8, ink)
-		UiKit.label(ci, Vector2(tx, y + 24), CarPicker.money(save.money), 8, ink)
+		var right := rect.end.x - 12
+		var title := Lang.t("SLOT %d") % (i + 1)
+		if not save.nickname.is_empty():
+			title = PlayerName.of(save, save.player_name)
+		UiKit.label(ci, Vector2(tx, y + 13), title, 8, ink)
 		if sel:
 			var action := "< NOVO JOGO >" if new_game else "< CONTINUAR >"
-			UiKit.label(ci, Vector2(rect.end.x - 12, y + 24), action, 8, ink, 1)
+			UiKit.label(ci, Vector2(right, y + 13), action, 8, ink, 1)
+		var money := CarPicker.money(save.money)
+		UiKit.label(ci, Vector2(right, y + 24), money, 8, ink, 1)
+		var room := right - tx - UiKit.text_width(money, 8) - 8
+		UiKit.label(ci, Vector2(tx, y + 24), _progress(champ, save, room), 8, ink)
 	var back := Rect2(size.x / 2 - 50, 184, 100, 14)
 	UiKit.bar(ci, back, "VOLTAR", selected == CareerState.SLOT_COUNT)
 	UiKit.hint(ci, Vector2(size.x / 2, size.y - 6), "Salva sozinho a cada corrida")
+
+
+## Estado e corrida em que a campanha está. Sem lugar para o nome do estado, em
+## [param room] pixels, vai só a sigla.
+static func _progress(champ: Championship, save: CareerState, room: float) -> String:
+	if save.champion:
+		return Lang.t("CAMPEÃO!")
+	var region := champ.region(save.region_index)
+	var text := ""
+	for name: String in [Championship.label_of(region), String(region.id).to_upper()]:
+		text = Lang.t("%s, corrida %d/4") % [name, mini(save.race_index + 1, 4)]
+		if UiKit.text_width(text, 8) <= room:
+			break
+	return text

@@ -1,11 +1,11 @@
 extends Control
 ## Telas do campeonato entre as corridas: slots ([SlotsView]), escolha do piloto
-## ([AvatarView]), boxes (opções), próxima
+## ([AvatarView]) e do nome dele ([NameView]), boxes (opções), próxima
 ## corrida, oficina, concessionária (com a entrega do carro novo,
 ## [NewCarCutscene]), resultado, classificação, pódio da região
 ## ([PodiumCutscene]) ou fim de campanha ([CampaignEndCutscene], quando não se
 ## classifica), entrevistas dos rivais ([InterviewCutscene]), fim de região
-## (com a viagem ao próximo estado, [TravelCutscene]),
+## ([RegionEndView], com a viagem ao próximo estado, [TravelCutscene]),
 ## adversários do estado ([RivalsView]), escolha de um estado vencido para
 ## repetir ([ReplayView]), desafio de um rival ([ChallengeView]) e a cena de
 ## campeão ([ChampionCutscene]).
@@ -17,6 +17,7 @@ extends Control
 enum Screen {
 	SLOTS,
 	AVATAR,
+	NAME,
 	CAR,
 	PITS,
 	HUB,
@@ -39,7 +40,6 @@ enum Screen {
 
 const RACE := "res://scenes/race.tscn"
 const MAIN_MENU := "res://scenes/main_menu.tscn"
-const MAP_FADE := 0.6  ## Segundos para o mapa clarear ao entrar no fim da região.
 const TEXT := UiKit.ICE
 ## Música de cada tela; as outras usam a dos boxes. Vazio: a própria cena
 ## escolhe a hora da música.
@@ -73,6 +73,7 @@ const PIT_TOP := 44.0
 ## Telas que se redesenham a cada quadro sem ter uma cena própria.
 const REDRAWN := [
 	Screen.AVATAR,
+	Screen.NAME,
 	Screen.PITS,
 	Screen.HUB,
 	Screen.GARAGE,
@@ -94,11 +95,9 @@ const TAP_ANYWHERE := [
 	Screen.RIVALS,
 ]
 ## Telas de botões em [member _pit_rects] que aceitam o mouse.
-const POINTED := [Screen.AVATAR, Screen.PITS, Screen.REPLAY, Screen.CHALLENGE]
-## WASD também navega nos menus do campeonato (setas já vêm em ui_*).
-const WASD := {
-	KEY_W: Vector2i.UP, KEY_S: Vector2i.DOWN, KEY_A: Vector2i.LEFT, KEY_D: Vector2i.RIGHT
-}
+const POINTED := [Screen.AVATAR, Screen.NAME, Screen.PITS, Screen.REPLAY, Screen.CHALLENGE]
+## Telas em que as quatro direções andam numa grade.
+const GRIDS := [Screen.AVATAR, Screen.NAME, Screen.REPLAY]
 
 var screen := Screen.SLOTS
 var selected := 0
@@ -118,6 +117,7 @@ var campaign_end: CampaignEndCutscene  ## Só existe durante a cena.
 var interview: InterviewCutscene  ## Criada ao fechar o estado.
 var _new_slot := 0
 var _new_avatar := ""  ## Rosto da campanha que está para começar.
+var _nickname := ""  ## Nome que o jogador está escrevendo.
 var _from_pits := false  ## Os adversários foram abertos pelos boxes.
 var _time := 0.0
 var _screen_time := 0.0  ## Segundos desde a última troca de tela.
@@ -149,7 +149,7 @@ func _exit_tree() -> void:
 func _go(next: Screen) -> void:
 	screen = next
 	TouchControls.tap_anywhere = next in TAP_ANYWHERE
-	TouchControls.direct_touch = next == Screen.GARAGE
+	TouchControls.direct_touch = next in [Screen.GARAGE, Screen.NAME]
 	selected = 0
 	_from_pits = false
 	_screen_time = 0.0
@@ -298,9 +298,15 @@ func _scene() -> RefCounted:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if screen == Screen.NAME and NameView.is_typing(event):
+		_nickname = NameView.typed(_nickname, event)
+		selected = NameView.OK  # Quem digita confirma com ENTER.
+		Audio.play("menu_move")
+		_mark_handled()
+		return
 	if event.is_pressed() and not event.is_echo():
 		Audio.menu_sound(event)
-		if _wasd(event) != Vector2i.ZERO and screen not in [Screen.CAR, Screen.DEALER]:
+		if InputSetup.wasd(event) != Vector2i.ZERO and screen not in [Screen.CAR, Screen.DEALER]:
 			Audio.play("menu_move")
 	if screen == Screen.CAR:
 		_car_input(event)
@@ -315,10 +321,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			_mark_handled()
 		return
 	if screen == Screen.GARAGE:
-		_garage_done(garage.handle(event, _wasd(event)))
+		_garage_done(garage.handle(event, InputSetup.wasd(event)))
 		_mark_handled()
 		return
-	var dir := _wasd(event)
+	var dir := InputSetup.wasd(event)
 	if event.is_action_pressed("ui_accept") or event.is_action_pressed("ui_start"):
 		_confirm()
 	elif event.is_action_pressed("ui_cancel"):
@@ -335,7 +341,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			selected = 1 - selected
 		elif screen == Screen.CHALLENGE:
 			_move(-1 if event.is_action_pressed("ui_left") or dir == Vector2i.LEFT else 1)
-		elif screen in [Screen.REPLAY, Screen.AVATAR]:
+		elif screen in GRIDS:
 			var left := event.is_action_pressed("ui_left") or dir == Vector2i.LEFT
 			_step(Vector2i.LEFT if left else Vector2i.RIGHT)
 	else:
@@ -366,13 +372,6 @@ func _mouse(event: InputEventMouse) -> bool:
 	return true
 
 
-## Direção de W/A/S/D num aperto de tecla (ZERO para o resto).
-static func _wasd(event: InputEvent) -> Vector2i:
-	if event is InputEventKey and event.pressed and not event.echo:
-		return WASD.get(event.physical_keycode, Vector2i.ZERO)
-	return Vector2i.ZERO
-
-
 ## Mouse nos boxes e na escolha do estado a repetir: passar por cima
 ## escolhe, clicar confirma. Devolve true se o evento caiu num botão.
 func _pit_mouse(event: InputEventMouse) -> bool:
@@ -398,7 +397,7 @@ func _pit_mouse(event: InputEventMouse) -> bool:
 
 
 func _move(dir: int) -> void:
-	if screen in [Screen.REPLAY, Screen.AVATAR]:
+	if screen in GRIDS:
 		_step(Vector2i(0, dir))
 		return
 	var count := 0
@@ -415,9 +414,10 @@ func _move(dir: int) -> void:
 		queue_redraw()
 
 
-## Anda na grade de estados ou de rostos.
+## Anda na grade de estados, de rostos ou de letras.
 func _step(dir: Vector2i) -> void:
-	var view: GDScript = AvatarView if screen == Screen.AVATAR else ReplayView
+	var views := {Screen.AVATAR: AvatarView, Screen.NAME: NameView, Screen.REPLAY: ReplayView}
+	var view: GDScript = views[screen]
 	selected = view.step(selected, dir)
 
 
@@ -437,6 +437,8 @@ func _confirm() -> void:
 				_open_avatars(Avatars.default_id())
 		Screen.AVATAR:
 			_choose_avatar(Avatars.all()[selected].id)
+		Screen.NAME:
+			_press_name_key()
 		Screen.PITS:
 			match selected:
 				0:
@@ -522,14 +524,42 @@ func _open_avatars(current: String) -> void:
 	selected = Avatars.index_of(current)
 
 
-## Numa campanha nova segue para o carro; aberta pelos boxes, volta para eles.
+## Do rosto segue para o nome, já preenchido com o da campanha ou o último usado.
 func _choose_avatar(id: String) -> void:
+	_new_avatar = id
+	_nickname = Settings.player_name
 	if Session.in_championship():
 		Avatars.choose(Session.career, Session.championship, id)
 		Session.career.save()
+		_nickname = Session.career.nickname
+	_open_name()
+
+
+func _open_name() -> void:
+	_go(Screen.NAME)
+	selected = NameView.OK
+
+
+func _press_name_key() -> void:
+	if selected == NameView.OK:
+		_choose_name(_nickname.strip_edges())
+	elif selected == NameView.BACK:
 		_back()
+	else:
+		_nickname = NameView.press(_nickname, selected)
+
+
+## Numa campanha nova segue para o carro; aberta pelos boxes, volta para eles.
+func _choose_name(nick: String) -> void:
+	_nickname = nick
+	Settings.player_name = nick
+	Settings.save()
+	if Session.in_championship():
+		PlayerName.rename(Session.career, nick)
+		Session.career.save()
+		_go(Screen.PITS)
+		selected = PIT_AVATAR
 		return
-	_new_avatar = id
 	picker = CarPicker.new(1, Cars.DEFAULT_ID, Settings.manual_gearbox[0])
 	picker.owned = [Cars.DEFAULT_ID]
 	_go(Screen.CAR)
@@ -549,6 +579,8 @@ func _back() -> void:
 			var playing := Session.in_championship()
 			_go(Screen.PITS if playing else Screen.SLOTS)
 			selected = PIT_AVATAR if playing else _new_slot
+		Screen.NAME:
+			_open_avatars(_new_avatar)
 		Screen.PODIUM, Screen.TRAVEL, Screen.CAMPAIGN_END, Screen.INTERVIEW, Screen.RIVALS:
 			_confirm()
 		Screen.REPLAY:
@@ -568,10 +600,10 @@ func _car_input(event: InputEvent) -> void:
 		"done":
 			Settings.manual_gearbox[0] = picker.manual
 			Settings.save()
-			Session.start_career(_new_slot, picker.car_id(), _new_avatar)
+			Session.start_career(_new_slot, picker.car_id(), _new_avatar, _nickname)
 			_go(Screen.RIVALS)
 		"back":
-			_open_avatars(_new_avatar)
+			_open_name()
 		_:
 			queue_redraw()
 
@@ -672,6 +704,16 @@ func _garage_done(result: GarageMenu.Result) -> void:
 	queue_redraw()
 
 
+## Como terminou o estado, para [RegionEndView].
+func _region_end() -> Dictionary:
+	return {
+		"name": region_name,
+		"place": region_place,
+		"qualified": region_qualified,
+		"replayed": replayed,
+	}
+
+
 # --- Desenho ---------------------------------------------------------------
 
 
@@ -681,7 +723,7 @@ func _draw() -> void:
 	if scene != null:
 		scene.draw_backdrop(self, full)
 	elif screen == Screen.REGION_END:
-		_draw_map_backdrop(full)
+		RegionEndView.draw_backdrop(self, full, _region_end(), _screen_time)
 	elif screen in LOT_FLOORS:
 		MenuBackdrop.lot(self, full, _content_top(full) + LOT_FLOORS[screen])
 	elif screen == Screen.GARAGE:
@@ -700,6 +742,8 @@ func _draw() -> void:
 			if Session.in_championship():
 				paint = Dealer.car_color(Session.career)
 			_pit_rects = AvatarView.draw(self, size, selected, paint, _time)
+		Screen.NAME:
+			_pit_rects = NameView.draw(self, size, _nickname, selected, _time)
 		Screen.CAR:
 			picker.draw(self, size, "NOVO CAMPEONATO - ESCOLHA O CARRO")
 		Screen.PITS:
@@ -722,7 +766,7 @@ func _draw() -> void:
 			)
 			RivalsView.draw(self, size, Session.career, Session.championship, now, selected)
 		Screen.REGION_END:
-			_draw_region_end(size)
+			RegionEndView.draw(self, size, _region_end())
 		Screen.REPLAY:
 			_pit_rects = ReplayView.draw(self, size, Session.career, Session.championship, selected)
 		Screen.CHALLENGE:
@@ -855,6 +899,7 @@ func _draw_pits(size: Vector2) -> void:
 	CarSprite.draw(
 		self, middle, 196, 1.1, Dealer.car_color(c), 0.0, false, -1.0, Cars.model_of(c.car_id)
 	)
+	UiKit.plate(self, Vector2(middle, 205), PlayerName.of(c, c.player_name), 8)
 	_pit_rects.clear()
 	var last := PIT_TOP + PIT_OPTIONS.size() * PIT_STEP
 	for post_x: float in [bar_x + 18, bar_x + PIT_BAR.x - 22]:
@@ -864,7 +909,7 @@ func _draw_pits(size: Vector2) -> void:
 		_pit_rects.append(rect)
 		UiKit.bar(self, rect, PIT_OPTIONS[i], i == selected, true, PIT_ARROWS[i])
 	var hint := "↑↓ escolhe   ENTER confirma"
-	UiKit.hint(self, Vector2(size.x / 2, size.y - 6), hint)
+	UiKit.hint(self, Vector2(bar_x + PIT_BAR.x / 2, size.y - 6), hint)
 
 
 ## Panorama da região: céu e serras da paleta do tema e do clima previsto,
@@ -931,54 +976,6 @@ func _build_panorama(rect: Rect2, key: String) -> void:
 			var x := i * (rect.size.x + 60.0) / 7.0 + rng.randf_range(-12, 12)
 			_pano_scenery.append([type, x, base, k])
 	_track_path = MiniMap.compute_path(Session.current_track())
-
-
-func _draw_region_end(size: Vector2) -> void:
-	var c := Session.career
-	var lines: Array[String] = [Lang.t("%s lugar - %s") % [Lang.ordinal(region_place), region_name]]
-	var top := Session.championship.qualify_position()
-	if not replayed.is_empty():
-		if not region_qualified:
-			lines.append(Lang.t("Precisa ficar entre os %d primeiros.") % top)
-		lines.append("Dinheiro e upgrades mantidos.")
-	elif not region_qualified:
-		lines.append(Lang.t("Precisa ficar entre os %d primeiros.") % top)
-		lines.append("Voltando ao início do estado, com o")
-		lines.append("dinheiro e os upgrades de antes.")
-	elif not c.champion:
-		var next := Championship.label_of(Session.championship.region(c.region_index))
-		lines.append(Lang.t("Próximo estado: %s") % next)
-		lines.append("Checkpoint salvo.")
-	var cx := size.x / 2
-	var box := Rect2(cx - 120, 24, 240, 26 + lines.size() * 13)
-	UiKit.board(self, box, UiKit.Sign.GREEN if region_qualified else UiKit.Sign.ASPHALT)
-	var title := "CLASSIFICADO!" if region_qualified else "NÃO CLASSIFICOU"
-	var kind := UiKit.Sign.YELLOW if region_qualified else UiKit.Sign.RED
-	UiKit.plate(self, Vector2(cx, 26), title, 16, kind)
-	for i in lines.size():
-		var color := TEXT if i == 0 else UiKit.MIST
-		if region_qualified and i == 1:
-			color = UiKit.YELLOW
-		UiKit.label(self, Vector2(cx, 52 + i * 13), lines[i], 8, color, 0)
-	UiKit.hint(self, Vector2(cx, size.y - 6), "START / ENTER: continuar")
-
-
-## Fundo do fim de região: mapa do Brasil com a câmera no estado disputado.
-## Ele e os anteriores ficam dourados se o jogador se classificou.
-func _draw_map_backdrop(full: Vector2) -> void:
-	var c := Session.career
-	var here := Session.championship.stage_of(c)
-	if region_qualified and not c.champion:
-		here -= 1
-	var done := c.route.slice(0, here + (1 if region_qualified else 0))
-	var id := c.route[here]
-	if not replayed.is_empty():
-		done = Replay.states(c, Session.championship)
-		id = replayed
-	BrazilMap.draw(self, full, BrazilMap.center(id), done, id, _screen_time)
-	var dark := 1.0 - clampf(_screen_time / MAP_FADE, 0.0, 1.0)
-	if dark > 0.0:
-		draw_rect(Rect2(Vector2.ZERO, full), Color(UiKit.INK, dark))
 
 
 # --- Utilidades -------------------------------------------------------------

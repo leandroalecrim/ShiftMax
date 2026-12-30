@@ -92,6 +92,7 @@ func start_race() -> void:
 		var racer := race.add_player(name, body, 0.0)
 		racer.model = Cars.model_of(car_id)
 		if champ:
+			racer.title = PlayerName.of(Session.career, name)
 			Session.career.apply_to_car(Session.catalog, racer.car)
 		else:
 			Cars.apply(racer.car, car_id)

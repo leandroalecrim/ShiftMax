@@ -101,7 +101,8 @@ static func _row(
 	elif racer.is_player:
 		color = UiKit.YELLOW
 	UiKit.label(ci, Vector2(left + 38, y), RaceOverlay.ordinal(place), 8, color, 1)
-	UiKit.label(ci, Vector2(left + 50, y), racer.name, 8, color)
+	var name := racer.name if racer.title.is_empty() else racer.title
+	UiKit.label(ci, Vector2(left + 50, y), name, 8, color)
 	var local := not state.is_empty() and Rivals.is_local(state, racer.name)
 	var tag := state if local else Rivals.home_of(racer.name)
 	var tag_color := UiKit.YELLOW if local else UiKit.MIST

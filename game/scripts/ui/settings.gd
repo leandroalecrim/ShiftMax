@@ -5,6 +5,7 @@ const PATH := "user://settings.json"
 const BUSES: Array[String] = ["Music", "SFX"]
 
 var language := "pt"  ## Idioma dos textos (veja [Lang]).
+var player_name := ""  ## Último nome informado, sugerido na campanha seguinte.
 var music_volume := 0.7  ## 0 a 1.
 var sfx_volume := 0.8
 var manual_gearbox: Array[bool] = [false, false]  ## Por jogador.
@@ -40,6 +41,7 @@ func load_settings() -> void:
 func from_dict(d: Dictionary) -> void:
 	var code := String(d.get("language", language))
 	language = code if Lang.NAMES.has(code) else language
+	player_name = String(d.get("player_name", player_name))
 	music_volume = clampf(float(d.get("music_volume", music_volume)), 0.0, 1.0)
 	sfx_volume = clampf(float(d.get("sfx_volume", sfx_volume)), 0.0, 1.0)
 	var gears: Array = d.get("manual_gearbox", [])
@@ -70,6 +72,7 @@ static func _bindings(raw: Variant) -> Dictionary:
 func to_dict() -> Dictionary:
 	return {
 		"language": language,
+		"player_name": player_name,
 		"music_volume": music_volume,
 		"sfx_volume": sfx_volume,
 		"manual_gearbox": manual_gearbox.duplicate(),

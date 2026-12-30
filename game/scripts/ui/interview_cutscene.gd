@@ -3,7 +3,7 @@ extends RefCounted
 ## Entrevistas dos rivais no fim de um estado: dois pilotos falam à imprensa, um
 ## de cada vez, depois do pódio ou do fim de campanha.
 ##
-## Cada piloto é amigável ou hostil conforme o estilo de corrida
+## Cada piloto é neutro ou hostil conforme o estilo de corrida
 ## ([method temper_of]), e a fala muda com o resultado: se venceu o estadual, se
 ## ficou à frente ou atrás do jogador, se o jogador foi campeão ou não se
 ## classificou ([method pick]). Perguntas e falas estão em `data/interviews.json`.
@@ -18,7 +18,7 @@ const PATH := "res://data/interviews.json"
 const BODIES_PATH := "res://assets/sprites/interview_bodies.png"
 const MIC_PATH := "res://assets/sprites/interview_mic.png"
 const BODY := Vector2(116, 88)
-const FRIENDLY := "friendly"
+const NEUTRAL := "neutral"
 const HOSTILE := "hostile"
 const WINNING := ["title", "ahead", "out"]  ## Situações em que o rival levou a melhor.
 const NEAR := 5  ## Lugares em que se procura um rival de gênio diferente.
@@ -96,7 +96,7 @@ static func temper_of(pilot: String) -> String:
 	if entry.has("style"):
 		return data().tempers[entry.style]
 	var hot := float(entry.get("aggression", 0.0)) >= float(data().hostile_aggression)
-	return HOSTILE if hot else FRIENDLY
+	return HOSTILE if hot else NEUTRAL
 
 
 ## Quem dá entrevista: [{name, place, situation}]. O primeiro é o campeão do estado
@@ -269,10 +269,10 @@ func _tag() -> Color:
 
 func _draw_pilot(ci: CanvasItem, x: float) -> void:
 	var who := current()
-	var friendly: bool = who.temper == FRIENDLY
-	# O gesto vem no meio da resposta.
+	var hostile: bool = who.temper == HOSTILE
+	# O gesto do hostil vem no meio da resposta; o neutro fala sem gesticular.
 	var gesture := time >= ANSWER_AT + 0.7
-	var pose := (1 if gesture else 0) if friendly else (3 if gesture else 2)
+	var pose := (3 if gesture else 2) if hostile else 0
 	var breath := 1.0 if fmod(time, 2.4) < 1.2 else 0.0
 	var body_at := Vector2(x - BODY.x / 2.0, BODY_Y + breath).floor()
 	var body := Rect2(Vector2(pose * BODY.x, 0), BODY)
@@ -285,9 +285,9 @@ func _draw_pilot(ci: CanvasItem, x: float) -> void:
 		var beat := int(time * 9.0)
 		frame = [2, 3, 2, 0, 3][beat % 5]
 		nod = 1.0 if beat % 4 == 0 else 0.0
-	var mood := AvatarView.MOODS.find(
-		"%s_%s" % [who.temper, "won" if who.situation in WINNING else "lost"]
-	)
+	var mood := AvatarView.MOODS.find(NEUTRAL)
+	if hostile:
+		mood = AvatarView.MOODS.find("hostile_" + ("won" if who.situation in WINNING else "lost"))
 	var head_at := Vector2(x - AvatarView.HEAD.x / 2.0, HEAD_Y + breath + nod).floor()
 	AvatarView.head(ci, head_at, who.avatar, mood, frame)
 	# O microfone entra pela esquerda: o braço do gesto é o outro.

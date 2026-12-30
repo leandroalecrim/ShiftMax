@@ -54,7 +54,7 @@ static func _row(
 		for i in int((box.size.x - 40) / 12.0):
 			ci.draw_rect(Rect2(left + 20 + i * 12, y + 2, 7, 1), UiKit.YELLOW)
 	UiKit.label(ci, Vector2(left + 42, y), Lang.ordinal(place), 8, color, 1)
-	UiKit.label(ci, Vector2(left + 54, y), String(row[0]), 8, color)
+	UiKit.label(ci, Vector2(left + 54, y), PlayerName.of(career, row[0]), 8, color)
 	var local := Rivals.is_local(state, row[0])
 	var tag := state if local else Rivals.home_of(row[0])
 	var tag_color := UiKit.YELLOW if local else UiKit.MIST
