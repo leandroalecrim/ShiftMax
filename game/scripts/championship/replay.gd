@@ -1,7 +1,8 @@
 class_name Replay
 extends RefCounted
 ## Repetição de um estado já vencido, com a campanha guardada em
-## `CareerState.campaign`. Dinheiro, carros e upgrades são os mesmos nas duas.
+## `CareerState.campaign`. Dinheiro, carros e upgrades são os mesmos nas duas; os
+## rivais são os de sempre do estado, e os da campanha esperam com as suas peças.
 
 
 static func active(career: CareerState) -> bool:
@@ -28,8 +29,12 @@ static func start(career: CareerState, championship: Championship, id: String) -
 			"points": career.points.duplicate(),
 			"last_results": career.last_results.duplicate(),
 			"champion": career.champion,
+			"guests": career.guests.duplicate(),
+			"rival_money": career.rival_money.duplicate(),
 		}
 	career.champion = false
+	career.guests = []
+	career.rival_money = {}
 	career.region_index = championship.index_of(id)
 	career.start_region()
 	return true
@@ -44,6 +49,12 @@ static func stop(career: CareerState) -> void:
 	var saved := career.campaign
 	career.campaign = {}
 	career.region_index = int(saved.region_index)
+	career.guests = []
+	for name in saved.get("guests", []):
+		career.guests.append(String(name))
+	career.rival_money = {}
+	for name: String in saved.get("rival_money", {}):
+		career.rival_money[name] = int(saved.rival_money[name])
 	career.start_region()
 	career.race_index = int(saved.race_index)
 	for name: String in saved.points:

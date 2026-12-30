@@ -101,7 +101,7 @@ func start_race() -> void:
 	var ref: Array = Session.quick_track_ref(Session.quick_track)
 	if champ:
 		ref = [Session.career.region_index, Session.career.race_index]
-	var rivals := Rivals.grid_for(Session.championship, ref, weather_id, period)
+	var rivals := Rivals.grid_for(Session.championship, ref, weather_id, period, Session.career)
 	race.add_rivals(rivals, FIELD_SIZE - count, randi(), power_scale)
 	for r in race.racers:
 		r.car.set_weather(sky.weather_now())

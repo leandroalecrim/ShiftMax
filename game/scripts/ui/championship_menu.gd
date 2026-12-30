@@ -250,6 +250,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		if screen == Screen.SLOTS and selected < CareerState.SLOT_COUNT:
 			slot_new_game = not slot_new_game
 			queue_redraw()
+		elif screen == Screen.RIVALS:
+			selected = 1 - selected
 		elif screen == Screen.REPLAY:
 			var left := event.is_action_pressed("ui_left") or dir == Vector2i.LEFT
 			selected = ReplayView.step(selected, Vector2i.LEFT if left else Vector2i.RIGHT)
@@ -509,7 +511,11 @@ func _advance_new_car() -> void:
 
 
 ## Aberta pelos boxes, a tela dos adversários volta para a mesma opção.
+## Da primeira página (os da casa) segue antes para a dos rivais de fora.
 func _leave_rivals() -> void:
+	if selected == RivalsView.Page.HOME:
+		selected = RivalsView.Page.GUESTS
+		return
 	var option := PIT_RIVALS if _from_pits else 0
 	_go(Screen.PITS)
 	selected = option
@@ -590,8 +596,7 @@ func _draw() -> void:
 			var now := Rivals.conditions(
 				Session.current_race(), Session.current_weather(), Session.current_period()
 			)
-			var mine := Dealer.car_color(Session.career)
-			RivalsView.draw(self, size, Session.current_region(), now, mine)
+			RivalsView.draw(self, size, Session.career, Session.championship, now, selected)
 		Screen.PODIUM:
 			podium.draw(self, size)
 		Screen.CAMPAIGN_END:

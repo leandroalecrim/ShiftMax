@@ -11,10 +11,12 @@ extends RefCounted
 const NATIONAL_PATH := "res://data/rivals.json"
 const STATES_PATH := "res://data/state_rivals.json"
 const FIELD := 19  ## Rivais numa corrida com um jogador.
+const GUEST_LEVELING := 0.7  ## Quanto a potência dos classificados se junta na média deles.
 const LOOSE := ["dirt", "red_dirt", "sand"]  ## Pisos da condição "dirt".
 
 static var _national := {}
 static var _states := {}
+static var _pilots := {}  ## {nome: dados} (veja [method find]).
 
 
 static func national() -> Dictionary:
@@ -43,12 +45,30 @@ static func is_local(state: String, pilot: String) -> bool:
 	return locals(state).any(func(e: Dictionary) -> bool: return e.name == pilot)
 
 
-## Sigla do estado de quem disputa o campeonato inteiro; vazio para os outros.
+## Dados de [param pilot], da casa ou do campeonato inteiro, com a sigla do estado
+## dele em `state`; vazio se não existe.
+static func find(pilot: String) -> Dictionary:
+	if _pilots.is_empty():
+		var regulars: Array = national().rivals
+		var models: Array = CarSprite.meta().models
+		for i in regulars.size():
+			_pilots[regulars[i].name] = {"model": models[i % models.size()]}.merged(
+				regulars[i], true
+			)
+		for state: String in states().states:
+			for entry: Dictionary in locals(state):
+				_pilots[entry.name] = entry.merged({"state": state})
+	return _pilots.get(pilot, {})
+
+
+## Sigla do estado de [param pilot]; vazio se ele não existe.
 static func home_of(pilot: String) -> String:
-	for entry: Dictionary in national().rivals:
-		if entry.name == pilot:
-			return String(entry.state)
-	return ""
+	return String(find(pilot).get("state", ""))
+
+
+## Peças que [param pilot] compra primeiro (veja [RivalGarage]).
+static func shop_of(pilot: String) -> Array:
+	return states().styles.get(find(pilot).get("style", ""), {}).get("shop", [])
 
 
 static func style_name(entry: Dictionary) -> String:
@@ -61,39 +81,54 @@ static func strength_name(entry: Dictionary) -> String:
 
 ## Grid do estado, do mais forte ao mais fraco, no formato de `rivals.json`.
 ## Quem é forte numa das [param conditions] (veja [method conditions]) ganha
-## potência.
-static func grid(state: String, conditions: Array = []) -> Array:
+## potência. [param guests] são os nomes de quem vem de fora, do mais forte ao mais
+## fraco; vazio = os primeiros de `rivals.json`. Entre eles o lugar pesa menos
+## ([constant GUEST_LEVELING]): o que os separa são as peças que já compraram.
+static func grid(state: String, conditions: Array = [], guests: Array = []) -> Array:
 	var regulars: Array = national().rivals
 	var slots: Array = states().slots
 	var home := locals(state)
 	var out := []
 	var next := 0
+	var middle := 0.0
+	for i in FIELD:
+		if not float(i) in slots:
+			middle += float(regulars[i].power) / (FIELD - slots.size())
 	for i in FIELD:
 		var power := float(regulars[i].power)
 		var seat := slots.find(float(i))
 		if seat >= 0 and seat < home.size():
 			out.append(_local_entry(home[seat], power, conditions))
 			continue
-		var entry: Dictionary = regulars[next].duplicate()
-		entry.power = power
-		if not entry.has("model"):
-			var models: Array = CarSprite.meta().models
-			entry.model = models[next % models.size()]
-		out.append(entry)
+		if not guests.is_empty():
+			power = lerpf(power, middle, GUEST_LEVELING)
+		var guest := find(guests[next] if next < guests.size() else String(regulars[next].name))
 		next += 1
+		if guest.has("style"):
+			out.append(_local_entry(guest, power, conditions))
+			continue
+		guest = guest.duplicate()
+		guest.power = power
+		out.append(guest)
 	return out
 
 
 ## Grid da corrida [param ref] ([região, corrida]; [-1, -1] = circuito de
-## teste), com a força de cada um para o clima e o horário dela.
+## teste), com a força de cada um para o clima e o horário dela. Numa campanha
+## ([param career]) valem os rivais e as peças dela.
 static func grid_for(
-	championship: Championship, ref: Array, weather_id: String, period: Dictionary
+	championship: Championship,
+	ref: Array,
+	weather_id: String,
+	period: Dictionary,
+	career: CareerState = null
 ) -> Array:
 	if ref[0] < 0:
 		return grid("")
 	var race := championship.race(ref[0], ref[1])
 	var state := String(championship.region(ref[0]).id)
-	return grid(state, conditions(race, weather_id, period))
+	var now := conditions(race, weather_id, period)
+	return grid(state, now) if career == null else RivalGarage.grid(career, championship, now)
 
 
 static func _local_entry(local: Dictionary, power: float, conditions: Array) -> Dictionary:
@@ -110,18 +145,22 @@ static func _local_entry(local: Dictionary, power: float, conditions: Array) -> 
 
 
 ## Cor de cada piloto de [param entries] na pista: a própria ou, se ela se
-## confunde com a de um jogador, uma cor reserva (veja [RivalColors]).
+## confunde com a de um jogador ou com a de um rival anterior (dois classificados
+## de estados diferentes), uma cor reserva (veja [RivalColors]).
 static func colors(entries: Array, player_colors: Array) -> Array[Color]:
 	var spares := spare_colors()
-	var used: Array = []
+	var keeps: Array[bool] = []
+	var used := player_colors.duplicate()
 	for entry: Dictionary in entries:
 		var own := Color(String(entry.color))
-		if not RivalColors.is_too_close(own, player_colors):
+		keeps.append(not RivalColors.is_too_close(own, used))
+		if keeps[-1]:
 			used.append(own)
 	var out: Array[Color] = []
-	for entry: Dictionary in entries:
-		var color := RivalColors.resolve(Color(String(entry.color)), player_colors, used, spares)
-		if not color in used:
+	for i in entries.size():
+		var color := Color(String(entries[i].color))
+		if not keeps[i]:
+			color = RivalColors.resolve(color, used, [], spares)
 			used.append(color)
 		out.append(color)
 	return out
@@ -151,7 +190,7 @@ static func conditions(race: Dictionary, weather_id: String, period: Dictionary)
 static func adopt_standings(career: CareerState, state: String) -> void:
 	if career.points.is_empty():
 		return
-	var names := grid(state).map(func(e: Dictionary) -> String: return e.name)
+	var names := grid(state, [], career.guests).map(func(e: Dictionary) -> String: return e.name)
 	var free := names.filter(func(n: String) -> bool: return not career.points.has(n))
 	for row: Array in career.region_standings():
 		var old: String = row[0]

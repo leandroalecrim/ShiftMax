@@ -66,6 +66,10 @@ func add_rivals(grid: Array, count: int, seed_value := 0, power_scale := 1.0) ->
 			float(entry.aggression),
 			seed_value + i
 		)
+		if entry.has("upgrades"):
+			RivalGarage.catalog().apply_to_car(rival.car, entry.upgrades)
+			_base_power[rival] *= rival.car.power  # Motor sobre a potência do piloto.
+			rival.car.power = _base_power[rival]
 		rival.model = CarSprite.model_index(str(entry.model))
 		rival.ai.block = float(entry.get("block", entry.aggression))
 		if entry.has("weave"):
