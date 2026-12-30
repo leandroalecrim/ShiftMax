@@ -89,8 +89,7 @@ func _check_lap(race: Race, racer: Racer) -> void:
 
 
 func _check_position(race: Race, racer: Racer, delta: float) -> void:
-	var order := race.standings()
-	var place := order.find(racer) + 1
+	var place := race.position_of(racer)
 	if place != _candidate:
 		_candidate = place
 		_candidate_time = 0.0
@@ -101,6 +100,7 @@ func _check_position(race: Race, racer: Racer, delta: float) -> void:
 		return  # Espera a vez; a mudança continua pendente.
 	var change := Kind.UP if place < _position else Kind.DOWN
 	_position = place
+	var order := race.standings()
 	# Quem ficou logo atrás (ganhou a posição dele) ou logo à frente.
 	var other := place if change == Kind.UP else place - 2
 	var who := order[other].name if other >= 0 and other < order.size() else ""

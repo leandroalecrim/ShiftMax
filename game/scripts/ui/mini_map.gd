@@ -19,11 +19,21 @@ const LEADER := Color("ffffff")
 const OTHER_PLAYER := Color("1e7fe0")
 const INK := Color("101018")
 
+const DOT := 1.5  ## Raio do ponto de um rival.
+const DOT_SIDES := 12
+
 var map_size := Vector2(56, 56)
+var _line := Node2D.new()  ## O traçado: só é desenhado quando a pista muda.
 var _points := PackedVector2Array()  ## Um ponto por segmento, já na tela.
 var _track: Track
 var _dots: Array = []
 var _placed: Array[Rect2] = []  ## Etiquetas já desenhadas neste quadro.  ## [{z, player}]
+
+
+func _init() -> void:
+	_line.show_behind_parent = true
+	_line.draw.connect(_draw_line)
+	add_child(_line)
 
 
 ## Calcula o traçado (chamar quando a pista muda).
@@ -68,6 +78,7 @@ func set_track(track: Track) -> void:
 	_points = PackedVector2Array()
 	for p in raw:
 		_points.append((p - bounds.position) * scale + offset)
+	_line.queue_redraw()
 	queue_redraw()
 
 
@@ -77,29 +88,55 @@ func update_cars(dots: Array) -> void:
 	queue_redraw()
 
 
-func _draw() -> void:
+func _draw_line() -> void:
 	if _points.is_empty():
 		return
 	var closed := _points.duplicate()
 	closed.append(_points[0])
-	draw_polyline(closed, LINE_SHADOW, 3.0)
-	draw_polyline(closed, LINE, 1.0)
-	draw_rect(Rect2(_points[0] - Vector2(2, 1), Vector2(4, 2)), START)
+	_line.draw_polyline(closed, LINE_SHADOW, 3.0)
+	_line.draw_polyline(closed, LINE, 1.0)
+	_line.draw_rect(Rect2(_points[0] - Vector2(2, 1), Vector2(4, 2)), START)
+
+
+func _draw() -> void:
+	if _points.is_empty():
+		return
+	_draw_rivals()
 	# Rivais primeiro; líder e jogadores por cima, com legenda.
 	_placed.clear()
-	var order := _dots.duplicate()
+	var order := _dots.filter(func(dot: Dictionary) -> bool: return dot.kind != Kind.RIVAL)
 	order.sort_custom(func(a, b): return a.kind < b.kind)
 	for dot in order:
 		var p := _point_at(dot.z)
 		match dot.kind:
-			Kind.RIVAL:
-				draw_circle(p, 1.5, RIVAL)
 			Kind.LEADER:
 				_marker(p, LEADER, dot.label)
 			Kind.PLAYER:
 				_marker(p, OTHER_PLAYER, dot.label)
 			Kind.ME:
 				_marker(p, PLAYER, dot.label)
+
+
+## Os pontos dos rivais, todos numa chamada só.
+func _draw_rivals() -> void:
+	var corners := PackedVector2Array()
+	for k in DOT_SIDES:
+		corners.append(Vector2.from_angle(TAU * k / DOT_SIDES) * DOT)
+	var points := PackedVector2Array()
+	var indices := PackedInt32Array()
+	for dot: Dictionary in _dots:
+		if dot.kind != Kind.RIVAL:
+			continue
+		var p := _point_at(dot.z)
+		var first := points.size()
+		for corner in corners:
+			points.append(p + corner)
+		for k in range(1, DOT_SIDES - 1):
+			indices.append_array([first, first + k, first + k + 1])
+	if not points.is_empty():
+		RenderingServer.canvas_item_add_triangle_array(
+			get_canvas_item(), indices, points, PackedColorArray([RIVAL])
+		)
 
 
 ## Ponto preto com contorno claro e o rótulo em texto contornado logo

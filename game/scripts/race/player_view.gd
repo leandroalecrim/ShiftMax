@@ -398,7 +398,7 @@ func _other_cars(alpha: float) -> Array:
 ## Pontos do mini-mapa: jogadores com "J1"/"J2" e o líder com "1º" quando
 ## não é um dos jogadores.
 func _map_dots(length: float) -> Array:
-	var leader: Racer = race.standings()[0]
+	var leader: Racer = race.leader()
 	var dots := []
 	var number := 0
 	for r: Racer in race.racers:

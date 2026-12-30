@@ -20,6 +20,11 @@ const BASE := Vector2i(320, 224)  ## Tamanho mínimo; telas e menus partem dele.
 const MAX_SIZE := Vector2i(640, 272)  ## 21:9 e 1080p cabem inteiros.
 const MAX_PORTRAIT := 2.2  ## Altura máxima / largura com a tela em pé.
 const WIDE_SIZE := Vector2i(400, 224)
+## Na web, no máximo quantos tiques de física por quadro. O normal do Godot (8)
+## vira uma bola de neve numa máquina lenta: cada quadro atrasado pede mais tiques, que
+## atrasam mais o seguinte. Abaixo de 20 quadros por segundo a corrida fica um pouco
+## mais lenta, em vez de travar.
+const WEB_MAX_TICKS := 3
 
 var mode := Mode.AUTO
 var size := BASE  ## Resolução interna atual.
@@ -28,6 +33,8 @@ var high_detail := true  ## Opção "Definição": corrida em definição alta.
 
 
 func _ready() -> void:
+	if OS.has_feature("web"):
+		Engine.max_physics_steps_per_frame = WEB_MAX_TICKS
 	get_tree().root.size_changed.connect(_refresh)
 	_refresh()
 

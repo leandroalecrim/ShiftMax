@@ -35,6 +35,9 @@ const WALK_DB := -2.0  ## Rodando na calçada.
 const WIND_DB := -4.0  ## Vento do vácuo, no máximo.
 const WIND_RESPONSE := 4.0  ## Por segundo: entrada e saída do vento.
 const SILENT_DB := -80.0
+## Diferenças menores que estas não se ouvem.
+const DB_STEP := 0.05
+const PITCH_STEP := 0.002
 ## Som próprio de cada solavanco e o volume dele: [arquivo, dB]. Os outros
 ## (buraco e lombada) usam a queda da capotagem.
 const COBBLE_GAIN := 0.45  ## O "tum-tum" dos blocos, comparado ao da calçada.
@@ -128,7 +131,7 @@ func update_from(
 	var off := rough and not walking and car.speed > 100.0 and car.tumble != CarPhysics.Tumble.FLIP
 	# No piso solto da pista o ronco é mais baixo que na grama.
 	var ground_db := volume_db if car.offroad else volume_db + SURFACE_DB
-	_offroad.volume_db = ground_db if off else SILENT_DB
+	_set_db(_offroad, ground_db if off else SILENT_DB)
 	var moving := clampf(car.speed_percent() * 2.5, 0.0, 1.0)
 	_set_gain(_scrape, volume_db + SCRAPE_DB, moving if car.curb == CityCurb.SCRAPE else 0.0)
 	_set_gain(
@@ -137,7 +140,7 @@ func update_from(
 		moving if walking else moving * COBBLE_GAIN if car.surface == "cobble" else 0.0
 	)
 	# As juntas das placas batem mais rápido conforme a velocidade.
-	_sidewalk.pitch_scale = lerpf(0.6, 1.4, clampf(car.speed_percent(), 0.0, 1.0))
+	_set_pitch(_sidewalk, lerpf(0.6, 1.4, clampf(car.speed_percent(), 0.0, 1.0)))
 	_play_events(car, running)
 	_last_speed = car.speed
 
@@ -147,7 +150,7 @@ func update_from(
 func update_wind(car: CarPhysics, slipstream: Slipstream, delta: float) -> void:
 	var target := lerpf(0.2, 1.0, slipstream.charge) if slipstream.leader else 0.0
 	_wind_level = move_toward(_wind_level, target, WIND_RESPONSE * delta)
-	_wind.pitch_scale = lerpf(0.8, 1.25, slipstream.charge)
+	_set_pitch(_wind, lerpf(0.8, 1.25, slipstream.charge))
 	_set_gain(_wind, volume_db + WIND_DB, _wind_level)
 	if car.draft_count != _drafts:
 		Audio.play("draft_boost", 1.0, volume_db + EVENT_DB)
@@ -187,7 +190,8 @@ func _mix(
 ) -> void:
 	var gains := blend(revs, speeds)
 	for i in loops.size():
-		loops[i].pitch_scale = revs / speeds[i]
+		if gains[i] * share > 0.0001:
+			_set_pitch(loops[i], revs / speeds[i])
 		_set_gain(loops[i], level, gains[i] * share)
 
 
@@ -212,8 +216,19 @@ static func blend(at: float, speeds: Array[float]) -> Array[float]:
 	return gains
 
 
+## Só mexe no som que mudou: na versão web cada ajuste é uma chamada ao navegador.
 static func _set_gain(p: AudioStreamPlayer, level: float, gain: float) -> void:
-	p.volume_db = maxf(level + linear_to_db(gain), SILENT_DB) if gain > 0.0001 else SILENT_DB
+	_set_db(p, maxf(level + linear_to_db(gain), SILENT_DB) if gain > 0.0001 else SILENT_DB)
+
+
+static func _set_db(p: AudioStreamPlayer, db: float) -> void:
+	if absf(p.volume_db - db) > DB_STEP or (db == SILENT_DB and p.volume_db != db):
+		p.volume_db = db
+
+
+static func _set_pitch(p: AudioStreamPlayer, pitch: float) -> void:
+	if absf(p.pitch_scale - pitch) > PITCH_STEP:
+		p.pitch_scale = pitch
 
 
 func _update_skid(car: CarPhysics, braking: bool, delta: float) -> void:
@@ -240,7 +255,7 @@ func _update_skid(car: CarPhysics, braking: bool, delta: float) -> void:
 	for surface: String in _skid_loops:
 		var p: AudioStreamPlayer = _skid_loops[surface]
 		# O pneu canta mais grave conforme o carro perde velocidade.
-		p.pitch_scale = lerpf(0.8, 1.05, clampf(car.speed_percent(), 0.0, 1.0))
+		_set_pitch(p, lerpf(0.8, 1.05, clampf(car.speed_percent(), 0.0, 1.0)))
 		_set_gain(p, volume_db + SKID_DB, skid * float(gains[surface]))
 
 

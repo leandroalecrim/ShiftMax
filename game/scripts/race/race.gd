@@ -199,7 +199,30 @@ func standings() -> Array[Racer]:
 
 ## Posição (1 = líder) de um competidor.
 func position_of(racer: Racer) -> int:
-	return standings().find(racer) + 1
+	if racer.finished:
+		return finish_order.find(racer) + 1
+	var length := track.length()
+	var mine := racer.distance(length)
+	var place := finish_order.size() + 1
+	for r in racers:
+		if not r.finished and r.distance(length) > mine:
+			place += 1
+	return place
+
+
+## O primeiro da classificação, sem ordenar os outros.
+func leader() -> Racer:
+	if not finish_order.is_empty():
+		return finish_order[0]
+	var length := track.length()
+	var best: Racer = null
+	var most := -INF
+	for r in racers:
+		var distance := r.distance(length)
+		if distance > most:
+			most = distance
+			best = r
+	return best
 
 
 func _all_players_finished() -> bool:
@@ -228,13 +251,19 @@ func _apply_rubber_band() -> void:
 ## Carro que encosta na traseira de outro perde velocidade e é empurrado
 ## para o lado.
 func _resolve_car_collisions(length: float) -> void:
-	for a in racers:
-		for b in racers:
-			if a == b:
-				continue
-			var gap := a.gap_to(b, length)
+	var places := PackedFloat64Array()
+	for r in racers:
+		places.append(r.z(length))
+	for i in racers.size():
+		var a := racers[i]
+		for j in racers.size():
+			# O mesmo de Racer.gap_to, só para quem está logo à frente.
+			var gap := places[j] - places[i]
+			if gap < 0.0:
+				gap += length
 			if gap <= 0.0 or gap > CAR_LENGTH:
 				continue
+			var b := racers[j]
 			var dx := a.car.x - b.car.x
 			if absf(dx) >= CarPhysics.CAR_WIDTH:
 				continue

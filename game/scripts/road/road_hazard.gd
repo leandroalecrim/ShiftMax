@@ -386,7 +386,10 @@ static func ahead(track: Track, from: int, reach: int, x: float) -> Dictionary:
 		return {}
 	var count := track.segments.size()
 	for i in reach:
-		for item: Dictionary in track.segments[(from + i) % count].get("hazards", []):
+		var seg := track.segments[(from + i) % count]
+		if not seg.has("hazards"):
+			continue
+		for item: Dictionary in seg.hazards:
 			if blocks(item, x):
 				return item
 	return {}

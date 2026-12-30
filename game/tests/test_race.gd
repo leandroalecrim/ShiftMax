@@ -59,6 +59,25 @@ func test_laps_and_finish() -> void:
 	assert_true(race.clock > 0.0 and absf(player.finish_time - race.clock) < 0.1)
 
 
+func test_position_and_leader_match_the_standings() -> void:
+	var race := Race.new(_track())
+	for i in 6:
+		var r := race.add_player("J%d" % i, Color.BLUE, 0.0)
+		r.lap = 1 + i % 3
+		r.car.position = (i * 37 % 11) * 900.0
+	race.racers[2].finished = true
+	race.racers[4].finished = true
+	race.finish_order.assign([race.racers[4], race.racers[2]])
+	for state in 2:
+		var order := race.standings()
+		assert_eq(race.leader(), order[0])
+		for r in race.racers:
+			assert_eq(race.position_of(r), order.find(r) + 1, r.name)
+		for r in race.racers:
+			r.finished = false
+		race.finish_order.clear()
+
+
 func test_standings_order_by_distance() -> void:
 	var race := Race.new(_track())
 	var a := race.add_rival("A", Color.RED, 1.0, 1.0, 0.0)
