@@ -468,6 +468,8 @@ func _sync_dealer() -> void:
 	picker.dealer_current = Session.career.car_id
 	for id in picker.owned:
 		picker.body_colors[id] = Dealer.car_color(Session.career, id)
+		var parts := [Dealer.parts_of(Session.career, id), Session.catalog.full_level()]
+		picker.parts[id] = Lang.t("PEÇAS %d/%d") % parts
 
 
 func _dealer_input(event: InputEvent) -> void:
@@ -686,7 +688,7 @@ func _draw_hub(size: Vector2) -> void:
 		["VOLTAS", course],
 		["HORÁRIO", DayTime.full_name(String(when.from), DayTime.darkness_of(when))],
 		["PONTOS", "%s  %d pts" % [Lang.ordinal(place), pts] if pts > 0 else "-"],
-		["LARGADA", Lang.ordinal(c.start_place())],
+		["LARGADA", Lang.ordinal(StartGrid.player_place(c))],
 	]
 	for i in rows.size():
 		var y := 132.0 + i * 9

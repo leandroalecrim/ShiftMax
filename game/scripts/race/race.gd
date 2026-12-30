@@ -87,7 +87,7 @@ func add_rival(
 
 
 ## Monta o grid: rivais na ordem em que foram adicionados, jogadores no fim. Com
-## [param names] (veja [method CareerState.start_order]), cada um larga no lugar do
+## [param names] (veja [method StartGrid.order_for]), cada um larga no lugar do
 ## seu nome na lista, e quem não está nela, atrás.
 func setup_grid(names: Array = []) -> void:
 	var order: Array[Racer] = []

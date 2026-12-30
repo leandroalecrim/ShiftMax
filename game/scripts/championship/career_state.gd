@@ -20,7 +20,8 @@ var race_index := 0
 var money := 0
 var damage := 0.0  ## Do carro em uso.
 var parked_damage := {}  ## {id do carro: dano} dos que ficaram na garagem.
-var upgrades := {}  ## {id da categoria: nível}
+var upgrades := {}  ## {id da categoria: nível} do carro em uso.
+var parked_upgrades := {}  ## {id do carro: {categoria: nível}} dos que ficaram na garagem.
 var points := {}  ## {nome do piloto: pontos na região atual}
 var last_results: Array = []  ## Nomes na ordem de chegada da última corrida.
 var champion := false
@@ -121,21 +122,6 @@ func apply_race_result(
 		"bonus": bonus,
 		"fine": paid,
 	}
-
-
-## Nomes na ordem do grid da próxima corrida: a chegada da corrida anterior ao
-## contrário, então quem venceu larga em último. Vazio na primeira corrida do
-## estado, em que os rivais largam do mais forte ao mais fraco e o jogador, atrás.
-func start_order() -> Array:
-	var order := last_results.duplicate() if race_index > 0 else []
-	order.reverse()
-	return order
-
-
-## Lugar do jogador no grid da próxima corrida (1 = pole).
-func start_place() -> int:
-	var place := start_order().find(player_name) + 1
-	return place if place > 0 else Rivals.FIELD + 1
 
 
 ## Classificação da região: [[nome, pontos], ...] do maior para o menor.
@@ -248,6 +234,7 @@ func _snapshot() -> Dictionary:
 		"damage": damage,
 		"parked_damage": parked_damage.duplicate(),
 		"upgrades": upgrades.duplicate(),
+		"parked_upgrades": parked_upgrades.duplicate(true),
 		"points": points.duplicate(),
 		"last_results": last_results.duplicate(),
 		"champion": champion,
@@ -278,15 +265,31 @@ func _read(d: Dictionary) -> void:
 	parked_damage = {}
 	for id in d.get("parked_damage", {}):
 		parked_damage[id] = float(d.parked_damage[id])
-	upgrades = {}
-	for k in d.get("upgrades", {}):
-		upgrades[k] = int(d.upgrades[k])
+	upgrades = _levels(d.get("upgrades", {}))
+	parked_upgrades = {}
+	if d.has("parked_upgrades"):
+		for id in d.parked_upgrades:
+			parked_upgrades[id] = _levels(d.parked_upgrades[id])
+	else:
+		# Saves antigos: as peças valiam para todos os carros, então cada um
+		# já comprado fica com as suas.
+		for id in owned_cars:
+			if id != car_id and not upgrades.is_empty():
+				parked_upgrades[id] = upgrades.duplicate()
 	points = {}
 	for k in d.get("points", {}):
 		points[k] = int(d.points[k])
 	last_results = Array(d.get("last_results", [])).duplicate()
 	champion = bool(d.get("champion", false))
 	campaign = Dictionary(d.get("campaign", {})).duplicate(true)
+
+
+## Níveis das peças lidos de um save, em que todo número é fracionário.
+static func _levels(saved: Dictionary) -> Dictionary:
+	var out := {}
+	for id in saved:
+		out[id] = int(saved[id])
+	return out
 
 
 static func _order_index(order: Array, name: String) -> int:
