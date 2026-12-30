@@ -87,6 +87,7 @@ static func _draw_rival(ci: CanvasItem, career: CareerState, middle: float) -> v
 
 static func _draw_car(ci: CanvasItem, x: float, y: float, rival: String) -> void:
 	var pilot := Rivals.find(rival)
+	AvatarView.portrait(ci, x, y - 66, Avatars.of(Session.career, Session.championship, rival))
 	# A mesma cor da pista, que nunca se confunde com a do jogador.
 	var color := Rivals.colors([pilot], [Dealer.car_color(Session.career)])[0]
 	var model := CarSprite.model_index(String(pilot.model))

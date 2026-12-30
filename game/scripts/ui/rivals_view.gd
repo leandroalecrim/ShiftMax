@@ -1,9 +1,10 @@
 class_name RivalsView
 extends RefCounted
 ## Tela dos adversários do estado, em duas páginas. Na primeira, os seis pilotos
-## da casa com carro, cidade, estilo e a condição em que são mais fortes, que ganha
-## uma faixa amarela quando a próxima corrida a tem. Na segunda, os que vêm de
-## fora. Nas duas, um tracinho por peça que o piloto já comprou ([RivalGarage]).
+## da casa com rosto ([Avatars]), carro, cidade, estilo e a condição em que são mais
+## fortes, que ganha uma faixa amarela quando a próxima corrida a tem. Na segunda, os
+## que vêm de fora, em duas colunas. Nas duas, um tracinho por peça que o piloto já
+## comprou ([RivalGarage]).
 
 enum Page { HOME, GUESTS }
 
@@ -15,8 +16,9 @@ const SIDE := 6.0
 const CAR_SCALE := 0.5  ## Metade exata: outra escala mistura as cores-marcador
 const CAR_X := 28.0  ## Centro do carro no cartão.
 const TEXT_X := 58.0
-const TABLE_W := 300.0
-const TABLE_ROW := 12.0
+const TABLE_W := 304.0
+const TABLE_TOP := 30.0
+const TABLE_ROW := 24.0
 
 
 static func draw(
@@ -39,7 +41,7 @@ static func draw(
 	# A mesma cor da pista, onde ninguém se confunde com o jogador.
 	var colors := Rivals.colors(grid, [Dealer.car_color(career)])
 	if page == Page.GUESTS:
-		_draw_guests(ci, size, grid, colors, region.id)
+		_draw_guests(ci, size, grid, colors, career, championship)
 		return
 	var home := Rivals.locals(region.id)
 	var slots: Array = Rivals.states().slots
@@ -49,33 +51,42 @@ static func draw(
 		var at := Vector2(SIDE, TOP) + cell * (Vector2(card_w, CARD_H) + GAP)
 		var rect := Rect2(at, Vector2(card_w, CARD_H))
 		var seat := int(slots[i])
-		_card(ci, rect, home[i], colors[seat], home[i].strong in conditions)
+		var face := Avatars.of(career, championship, home[i].name)
+		_card(ci, rect, home[i], face, colors[seat], home[i].strong in conditions)
 		_parts(ci, at + Vector2(6, CARD_H - 8), grid[seat].upgrades, 2)
 	var hint := "Em amarelo: forte na próxima corrida   START: continuar"
 	UiKit.hint(ci, Vector2(size.x / 2, size.y - 6), hint)
 
 
-## Quem vem de fora, do mais forte ao mais fraco: cor do carro, nome, sigla do estado e
-## peças.
+## Quem vem de fora, do mais forte ao mais fraco, coluna por coluna: rosto, cor do
+## carro, nome, sigla do estado e peças.
 static func _draw_guests(
-	ci: CanvasItem, size: Vector2, grid: Array, colors: Array[Color], state: String
+	ci: CanvasItem,
+	size: Vector2,
+	grid: Array,
+	colors: Array[Color],
+	career: CareerState,
+	championship: Championship
 ) -> void:
-	var box := Rect2(roundf((size.x - TABLE_W) / 2.0), 31, TABLE_W, 176)
-	UiKit.board(ci, box)
-	var y := box.position.y + 12
-	var x := box.position.x
-	UiKit.label(ci, Vector2(x + 32, y), "PILOTO", 8, UiKit.MIST)
-	UiKit.label(ci, Vector2(x + 182, y), "PEÇAS", 8, UiKit.MIST)
-	for i in grid.size():
-		if Rivals.is_local(state, grid[i].name):
-			continue
-		y += TABLE_ROW
-		ci.draw_rect(Rect2(x + 14, y - 7, 11, 7), UiKit.INK)
-		ci.draw_rect(Rect2(x + 15, y - 6, 9, 5), colors[i])
-		UiKit.label(ci, Vector2(x + 32, y), grid[i].name, 8, UiKit.ICE)
-		var home := Rivals.home_of(grid[i].name).to_upper()
-		UiKit.label(ci, Vector2(x + 164, y), home, 8, UiKit.MIST, 0)
-		_parts(ci, Vector2(x + 182, y - 5), grid[i].upgrades, 5)
+	var state := String(championship.region(career.region_index).id)
+	var seats := range(grid.size()).filter(
+		func(i: int) -> bool: return not Rivals.is_local(state, grid[i].name)
+	)
+	var rows := ceili(seats.size() / float(COLUMNS))
+	var left := roundf((size.x - TABLE_W) / 2.0)
+	UiKit.board(ci, Rect2(left, TABLE_TOP, TABLE_W, rows * TABLE_ROW + 7))
+	for n in seats.size():
+		var seat: int = seats[n]
+		var pilot: String = grid[seat].name
+		var x := left + 8 + n / rows * (TABLE_W / 2.0 - 2)
+		var y := TABLE_TOP + 4 + n % rows * TABLE_ROW
+		AvatarView.portrait(ci, x + 14, y - 1, Avatars.of(career, championship, pilot), TABLE_ROW)
+		UiKit.label(ci, Vector2(x + 32, y + 12), pilot, 8, UiKit.ICE)
+		ci.draw_rect(Rect2(x + 32, y + 15, 11, 7), UiKit.INK)
+		ci.draw_rect(Rect2(x + 33, y + 16, 9, 5), colors[seat])
+		var home := Rivals.home_of(pilot).to_upper()
+		UiKit.label(ci, Vector2(x + 47, y + 22), home, 8, UiKit.MIST)
+		_parts(ci, Vector2(x + 64, y + 17), grid[seat].upgrades, 2)
 	UiKit.hint(ci, Vector2(size.x / 2, size.y - 6), "START: continuar")
 
 
@@ -88,13 +99,15 @@ static func _parts(ci: CanvasItem, at: Vector2, levels: Dictionary, width: int) 
 
 
 static func _card(
-	ci: CanvasItem, rect: Rect2, pilot: Dictionary, color: Color, ready: bool
+	ci: CanvasItem, rect: Rect2, pilot: Dictionary, face: String, color: Color, ready: bool
 ) -> void:
 	UiKit.board(ci, rect)
+	# O piloto aparece atrás do carro.
+	AvatarView.portrait(ci, rect.position.x + CAR_X, rect.position.y + 1, face)
 	CarSprite.draw(
 		ci,
 		rect.position.x + CAR_X,
-		rect.position.y + 38,
+		rect.position.y + 42,
 		CAR_SCALE,
 		color,
 		0.0,

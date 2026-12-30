@@ -79,6 +79,16 @@ static func title(ci: CanvasItem, text: String) -> void:
 	UiKit.plate(ci, Vector2(20 + UiKit.text_width(text, 16) / 2.0, 17), text, 16)
 
 
+## Caixa com título, ícone 24x24 e legenda.
+static func info_box(
+	ci: CanvasItem, rect: Rect2, title: String, icon_id: String, caption: String
+) -> void:
+	UiKit.board(ci, rect)
+	UiKit.icon(ci, icon_id, rect.position + Vector2(5, 3))
+	UiKit.label(ci, rect.position + Vector2(32, 13), title, 8, UiKit.MIST)
+	UiKit.label(ci, rect.position + Vector2(32, 24), caption, 8, UiKit.ICE)
+
+
 ## Poste de placa, de [param top] a [param bottom].
 static func post(ci: CanvasItem, x: float, top: float, bottom: float, width := 4.0) -> void:
 	ci.draw_rect(Rect2(x - 1, top - 1, width + 2, bottom - top + 2), UiKit.INK)

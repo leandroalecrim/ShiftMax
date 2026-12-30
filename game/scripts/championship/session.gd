@@ -27,8 +27,8 @@ func in_championship() -> bool:
 	return career != null
 
 
-func start_career(slot: int, car_id := Cars.DEFAULT_ID) -> void:
-	career = CareerState.new_career(championship, slot, car_id)
+func start_career(slot: int, car_id := Cars.DEFAULT_ID, avatar := "") -> void:
+	career = CareerState.new_career(championship, slot, car_id, avatar)
 	tires_swapped = false
 	career.save()
 

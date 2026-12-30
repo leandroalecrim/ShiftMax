@@ -11,16 +11,13 @@ extends RefCounted
 ## Na tela, a pergunta aparece numa placa, o piloto responde num balão, letra por
 ## letra, e a legenda de TV mostra o nome, a cidade e o lugar dele. O fundo é a
 ## praça do pódio ([PodiumCutscene]). Confirmar pula para a entrevista seguinte e,
-## na última, para o fim dela. A arte vem de tools/art/make_interview.py.
+## na última, para o fim dela. A arte vem de tools/art/make_interview.py e os rostos,
+## dos avatares ([AvatarView]).
 
 const PATH := "res://data/interviews.json"
-const HEADS_PATH := "res://assets/sprites/interview_heads.png"
 const BODIES_PATH := "res://assets/sprites/interview_bodies.png"
 const MIC_PATH := "res://assets/sprites/interview_mic.png"
-const HEAD := Vector2(52, 56)
 const BODY := Vector2(116, 88)
-const SKINS := 4
-const MOODS := ["friendly_won", "friendly_lost", "hostile_won", "hostile_lost"]
 const FRIENDLY := "friendly"
 const HOSTILE := "hostile"
 const WINNING := ["title", "ahead", "out"]  ## Situações em que o rival levou a melhor.
@@ -47,7 +44,7 @@ const CAR_Y := 164.0
 static var _data := {}
 
 ## Uma por piloto: {name, city, state, place, situation, temper, question, answer,
-## color, model}.
+## avatar, color, model}.
 var interviews: Array[Dictionary] = []
 var index := 0
 var time := 0.0  ## Desde o começo da entrevista atual.
@@ -76,6 +73,7 @@ func _init(career: CareerState, championship: Championship, sounds := true) -> v
 			"city": String(pilot.get("city", "")),
 			"state": Rivals.home_of(choice.name).to_upper(),
 			"temper": temper,
+			"avatar": Avatars.of(career, championship, choice.name),
 			"question": String(questions[(stage + interviews.size()) % questions.size()]),
 			# Em estados seguidos, a mesma situação traz outra pergunta e outra fala.
 			"answer": String(answers[stage % answers.size()]),
@@ -287,11 +285,11 @@ func _draw_pilot(ci: CanvasItem, x: float) -> void:
 		var beat := int(time * 9.0)
 		frame = [2, 3, 2, 0, 3][beat % 5]
 		nod = 1.0 if beat % 4 == 0 else 0.0
-	var mood := MOODS.find("%s_%s" % [who.temper, "won" if who.situation in WINNING else "lost"])
-	var skin := absi(hash(who.name)) % SKINS
-	var head := Rect2(Vector2(mood * 4 + frame, skin) * HEAD, HEAD)
-	var head_at := Vector2(x - HEAD.x / 2.0, HEAD_Y + breath + nod).floor()
-	ci.draw_texture_rect_region(UiKit.texture(HEADS_PATH), Rect2(head_at, HEAD), head, _tag())
+	var mood := AvatarView.MOODS.find(
+		"%s_%s" % [who.temper, "won" if who.situation in WINNING else "lost"]
+	)
+	var head_at := Vector2(x - AvatarView.HEAD.x / 2.0, HEAD_Y + breath + nod).floor()
+	AvatarView.head(ci, head_at, who.avatar, mood, frame)
 	# O microfone entra pela esquerda: o braço do gesto é o outro.
 	var mic := UiKit.texture(MIC_PATH)
 	var reach := clampf((time - 0.2) / 0.3, 0.0, 1.0)

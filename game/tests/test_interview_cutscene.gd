@@ -101,8 +101,5 @@ func _check(texts: Array, room: float, most: int) -> void:
 
 
 func test_art_matches_the_sizes() -> void:
-	var heads := (load(InterviewCutscene.HEADS_PATH) as Texture2D).get_size()
-	var grid := Vector2(InterviewCutscene.MOODS.size() * 4, InterviewCutscene.SKINS)
-	assert_eq(heads, grid * InterviewCutscene.HEAD)
 	var bodies := (load(InterviewCutscene.BODIES_PATH) as Texture2D).get_size()
 	assert_eq(bodies, Vector2(InterviewCutscene.BODY.x * 4, InterviewCutscene.BODY.y))

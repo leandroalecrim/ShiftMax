@@ -11,6 +11,8 @@ const SLOT_COUNT := 3
 
 var slot := 0
 var player_name := "VOCÊ"
+var avatar := Avatars.default_id()  ## Rosto do jogador.
+var rival_avatars := {}  ## {nome do rival: rosto} (veja [Avatars]).
 var car_id := Cars.DEFAULT_ID
 var owned_cars: Array[String] = [Cars.DEFAULT_ID]  ## Carros comprados (e o inicial).
 var paints := {}  ## {id do carro: id da pintura}; sem entrada = cor de fábrica.
@@ -36,11 +38,13 @@ var checkpoint := {}  ## Cópia do estado no início da região.
 
 
 static func new_career(
-	championship: Championship, save_slot := 0, car := Cars.DEFAULT_ID
+	championship: Championship, save_slot := 0, car := Cars.DEFAULT_ID, face := ""
 ) -> CareerState:
 	var s := CareerState.new()
 	s.slot = save_slot
 	s.car_id = car
+	if not face.is_empty():
+		s.avatar = face
 	s.owned_cars = [car]
 	s.money = int(championship.rules.get("starting_money", 0))
 	s.route = championship.route.duplicate()
@@ -230,6 +234,8 @@ func _snapshot() -> Dictionary:
 		"version": SAVE_VERSION,
 		"slot": slot,
 		"player_name": player_name,
+		"avatar": avatar,
+		"rival_avatars": rival_avatars.duplicate(),
 		"car_id": car_id,
 		"owned_cars": owned_cars.duplicate(),
 		"paints": paints.duplicate(),
@@ -255,6 +261,8 @@ func _snapshot() -> Dictionary:
 func _read(d: Dictionary) -> void:
 	slot = int(d.get("slot", slot))
 	player_name = String(d.get("player_name", player_name))
+	avatar = String(d.get("avatar", avatar))
+	rival_avatars = Dictionary(d.get("rival_avatars", {})).duplicate()
 	car_id = String(d.get("car_id", car_id))
 	# Saves antigos (antes da concessionária) só têm o carro escolhido.
 	owned_cars = []
