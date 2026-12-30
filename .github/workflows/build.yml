@@ -8,6 +8,9 @@ name: Builds
 #   pré-lançamento contínuo "dev-latest", com links fixos, por exemplo:
 #   https://github.com/tjsp-lalecrim/ShiftMax/releases/download/dev-latest/ShiftMax-dev-windows.zip
 #   https://github.com/tjsp-lalecrim/ShiftMax/releases/download/dev-latest/ShiftMax-dev-android.apk
+# - Em push na develop: publica a versão Web no GitHub Pages, se ele estiver
+#   ligado no repositório (Settings > Pages > Source: GitHub Actions):
+#   https://leandroalecrim.github.io/ShiftMax/
 #
 # Assinatura do APK: o Android só instala uma versão nova por cima da antiga
 # se as duas tiverem a mesma chave. Se existirem os secrets
@@ -152,6 +155,8 @@ jobs:
     if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/develop'
     needs: export
     runs-on: ubuntu-latest
+    outputs:
+      has_pages: ${{ steps.pages.outputs.has_pages }}
     concurrency:
       group: dev-latest
       cancel-in-progress: false
@@ -188,3 +193,47 @@ jobs:
             gh release create dev-latest -R "$REPO" --prerelease --latest=false --title "Develop (${short})" --notes "$notes"
           fi
           gh release upload dev-latest -R "$REPO" dist/ShiftMax-dev-* --clobber
+      - name: Ver se o GitHub Pages está ligado
+        id: pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          on=$(gh api "repos/${{ github.repository }}" --jq .has_pages)
+          echo "has_pages=$on" >> "$GITHUB_OUTPUT"
+          if [ "$on" != true ]; then
+            echo "::notice::GitHub Pages desligado: ligue em Settings > Pages (Source: GitHub Actions) para publicar a versão Web."
+          fi
+
+  pages:
+    name: Publicar a versão Web (GitHub Pages)
+    needs: dev-latest
+    if: needs.dev-latest.outputs.has_pages == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    steps:
+      - name: Baixar a versão Web
+        uses: actions/download-artifact@v4
+        with:
+          pattern: ShiftMax-v*-web.zip
+          path: dist
+          merge-multiple: true
+      - name: Descompactar
+        run: |
+          mkdir site
+          unzip -q dist/ShiftMax-v*-web.zip -d site
+          test -f site/index.html
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+      - name: Publicar
+        id: deploy
+        uses: actions/deploy-pages@v4

@@ -18,6 +18,15 @@ const FACE_DOWN := Color("ffb000")
 const LABEL := Color("f4f4f4")
 const ALPHA_OVER := 0.55  ## Transparência dos botões por cima da estrada.
 const HIT_SLACK := 1.3  ## O toque vale um pouco fora do círculo.
+const HIT_SLACK_RACE := 1.6  ## Na corrida ninguém olha para o dedo: vale mais.
+## Distância até as bordas de lado, onde começam os gestos do sistema.
+const EDGE := 14.0
+const EDGE_MENU := 6.0  ## Nos menus toca-se com calma e falta espaço.
+const MENU_WIDTH := 352.0  ## Placa das listas, com uma folga.
+const RACE_SIZE := 0.105  ## Raio dos botões na corrida / altura da tela.
+const MENU_SIZE := 0.065  ## Raio mínimo nos menus / altura da tela.
+const PAD_REACH := 2.55  ## Meia largura do direcional, em raios.
+const ACT_REACH := 2.32  ## Do centro dos botões de ação até a ponta do ACEL.
 
 const MENU_ACTIONS := {
 	"left": ["ui_left"],
@@ -54,6 +63,8 @@ var tap_anywhere := false
 var direct_touch := false
 var shown := false
 var forced := false  ## `--touch`: sempre visíveis (testes no computador).
+## Pixels tapados pela câmera à esquerda (x) e à direita (y) da tela.
+var insets := Vector2.ZERO
 ## Botões: id -> {"pos": Vector2, "r": float}.
 var buttons := {}
 var _touches := {}  ## índice do toque -> id do botão.
@@ -108,6 +119,7 @@ func _process(_delta: float) -> void:
 	visible = shown and not _is_out_of_the_way()
 	if not visible:
 		return
+	insets = Display.side_insets()
 	layout(Display.size, is_race_layout())
 	_canvas.queue_redraw()
 
@@ -134,10 +146,15 @@ func layout(screen: Vector2, racing: bool) -> void:
 		pad = Vector2(screen.x * 0.27, cy)
 		act = Vector2(screen.x * 0.73, cy)
 	else:
-		r = clampf(screen.y * 0.065, 12.0, 20.0)
+		var edge := EDGE if racing else EDGE_MENU
+		r = screen.y * RACE_SIZE
+		if not racing:
+			# Nos menus o direcional cresce até encostar na lista do meio.
+			var side := (screen.x - MENU_WIDTH) / 2.0 - edge - maxf(insets.x, insets.y)
+			r = clampf(side / (PAD_REACH * 2.0), screen.y * MENU_SIZE, r)
 		var cy := screen.y * 0.58
-		pad = Vector2(r * 2.8, cy)
-		act = Vector2(screen.x - r * 2.8, cy)
+		pad = Vector2(insets.x + edge + r * PAD_REACH, cy)
+		act = Vector2(screen.x - insets.y - edge - r * ACT_REACH, cy)
 	var d := r * 1.55
 	buttons = {
 		"left": {"pos": pad + Vector2(-d, 0), "r": r},
@@ -160,12 +177,13 @@ func button_at(pos: Vector2) -> String:
 	var best := ""
 	var best_d := INF
 	var racing := is_race_layout()
+	var slack := HIT_SLACK_RACE if racing else HIT_SLACK
 	for id in buttons:
 		if not racing and id in ["n", "start"]:
 			continue
 		var b: Dictionary = buttons[id]
 		var dist := pos.distance_to(b.pos)
-		if dist <= b.r * HIT_SLACK and dist < best_d:
+		if dist <= b.r * slack and dist < best_d:
 			best = id
 			best_d = dist
 	return best
