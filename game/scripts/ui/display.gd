@@ -4,10 +4,11 @@ extends Node
 ## O jogo é desenhado em pixels grandes (escala inteira). A altura base é
 ## 224 px; a largura acompanha a proporção da tela, de 4:3 até ultrawide
 ## 21:9, e a altura cresce um pouco em telas mais altas (ex.: 1080p = 480x270).
-## Com o celular em pé a altura cresce mais: os menus ficam no meio e, na
-## corrida, a estrada fica em cima e os controles de toque embaixo. Fora
-## desses limites sobram faixas pretas, mas o jogo nunca estica nem corta. Modos fixos: 4:3 clássico
-## (320x224) e 16:9 (400x224).
+## O app de Android fica sempre deitado (ver `window/handheld/orientation`). Na
+## versão web, com o celular em pé, a altura cresce mais: os menus ficam no meio
+## e, na corrida, a estrada fica em cima e os controles de toque embaixo. Fora
+## desses limites sobram faixas pretas, mas o jogo nunca estica nem corta.
+## Modos fixos: 4:3 clássico (320x224) e 16:9 (400x224).
 
 ## A resolução interna ou a ampliação dela mudou.
 signal size_changed(size: Vector2i)
