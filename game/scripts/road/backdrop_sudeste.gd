@@ -30,8 +30,8 @@ const GRANITE := Color("8a8078")
 const SERRA := Color("4a7f5c")
 
 
-func _pair(style: String) -> Array[Image]:
-	var out: Array[Image] = []
+func _pair(style: String) -> Array[BackdropCanvas]:
+	var out: Array[BackdropCanvas] = []
 	match style:
 		"canions":
 			out = [_canyon_walls(), _green_lake()]
@@ -64,37 +64,40 @@ func _pair(style: String) -> Array[Image]:
 
 
 ## Paredões de quartzito em lâminas, com fendas e quedas finas.
-func _canyon_walls() -> Image:
+func _canyon_walls() -> BackdropCanvas:
 	var h := 58
 	var img := _image(h)
 	var edge := _wave([1, 2, 5])
 	var cut := _wave([4, 9, 15])
-	for x in W:
-		var tall := int(30.0 + edge[x] * 22.0)
-		if cut[x] < 0.2:
-			tall = int(tall * 0.62)
-		for y in range(h - tall, h):
-			var layer := (y + int(edge[x] * 9.0)) / 3
+	for x: float in _span(0, W):
+		var tall := _cut(30.0 + _at(edge, x) * 22.0)
+		if _at(cut, x) < 0.2:
+			tall = _cut(tall * 0.62)
+		for y: float in _span(h - tall, h):
+			var shift := _at(edge, x) * 9.0
+			var layer := floori((y + (shift if _detail > 1 else float(int(shift)))) / 3.0)
 			var c := Color("d0a878") if layer % 3 == 0 else Color("b88a5e")
 			if layer % 5 == 0:
 				c = Color("9a6e4c")
-			if cut[x] < 0.24:
+			if _at(cut, x) < 0.24:
 				c = c.darkened(0.34)
-			elif cut[x] > 0.75:
+			elif _at(cut, x) > 0.75:
 				c = c.lightened(0.14)
-			if (x * 7 + layer * 13) % 17 == 0:
+			if (floori(x) * 7 + layer * 13) % 17 == 0:
 				c = c.darkened(0.2)
-			_put(img, x, y, _look.tone(c, 0.1))
-		_fill(img, x, h - tall - 2, 1, 3, _look.tone(Color("5f8f48"), 0.1))
+			elif _detail > 1 and _mod(y + _at(edge, x) * 9.0, 3) == 0:
+				c = c.darkened(0.1)  # Lâminas finas do quartzito.
+			_dot(img, x, y, _look.tone(c, 0.1))
+		_fill(img, x, h - tall - 2, _px, 3, _look.tone(Color("5f8f48"), 0.1))
 	for x: int in [70, 236, 372]:
 		var top := h - int(30.0 + edge[x] * 22.0) * (62 if cut[x] < 0.2 else 100) / 100
-		for y in range(top, h):
-			_fill(img, x, y, 3 + (y - top) / 16, 1, _look.tone(Color("f2fafa"), 0.05))
+		for y: float in _span(top, h):
+			_fill(img, x, y, 3 + floori((y - top) / 16.0), _px, _look.tone(Color("f2fafa"), 0.05))
 	return img
 
 
 ## Represa verde com lanchas e o rastro delas.
-func _green_lake() -> Image:
+func _green_lake() -> BackdropCanvas:
 	var h := 15
 	var img := _image(h)
 	_fill(img, 0, 2, W, h - 2, _look.tone(Color("2f9a7c")))
@@ -102,7 +105,7 @@ func _green_lake() -> Image:
 	for i in 90:
 		var c := Color("6ad0ac") if _rng.randf() < 0.65 else Color("1f7a64")
 		var y := _rng.randi_range(3, h - 1)
-		_fill(img, _rng.randi() % W, y, _rng.randi_range(3, 10), 1, _look.tone(c))
+		Backdrop.draw_wave(img, _rng.randi() % W, y, _rng.randi_range(3, 10), _look.tone(c))
 	for i in 5:
 		var x := i * 102 + _rng.randi_range(0, 60)
 		var y := _rng.randi_range(6, 11)
@@ -114,27 +117,27 @@ func _green_lake() -> Image:
 
 
 ## Serra dos Cristais: crista de pedra clara, partida em blocos.
-func _crystal_range() -> Image:
+func _crystal_range() -> BackdropCanvas:
 	var h := 52
 	var img := _image(h)
 	_ridge(img, _wave([1, 2, 4]), 16, 26, Color("8a9a90"), 0.45)
 	var edge := _wave([2, 5, 9])
 	var chunk := _wave([23, 37, 61])
-	for x in W:
-		var tall := int(16.0 + edge[x] * 20.0 + chunk[x] * 5.0)
-		for y in range(h - tall, h):
+	for x: float in _span(0, W):
+		var tall := _cut(16.0 + _at(edge, x) * 20.0 + _at(chunk, x) * 5.0)
+		for y: float in _span(h - tall, h):
 			var d := y - h + tall
-			var c := Color("b8b0a0") if chunk[x] > 0.5 else Color("948a7c")
-			if d > 8 + int(chunk[(x + d) % W] * 9.0):
-				c = Color("7f9a56") if (x + y) % 3 > 0 else Color("6a8748")
+			var c := Color("b8b0a0") if _at(chunk, x) > 0.5 else Color("948a7c")
+			if d > 8 + _cut(_at(chunk, x + d) * 9.0):
+				c = Color("7f9a56") if _mod(x + y, 3) > 0 else Color("6a8748")
 			elif d < 2:
 				c = Color("d8d2c2")
-			_put(img, x, y, _look.tone(c, 0.14))
+			_dot(img, x, y, _look.tone(c, 0.14))
 	return img
 
 
 ## Casas brancas e o passadiço azul de madeira entre dois sobrados.
-func _skywalk_town() -> Image:
+func _skywalk_town() -> BackdropCanvas:
 	var h := 34
 	var img := _image(h)
 	_canopy_low(img, 9)
@@ -151,12 +154,12 @@ func _skywalk_town() -> Image:
 		_fill(img, left + 27, h - 24, 22, 2, _look.tone(ROOF))
 		_fill(img, left + 28, h - 14, 20, 1, _look.tone(Color("244e80")))
 		for px in range(30, 47, 5):
-			_fill(img, left + px, h - 20, 3, 4, _window())
+			_pane(img, left + px, h - 20, 3, 4)
 	return img
 
 
 ## Sobrado branco de janelas coloridas e telha de barro.
-func _townhouse(img: Image, x: int, y: int, w: int) -> void:
+func _townhouse(img: BackdropCanvas, x: int, y: int, w: int) -> void:
 	var trims: Array[Color] = [Color("2f6ab0"), Color("2a7a52"), Color("a83a34"), Color("c88a2c")]
 	var trim := _look.tone(trims[_rng.randi() % trims.size()])
 	var h := img.get_height()
@@ -168,38 +171,48 @@ func _townhouse(img: Image, x: int, y: int, w: int) -> void:
 		for px in range(2, w - 3, 5):
 			_fill(img, x + px, py, 3, 4, trim)
 			_put(img, x + px + 1, py + 1, _window())
+			if _detail > 1:
+				_fill(
+					img, x + px - _px, py - _px, 3.0 + 2.0 * _px, _px, _look.tone(Color("cfc6b0"))
+				)
+				_fill(img, x + px - _px, py + 4, 3.0 + 2.0 * _px, _px, _look.tone(Color("cfc6b0")))
+				_fill(img, x + px + 1.5 - _px * 0.5, py + 1, _px, 3, trim.darkened(0.4))
+	if _detail > 1:
+		_tiles(img, x - 1, y - 2, w + 2, 2, 0.0)
+		_fill(img, x, y, w - 1, _px, _look.tone(Color("bdb6a4")))
+		_fill(img, x, h - 1, w, 1, _look.tone(Color("a89c88")))
 
 
 ## Pico do Itacolomi: a pedra inclinada ao lado do cume.
-func _itacolomi() -> Image:
+func _itacolomi() -> BackdropCanvas:
 	var h := 62
 	var img := _image(h)
 	_ridge(img, _wave([1, 2, 5]), 18, 20, Color("6f8f80"), 0.4)
-	for x in range(150, 330):
+	for x: float in _span(150, 330):
 		var u := (x - 240) / 90.0
 		var tall := 26.0 * (1.0 - absf(u)) + 14.0
 		if x > 214 and x < 244:
 			tall += 16.0 * (1.0 - absf(x - 229) / 16.0)
 		if x > 246 and x < 258:
 			tall += 11.0 - absf(x - 254) * 0.9  # A pedra menor, encostada.
-		for y in range(h - int(tall), h):
+		for y: float in _span(h - _cut(tall), h):
 			var up := h - y
 			var c := Color("8f8a80") if x < 240 else Color("6e6a64")
-			if up < 34 + int(3.0 * sin(x * 0.4)):
+			if up < 34 + _cut(3.0 * sin(x * 0.4)):
 				c = Color("6a8f58") if x < 240 else Color("547848")
-			_put(img, x, y, _look.tone(c, 0.24))
+			_dot(img, x, y, _look.tone(c, 0.24))
 	return img
 
 
 ## Ladeiras de casas brancas com três igrejas barrocas.
-func _baroque_slopes() -> Image:
+func _baroque_slopes() -> BackdropCanvas:
 	var h := 46
 	var img := _image(h)
 	var edge := _wave([2, 3, 5])
-	for x in W:
-		var top := h - 9 - int(edge[x] * 14.0)
-		for y in range(top, h):
-			_put(img, x, y, _look.tone(LEAF.darkened(0.3 if _rng.randf() < 0.3 else 0.08), 0.05))
+	for x: float in _span(0, W):
+		var top := h - 9 - _cut(_at(edge, x) * 14.0)
+		for y: float in _span(top, h):
+			_dot(img, x, y, _look.tone(LEAF.darkened(0.3 if _speck() < 0.3 else 0.08), 0.05))
 	for row in 2:
 		var x := _rng.randi_range(0, 5)
 		while x < W - 12:
@@ -212,7 +225,7 @@ func _baroque_slopes() -> Image:
 	return img
 
 
-func _townhouse_small(img: Image, x: int, y: int, w: int, bottom: int) -> void:
+func _townhouse_small(img: BackdropCanvas, x: int, y: int, w: int, bottom: int) -> void:
 	_fill(img, x, y, w, bottom - y, _look.tone(Color("f4f0e4")))
 	_fill(img, x + w - 1, y, 1, bottom - y, _look.tone(Color("bcb4a2")))
 	_fill(img, x - 1, y - 1, w + 2, 1, _look.tone(ROOF))
@@ -220,10 +233,18 @@ func _townhouse_small(img: Image, x: int, y: int, w: int, bottom: int) -> void:
 	var trim := Color("2f6ab0") if _rng.randf() < 0.5 else Color("a83a34")
 	for px in range(2, w - 2, 4):
 		_fill(img, x + px, y + 2, 2, 3, _look.tone(trim))
+		if _detail > 1:
+			_fill(
+				img, x + px - _px, y + 2.0 - _px, 2.0 + 2.0 * _px, _px, _look.tone(Color("cfc6b0"))
+			)
+			_fill(img, x + px + 1.0 - _px, y + 2, _px, 3, _look.tone(trim.darkened(0.45)))
+	if _detail > 1:
+		_tiles(img, x - 1, y - 2, w + 2, 2, 0.0)
+		_fill(img, x, y, w - 1, _px, _look.tone(Color("bdb6a4")))
 
 
 ## A igreja de abóbadas onduladas e azulejo azul, na beira da lagoa.
-func _vaulted_church() -> Image:
+func _vaulted_church() -> BackdropCanvas:
 	var h := 32
 	var img := _image(h)
 	_water(img, h - 8)
@@ -257,7 +278,7 @@ func _vaulted_church() -> Image:
 
 
 ## Mar turquesa com o pontal e a ilha de pedra.
-func _cape_islands() -> Image:
+func _cape_islands() -> BackdropCanvas:
 	var h := 46
 	var img := _image(h)
 	for y in range(h - 14, h):
@@ -266,7 +287,9 @@ func _cape_islands() -> Image:
 		_fill(img, 0, y, W, 1, _look.tone(c, 0.05))
 	for i in 50:
 		var y := _rng.randi_range(h - 12, h - 1)
-		_fill(img, _rng.randi() % W, y, _rng.randi_range(2, 7), 1, _look.tone(Color("d8f8f6")))
+		Backdrop.draw_wave(
+			img, _rng.randi() % W, y, _rng.randi_range(2, 7), _look.tone(Color("d8f8f6"))
+		)
 	_islet(img, 20, 150, 26)
 	_islet(img, 214, 96, 15)
 	_islet(img, 356, 130, 31)
@@ -274,22 +297,22 @@ func _cape_islands() -> Image:
 
 
 ## Ilha de [param w] de largura com encosta verde e base de pedra.
-func _islet(img: Image, x: int, w: int, tall: int) -> void:
+func _islet(img: BackdropCanvas, x: int, w: int, tall: int) -> void:
 	var base := img.get_height() - 12
-	for px in w:
+	for px: float in _span(0, w):
 		var u := (px + 0.5) / w
 		var top := tall * pow(sin(u * PI), 0.7) * (0.72 + 0.28 * sin(u * 7.0 + x))
-		for y in range(base - int(top), base):
+		for y: float in _span(base - _cut(top), base):
 			var c := Color("5f8f50") if u < 0.55 else Color("487440")
-			if base - y < 5 + int(2.0 * sin(px * 0.6)):
+			if base - y < 5 + _cut(2.0 * sin(px * 0.6)):
 				c = Color("b09878") if u < 0.55 else Color("8a7660")
-			elif _rng.randf() < 0.14:
+			elif _speck() < 0.14:
 				c = c.darkened(0.2)
-			_put(img, x + px, y, _look.tone(c, 0.16))
+			_dot(img, x + px, y, _look.tone(c, 0.16))
 
 
 ## Areia muito branca com barracas e barcos de pesca.
-func _white_beach() -> Image:
+func _white_beach() -> BackdropCanvas:
 	var h := 14
 	var img := _image(h)
 	_fill(img, 0, h - 5, W, 5, _look.tone(Color("f6f0e2")))
@@ -307,7 +330,7 @@ func _white_beach() -> Image:
 
 
 ## Barco de madeira pintada, com casinha e mastro.
-func _painted_boat(img: Image, x: int, y: int) -> void:
+func _painted_boat(img: BackdropCanvas, x: int, y: int) -> void:
 	var paints: Array[Color] = [
 		Color("e2483c"), Color("2f8ac8"), Color("f0c040"), Color("3aa070"), Color("e8783a")
 	]
@@ -316,14 +339,20 @@ func _painted_boat(img: Image, x: int, y: int) -> void:
 	_fill(img, x + 1, y - 1, 17, 1, _look.tone(hull))
 	_fill(img, x + 3, y, 13, 1, _look.tone(hull.darkened(0.25)))
 	_fill(img, x + 5, y - 6, 7, 4, _look.tone(Color("f6f2e8")))
-	_fill(img, x + 6, y - 5, 2, 2, _window())
-	_fill(img, x + 9, y - 5, 2, 2, _window())
+	_pane(img, x + 6, y - 5, 2, 2)
+	_pane(img, x + 9, y - 5, 2, 2)
 	_fill(img, x + 4, y - 7, 9, 1, _look.tone(hull))
 	_fill(img, x + 14, y - 9, 1, 7, _look.tone(WOOD))
+	if _detail > 1:
+		_fill(img, x, y - 2.0 + _px, 19, _px, _look.tone(hull.lightened(0.3)))
+		_fill(img, x + 14.0 + _px, y - 9, 1.0 - _px, 7, _look.tone(WOOD.darkened(0.35)))
+		for i: float in _span(0, 5):
+			_dot(img, x + 14.0 + i, y - 8.5 + i * 1.2, _look.tone(Color("8a8478")))  # Cabo.
+		_fill(img, x + 4, y + 1, 11, _px, _look.tone(Color("2f5a68")))
 
 
 ## Casario baixo na água, igreja do cais e barcos coloridos.
-func _bay_town() -> Image:
+func _bay_town() -> BackdropCanvas:
 	var h := 38
 	var img := _image(h)
 	_canopy_strip_low(img, h - 12)
@@ -345,7 +374,7 @@ func _bay_town() -> Image:
 		_fill(img, church + 20, h - 34, 9, 24, white)
 		for i in 5:
 			_fill(img, church + 20 + i, h - 35 - i / 2, 9 - i * 2, 1, stone)
-		_fill(img, church + 23, h - 31, 3, 5, _window())
+		_pane(img, church + 23, h - 31, 3, 5)
 		_fill(img, church, h - 27, 1, 17, stone)
 		_fill(img, church + 8, h - 17, 4, 7, _look.tone(Color("2f6ab0")))
 		_fill(img, church + 4, h - 24, 3, 4, _look.tone(Color("2f6ab0")))
@@ -355,7 +384,7 @@ func _bay_town() -> Image:
 	return img
 
 
-func _canopy_strip_low(img: Image, bottom: int) -> void:
+func _canopy_strip_low(img: BackdropCanvas, bottom: int) -> void:
 	var x := 0
 	while x < W:
 		var r := _rng.randi_range(3, 5)
@@ -364,7 +393,7 @@ func _canopy_strip_low(img: Image, bottom: int) -> void:
 
 
 ## Serra dos Órgãos: agulhas de granito e o Dedo de Deus.
-func _organ_peaks() -> Image:
+func _organ_peaks() -> BackdropCanvas:
 	var h := 66
 	var img := _image(h)
 	_ridge(img, _wave([1, 2, 5]), 14, 16, Color("6a8f86"), 0.42)
@@ -373,24 +402,24 @@ func _organ_peaks() -> Image:
 		[96, 26, 38], [140, 20, 46], [186, 14, 63], [226, 24, 44], [278, 32, 36], [420, 40, 34]
 	]:
 		var half: int = peak[1]
-		for px in range(-half - 14, half + 15):
+		for px: float in _span(-half - 14, half + 15):
 			var u := absf(px) / half
 			var tall := float(peak[2]) * maxf(0.0, 1.0 - pow(u, 1.5 if half < 15 else 2.1))
 			tall = maxf(tall, 20.0 - absf(px) * 0.36)
-			for y in range(h - int(tall), h):
+			for y: float in _span(h - _cut(tall), h):
 				var c := GRANITE.lightened(0.14) if px < -half * 0.2 else GRANITE
 				if px > half * 0.35:
 					c = GRANITE.darkened(0.24)
-				if (px + y / 4) % 6 == 0:
+				if _mod(px + _cut(y / 4.0), 6) == 0:
 					c = c.darkened(0.12)
-				if h - y < 19 + int(3.0 * sin(px * 0.5)):
+				if h - y < 19 + _cut(3.0 * sin(px * 0.5)):
 					c = SERRA if px < half * 0.35 else SERRA.darkened(0.2)
-				_put(img, int(peak[0]) + px, y, _look.tone(c, 0.24))
+				_dot(img, _cut(peak[0]) + px, y, _look.tone(c, 0.24))
 	return img
 
 
 ## Mata, casarões, a catedral de agulha e a estufa de cristal.
-func _imperial_city() -> Image:
+func _imperial_city() -> BackdropCanvas:
 	var h := 48
 	var img := _image(h)
 	_canopy(img, 11, 18, SERRA, 0.06)
@@ -416,7 +445,7 @@ func _imperial_city() -> Image:
 	return img
 
 
-func _spire_church(img: Image, x: int, bottom: int) -> void:
+func _spire_church(img: BackdropCanvas, x: int, bottom: int) -> void:
 	var stone := _look.tone(Color("c4bcae"))
 	var dark := _look.tone(Color("8a8478"))
 	_fill(img, x + 12, bottom - 21, 38, 21, stone)
@@ -427,7 +456,7 @@ func _spire_church(img: Image, x: int, bottom: int) -> void:
 		_put(img, x + px + 1, bottom - 17, dark)
 	_fill(img, x, bottom - 30, 12, 30, stone)
 	_fill(img, x + 10, bottom - 30, 2, 30, dark)
-	_fill(img, x + 4, bottom - 27, 3, 7, _window())
+	_pane(img, x + 4, bottom - 27, 3, 7)
 	_fill(img, x + 4, bottom - 9, 4, 9, _look.tone(Color("5a4030")))
 	for i in 17:
 		var half := int(6.0 * (1.0 - i / 17.0))
@@ -435,23 +464,23 @@ func _spire_church(img: Image, x: int, bottom: int) -> void:
 
 
 ## Corcovado com a estátua, morros e o Pão de Açúcar com o bondinho.
-func _sugarloaf() -> Image:
+func _sugarloaf() -> BackdropCanvas:
 	var h := 68
 	var img := _image(h)
 	_ridge(img, _wave([1, 3, 5]), 12, 16, Color("6a958c"), 0.42)
 	# Corcovado: sobe devagar e cai de repente à direita.
-	for x in range(20, 176):
+	for x: float in _span(20, 176):
 		var u := (x - 20) / 156.0
 		var tall := 54.0 * pow(sin(minf(u / 0.62, 1.0) * PI / 2.0), 1.7)
 		if u > 0.62:
 			tall = 54.0 * pow(maxf(0.0, 1.0 - (u - 0.62) / 0.38), 0.6)
-		for y in range(h - int(tall), h):
+		for y: float in _span(h - _cut(tall), h):
 			var c := SERRA if u < 0.62 else SERRA.darkened(0.16)
-			if u > 0.6 and h - y > 20 and (x + y / 3) % 7 < 3:
+			if u > 0.6 and h - y > 20 and _mod(x + _cut(y / 3.0), 7) < 3:
 				c = GRANITE
-			elif _rng.randf() < 0.14:
+			elif _speck() < 0.14:
 				c = c.darkened(0.2)
-			_put(img, x, y, _look.tone(c, 0.18))
+			_dot(img, x, y, _look.tone(c, 0.18))
 	var top := h - 54
 	var pale := _look.tone(Color("f0ece0"), 0.05)
 	_fill(img, 116, top - 9, 2, 10, pale)
@@ -468,24 +497,24 @@ func _sugarloaf() -> Image:
 
 
 ## Morro de granito arredondado, com mata no pé.
-func _dome(img: Image, cx: int, half: int, tall: int, power: float) -> void:
+func _dome(img: BackdropCanvas, cx: int, half: int, tall: int, power: float) -> void:
 	var h := img.get_height()
-	for px in range(-half, half + 1):
+	for px: float in _span(-half, half + 1):
 		var u := absf(px) / (half + 0.5)
-		var top := int(tall * pow(1.0 - pow(u, power), 0.7))
-		for y in range(h - top, h):
+		var top := _cut(tall * pow(1.0 - pow(u, power), 0.7))
+		for y: float in _span(h - top, h):
 			var c := GRANITE.lightened(0.12) if px < -half * 0.15 else GRANITE
 			if px > half * 0.4:
 				c = GRANITE.darkened(0.22)
-			if (px + int(3.0 * sin(y * 0.2))) % 9 == 0:
+			if _mod(px + _cut(3.0 * sin(y * 0.2)), 9) == 0:
 				c = c.darkened(0.14)
-			if h - y < 11 + int(3.0 * sin(px * 0.45)):
+			if h - y < 11 + _cut(3.0 * sin(px * 0.45)):
 				c = SERRA
-			_put(img, cx + px, y, _look.tone(c, 0.12))
+			_dot(img, cx + px, y, _look.tone(c, 0.12))
 
 
 ## Orla: prédios, areia, guarda-sóis e o mar.
-func _long_beach() -> Image:
+func _long_beach() -> BackdropCanvas:
 	var h := 32
 	var img := _image(h)
 	var x := 0
@@ -516,11 +545,11 @@ func _long_beach() -> Image:
 
 
 ## Pedra do Baú: bloco de pedra alto no meio da serra.
-func _bau_rock() -> Image:
+func _bau_rock() -> BackdropCanvas:
 	var h := 62
 	var img := _image(h)
 	_ridge(img, _wave([1, 2, 5]), 20, 18, Color("6a8f8a"), 0.42)
-	for x in range(150, 380):
+	for x: float in _span(150, 380):
 		var u := (x - 150) / 230.0
 		var tall := 34.0 * sin(u * PI)
 		var rock := x > 232 and x < 296
@@ -528,21 +557,21 @@ func _bau_rock() -> Image:
 			tall += 20.0 + 2.0 * sin(x * 0.5)
 		elif x >= 300 and x < 318:
 			tall += 10.0
-		for y in range(h - int(tall), h):
+		for y: float in _span(h - _cut(tall), h):
 			var c := SERRA if x < 262 else SERRA.darkened(0.14)
 			var up := h - y
 			if (rock and up > 30) or (x >= 300 and x < 318 and up > 32):
 				c = Color("a89888") if x < 262 else Color("7c7066")
-				if (x + y / 5) % 8 == 0:
+				if _mod(x + _cut(y / 5.0), 8) == 0:
 					c = c.darkened(0.18)
-			elif _rng.randf() < 0.14:
+			elif _speck() < 0.14:
 				c = c.darkened(0.2)
-			_put(img, x, y, _look.tone(c, 0.2))
+			_dot(img, x, y, _look.tone(c, 0.2))
 	return img
 
 
 ## Chalés de enxaimel entre araucárias.
-func _chalets() -> Image:
+func _chalets() -> BackdropCanvas:
 	var h := 38
 	var img := _image(h)
 	_canopy(img, 6, 11, Color("3f7a4c"), 0.0)
@@ -556,7 +585,7 @@ func _chalets() -> Image:
 
 
 ## Trem a vapor sobre o aterro, com vagões e fumaça.
-func _steam_train() -> Image:
+func _steam_train() -> BackdropCanvas:
 	var h := 30
 	var img := _image(h)
 	_fill(img, 0, h - 5, W, 5, _look.tone(Color("8a6a4a")))
@@ -571,14 +600,14 @@ func _steam_train() -> Image:
 			_fill(img, cx - 1, h - 17, 27, 2, _look.tone(Color("c8c0b0")))
 			_fill(img, cx, h - 9, 25, 1, _look.tone(Color("e8c040")))
 			for px in range(2, 23, 5):
-				_fill(img, cx + px, h - 14, 3, 3, _window())
+				_pane(img, cx + px, h - 14, 3, 3)
 			for px: int in [3, 19]:
 				_fill(img, cx + px, h - 8, 4, 2, _look.tone(Color("2a2c32")))
 		var nose := x + 108
 		var iron := _look.tone(Color("2c3038"))
 		_fill(img, nose, h - 18, 11, 12, iron)
 		_fill(img, nose - 1, h - 19, 13, 2, _look.tone(Color("a83a34")))
-		_fill(img, nose + 3, h - 16, 5, 4, _window())
+		_pane(img, nose + 3, h - 16, 5, 4)
 		_fill(img, nose + 11, h - 14, 24, 7, iron)
 		_fill(img, nose + 11, h - 14, 24, 1, _look.tone(Color("6a7078")))
 		_fill(img, nose + 29, h - 20, 4, 6, iron)
@@ -588,14 +617,34 @@ func _steam_train() -> Image:
 		for px: int in [2, 12, 19, 27]:
 			_fill(img, nose + px, h - 9, 5, 4, _look.tone(Color("a83a34")))
 			_fill(img, nose + px + 1, h - 8, 3, 2, iron)
+		if _detail > 1:
+			_fine_wheels(img, nose, h)
 		for i in 9:
 			var smoke := _look.tone(Color("e8ecee").darkened(i * 0.02), 0.1)
 			_fill(img, nose + 24 - i * 7, maxi(0, 8 - i), 9, 3 + i / 4, smoke)
 	return img
 
 
+## Rodas com aros, bielas e cintas da caldeira, na definição alta.
+func _fine_wheels(img: BackdropCanvas, x: float, bottom: int) -> void:
+	var iron := _look.tone(Color("1c2026"))
+	var red := _look.tone(Color("d8584c"))
+	for px: int in [2, 12, 19, 27]:
+		var c := Vector2(x + px + 2.5 - _px * 0.5, bottom - 7.0 - _px * 0.5)
+		_fill(img, x + px, bottom - 9, 5, 4, iron)
+		for k in 40:
+			var a := TAU * k / 40.0
+			_dot(img, c.x + cos(a) * 2.0, c.y + sin(a) * 2.0, red)
+		for r: float in _span(-2, 2):
+			_dot(img, c.x + r, c.y, red)
+			_dot(img, c.x, c.y + r, red)
+	_fill(img, x + 14, bottom - 7.0 - _px, 16, _px, _look.tone(Color("c8ccd0")))
+	for px in range(14, 34, 5):
+		_fill(img, x + px, bottom - 14, _px, 6, _look.tone(Color("8a9098")))
+
+
 ## Morros de cafezal em curvas de nível e a cidade no horizonte.
-func _coffee_hills() -> Image:
+func _coffee_hills() -> BackdropCanvas:
 	var h := 46
 	var img := _image(h)
 	var x := 40
@@ -605,20 +654,20 @@ func _coffee_hills() -> Image:
 		_base._building(img, _look, _rng, x, _rng.randi_range(6, 20), w, h, tone, 0.36, false)
 		x += w + _rng.randi_range(2, 14)
 	var edge := _wave([1, 2, 3])
-	for px in W:
-		var tall := int(14.0 + edge[px] * 15.0)
-		for y in range(h - tall, h):
+	for px: float in _span(0, W):
+		var tall := _cut(14.0 + _at(edge, px) * 15.0)
+		for y: float in _span(h - tall, h):
 			var d := y - h + tall
-			var row := (d + int(edge[(px + 40) % W] * 5.0)) % 4
+			var row := _mod(d + _cut(_at(edge, px + 40) * 5.0), 4)
 			var c := Color("3f7a3c") if row < 2 else Color("a8764a")
-			if row == 0 and px % 3 == 0:
+			if row == 0 and _mod(px, 3) == 0:
 				c = Color("5a9a4c")
-			_put(img, px, y, _look.tone(c, 0.08))
+			_dot(img, px, y, _look.tone(c, 0.08))
 	return img
 
 
 ## Cais com guindastes, pilhas de contêineres e um navio.
-func _harbor_cranes() -> Image:
+func _harbor_cranes() -> BackdropCanvas:
 	var h := 44
 	var img := _image(h)
 	_flow(img, h - 7, 7, Color("4a7a8c"))
@@ -632,6 +681,8 @@ func _harbor_cranes() -> Image:
 			_fill(img, x, h - 13 - level * 4, 12, 4, _look.tone(c))
 			_fill(img, x, h - 13 - level * 4, 12, 1, _look.tone(c.lightened(0.2)))
 			_fill(img, x + 11, h - 13 - level * 4, 1, 4, _look.tone(c.darkened(0.3)))
+			if _detail > 1:
+				_corrugate(img, Rect2(x, h - 12 - level * 4, 11, 3), c)
 	for left in [150, 406]:
 		_cargo_ship(img, left, h - 4, paints)
 	for left in [18, 86, 274, 342]:
@@ -639,7 +690,16 @@ func _harbor_cranes() -> Image:
 	return img
 
 
-func _crane(img: Image, x: int, bottom: int) -> void:
+## Chapa ondulada do contêiner, na definição alta.
+func _corrugate(img: BackdropCanvas, box: Rect2, c: Color) -> void:
+	for x: float in _span(box.position.x + _px, box.end.x, 2.0 * _px):
+		_fill(
+			img, x, box.position.y + _px, _px, box.size.y - 2.0 * _px, _look.tone(c.darkened(0.16))
+		)
+	_fill(img, box.position.x, box.end.y - _px, box.size.x, _px, _look.tone(c.darkened(0.4)))
+
+
+func _crane(img: BackdropCanvas, x: int, bottom: int) -> void:
 	var paint := _look.tone(Color("e8a030"))
 	var dark := _look.tone(Color("a86a20"))
 	for leg: int in [0, 14]:
@@ -657,23 +717,28 @@ func _crane(img: Image, x: int, bottom: int) -> void:
 	_fill(img, x + 24, bottom - 15, 9, 3, _look.tone(Color("c8443c")))
 
 
-func _cargo_ship(img: Image, x: int, y: int, paints: Array[Color]) -> void:
+func _cargo_ship(img: BackdropCanvas, x: int, y: int, paints: Array[Color]) -> void:
 	for i in 9:
 		var c := Color("a83a34") if i > 5 else Color("2a3a50")
 		_fill(img, x + i / 2, y - 9 + i, 104 - i, 1, _look.tone(c))
 	_fill(img, x + 4, y - 24, 13, 15, _look.tone(Color("f0f0ea")))
 	for row in 3:
-		_fill(img, x + 5, y - 22 + row * 4, 11, 1, _window())
+		_pane(img, x + 5, y - 22 + row * 4, 11, 1)
 	_fill(img, x + 7, y - 28, 5, 4, _look.tone(Color("e08a2f")))
 	for px in range(20, 90, 10):
 		for level in _rng.randi_range(1, 4):
 			var c := paints[_rng.randi() % paints.size()]
 			_fill(img, x + px, y - 12 - level * 3, 9, 3, _look.tone(c))
 			_fill(img, x + px + 8, y - 12 - level * 3, 1, 3, _look.tone(c.darkened(0.3)))
+			if _detail > 1:
+				_corrugate(img, Rect2(x + px, y - 12 - level * 3, 8, 3), c)
+	if _detail > 1:
+		_fill(img, x + 1, y - 9, 102, _px, _look.tone(Color("e8e8e0")))
+		_fill(img, x + 3, y - 3.0 - _px, 95, _px, _look.tone(Color("f0f0ea")))
 
 
 ## Paredão de torres com antenas altas e acesas.
-func _avenue_towers() -> Image:
+func _avenue_towers() -> BackdropCanvas:
 	var h := 72
 	var img := _image(h)
 	var tones: Array[Color] = [
@@ -693,6 +758,17 @@ func _avenue_towers() -> Image:
 		for y in tall:
 			var half := y / 9
 			var c := Color("e2483c") if y / 4 % 2 == 0 else Color("f0f0ec")
+			if _detail > 1:
+				# Treliça: montantes finos e uma diagonal por lance.
+				_fill(img, left - half, base - tall + y, _px, 1, _look.tone(c, 0.08))
+				_fill(img, left + half, base - tall + y, _px, 1, _look.tone(c, 0.08))
+				for k in _detail:
+					var u := (y % 4 + k * _px) / 4.0
+					var at := lerpf(left - half, left + half, u if y / 4 % 2 else 1.0 - u)
+					_dot(img, at, base - tall + y + k * _px, _look.tone(c, 0.08))
+				if y % 4 == 0:
+					_fill(img, left - half, base - tall + y, half * 2, _px, _look.tone(c, 0.08))
+				continue
 			_put(img, left - half, base - tall + y, _look.tone(c, 0.08))
 			_put(img, left + half, base - tall + y, _look.tone(c, 0.08))
 			if y % 4 == 0:
@@ -702,7 +778,7 @@ func _avenue_towers() -> Image:
 
 
 ## Ponte estaiada de mastro em X e o museu suspenso em pilares vermelhos.
-func _cable_bridge() -> Image:
+func _cable_bridge() -> BackdropCanvas:
 	var h := 46
 	var img := _image(h)
 	var x := 0
@@ -716,11 +792,11 @@ func _cable_bridge() -> Image:
 	for i in range(3, 66, 5):
 		# Cabos amarelos, das pontas do X até o tabuleiro.
 		for side in [-1, 1]:
-			for k in 34:
-				var t := k / 33.0
-				var cx := int(lerpf(mast + side * 9, mast + side * (12 + i), t))
-				var cy := int(lerpf(3 + i / 6, h - 9, t))
-				_put(img, cx, cy, _look.tone(Color("f0c838")))
+			for k in 34 * _detail:
+				var t := k / (34.0 * _detail - 1.0)
+				var cx := _cut(lerpf(mast + side * 9, mast + side * (12 + i), t))
+				var cy := _cut(lerpf(3 + i / 6, h - 9, t))
+				_dot(img, cx, cy, _look.tone(Color("f0c838")))
 	for y in range(0, h - 4):
 		var spread := absi(y - 25) * 10 / 25
 		_fill(img, mast - spread - 2, y, 5, 1, pale)
