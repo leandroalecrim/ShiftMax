@@ -1,0 +1,33 @@
+{
+	"_comment": "Rostos dos pilotos, na ordem das linhas de avatars.png (tools/art/make_avatars.py). O jogador escolhe um e os rivais ficam com os outros (Avatars). look = com que pilotos combina: fem, masc ou any (qualquer um), como o campo look de rivals.json e state_rivals.json.",
+	"avatars": [
+		{"id": "topete", "look": "masc"},
+		{"id": "rabo", "look": "fem"},
+		{"id": "black", "look": "masc"},
+		{"id": "cachos", "look": "fem"},
+		{"id": "bigode", "look": "masc"},
+		{"id": "chanel", "look": "fem"},
+		{"id": "barba", "look": "masc"},
+		{"id": "franjinha", "look": "masc"},
+		{"id": "careca", "look": "masc"},
+		{"id": "loira", "look": "fem"},
+		{"id": "chapeu", "look": "masc"},
+		{"id": "oculos", "look": "fem"},
+		{"id": "dreads", "look": "masc"},
+		{"id": "ruiva", "look": "fem"},
+		{"id": "veterano", "look": "masc"},
+		{"id": "avo", "look": "fem"},
+		{"id": "bone", "look": "any"},
+		{"id": "franja", "look": "fem"},
+		{"id": "escuros", "look": "masc"},
+		{"id": "faixa", "look": "fem"},
+		{"id": "mullet", "look": "masc"},
+		{"id": "curto", "look": "fem"},
+		{"id": "grisalho", "look": "masc"},
+		{"id": "ondulado", "look": "fem"},
+		{"id": "nerd", "look": "any"},
+		{"id": "crespo", "look": "fem"},
+		{"id": "gorro", "look": "any"},
+		{"id": "lenco", "look": "any"}
+	]
+}

@@ -1,5 +1,6 @@
 extends Control
-## Telas do campeonato entre as corridas: slots, boxes (opções), próxima
+## Telas do campeonato entre as corridas: slots ([SlotsView]), escolha do piloto
+## ([AvatarView]), boxes (opções), próxima
 ## corrida, oficina, concessionária (com a entrega do carro novo,
 ## [NewCarCutscene]), resultado, classificação, pódio da região
 ## ([PodiumCutscene]) ou fim de campanha ([CampaignEndCutscene], quando não se
@@ -15,6 +16,7 @@ extends Control
 
 enum Screen {
 	SLOTS,
+	AVATAR,
 	CAR,
 	PITS,
 	HUB,
@@ -55,18 +57,22 @@ const LOT_FLOORS := {
 	Screen.PITS: 152.0,
 	Screen.HUB: 73.0,
 }
-const PIT_OPTIONS: Array[String] = ["CORRER", "OFICINA", "CARROS", "RIVAIS", "REPETIR", "SAIR"]
+const PIT_OPTIONS: Array[String] = [
+	"CORRER", "OFICINA", "CARROS", "PILOTO", "RIVAIS", "REPETIR", "SAIR"
+]
 const PIT_GARAGE := 1
 const PIT_DEALER := 2
-const PIT_RIVALS := 3
-const PIT_REPLAY := 4
-const PIT_EXIT := 5
-const PIT_ARROWS: Array[String] = ["up", "tune", "right", "right", "right", "exit"]
+const PIT_AVATAR := 3
+const PIT_RIVALS := 4
+const PIT_REPLAY := 5
+const PIT_EXIT := 6
+const PIT_ARROWS: Array[String] = ["up", "tune", "right", "right", "right", "right", "exit"]
 const PIT_BAR := Vector2(150, 20)  ## Tamanho das placas dos boxes.
-const PIT_STEP := 27.0  ## Distância vertical entre as placas.
+const PIT_STEP := 23.0  ## Distância vertical entre as placas.
 const PIT_TOP := 44.0
 ## Telas que se redesenham a cada quadro sem ter uma cena própria.
 const REDRAWN := [
+	Screen.AVATAR,
 	Screen.PITS,
 	Screen.HUB,
 	Screen.GARAGE,
@@ -87,6 +93,8 @@ const TAP_ANYWHERE := [
 	Screen.INTERVIEW,
 	Screen.RIVALS,
 ]
+## Telas de botões em [member _pit_rects] que aceitam o mouse.
+const POINTED := [Screen.AVATAR, Screen.PITS, Screen.REPLAY, Screen.CHALLENGE]
 ## WASD também navega nos menus do campeonato (setas já vêm em ui_*).
 const WASD := {
 	KEY_W: Vector2i.UP, KEY_S: Vector2i.DOWN, KEY_A: Vector2i.LEFT, KEY_D: Vector2i.RIGHT
@@ -109,6 +117,7 @@ var new_car: NewCarCutscene  ## Só existe durante a entrega de um carro.
 var campaign_end: CampaignEndCutscene  ## Só existe durante a cena.
 var interview: InterviewCutscene  ## Criada ao fechar o estado.
 var _new_slot := 0
+var _new_avatar := ""  ## Rosto da campanha que está para começar.
 var _from_pits := false  ## Os adversários foram abertos pelos boxes.
 var _time := 0.0
 var _screen_time := 0.0  ## Segundos desde a última troca de tela.
@@ -301,10 +310,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_dealer_input(event)
 		_mark_handled()
 		return
-	if (
-		event is InputEventMouse
-		and screen in [Screen.PITS, Screen.GARAGE, Screen.REPLAY, Screen.CHALLENGE]
-	):
+	if event is InputEventMouse and (screen == Screen.GARAGE or screen in POINTED):
 		if _mouse(event):
 			_mark_handled()
 		return
@@ -329,9 +335,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			selected = 1 - selected
 		elif screen == Screen.CHALLENGE:
 			_move(-1 if event.is_action_pressed("ui_left") or dir == Vector2i.LEFT else 1)
-		elif screen == Screen.REPLAY:
+		elif screen in [Screen.REPLAY, Screen.AVATAR]:
 			var left := event.is_action_pressed("ui_left") or dir == Vector2i.LEFT
-			selected = ReplayView.step(selected, Vector2i.LEFT if left else Vector2i.RIGHT)
+			_step(Vector2i.LEFT if left else Vector2i.RIGHT)
 	else:
 		return
 	_mark_handled()
@@ -345,7 +351,7 @@ func _gui_input(event: InputEvent) -> void:
 
 ## Mouse nas telas que o aceitam. Devolve true se o evento foi usado.
 func _mouse(event: InputEventMouse) -> bool:
-	if screen in [Screen.PITS, Screen.REPLAY, Screen.CHALLENGE]:
+	if screen in POINTED:
 		return _pit_mouse(event)
 	var button := event as InputEventMouseButton
 	if screen != Screen.GARAGE or button == null or not button.pressed:
@@ -378,6 +384,8 @@ func _pit_mouse(event: InputEventMouse) -> bool:
 			selected = i
 			Audio.play("menu_move")
 			queue_redraw()
+			if screen == Screen.AVATAR:
+				return true  # No toque, o primeiro só mostra o rosto em tamanho grande.
 		if (
 			event is InputEventMouseButton
 			and event.pressed
@@ -390,8 +398,8 @@ func _pit_mouse(event: InputEventMouse) -> bool:
 
 
 func _move(dir: int) -> void:
-	if screen == Screen.REPLAY:
-		selected = ReplayView.step(selected, Vector2i(0, dir))
+	if screen in [Screen.REPLAY, Screen.AVATAR]:
+		_step(Vector2i(0, dir))
 		return
 	var count := 0
 	match screen:
@@ -407,6 +415,12 @@ func _move(dir: int) -> void:
 		queue_redraw()
 
 
+## Anda na grade de estados ou de rostos.
+func _step(dir: Vector2i) -> void:
+	var view: GDScript = AvatarView if screen == Screen.AVATAR else ReplayView
+	selected = view.step(selected, dir)
+
+
 func _confirm() -> void:
 	match screen:
 		Screen.SLOTS:
@@ -420,9 +434,9 @@ func _confirm() -> void:
 					_go_hub_or_region_end()
 			else:
 				_new_slot = selected
-				picker = CarPicker.new(1, Cars.DEFAULT_ID, Settings.manual_gearbox[0])
-				picker.owned = [Cars.DEFAULT_ID]
-				_go(Screen.CAR)
+				_open_avatars(Avatars.default_id())
+		Screen.AVATAR:
+			_choose_avatar(Avatars.all()[selected].id)
 		Screen.PITS:
 			match selected:
 				0:
@@ -431,6 +445,8 @@ func _confirm() -> void:
 					_open_garage()
 				PIT_DEALER:
 					_open_dealer()
+				PIT_AVATAR:
+					_open_avatars(Session.career.avatar)
 				PIT_RIVALS:
 					_go(Screen.RIVALS)
 					_from_pits = true
@@ -501,6 +517,24 @@ func _confirm_replay() -> void:
 		_back()
 
 
+func _open_avatars(current: String) -> void:
+	_go(Screen.AVATAR)
+	selected = Avatars.index_of(current)
+
+
+## Numa campanha nova segue para o carro; aberta pelos boxes, volta para eles.
+func _choose_avatar(id: String) -> void:
+	if Session.in_championship():
+		Avatars.choose(Session.career, Session.championship, id)
+		Session.career.save()
+		_back()
+		return
+	_new_avatar = id
+	picker = CarPicker.new(1, Cars.DEFAULT_ID, Settings.manual_gearbox[0])
+	picker.owned = [Cars.DEFAULT_ID]
+	_go(Screen.CAR)
+
+
 func _save_replay() -> void:
 	Session.last_result = {}
 	Session.tires_swapped = false
@@ -511,6 +545,10 @@ func _back() -> void:
 	match screen:
 		Screen.HUB:
 			_go(Screen.PITS)
+		Screen.AVATAR:
+			var playing := Session.in_championship()
+			_go(Screen.PITS if playing else Screen.SLOTS)
+			selected = PIT_AVATAR if playing else _new_slot
 		Screen.PODIUM, Screen.TRAVEL, Screen.CAMPAIGN_END, Screen.INTERVIEW, Screen.RIVALS:
 			_confirm()
 		Screen.REPLAY:
@@ -530,11 +568,10 @@ func _car_input(event: InputEvent) -> void:
 		"done":
 			Settings.manual_gearbox[0] = picker.manual
 			Settings.save()
-			Session.start_career(_new_slot, picker.car_id())
+			Session.start_career(_new_slot, picker.car_id(), _new_avatar)
 			_go(Screen.RIVALS)
 		"back":
-			_go(Screen.SLOTS)
-			selected = _new_slot
+			_open_avatars(_new_avatar)
 		_:
 			queue_redraw()
 
@@ -657,7 +694,12 @@ func _draw() -> void:
 	_content_offset = Display.center_offset(full, size)
 	match screen:
 		Screen.SLOTS:
-			_draw_slots(size)
+			SlotsView.draw(self, size, Session.championship, selected, slot_new_game)
+		Screen.AVATAR:
+			var paint := Color(String(Cars.get_car(Cars.DEFAULT_ID).color))
+			if Session.in_championship():
+				paint = Dealer.car_color(Session.career)
+			_pit_rects = AvatarView.draw(self, size, selected, paint, _time)
 		Screen.CAR:
 			picker.draw(self, size, "NOVO CAMPEONATO - ESCOLHA O CARRO")
 		Screen.PITS:
@@ -695,41 +737,6 @@ func _draw() -> void:
 		scene.draw_front(self, full)
 
 
-func _draw_slots(size: Vector2) -> void:
-	UiKit.logo(self, size.x / 2, 6, true)
-	UiKit.plate(self, Vector2(size.x / 2, 49), "CAMPEONATO", 16, UiKit.Sign.BLUE)
-	var champ := Session.championship
-	for i in CareerState.SLOT_COUNT:
-		var y := 68.0 + i * 37
-		var sel := i == selected
-		var rect := Rect2(34, y, size.x - 68, 30)
-		var kind := UiKit.Sign.YELLOW if sel else UiKit.Sign.GREEN
-		UiKit.board(self, rect, kind)
-		var ink := UiKit.ink_on(kind)
-		var save := CareerState.load_slot(i)
-		var tx := rect.position.x + 12
-		if save == null:
-			UiKit.label(
-				self, Vector2(tx, y + 19), Lang.t("SLOT %d  -  novo jogo") % (i + 1), 8, ink
-			)
-			continue
-		champ.adopt_route(save)
-		var region := Championship.label_of(champ.region(save.region_index))
-		var info := (
-			Lang.t("CAMPEÃO!")
-			if save.champion
-			else Lang.t("%s, corrida %d/4") % [region, mini(save.race_index + 1, 4)]
-		)
-		UiKit.label(self, Vector2(tx, y + 13), Lang.t("SLOT %d  %s") % [i + 1, info], 8, ink)
-		UiKit.label(self, Vector2(tx, y + 24), money(save.money), 8, ink)
-		if sel:
-			var action := "< NOVO JOGO >" if slot_new_game else "< CONTINUAR >"
-			UiKit.label(self, Vector2(rect.end.x - 12, y + 24), action, 8, ink, 1)
-	var back := Rect2(size.x / 2 - 50, 184, 100, 14)
-	UiKit.bar(self, back, "VOLTAR", selected == CareerState.SLOT_COUNT)
-	UiKit.hint(self, Vector2(size.x / 2, size.y - 6), "Salva sozinho a cada corrida")
-
-
 func _draw_hub(size: Vector2) -> void:
 	var c := Session.career
 	var champ := Session.championship
@@ -743,7 +750,9 @@ func _draw_hub(size: Vector2) -> void:
 	if Replay.active(c):
 		region_label = Lang.t("REPETIÇÃO")
 	PixelFont.draw_outlined(self, Vector2(6, 11), region_label, 8, UiKit.WHITE)
-	PixelFont.draw_outlined(self, Vector2(size.x - 6, 11), money(c.money), 8, UiKit.GOOD, 1)
+	PixelFont.draw_outlined(
+		self, Vector2(size.x - 6, 11), CarPicker.money(c.money), 8, UiKit.GOOD, 1
+	)
 	var dmg := Lang.t("DANO %d%%") % roundi(c.damage * 100)
 	PixelFont.draw_outlined(self, Vector2(size.x - 6, 22), dmg, 8, _damage_color(), 1)
 	var left := floorf((size.x - 304.0) / 2.0)
@@ -788,7 +797,8 @@ func _draw_hub(size: Vector2) -> void:
 	var joint := Lang.t(" e ")
 	var words := Weather.display_name(weather).split(joint)
 	var mixed := words.size() > 1
-	_info_box(
+	MenuBackdrop.info_box(
+		self,
 		Rect2(left + 116, 171, 90, 30),
 		words[0] if mixed else "CLIMA",
 		"w_" + weather,
@@ -797,7 +807,9 @@ func _draw_hub(size: Vector2) -> void:
 	var rain := Session.uses_rain_tires()
 	var tire_icon := "wet_tires" if rain else "dry_tires"
 	var tire_title := "PNEUS" if Session.tires_swapped else "PNEUS AUTO"
-	_info_box(Rect2(left + 210, 171, 94, 30), tire_title, tire_icon, "CHUVA" if rain else "SECO")
+	MenuBackdrop.info_box(
+		self, Rect2(left + 210, 171, 94, 30), tire_title, tire_icon, "CHUVA" if rain else "SECO"
+	)
 	var hint := "START / ENTER: correr   ESC: voltar aos boxes"
 	UiKit.hint(self, Vector2(size.x / 2, size.y - 6), hint)
 
@@ -809,7 +821,7 @@ func _draw_pits(size: Vector2) -> void:
 	var c := Session.career
 	var region := Session.current_region()
 	MenuBackdrop.title(self, "BOXES")
-	UiKit.money_sign(self, size.x - 9, 7, money(c.money))
+	UiKit.money_sign(self, size.x - 9, 7, CarPicker.money(c.money))
 	var bar_x := size.x - PIT_BAR.x - 12
 	var board := Rect2(9, 38, bar_x - 9 - 14, 84)
 	var middle := board.get_center().x
@@ -839,6 +851,7 @@ func _draw_pits(size: Vector2) -> void:
 		var y := 101.0 + i * 12
 		UiKit.label(self, Vector2(board.position.x + 10, y), rows[i][0], 8, UiKit.MIST)
 		UiKit.label(self, Vector2(board.end.x - 10, y), rows[i][1], 8, TEXT, 1)
+	AvatarView.portrait(self, middle, 125, c.avatar)
 	CarSprite.draw(
 		self, middle, 196, 1.1, Dealer.car_color(c), 0.0, false, -1.0, Cars.model_of(c.car_id)
 	)
@@ -852,14 +865,6 @@ func _draw_pits(size: Vector2) -> void:
 		UiKit.bar(self, rect, PIT_OPTIONS[i], i == selected, true, PIT_ARROWS[i])
 	var hint := "↑↓ escolhe   ENTER confirma"
 	UiKit.hint(self, Vector2(size.x / 2, size.y - 6), hint)
-
-
-## Caixa com título, ícone 24x24 e legenda.
-func _info_box(rect: Rect2, title: String, icon_id: String, caption: String) -> void:
-	UiKit.board(self, rect)
-	UiKit.icon(self, icon_id, rect.position + Vector2(5, 3))
-	UiKit.label(self, rect.position + Vector2(32, 13), title, 8, UiKit.MIST)
-	UiKit.label(self, rect.position + Vector2(32, 24), caption, 8, TEXT)
 
 
 ## Panorama da região: céu e serras da paleta do tema e do clima previsto,
@@ -977,10 +982,6 @@ func _draw_map_backdrop(full: Vector2) -> void:
 
 
 # --- Utilidades -------------------------------------------------------------
-
-
-static func money(value: int) -> String:
-	return CarPicker.money(value)
 
 
 func _damage_color() -> Color:
