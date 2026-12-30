@@ -332,7 +332,8 @@ func _options_change_by(d: int) -> void:
 		5:
 			Settings.rumble = not Settings.rumble
 		6:
-			Settings.fullscreen = not Settings.fullscreen
+			if not Settings.always_fullscreen():
+				Settings.fullscreen = not Settings.fullscreen
 		7:
 			Settings.screen_fx = wrapi(Settings.screen_fx + d, 0, ScreenFx.NAMES.size())
 		8:
@@ -488,7 +489,7 @@ func _draw_options(size: Vector2) -> void:
 		["Câmbio J1", "MANUAL" if Settings.manual_gearbox[0] else "AUTOMÁTICO"],
 		["Câmbio J2", "MANUAL" if Settings.manual_gearbox[1] else "AUTOMÁTICO"],
 		["Vibração", "LIGADA" if Settings.rumble else "DESLIGADA"],
-		["Tela cheia", "SIM" if Settings.fullscreen else "NÃO"],
+		["Tela cheia", _fullscreen_label()],
 		["Efeitos de tela", ScreenFx.NAMES[Settings.screen_fx]],
 		["Formato de tela", Display.NAMES[Settings.screen_format]],
 		["Definição", "ALTA" if Settings.high_detail else "CLÁSSICA"],
@@ -497,6 +498,12 @@ func _draw_options(size: Vector2) -> void:
 		["VOLTAR"],
 	]
 	_draw_rows(size, rows, 38, "OPÇÕES")
+
+
+func _fullscreen_label() -> String:
+	if Settings.always_fullscreen():
+		return "SEMPRE"
+	return "SIM" if Settings.fullscreen else "NÃO"
 
 
 func _draw_controls(size: Vector2) -> void:

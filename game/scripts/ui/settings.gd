@@ -120,11 +120,21 @@ func apply() -> void:
 	Display.set_mode(screen_format)
 	if DisplayServer.get_name() == "headless":
 		return
-	var mode := (
-		DisplayServer.WINDOW_MODE_FULLSCREEN if fullscreen else DisplayServer.WINDOW_MODE_WINDOWED
-	)
+	var mode := window_mode(fullscreen, always_fullscreen())
 	if DisplayServer.window_get_mode() != mode:
 		DisplayServer.window_set_mode(mode)
+
+
+## No app de Android a tela cheia não é opção: sem ela o sistema mostra os
+## botões dele ao lado do jogo, e um toque fora do lugar sai da corrida.
+static func always_fullscreen() -> bool:
+	return OS.has_feature("android")
+
+
+static func window_mode(wanted: bool, always: bool) -> DisplayServer.WindowMode:
+	if wanted or always:
+		return DisplayServer.WINDOW_MODE_FULLSCREEN
+	return DisplayServer.WINDOW_MODE_WINDOWED
 
 
 func gearbox_mode(player: int) -> Gearbox.Mode:

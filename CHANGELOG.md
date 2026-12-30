@@ -123,6 +123,8 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 - Opções > Efeitos de tela ganha os modos **16 BITS** e **16 BITS + CRT**: a imagem final fica limitada às 512 cores de um console de 16 bits (8 níveis por canal, com os degraus não lineares do hardware), como as paletas de 9 bits estudadas na referência. As cores do jogo continuam originais; só a saída é reduzida.
 
 ### Alterado
+- Botões de toque maiores na corrida com a tela deitada: o direcional, o ACEL, o FREIO e o NITRO crescem 60%, aceitam toques mais longe do centro e ficam afastados das bordas de lado e da câmera do aparelho. Nos menus eles crescem até onde a lista deixa.
+- A versão Web da develop é publicada no GitHub Pages a cada merge, se o Pages estiver ligado no repositório.
 - Android: o jogo fica sempre com a tela deitada, mesmo com o aparelho em pé, e aceita os dois lados. O app também passou a se declarar como jogo (estava como "acessibilidade"), o que mantém a tela deitada em tablets e dobráveis com Android 16. A versão web não muda.
 - Carro novo não herda o dano do antigo: ao comprar, o custo de reparo começa em zero. Cada carro passa a guardar o próprio dano, então voltar ao antigo traz de volta o que faltava consertar nele.
 - O ícone da mudança de clima ou horário fica 6,4 segundos na tela (eram 3,2).
@@ -171,6 +173,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 - Volante e inclinação do carro levam ~0,53 s (32 quadros) para ir do centro ao fim e para voltar, como na referência (antes ~0,33 s).
 
 ### Corrigido
+- No Android o jogo desligava a tela cheia ao abrir, porque a opção "Tela cheia" começa em NÃO, e os botões do sistema ficavam ao lado dos controles: um toque fora do lugar abria a lista de apps ou o assistente. Agora o app fica sempre em tela cheia e a opção mostra SEMPRE.
 - Faixas marrons não aparecem mais no horizonte, dos lados do morro ou da avenida, ao se aproximar de um túnel (Santos, Porto Alegre, Petrópolis, Recife e outras): a sombra de dentro do túnel cobria o chão de um lado ao outro da tela. Vista de fora, a lateral agora é o chão normal da pista.
 - Carros retardatários voltam a ter colisão: quem estava com uma ou mais voltas de diferença era atravessado, porque a batida comparava a distância total da corrida e não o lugar na pista. Os rivais também passam a desviar deles. Código em `Racer.gap_to`.
 - As calçadas das ruas de cidade não piscam mais em marrom quando há um túnel ao longe (Rio de Janeiro, Santos e outras): a luz do túnel era aplicada às calçadas de fora dele.

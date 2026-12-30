@@ -2,6 +2,7 @@ extends TestCase
 ## Tela responsiva: resolução interna por janela e controles de toque.
 
 const DisplayScript := preload("res://scripts/ui/display.gd")
+const TouchScript := preload("res://scripts/ui/touch_controls.gd")
 const RaceScene := preload("res://scripts/race/race_scene.gd")
 
 
@@ -39,7 +40,7 @@ func test_corrida_em_pe_deixa_espaco_para_os_controles() -> void:
 
 
 func test_botoes_de_toque_cabem_na_tela_e_nao_se_sobrepoem() -> void:
-	var touch: Node = load("res://scripts/ui/touch_controls.gd").new()
+	var touch: Node = TouchScript.new()
 	for screen in [Vector2(320, 224), Vector2(600, 270), Vector2(360, 792), Vector2(640, 270)]:
 		for racing in [false, true]:
 			touch.race_rect = Rect2(0, 86, 360, 272) if screen.y > screen.x else Rect2()
@@ -62,6 +63,40 @@ func test_botoes_de_toque_cabem_na_tela_e_nao_se_sobrepoem() -> void:
 				for id in ids:
 					assert_true(touch.buttons[id].pos.y > 358, "%s em cima da estrada" % id)
 	touch.free()
+
+
+func test_botoes_da_corrida_sao_grandes_e_longe_das_bordas() -> void:
+	var touch: Node = TouchScript.new()
+	for insets in [Vector2.ZERO, Vector2(25, 0), Vector2(0, 25)]:
+		touch.insets = insets
+		for screen in [Vector2(480, 270), Vector2(600, 270), Vector2(640, 272)]:
+			touch.layout(screen, true)
+			# O direcional tem mais de um décimo da altura da tela de raio.
+			assert_true(touch.buttons.left.r > screen.y * 0.1, "direcional em %s" % screen)
+			var free := Rect2(insets.x, 0, screen.x - insets.x - insets.y, screen.y - 28)
+			for id in touch.buttons:
+				var b: Dictionary = touch.buttons[id]
+				assert_true(b.pos.x - b.r >= free.position.x + 13, "%s à esquerda" % id)
+				assert_true(b.pos.x + b.r <= free.end.x - 13, "%s à direita" % id)
+				assert_true(b.pos.y + b.r <= free.end.y, "%s embaixo" % id)
+	touch.free()
+
+
+func test_area_da_camera_vira_margem_do_jogo() -> void:
+	# 2400x1080 mostra 600x270 ampliado 4 vezes; câmera de 100 px à esquerda.
+	var safe := Rect2i(100, 0, 2300, 1080)
+	assert_eq(DisplayScript.insets_for(2400, safe, 600, 4), Vector2(25, 0))
+	# A faixa preta já cobre a câmera.
+	assert_eq(DisplayScript.insets_for(2800, Rect2i(100, 0, 2700, 1080), 640, 4), Vector2.ZERO)
+	assert_eq(DisplayScript.insets_for(2400, Rect2i(), 600, 4), Vector2.ZERO)
+
+
+func test_android_fica_sempre_em_tela_cheia() -> void:
+	# A opção salva começa desligada e não pode tirar a tela cheia do celular.
+	var settings: GDScript = load("res://scripts/ui/settings.gd")
+	assert_eq(settings.window_mode(false, true), DisplayServer.WINDOW_MODE_FULLSCREEN)
+	assert_eq(settings.window_mode(false, false), DisplayServer.WINDOW_MODE_WINDOWED)
+	assert_eq(settings.window_mode(true, false), DisplayServer.WINDOW_MODE_FULLSCREEN)
 
 
 func test_celular_fica_sempre_deitado() -> void:

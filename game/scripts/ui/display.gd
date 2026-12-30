@@ -58,6 +58,24 @@ static func zoom_for(window: Vector2i, content: Vector2i) -> int:
 	return maxi(1, mini(window.x / content.x, window.y / content.y))
 
 
+## Pixels internos tapados pela câmera ou pelos cantos da tela à esquerda (x) e
+## à direita (y). Só o Android informa.
+func side_insets() -> Vector2:
+	if not OS.has_feature("android"):
+		return Vector2.ZERO
+	return insets_for(get_window().size.x, DisplayServer.get_display_safe_area(), size.x, zoom)
+
+
+## Parte de [param safe] (área livre, em pixels da janela) que falta de cada
+## lado do jogo, descontadas as faixas pretas.
+static func insets_for(window_w: int, safe: Rect2i, content_w: int, p_zoom: int) -> Vector2:
+	if safe.size.x <= 0:
+		return Vector2.ZERO
+	var bar := (window_w - content_w * p_zoom) / 2.0
+	var cut := Vector2(safe.position.x, window_w - safe.end.x)
+	return ((cut - Vector2(bar, bar)) / p_zoom).max(Vector2.ZERO)
+
+
 ## Fator do [PixelDetail] para a corrida nesta janela.
 func race_detail() -> int:
 	return PixelDetail.for_zoom(zoom) if high_detail else 1
