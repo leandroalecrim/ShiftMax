@@ -5,6 +5,9 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 ## [Não lançado]
 
 ### Adicionado
+- Seta do vento no ícone da ventania: quando começa a ventar no meio da corrida, uma seta pequena no canto do ícone aponta para onde o vento sopra, vista de quem dirige, e gira com as curvas.
+- Cores únicas para os rivais: os 115 pilotos têm cada um a sua, e numa mesma corrida nenhum carro se confunde com outro, nem com o do jogador.
+- Objetos ligados a cada cidade no lugar das jangadas, canoas e barcos que ficavam no seco na beira da pista: sacas de cacau em Ilhéus, barraca de frutas em Porto Seguro, garrafas de areia colorida em Canoa Quebrada, caranguejo gigante em Fortaleza, rede na lagoa em Jericoacoara, tambores de carimbó em Salinópolis, cascata em Capitólio, cata-vento e montes de sal em Arraial do Cabo, tonéis de cachaça em Paraty e pranchas de surfe em Florianópolis. Em Manacapuru, fardos de juta. Arte em `tools/art/typical_coast.py`.
 - Escolha do pneu dentro da oficina: a opção PNEUS saiu dos boxes e virou uma gaveta do armário, logo abaixo do reparo. Confirmar, ou esquerda/direita, troca entre seco e chuva, de graça e só para a próxima corrida; o pneu montado aparece na talha e a mecânica diz a chance de o tempo mudar. O automático continua.
 - Oficina com cara de oficina: o carro do jogador aparece inteiro num elevador, a peça escolhida desce pendurada numa talha e a lista virou um armário de ferramentas, com uma gaveta por serviço. O lugar da peça fica marcado no carro. Uma mecânica explica cada serviço num balão, avisa quando o dinheiro não dá e trabalha no carro depois da compra, com faíscas ou névoa de tinta. Carro muito batido solta fumaça. A navegação e os preços não mudam. Código em `Workshop` e `GarageView`; arte em `tools/art/make_workshop.py`.
 - Menu de carros com cara de concessionária: um salão com vitrine para a rua ao entardecer, bandeirinhas e piso encerado. O carro escolhido gira inteiro num palco, em tamanho grande; o anterior e o próximo esperam junto ao vidro, com o preço no teto, e um vendedor apresenta cada um num balão (e avisa quando o dinheiro não dá). A ficha técnica fica ao lado da etiqueta de preço. Vale para CARROS nos boxes, para o novo campeonato e para a corrida rápida. Código em `Showroom` e `CarPicker`; arte em `tools/art/make_dealer.py`.
@@ -107,6 +110,9 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 - Opções > Efeitos de tela ganha os modos **16 BITS** e **16 BITS + CRT**: a imagem final fica limitada às 512 cores de um console de 16 bits (8 níveis por canal, com os degraus não lineares do hardware), como as paletas de 9 bits estudadas na referência. As cores do jogo continuam originais; só a saída é reduzida.
 
 ### Alterado
+- Carro novo não herda o dano do antigo: ao comprar, o custo de reparo começa em zero. Cada carro passa a guardar o próprio dano, então voltar ao antigo traz de volta o que faltava consertar nele.
+- O ícone da mudança de clima ou horário fica 6,4 segundos na tela (eram 3,2).
+- A saudação da festa do pódio ("É samba no Rio!") aparece no idioma escolhido, em inglês e espanhol, nos 16 estados. Antes ficava em português.
 - Menu principal e tela de título sem o texto "16 ESTADOS   64 CORRIDAS" na placa do logotipo.
 - Bueiros 20% menores: os da rua (aberto e fechado), as bocas de lobo e os tampões da calçada. A área que pega a roda, o galho de aviso e o jorro do alagamento acompanham.
 - Obstáculos destruídos não voltam mais nas voltas seguintes: o galho, o sofá e o cavalete de obra agora se despedaçam na batida e somem até o fim da corrida, como já acontecia com o cone, o caixote e o pneu. Vale para quem bater, jogador ou rival, e a pista volta inteira na corrida seguinte.

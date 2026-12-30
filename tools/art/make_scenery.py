@@ -42,7 +42,7 @@ SIZES = {  # tamanhos de SceneryCatalog.TYPES (largura, altura); os bichos têm 
     "power_pole": (1100, 2600),
     "coconut": (1200, 2500), "mandacaru": (760, 1300), "carnauba": (900, 2000),
     "house_blue": (1300, 1250), "house_yellow": (1300, 1250), "house_pink": (1300, 1250),
-    "raft": (1500, 1500), "parasol": (800, 760), "dune": (2200, 620),
+    "parasol": (800, 760), "dune": (2200, 620),
     "party_flags": (1700, 1300), "red_rock": (900, 700),
     "donkey": (860, 760), "sign_animal": (460, 860), "sign_rocks": (460, 860),
     "anteater": (1200, 620),
@@ -55,7 +55,7 @@ SIZES = {  # tamanhos de SceneryCatalog.TYPES (largura, altura); os bichos têm 
     "house_white": (1300, 1250), "maned_wolf": (900, 950),
     "araucaria": (1500, 2400), "chalet": (1600, 1600), "hydrangea": (1000, 560), "coffee_bush": (760, 680),
     "container_red": (1700, 760), "container_blue": (1700, 760), "harbor_crane": (2000, 2900),
-    "fishing_boat": (1600, 1200), "kiosk": (1400, 1100), "lantern": (300, 1200), "granite_rock": (1100, 760),
+    "kiosk": (1400, 1100), "lantern": (300, 1200), "granite_rock": (1100, 760),
     "coati": (800, 760), "apple_tree": (1200, 1400), "balloon": (1700, 2600),
     "tall_mill": (2000, 2500), "hereford": (1300, 900), "basalt_rock": (1300, 1000), "topiary": (900, 1000),
     "christmas_tree": (1100, 1900), "flower_bed": (1300, 420),
@@ -594,24 +594,6 @@ def _northeast(c, kind, w, h):
             for y in range(int(y0) + 4, int(y1) - 3, 4):
                 c.rect(x0 + 2, y, x0 + 7, y, wood[3])
                 c.rect(x0 + 11, y, x0 + 16, y, wood[3])
-    elif kind == "raft":
-        # Jangada encalhada, com a vela aberta.
-        wood, sail = ramp(hexc("9a6a3c")), ramp(hexc("f4ead2"))
-        c.line(m + 6, 2, m + 2, h - 14, wood[3], 3)
-        for y in range(4, h - 22):
-            t = (y - 4) / (h - 26)
-            left = m + 4 - (w * 0.52) * t ** 0.8
-            right = m + 4 - 3 * t
-            for x in range(int(left), int(right)):
-                u = (x - left) / max(1, right - left)
-                c.set(x, y, sail[1 if u < 0.4 else 2 if u < 0.8 else 3])
-            if 0.42 < t < 0.6:
-                c.rect(left, y, right - 1, y, hexc("e2703a") if t < 0.51 else hexc("2f86b4"))
-        for k in range(4):
-            y = h - 13 + k * 3
-            c.rect(3 + k * 2, y, w - 4 - k * 2, y + 2, wood[1 + k % 3])
-        c.rect(3, h - 13, w - 4, h - 13, wood[0])
-        c.rect(w * 0.7, h - 22, w * 0.7 + 14, h - 14, wood[2])
     elif kind == "parasol":
         pole = ramp(hexc("d8d2c4"))
         c.rect(m - 1, h * 0.3, m + 1, h - 1, pole[2])
@@ -1159,24 +1141,6 @@ def _southeast(c, kind, w, h):
             c.rect(w * x, h * 0.35, w * x, h * 0.52, dark[2])
         c.rect(w * 0.66, h * 0.52, w * 0.9, h * 0.6, hexc("2f6ab0"))
         c.rect(w * 0.66, h * 0.52, w * 0.9, h * 0.53, hexc("6a9ad0"))
-    elif kind == "fishing_boat":
-        # Barco de madeira pintada, no seco, apoiado em calços.
-        hull, white = ramp(hexc("2f8ac8")), ramp(hexc("f4f0e6"))
-        c.poly([(0, h * 0.5), (w, h * 0.44), (w * 0.88, h * 0.9), (w * 0.12, h * 0.9)], hull[2])
-        c.poly([(w * 0.1, h * 0.76), (w * 0.93, h * 0.74), (w * 0.88, h * 0.9), (w * 0.12, h * 0.9)], hull[3])
-        c.poly([(0, h * 0.5), (w, h * 0.44), (w * 0.98, h * 0.53), (w * 0.03, h * 0.59)], ramp(hexc("e2483c"))[2])
-        c.line(0, h * 0.5, w - 1, h * 0.44, white[0], 2)
-        c.rect(w * 0.24, h * 0.2, w * 0.58, h * 0.48, white[2])
-        c.rect(w * 0.54, h * 0.2, w * 0.58, h * 0.48, white[3])
-        c.rect(w * 0.2, h * 0.15, w * 0.62, h * 0.2, ramp(hexc("f0c040"))[2])
-        for x in (0.28, 0.42):
-            c.rect(w * x, h * 0.26, w * x + 12, h * 0.38, hexc("3a5a70"))
-            c.rect(w * x, h * 0.26, w * x + 4, h * 0.3, hexc("8ab4c8"))
-        c.rect(w * 0.72, 2, w * 0.73, h * 0.46, ramp(hexc("8a623a"))[2])
-        c.line(w * 0.73, h * 0.04, w * 0.98, h * 0.44, white[4], 1)
-        c.line(w * 0.72, h * 0.04, w * 0.4, h * 0.16, white[4], 1)
-        for x in (0.24, 0.7):
-            c.rect(w * x, h * 0.88, w * x + 10, h - 1, ramp(hexc("7a5234"))[2])
     elif kind == "kiosk":
         # Quiosque de calçadão: toldo listrado, balcão e cocos.
         wood = ramp(hexc("c88a4a"))

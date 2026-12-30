@@ -2,12 +2,13 @@ class_name Dealer
 extends RefCounted
 ## Concessionária e pintura do campeonato: só o carro inicial vem liberado;
 ## os outros são comprados com o dinheiro dos prêmios e ficam na garagem da
-## carreira. Cada carro guarda a sua pintura.
+## carreira. Cada carro guarda a sua pintura e o seu dano.
 
 
 ## Passa a usar o carro [param id], comprando-o com o dinheiro da carreira
 ## [param career] se ainda não for dele. Devolve false se não houver dinheiro
-## (ou o carro não existir).
+## (ou o carro não existir). O carro novo vem sem dano, então sem nada a
+## reparar; o que sai de uso fica na garagem com o dano que tinha.
 static func take_car(career: CareerState, id: String) -> bool:
 	if not id in Cars.ids():
 		return false
@@ -17,6 +18,10 @@ static func take_car(career: CareerState, id: String) -> bool:
 			return false
 		career.money -= price
 		career.owned_cars.append(id)
+	if id != career.car_id:
+		career.parked_damage[career.car_id] = career.damage
+		career.damage = float(career.parked_damage.get(id, 0.0))
+		career.parked_damage.erase(id)
 	career.car_id = id
 	return true
 

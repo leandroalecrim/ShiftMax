@@ -11,6 +11,7 @@ import landmarks_northeast
 import landmarks_south
 import scenery_pen
 import typical_bahia
+import typical_coast
 import typical_flora
 import typical_midwest
 import typical_north
@@ -22,8 +23,9 @@ MODULES = (typical_northeast, typical_north, typical_midwest, typical_southeast,
 STATES = {"ba": typical_bahia.SIZES}  # estado (ou "flora") -> {tipo: tamanho}
 for _module in MODULES:
     STATES.update(_module.SIZES)
-# Marcos: o que aparece uma vez por volta (veja `landmarks` em championship.json).
-LANDMARKS = (landmarks_northeast, landmarks_center_north, landmarks_south)
+# Marcos, o que aparece uma vez por volta (veja `landmarks` em championship.json),
+# e os objetos do litoral: módulos com vários estados, somados aos de cima.
+LANDMARKS = (landmarks_northeast, landmarks_center_north, landmarks_south, typical_coast)
 _OF_LANDMARK = {}  # tipo -> módulo que desenha
 for _module in LANDMARKS:
     for _state, _sizes in _module.SIZES.items():

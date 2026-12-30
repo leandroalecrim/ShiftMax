@@ -376,7 +376,7 @@ func _update_sky(delta: float) -> void:
 		if Audio.current_song != _next_song:
 			Audio.fade_to_music(_next_song, MUSIC_FADE)
 		for view in views:
-			view.sky_notice.announce(sky.icons())
+			view.sky_notice.announce(sky.icons(), sky.ends_windy())
 
 
 ## A água das ruas sobe com as voltas do jogador mais adiantado.

@@ -82,15 +82,31 @@ func test_rivals_far_from_players_keep_their_color() -> void:
 		i += 1
 
 
-func test_replaced_rivals_do_not_repeat_spare_colors() -> void:
-	var colors := [Cars.color_of("brasa"), Cars.color_of("faisca")]
-	var race := _race(colors)
-	var seen := {}
-	var data := Rivals.national()
-	for hex in data.spare_colors:
-		seen[Color(str(hex))] = 0
+## Todos os carros da corrida, jogadores incluídos, têm cores que não se confundem.
+func _check_unique(race: Race, label: String) -> void:
+	var seen: Array[Color] = []
 	for r in race.racers:
-		if not r.is_player and seen.has(r.color):
-			seen[r.color] += 1
-	for c in seen:
-		assert_true(seen[c] <= 1, "cor reserva %s repetida" % c.to_html(false))
+		assert_true(
+			not RivalColors.is_too_close(r.color, seen),
+			"%s: a cor de %s (%s) se repete" % [label, r.name, r.color.to_html(false)]
+		)
+		seen.append(r.color)
+
+
+func test_every_car_in_a_race_has_its_own_color() -> void:
+	for state: String in [""] + Rivals.states().states.keys():
+		for id in Paints.ids():
+			_check_unique(_race([Paints.color_of(id, Cars.DEFAULT_ID)], state), state + " " + id)
+		for id in Cars.ids():
+			_check_unique(_race([Cars.color_of(id)], state), state + " " + id)
+	_check_unique(_race([Cars.color_of("brasa"), Cars.color_of("faisca")]), "dois jogadores")
+
+
+func test_no_color_is_used_by_two_pilots_in_the_whole_game() -> void:
+	var owner := {}
+	var pilots: Array = Rivals.national().rivals.duplicate()
+	for state: String in Rivals.states().states:
+		pilots.append_array(Rivals.locals(state))
+	for p: Dictionary in pilots:
+		assert_true(not owner.has(p.color), "%s e %s" % [p.name, owner.get(p.color, "")])
+		owner[p.color] = p.name

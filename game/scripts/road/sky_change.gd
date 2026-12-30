@@ -208,6 +208,11 @@ func has_wind() -> bool:
 	return _winds(from_weather) > 0.0 or _winds(to_weather) > 0.0
 
 
+## Venta depois da mudança.
+func ends_windy() -> bool:
+	return _winds(to_weather) > 0.0
+
+
 ## Força do vento agora (0 a 1).
 func wind() -> float:
 	return lerpf(_winds(from_weather), _winds(to_weather), blend())
