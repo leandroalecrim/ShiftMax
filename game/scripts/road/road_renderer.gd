@@ -108,9 +108,11 @@ var _frame_scale_y := 112.0
 var _frame_pitch := 0.0
 var _frame_camera_y := CAMERA_HEIGHT
 
-## Triângulos do chão do quadro, enviados de uma vez (veja [method flush_ground]).
+## Quadriláteros do chão do quadro (quatro pontos cada), enviados de uma vez (veja
+## [method flush_ground]). Os índices são sempre os mesmos e só crescem.
 var _ground_points := PackedVector2Array()
 var _ground_colors := PackedColorArray()
+var _ground_indices := PackedInt32Array()
 var _ground_count := 0
 var _cars_by_segment := {}
 var _backdrop := Backdrop.new()
@@ -402,6 +404,7 @@ func _project() -> void:
 	frame_scale_x = _frame_scale_y * BASE_ASPECT
 	_aim_camera()
 	var camera_y := _frame_camera_y
+	var horizon := _frame_horizon + _frame_pitch
 	# O segmento da frente é o mesmo de trás do seguinte: projeta cada borda uma vez.
 	var p1 := {}
 	for n in draw_distance:
@@ -411,9 +414,17 @@ func _project() -> void:
 		var z1: float = seg.index * Track.SEGMENT_LENGTH
 		if n == 0 or seg.index == 0:
 			p1 = _project_point(_camera_x - x, seg.y1, z1, camera_y, cam_z)
-		var p2 := _project_point(
-			_camera_x - x - dx, seg.y2, z1 + Track.SEGMENT_LENGTH, camera_y, cam_z
-		)
+		# O mesmo de _project_point, sem o custo da chamada (200 por quadro).
+		var depth := z1 + Track.SEGMENT_LENGTH - cam_z
+		var scale := camera_depth / maxf(depth, 0.001)
+		var y2: float = seg.y2
+		var p2 := {
+			"x": roundf(_frame_half_w - scale * (_camera_x - x - dx) * frame_scale_x),
+			"y": roundf(horizon - scale * (y2 - camera_y) * _frame_scale_y),
+			"w": roundf(scale * Track.ROAD_WIDTH * frame_scale_x),
+			"scale": scale,
+			"depth": depth,
+		}
 		x += dx
 		dx += seg.curve
 
@@ -489,6 +500,8 @@ func _draw() -> void:
 	Tint.night = night_level
 	for i in range(projected.size() - 1, 0, -1):
 		var seg: Dictionary = projected[i].seg
+		if not _stands(seg):
+			continue
 		var light := RoadWorks.lamp_light(seg) * night_level
 		Tint.amount = maxf(fog_amount(i), sprite_dim) * shade_left(light)
 		if seg.has("works"):
@@ -723,13 +736,17 @@ func strip(
 ) -> void:
 	var p1: Dictionary = item.p1
 	var p2: Dictionary = item.p2
-	_quad(
-		p1.x + p1.w * (x + from),
-		p1.y,
-		p1.x + p1.w * (x + to),
-		p2.x + p2.w * (x + far_to),
-		p2.y,
-		p2.x + p2.w * (x + far_from),
+	var x1: float = p1.x
+	var y1: float = p1.y
+	var w1: float = p1.w
+	var x2: float = p2.x
+	var y2: float = p2.y
+	var w2: float = p2.w
+	quad_points(
+		Vector2(x1 + w1 * (x + from), y1),
+		Vector2(x1 + w1 * (x + to), y1),
+		Vector2(x2 + w2 * (x + far_to), y2),
+		Vector2(x2 + w2 * (x + far_from), y2),
 		color
 	)
 
@@ -770,23 +787,33 @@ func _quad(bl: float, y1: float, br: float, tr: float, y2: float, tl: float, col
 ## Junta um quadrilátero qualquer ao chão, com os cantos em volta dele.
 func quad_points(a: Vector2, b: Vector2, c: Vector2, d: Vector2, color: Color) -> void:
 	var i := _ground_count
-	_ground_count += 6
+	_ground_count += 4
 	if _ground_points.size() < _ground_count:
-		_ground_points.resize(_ground_count * 2)
-		_ground_colors.resize(_ground_count * 2)
+		_grow_ground()
 	_ground_points[i] = a
 	_ground_points[i + 1] = b
 	_ground_points[i + 2] = c
-	_ground_points[i + 3] = a
-	_ground_points[i + 4] = c
-	_ground_points[i + 5] = d
-	for k in 6:
-		_ground_colors[i + k] = color
+	_ground_points[i + 3] = d
+	_ground_colors[i] = color
+	_ground_colors[i + 1] = color
+	_ground_colors[i + 2] = color
+	_ground_colors[i + 3] = color
+
+
+func _grow_ground() -> void:
+	var from := _ground_points.size()
+	var size := maxi(_ground_count * 2, 1024)
+	_ground_points.resize(size)
+	_ground_colors.resize(size)
+	for k in range(from, size, 4):
+		_ground_indices.append_array([k, k + 1, k + 2, k, k + 2, k + 3])
 
 
 ## Retângulo do chão (veja [method _quad]).
 func _rect(x: float, y: float, w: float, h: float, color: Color) -> void:
-	_quad(x, y + h, x + w, x + w, y, x, color)
+	var right := x + w
+	var low := y + h
+	quad_points(Vector2(x, low), Vector2(right, low), Vector2(right, y), Vector2(x, y), color)
 
 
 ## Desenha de uma vez os triângulos juntados por [method _quad], na ordem em
@@ -796,7 +823,7 @@ func flush_ground() -> void:
 		return
 	RenderingServer.canvas_item_add_triangle_array(
 		get_canvas_item(),
-		PackedInt32Array(),
+		_ground_indices.slice(0, _ground_count / 4 * 6),
 		_ground_points.slice(0, _ground_count),
 		_ground_colors.slice(0, _ground_count)
 	)
@@ -806,6 +833,11 @@ func flush_ground() -> void:
 ## Textura dos lados da pista.
 func _verge() -> String:
 	return "grass" if grass_detail else "dirt" if dirt_detail else "soft"
+
+
+## O segmento tem algo em pé, para desenhar depois do chão? A maioria não tem.
+func _stands(seg: Dictionary) -> bool:
+	return _has_sprites(seg) or seg.has("works") or seg.has("pigeons") or seg.has("rescue")
 
 
 ## O segmento tem algo desenhado com imagem, que precisa vir depois do que está
@@ -877,32 +909,46 @@ func _draw_bonus(item: Dictionary, bonus: Dictionary, px_per_unit: float) -> voi
 func _draw_wires(size: Vector2) -> void:
 	if _track == null or _track.pole_sides.is_empty():
 		return
-	for side: float in _track.pole_sides:
-		for spread: float in PowerLine.WIRE_SPREAD:
-			var x := side * PowerLine.POLE_OFFSET + spread
-			var points := PackedVector2Array()
-			var colors := PackedColorArray()
-			for i in range(1, projected.size()):
-				var item := projected[i]
-				var p1: Dictionary = item.p1
-				if p1.depth <= camera_depth:
-					continue
-				if RoadWorks.is_tunnel(item.seg):
-					break  # Os fios passam por cima do morro.
-				if not item.seg.has("wire"):  # A rede para aqui e volta adiante.
-					if points.size() > 1:
-						draw_polyline_colors(points, colors, PixelDetail.factor)
-					points.clear()
-					colors.clear()
-					continue
-				var alpha := 0.8 * (1.0 - maxf(fog_amount(i), sprite_dim * 0.5))
-				var k: float = p1.scale * _scale_y(size) * BASE_ASPECT
-				var at := Vector2(p1.x + p1.w * x, p1.y - k * float(item.seg.wire))
-				if alpha < 0.08 or at.y > item.clip:
-					break
-				points.append(at)
-				colors.append(Color(WIRE_COLOR, alpha))
-			if points.size() > 1:
+	var px_scale := _scale_y(size) * BASE_ASPECT
+	# Cada trecho seguido de rede: [x, y, meia largura] e a opacidade dos pontos.
+	var runs: Array[Array] = []
+	var spots := PackedVector3Array()
+	var alphas := PackedFloat32Array()
+	for i in range(1, projected.size()):
+		var item := projected[i]
+		var p1: Dictionary = item.p1
+		if p1.depth <= camera_depth:
+			continue
+		var seg: Dictionary = item.seg
+		if RoadWorks.is_tunnel(seg):
+			break  # Os fios passam por cima do morro.
+		if not seg.has("wire"):  # A rede para aqui e volta adiante.
+			if not spots.is_empty():
+				runs.append([spots, alphas])
+				spots = PackedVector3Array()
+				alphas = PackedFloat32Array()
+			continue
+		var alpha := 0.8 * (1.0 - maxf(fog_amount(i), sprite_dim * 0.5))
+		var y: float = p1.y - p1.scale * px_scale * float(seg.wire)
+		if alpha < 0.08 or y > item.clip:
+			break  # A altura é a mesma para todos os fios.
+		spots.append(Vector3(p1.x, y, p1.w))
+		alphas.append(alpha)
+	if not spots.is_empty():
+		runs.append([spots, alphas])
+	for run in runs:
+		spots = run[0]
+		if spots.size() < 2:
+			continue
+		var colors := PackedColorArray()
+		for alpha: float in run[1]:
+			colors.append(Color(WIRE_COLOR, alpha))
+		for side: float in _track.pole_sides:
+			for spread: float in PowerLine.WIRE_SPREAD:
+				var x := side * PowerLine.POLE_OFFSET + spread
+				var points := PackedVector2Array()
+				for spot in spots:
+					points.append(Vector2(spot.x + spot.z * x, spot.y))
 				draw_polyline_colors(points, colors, PixelDetail.factor)
 
 

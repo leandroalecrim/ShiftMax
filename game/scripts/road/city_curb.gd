@@ -382,12 +382,25 @@ static func _draw_drain(
 class Slab:
 	var side: float
 	var _road: RoadRenderer
-	var _item: Dictionary
+	## As duas bordas do segmento (perto e longe), já em números.
+	var _near: Vector4
+	var _far: Vector4
+	var _depths: Vector2
+	var _rise: Vector2
+	var _p1: Vector3
+	var _p2: Vector3
 
 	func _init(road: RoadRenderer, item: Dictionary, which: float) -> void:
 		_road = road
-		_item = item
 		side = which
+		var p1: Dictionary = item.p1
+		var p2: Dictionary = item.p2
+		_p1 = Vector3(p1.x, p1.y, p1.w)
+		_p2 = Vector3(p2.x, p2.y, p2.w)
+		_depths = Vector2(p1.depth, p2.depth)
+		_rise = item.seg.curb
+		_near = _edge_at(0.0)
+		_far = _edge_at(1.0)
 
 	## Em cima da calçada, de [param from] a [param to].
 	func top(from: float, to: float, t1: float, t2: float, color: Color) -> void:
@@ -429,8 +442,16 @@ class Slab:
 	func _area(from: float, to: float, t1: float, t2: float, up: float, color: Color) -> void:
 		var near := _edge(t1)
 		var far := _edge(t2)
+		var y1 := near.y - roundf(near.w * up)
+		var y2 := far.y - roundf(far.w * up)
+		var w1 := near.z * side
+		var w2 := far.z * side
 		_road.quad_points(
-			_at(near, from, up), _at(near, to, up), _at(far, to, up), _at(far, from, up), color
+			Vector2(near.x + w1 * from, y1),
+			Vector2(near.x + w1 * to, y1),
+			Vector2(far.x + w2 * to, y2),
+			Vector2(far.x + w2 * from, y2),
+			color
 		)
 
 	func _at(edge: Vector4, x: float, up: float) -> Vector2:
@@ -438,9 +459,12 @@ class Slab:
 
 	## x, y, meia largura da pista e altura do degrau, em pixels, em [param t].
 	func _edge(t: float) -> Vector4:
-		var p1: Dictionary = _item.p1
-		var p2: Dictionary = _item.p2
-		var k := RoadPatches.screen_share(_item, t)
-		var w := lerpf(p1.w, p2.w, k)
-		var rise: float = lerpf(_item.seg.curb.x, _item.seg.curb.y, t) * w / Track.ROAD_WIDTH
-		return Vector4(lerpf(p1.x, p2.x, k), lerpf(p1.y, p2.y, k), w, rise)
+		if t == 0.0:
+			return _near
+		return _far if t == 1.0 else _edge_at(t)
+
+	func _edge_at(t: float) -> Vector4:
+		# A conta de RoadPatches.screen_share.
+		var k := t * _depths.y / maxf(lerpf(_depths.x, _depths.y, t), 0.001)
+		var at := _p1.lerp(_p2, k)
+		return Vector4(at.x, at.y, at.z, lerpf(_rise.x, _rise.y, t) * at.z / Track.ROAD_WIDTH)

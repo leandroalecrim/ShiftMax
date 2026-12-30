@@ -179,11 +179,11 @@ func _avoid_traffic(me: Racer, others: Array, length: float) -> void:
 	var blocker_gap := INF
 	# Onde o carro vai estar daqui a pouco (no ziguezague, segue o movimento).
 	var path_x := _path_x + _vx * 0.5
-	for other in others:
-		if other == me:
-			continue
-		var gap: float = me.gap_to(other, length)
-		if gap <= 0.0 or gap > LOOK_AHEAD_SEGMENTS * Track.SEGMENT_LENGTH:
+	var my_z := me.z(length)
+	for other: Racer in others:
+		# O mesmo de Racer.gap_to, só para quem está à frente e perto.
+		var gap := fposmod(other.car.position + other.offset - my_z, length)
+		if gap <= 0.0 or gap > LOOK_AHEAD_SEGMENTS * Track.SEGMENT_LENGTH or other == me:
 			continue
 		var in_path := (
 			absf(other.car.x - path_x) < CarPhysics.CAR_WIDTH * 1.4
