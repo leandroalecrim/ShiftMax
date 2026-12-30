@@ -14,6 +14,7 @@ Registre aqui todo asset (arte, áudio, fonte) com autor e licença.
 | Arte da abertura (`game/assets/sprites/intro_*.png`) | Equipe Shift Max | Mesma licença do projeto | Pixel art gerada por `tools/art/make_intro.py` |
 | Marcos das regiões (`game/assets/sprites/landmarks.png`) | Equipe Shift Max | Mesma licença do projeto | Pixel art gerada por `tools/art/make_landmarks.py` |
 | Carros e pilotos do pódio (`game/assets/sprites/podium_*.png`) | Equipe Shift Max | Mesma licença do projeto | Pixel art gerada por `tools/art/make_podium.py` |
+| Pilotos e microfone das entrevistas (`game/assets/sprites/interview_*.png`) | Equipe Shift Max | Mesma licença do projeto | Pixel art gerada por `tools/art/make_interview.py` |
 | Cenário, mecânica e carros da oficina (`game/assets/sprites/workshop_*.png`) | Equipe Shift Max | Mesma licença do projeto | Pixel art gerada por `tools/art/make_workshop.py` |
 | Carros e vendedor da concessionária (`game/assets/sprites/dealer_*.png`) | Equipe Shift Max | Mesma licença do projeto | Pixel art gerada por `tools/art/make_dealer.py` |
 | Mapa do Brasil (`game/assets/ui/brazil_*.png`, `tools/art/brazil_states.json`) | Victor Cazanave ([svg-maps](https://github.com/VictorCazanave/svg-maps), pacote `@svg-maps/brazil` 2.0.0); adaptação da Equipe Shift Max | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.pt-br) | Contornos dos estados simplificados e redesenhados em pixel art por `tools/art/make_brazil_map.py` |

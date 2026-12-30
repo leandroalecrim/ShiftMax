@@ -88,7 +88,7 @@ func _init(career: CareerState, championship: Championship, sounds := true) -> v
 	for hex: String in landmarks().flags[_id]:
 		_flag.append(Color(hex))
 	_look = PodiumLook.for_state(_id)
-	var look := _racer_looks(career, championship)
+	var look := racer_looks(career, championship)
 	for row: Array in career.region_standings().slice(0, 3):
 		var step: Dictionary = look.get(row[0], {"color": Color.WHITE, "model": 0})
 		step.name = row[0]
@@ -118,7 +118,7 @@ static func podium_meta() -> Dictionary:
 
 
 ## Cor e modelo de cada piloto, iguais aos da corrida.
-static func _racer_looks(career: CareerState, championship: Championship) -> Dictionary:
+static func racer_looks(career: CareerState, championship: Championship) -> Dictionary:
 	var race := Race.new(Track.new(), 1)
 	var player := race.add_player(career.player_name, Dealer.car_color(career), 0.0)
 	player.model = Cars.model_of(career.car_id)
@@ -625,13 +625,12 @@ func draw_front(ci: CanvasItem, full: Vector2) -> void:
 	var shown := time + LEAD
 	if shown < 0.4:
 		ci.draw_rect(Rect2(Vector2.ZERO, full), _a(Color.BLACK, 1.0 - shown / 0.4))
-	_draw_wipe(ci, full)
+	draw_wipe(ci, full, _flag, (time - CUT_AT) / WIPE + 0.5)
 
 
-## Três faixas inclinadas nas cores do estado que varrem a tela e escondem o
-## corte da festa para o pódio.
-func _draw_wipe(ci: CanvasItem, full: Vector2) -> void:
-	var u := (time - CUT_AT) / WIPE + 0.5
+## Três faixas inclinadas nas cores do estado ([param flag]) que varrem a tela e
+## escondem um corte. [param u] vai de 0 a 1; no meio elas cobrem tudo.
+static func draw_wipe(ci: CanvasItem, full: Vector2, flag: Array[Color], u: float) -> void:
 	if u <= 0.0 or u >= 1.0:
 		return
 	var slant := full.y * 0.4
@@ -650,5 +649,5 @@ func _draw_wipe(ci: CanvasItem, full: Vector2) -> void:
 					Vector2(a, full.y)
 				]
 			),
-			_flag[k]
+			flag[k]
 		)

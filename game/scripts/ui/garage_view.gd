@@ -357,7 +357,7 @@ func _draw_info(
 	var y := rect.position.y
 	var name := menu.row_name(menu.row_id())
 	var big := UiKit.text_width(name, 16) <= room
-	var names := _wrap(name, INF if big else room)
+	var names := PixelFont.wrap(name, INF if big else room)
 	for i in names.size():
 		# Nome comprido na placa estreita: duas linhas miúdas.
 		var at := Vector2(x, y + (17 if names.size() == 1 else 11 + i * 9))
@@ -392,23 +392,9 @@ func _draw_tires(ci: CanvasItem, rect: Rect2) -> void:
 	ci.draw_rect(Rect2(at + Vector2(0, 22), Vector2(room, 1)), UiKit.ICE)
 	UiKit.label(ci, at + Vector2(0, 39), _tire_name(), 16, UiKit.YELLOW)
 	var note := Lang.t("Só nesta corrida" if menu.tires_swapped else "Automático")
-	var lines := _wrap(note, room)
+	var lines := PixelFont.wrap(note, room)
 	for i in lines.size():
 		UiKit.label(ci, at + Vector2(0, 50 + i * 9), lines[i], 8, UiKit.MIST)
-
-
-## Quebra [param text] em linhas de até [param width] pixels.
-func _wrap(text: String, width: float) -> Array[String]:
-	var lines: Array[String] = []
-	var line := ""
-	for word in text.split(" ", false):
-		var longer := word if line.is_empty() else line + " " + word
-		if UiKit.text_width(longer, 8) > width and not line.is_empty():
-			lines.append(line)
-			longer = word
-		line = longer
-	lines.append(line)
-	return lines
 
 
 func _draw_part(ci: CanvasItem, info: Rect2) -> void:

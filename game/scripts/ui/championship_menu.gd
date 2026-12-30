@@ -3,7 +3,8 @@ extends Control
 ## corrida, oficina, concessionária (com a entrega do carro novo,
 ## [NewCarCutscene]), resultado, classificação, pódio da região
 ## ([PodiumCutscene]) ou fim de campanha ([CampaignEndCutscene], quando não se
-## classifica), fim de região (com a viagem ao próximo estado, [TravelCutscene]),
+## classifica), entrevistas dos rivais ([InterviewCutscene]), fim de região
+## (com a viagem ao próximo estado, [TravelCutscene]),
 ## adversários do estado ([RivalsView]), escolha de um estado vencido para
 ## repetir ([ReplayView]), desafio de um rival ([ChallengeView]) e a cena de
 ## campeão ([ChampionCutscene]).
@@ -24,6 +25,7 @@ enum Screen {
 	STANDINGS,
 	PODIUM,
 	CAMPAIGN_END,
+	INTERVIEW,
 	REGION_END,
 	TRAVEL,
 	RIVALS,
@@ -43,6 +45,7 @@ const SCREEN_SONGS := {
 	Screen.NEW_CAR: "",
 	Screen.PODIUM: "podium",
 	Screen.CAMPAIGN_END: "campaign_end",
+	Screen.INTERVIEW: "travel",
 	Screen.REGION_END: "travel",
 	Screen.TRAVEL: "travel",
 	Screen.CHAMPION: "champion",
@@ -75,6 +78,15 @@ const REDRAWN := [
 	Screen.CHALLENGE,
 	Screen.CHALLENGE_RESULT,
 ]
+## Telas em que um toque em qualquer lugar continua.
+const TAP_ANYWHERE := [
+	Screen.NEW_CAR,
+	Screen.PODIUM,
+	Screen.TRAVEL,
+	Screen.CAMPAIGN_END,
+	Screen.INTERVIEW,
+	Screen.RIVALS,
+]
 ## WASD também navega nos menus do campeonato (setas já vêm em ui_*).
 const WASD := {
 	KEY_W: Vector2i.UP, KEY_S: Vector2i.DOWN, KEY_A: Vector2i.LEFT, KEY_D: Vector2i.RIGHT
@@ -95,6 +107,7 @@ var podium: PodiumCutscene  ## Só existe enquanto o pódio está na tela.
 var travel: TravelCutscene
 var new_car: NewCarCutscene  ## Só existe durante a entrega de um carro.
 var campaign_end: CampaignEndCutscene  ## Só existe durante a cena.
+var interview: InterviewCutscene  ## Criada ao fechar o estado.
 var _new_slot := 0
 var _from_pits := false  ## Os adversários foram abertos pelos boxes.
 var _time := 0.0
@@ -126,9 +139,7 @@ func _exit_tree() -> void:
 
 func _go(next: Screen) -> void:
 	screen = next
-	TouchControls.tap_anywhere = (
-		next in [Screen.NEW_CAR, Screen.PODIUM, Screen.TRAVEL, Screen.CAMPAIGN_END, Screen.RIVALS]
-	)
+	TouchControls.tap_anywhere = next in TAP_ANYWHERE
 	TouchControls.direct_touch = next == Screen.GARAGE
 	selected = 0
 	_from_pits = false
@@ -167,6 +178,7 @@ func _close_region() -> void:
 		podium = PodiumCutscene.new(c, Session.championship)
 	elif replayed.is_empty():
 		campaign_end = CampaignEndCutscene.new(c, Session.championship)
+	interview = InterviewCutscene.new(c, Session.championship)
 	Session.close_region()
 	if region_qualified:
 		_go(Screen.PODIUM)
@@ -217,14 +229,14 @@ func _open_garage() -> void:
 	_go(Screen.GARAGE)
 
 
-## Primeiro START mostra o fim da cena; o segundo segue para o fim de região.
+## Primeiro START mostra o fim da cena; o segundo segue para as entrevistas.
 func _advance_campaign_end() -> void:
 	if not campaign_end.finished():
 		campaign_end.skip()
 		return
 	campaign_end = null
 	Audio.stop_sfx()
-	_go(Screen.REGION_END)
+	_go(Screen.INTERVIEW)
 
 
 ## O mesmo para o pódio.
@@ -233,6 +245,15 @@ func _advance_podium() -> void:
 		podium.skip()
 		return
 	podium = null
+	_go(Screen.INTERVIEW)
+
+
+## START passa de um entrevistado ao outro; no fim, segue para o fim de região.
+func _advance_interview() -> void:
+	if not interview.finished():
+		interview.skip()
+		return
+	interview = null
 	_go(Screen.REGION_END)
 
 
@@ -248,21 +269,23 @@ func _process(delta: float) -> void:
 	if screen in [Screen.CAR, Screen.DEALER]:
 		picker.tick(delta)
 		queue_redraw()
-	if screen == Screen.PODIUM:
-		podium.tick(delta)
+	var scene := _scene()
+	if scene != null:
+		scene.tick(delta)
 		queue_redraw()
-	if screen == Screen.NEW_CAR:
-		new_car.tick(delta)
-		queue_redraw()
-	if screen == Screen.CAMPAIGN_END:
-		campaign_end.tick(delta)
-		queue_redraw()
-	if screen == Screen.CHAMPION:
-		cutscene.tick(delta)
-		queue_redraw()
-	if screen == Screen.TRAVEL:
-		travel.tick(delta)
-		queue_redraw()
+
+
+## A cena animada da tela atual; null nas outras telas.
+func _scene() -> RefCounted:
+	var scenes := {
+		Screen.NEW_CAR: new_car,
+		Screen.PODIUM: podium,
+		Screen.CAMPAIGN_END: campaign_end,
+		Screen.INTERVIEW: interview,
+		Screen.TRAVEL: travel,
+		Screen.CHAMPION: cutscene,
+	}
+	return scenes.get(screen)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -428,6 +451,8 @@ func _confirm() -> void:
 			_advance_podium()
 		Screen.CAMPAIGN_END:
 			_advance_campaign_end()
+		Screen.INTERVIEW:
+			_advance_interview()
 		Screen.CHALLENGE:
 			_confirm_challenge()
 		Screen.CHALLENGE_RESULT:
@@ -486,7 +511,7 @@ func _back() -> void:
 	match screen:
 		Screen.HUB:
 			_go(Screen.PITS)
-		Screen.PODIUM, Screen.TRAVEL, Screen.CAMPAIGN_END, Screen.RIVALS:
+		Screen.PODIUM, Screen.TRAVEL, Screen.CAMPAIGN_END, Screen.INTERVIEW, Screen.RIVALS:
 			_confirm()
 		Screen.REPLAY:
 			if Session.career.champion:
@@ -615,7 +640,10 @@ func _garage_done(result: GarageMenu.Result) -> void:
 
 func _draw() -> void:
 	var full := get_viewport_rect().size
-	if screen == Screen.REGION_END:
+	var scene := _scene()
+	if scene != null:
+		scene.draw_backdrop(self, full)
+	elif screen == Screen.REGION_END:
 		_draw_map_backdrop(full)
 	elif screen in LOT_FLOORS:
 		MenuBackdrop.lot(self, full, _content_top(full) + LOT_FLOORS[screen])
@@ -623,16 +651,6 @@ func _draw() -> void:
 		Workshop.backdrop(self, full, _content_top(full))
 	elif screen in [Screen.CAR, Screen.DEALER]:
 		Showroom.backdrop(self, full, _content_top(full), _time)
-	elif screen == Screen.NEW_CAR:
-		new_car.draw_backdrop(self, full)
-	elif screen == Screen.CAMPAIGN_END:
-		campaign_end.draw_backdrop(self, full)
-	elif screen == Screen.CHAMPION:
-		cutscene.draw_backdrop(self, full)
-	elif screen == Screen.PODIUM:
-		podium.draw_backdrop(self, full)
-	elif screen == Screen.TRAVEL:
-		travel.draw_backdrop(self, full)
 	else:
 		MenuBackdrop.road(self, full, _time, full.x / 2, full.x / 2)
 	var size := UiKit.begin_content(self, full)
@@ -650,8 +668,6 @@ func _draw() -> void:
 			garage_view.draw(self, size)
 		Screen.DEALER:
 			picker.draw(self, size, "CONCESSIONÁRIA")
-		Screen.NEW_CAR:
-			new_car.draw(self, size)
 		Screen.RESULT:
 			StageResultView.draw(
 				self, size, Session.last_result, Session.career, Session.championship
@@ -663,29 +679,20 @@ func _draw() -> void:
 				Session.current_race(), Session.current_weather(), Session.current_period()
 			)
 			RivalsView.draw(self, size, Session.career, Session.championship, now, selected)
-		Screen.PODIUM:
-			podium.draw(self, size)
-		Screen.CAMPAIGN_END:
-			campaign_end.draw(self, size)
 		Screen.REGION_END:
 			_draw_region_end(size)
-		Screen.TRAVEL:
-			travel.draw(self, size)
-		Screen.CHAMPION:
-			cutscene.draw(self, size)
 		Screen.REPLAY:
 			_pit_rects = ReplayView.draw(self, size, Session.career, Session.championship, selected)
 		Screen.CHALLENGE:
 			_pit_rects = ChallengeView.draw(self, size, _track_path, _time, selected)
 		Screen.CHALLENGE_RESULT:
 			ChallengeView.draw_result(self, size, Session.last_result)
+		_:
+			if scene != null:
+				scene.draw(self, size)
 	UiKit.end_content(self)
-	if screen == Screen.CHAMPION:
-		cutscene.draw_front(self, full)
-	elif screen == Screen.PODIUM:
-		podium.draw_front(self, full)
-	elif screen == Screen.NEW_CAR:
-		new_car.draw_front(self, full)
+	if scene != null and scene.has_method("draw_front"):
+		scene.draw_front(self, full)
 
 
 func _draw_slots(size: Vector2) -> void:
