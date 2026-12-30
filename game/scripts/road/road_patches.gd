@@ -67,10 +67,10 @@ static func install(track: Track, hazards: Array, seed_value: int) -> void:
 		at = next
 
 
-## Há algum obstáculo a menos de [param room] segmentos de [param at].
+## Há algum obstáculo ou emenda de piso a menos de [param room] segmentos de [param at].
 static func is_crowded(track: Track, at: int, room: int) -> bool:
 	for k in range(maxi(at - room, 0), mini(at + room, track.segments.size())):
-		if track.segments[k].has("hazards"):
+		if track.segments[k].has("hazards") or track.segments[k].has("edge"):
 			return true
 	return false
 
@@ -105,7 +105,10 @@ static func _add(track: Track, rng: RandomNumberGenerator, at: int) -> int:
 		else:
 			to = lane + LANE + rng.randf_range(0.03, 0.07)
 	size = mini(size, track.segments.size() - at)
-	for k in size:  # Acaba antes do próximo obstáculo.
+	for k in size:  # Acaba antes do próximo obstáculo ou da emenda com outro piso.
+		if track.segments[at + k].has("edge"):
+			size = maxi(1, k)
+			break
 		if track.segments[at + k].has("hazards"):
 			size = maxi(1, k - ROOM)
 			break
@@ -182,12 +185,16 @@ static func _draw_end(
 
 
 ## Pedaços de [param from] a [param to] (±1 = bordas da pista) que nenhum remendo
-## do segmento cobre, da esquerda para a direita.
+## do segmento, nem a terra de uma emenda ([SurfaceEdge]), cobre, da esquerda para a
+## direita.
 static func uncovered(seg: Dictionary, from: float, to: float) -> Array[Vector2]:
 	var free: Array[Vector2] = [Vector2(from, to)]
+	var covers: Array = seg.edge.cover.duplicate() if seg.has("edge") else []
 	for patch: Dictionary in seg.get("patches", []):
-		var left: float = patch.from - SEAM_WIDTH / 2.0
-		var right: float = patch.to + SEAM_WIDTH / 2.0
+		covers.append(Vector2(patch.from - SEAM_WIDTH / 2.0, patch.to + SEAM_WIDTH / 2.0))
+	for cover: Vector2 in covers:
+		var left := cover.x
+		var right := cover.y
 		var rest: Array[Vector2] = []
 		for part in free:
 			if left > part.x:

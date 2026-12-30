@@ -669,7 +669,9 @@ func _draw_segment(item: Dictionary, size: Vector2, fog := 0.0) -> void:
 	if not street:
 		_quad(p1.x - p1.w - r1, p1.y, p1.x - p1.w, p2.x - p2.w, p2.y, p2.x - p2.w - r2, rumble)
 		_quad(p1.x + p1.w, p1.y, p1.x + p1.w + r1, p2.x + p2.w + r2, p2.y, p2.x + p2.w, rumble)
-	if paved:
+	if seg.has("edge"):
+		SurfaceEdge.draw(self, item, _track.segments, Vector2(fog, light))
+	elif paved:
 		RoadSurface.pave(self, item, lit("road_dark" if dark else "road_light", fog, light))
 		if seg.has("patches"):
 			RoadPatches.draw(self, item, fog, light)

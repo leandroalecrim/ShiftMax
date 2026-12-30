@@ -34,7 +34,7 @@ static func install(track: Track) -> void:
 	rng.seed = hash("%s peças faltando" % track.track_name)
 	var next := rng.randi_range(EVERY[0], EVERY[1])
 	for seg in track.segments:
-		if seg.get("surface", "") != SURFACE:
+		if seg.get("surface", "") != SURFACE or seg.has("edge"):
 			continue
 		next -= 1
 		if next <= 0:
@@ -57,7 +57,7 @@ static func _open(track: Track, at: int, rng: RandomNumberGenerator) -> void:
 		if spot.x < 1 or spot.x > COLUMNS - 2 or spot.y >= track.segments.size():
 			continue
 		var seg: Dictionary = track.segments[spot.y]
-		if seg.get("surface", "") != SURFACE:
+		if seg.get("surface", "") != SURFACE or seg.has("edge"):
 			continue
 		if not seg.has("gaps"):
 			seg["gaps"] = []
