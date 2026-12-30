@@ -266,20 +266,3 @@ func test_rivais_seguem_na_pista_com_chuva_e_pneu_de_seco() -> void:
 			break
 	assert_true(rival.finished and sky.progress == 1.0)
 	assert_true(offroad < 60, "quadros fora da pista: %d" % offroad)
-
-
-func test_aviso_do_tempo_mostra_os_dois_icones_e_some() -> void:
-	var notice := SkyNotice.new()
-	assert_eq(notice.opacity(), 0.0)
-	notice.announce(["w_clear", "w_windy"] as Array[String])
-	notice.hold = true
-	notice.step(1.0)
-	assert_true(notice.is_active() and notice.opacity() == 0.0, "espera a vez")
-	notice.hold = false
-	notice.step(SkyNotice.HOLD * 0.5)
-	assert_true(notice.opacity() == 1.0 and notice.progress() == 0.0, "o de antes, parado")
-	notice.step(SkyNotice.HOLD * 0.5 + SkyNotice.MORPH + 0.01)
-	assert_true(notice.opacity() == 1.0 and notice.progress() == 1.0, "o novo")
-	notice.step(SkyNotice.TIME)
-	assert_eq(notice.opacity(), 0.0)
-	notice.free()

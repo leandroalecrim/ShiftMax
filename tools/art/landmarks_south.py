@@ -7,7 +7,7 @@ from typical_north import _horse
 
 SIZES = {  # (largura, altura, unidades de mundo por pixel)
     "mg": {"canyon_lookout": (2200, 1900, 8), "gold_mine": (1900, 1250, 7)},
-    "rj": {"net_canoe": (2200, 950, 7), "horse_cart": (1900, 1050, 7)},
+    "rj": {"horse_cart": (1900, 1050, 7)},
     "sp": {"water_tower": (1400, 2700, 8), "open_tram": (2300, 1150, 7)},
     "pr": {"coffee_cup": (1700, 1500, 7), "book_lighthouse": (1700, 2300, 8)},
     "sc": {"giant_oyster": (1700, 1250, 7)},
@@ -80,33 +80,6 @@ def gold_mine(p):
     for i in range(20):
         t = i / 19 - 0.5
         p.box(0.2 + t * 0.15, 0.545 + t * t * 0.3, 0.215 + t * 0.15, 0.575 + t * t * 0.3, "9aa2aa")
-
-
-def net_canoe(p):
-    """Arraial do Cabo: canoa de pesca da Praia Grande, com a rede e os peixes."""
-    p.oval(0.5, 0.93, 0.5, 0.07, "f4ead0")
-    for x in (0.27, 0.7):  # rolos de madeira
-        p.oval(x, 0.9, 0.035, 0.07, "a87848")
-        p.ball(x, 0.9, 0.012, "7a5232")
-    p.poly([(0.0, 0.36), (0.1, 0.5), (0.86, 0.52), (1.0, 0.3), (0.9, 0.8), (0.78, 0.86), (0.18, 0.86), (0.08, 0.76)], "2f86c8")
-    p.poly([(0.05, 0.63), (0.94, 0.63), (0.9, 0.8), (0.78, 0.86), (0.18, 0.86), (0.08, 0.76)], "f4f2ea")
-    p.poly([(0.06, 0.7), (0.92, 0.7), (0.9, 0.8), (0.78, 0.86), (0.18, 0.86), (0.08, 0.76)], "d8402c")
-    p.poly([(0.0, 0.36), (0.1, 0.5), (0.86, 0.52), (1.0, 0.3), (1.0, 0.36), (0.87, 0.57), (0.09, 0.55), (0.0, 0.42)], "f6d13c")
-    p.ball(0.9, 0.55, 0.02, "f4f2ea")
-    p.ball(0.905, 0.55, 0.01, "18141a")
-    p.canopy(0.36, 0.42, 0.2, 0.14, "3f9a8a", 90)  # rede amontoada
-    for _ in range(26):
-        a, d = p.rng.uniform(0, math.tau), math.sqrt(p.rng.random())
-        p.ball(0.36 + math.cos(a) * d * 0.18, 0.42 + math.sin(a) * d * 0.11, 0.013, "f08a2e")
-    for x, y0 in ((0.6, 0.06), (0.66, 0.02), (0.72, 0.08)):  # remos
-        p.line(x, 0.54, x + 0.05, y0 + 0.16, "a87848", 4)
-        p.oval(x + 0.06, y0 + 0.09, 0.017, 0.09, "c89a62")
-    p.oval(0.14, 0.92, 0.09, 0.06, "c8a058")  # cesto de peixes
-    for k in range(5):
-        x = 0.08 + k * 0.03
-        p.oval(x, 0.84 - (k % 2) * 0.03, 0.03, 0.028, "b4c4d0")
-        p.poly([(x - 0.024, 0.84), (x - 0.045, 0.79), (x - 0.045, 0.89)], "7e90a0")
-        p.box(x + 0.016, 0.825 - (k % 2) * 0.03, x + 0.021, 0.84 - (k % 2) * 0.03, "18141a")
 
 
 class _Part:

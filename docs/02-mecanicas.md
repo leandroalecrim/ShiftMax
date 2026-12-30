@@ -65,7 +65,7 @@ Cada mecânica traz: **o que observamos na referência** (só como inspiração 
 ## 2.6 Economia e prêmios
 - Prêmio pelas posições 1º a 15º: $12.000, 9.000, 7.000, 5.500, 4.500, 3.800, 3.200, 2.700, 2.300, 2.000 (até o 10º, zona de classificação) e $1.000, 800, 600, 400, 200 do 11º ao 15º.
 - Começa com $5.000.
-- Reparo entre corridas: dano total custa $8.000 (proporcional). Sem dinheiro suficiente, conserta só o que der.
+- Reparo entre corridas: dano total custa $8.000 (proporcional). Sem dinheiro suficiente, conserta só o que der. Cada carro guarda o próprio dano: o recém-comprado vem inteiro, e o antigo fica na garagem como estava.
 - Moedas na pista: $500 cada (veja 2.3.1).
 - Atropelar um pedestre: multa de $2.000, descontada no resultado (o saldo não fica negativo). O carro cai para 45% da velocidade, sem dano, e na volta seguinte a ambulância socorre a pessoa ao lado da faixa. Na corrida rápida não há multa. Bichos continuam sempre escapando.
 

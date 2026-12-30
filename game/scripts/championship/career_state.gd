@@ -18,7 +18,8 @@ var route: Array[String] = []  ## Ids dos estados na ordem desta campanha.
 var region_index := 0  ## Estado atual, como índice de `Championship.regions`.
 var race_index := 0
 var money := 0
-var damage := 0.0
+var damage := 0.0  ## Do carro em uso.
+var parked_damage := {}  ## {id do carro: dano} dos que ficaram na garagem.
 var upgrades := {}  ## {id da categoria: nível}
 var points := {}  ## {nome do piloto: pontos na região atual}
 var last_results: Array = []  ## Nomes na ordem de chegada da última corrida.
@@ -230,6 +231,7 @@ func _snapshot() -> Dictionary:
 		"race_index": race_index,
 		"money": money,
 		"damage": damage,
+		"parked_damage": parked_damage.duplicate(),
 		"upgrades": upgrades.duplicate(),
 		"points": points.duplicate(),
 		"last_results": last_results.duplicate(),
@@ -258,6 +260,9 @@ func _read(d: Dictionary) -> void:
 	race_index = int(d.get("race_index", 0))
 	money = int(d.get("money", 0))
 	damage = float(d.get("damage", 0.0))
+	parked_damage = {}
+	for id in d.get("parked_damage", {}):
+		parked_damage[id] = float(d.parked_damage[id])
 	upgrades = {}
 	for k in d.get("upgrades", {}):
 		upgrades[k] = int(d.upgrades[k])

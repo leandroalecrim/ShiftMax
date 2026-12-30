@@ -175,7 +175,7 @@ def jade_frog(p):
 
 
 def fiber_racks(p):
-    """Manacapuru: varais de juta secando na várzea e a canoa carregada."""
+    """Manacapuru: varais de juta secando na várzea e os fardos prontos."""
     for r, y in ((0, 0.06), (1, 0.2)):
         for x in ((0.03, 0.34, 0.64, 0.94), (0.0, 0.32, 0.66, 0.97))[r]:
             p.block(x, y, x + 0.018, 0.86, "7a5232", 0.3)
@@ -187,15 +187,14 @@ def fiber_racks(p):
         for k in range(12):
             x = 0.06 + k * 0.082
             p.box(x, y + 0.02, x + 0.004, y + 0.4, "987a38")
-    p.water(0.5, 0.92, 0.5, 0.075, "6a7a58", "c8d4b0")
-    p.poly([(0.12, 0.79), (0.88, 0.79), (0.78, 0.94), (0.22, 0.94)], "8a4a2c")
-    p.poly([(0.12, 0.79), (0.88, 0.79), (0.865, 0.815), (0.135, 0.815)], "c87848")
-    p.box(0.2, 0.87, 0.81, 0.885, "2f86d8")
-    for k in range(6):  # fardos
-        x = 0.24 + k * 0.09
-        p.oval(x, 0.75, 0.052, 0.075, "e0c078")
-        p.box(x - 0.006, 0.68, x + 0.006, 0.8, "987a38")
-    p.line(0.8, 0.96, 0.9, 0.62, "a87848", 4)
+    p.oval(0.5, 0.94, 0.5, 0.06, "8a7a4a", True)
+    for y, xs in ((0.86, (0.14, 0.32, 0.5, 0.68, 0.86)), (0.7, (0.23, 0.41, 0.59, 0.77)), (0.54, (0.41, 0.59))):
+        for x in xs:  # fardos amarrados
+            p.block(x - 0.085, y - 0.07, x + 0.085, y + 0.09, "dcb86c", 0.14)
+            for k in range(6):
+                p.box(x - 0.075 + k * 0.024, y - 0.05, x - 0.071 + k * 0.024, y + 0.08, "b8944c")
+            for t in (-0.045, 0.035):
+                p.box(x + t, y - 0.07, x + t + 0.012, y + 0.09, "7a5232")
 
 
 def orange_bird(p):

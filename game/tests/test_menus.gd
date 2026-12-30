@@ -64,6 +64,25 @@ func test_compra_de_carro_na_concessionaria() -> void:
 	assert_true("vento" in copy.owned_cars)
 
 
+func test_carro_novo_vem_sem_custo_de_reparo() -> void:
+	var champ := Championship.load_file()
+	var s := CareerState.new_career(champ, 0)
+	s.damage = 0.6
+	assert_true(not Dealer.take_car(s, "vento"), "sem dinheiro")
+	assert_near(s.damage, 0.6)
+	s.money = Cars.price_of("vento")
+	assert_true(Dealer.take_car(s, "vento"))
+	assert_eq(s.repair_cost(champ), 0, "o carro novo não tem o que reparar")
+	s.damage = 0.2
+	var copy := CareerState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict())))
+	assert_true(Dealer.take_car(copy, Cars.DEFAULT_ID))
+	assert_near(copy.damage, 0.6, 0.001, "o antigo guarda o dano, também no save")
+	assert_true(Dealer.take_car(copy, Cars.DEFAULT_ID), "escolher o carro em uso")
+	assert_near(copy.damage, 0.6, 0.001)
+	assert_true(Dealer.take_car(copy, "vento"))
+	assert_near(copy.damage, 0.2, 0.001)
+
+
 func test_save_antigo_mantem_o_carro_escolhido() -> void:
 	var s := CareerState.from_dict({"car_id": "trovao", "money": 100})
 	assert_eq(s.car_id, "trovao")

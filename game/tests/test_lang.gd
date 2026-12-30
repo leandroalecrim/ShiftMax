@@ -70,8 +70,20 @@ func test_every_name_in_data_has_translation() -> void:
 		texts.append(String(style.name))
 	for strength: String in Rivals.states().strengths.values():
 		texts.append(strength)
+	for region: Dictionary in Championship.load_file().regions:
+		texts.append(PodiumLook.for_state(region.id).greeting)
 	for text in texts:
 		assert_true(Lang.table().has(text), "sem tradução: " + text)
+
+
+## A saudação da festa (fonte grande) cabe na tela 4:3 em todos os idiomas.
+func test_podium_greetings_fit_the_screen() -> void:
+	for region: Dictionary in Championship.load_file().regions:
+		for code: String in Lang.NAMES:
+			Lang.code = code
+			var text := Lang.t(PodiumLook.for_state(region.id).greeting)
+			assert_true(UiKit.text_width(text, 16) + 20.0 <= Display.BASE.x - 4, text)
+	after_each()
 
 
 func test_translations_keep_values_and_fit_the_fonts() -> void:

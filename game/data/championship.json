@@ -76,7 +76,7 @@
 				"sky_top": "3f8ccc",
 				"sky_horizon": "c4e4ea"
 			},
-			"scenery": [["cacao_tree", 5], ["coconut", 3], ["cacao_barge", 1], ["banana_tree", 2], ["shrub", 2], ["raft", 1]],
+			"scenery": [["cacao_tree", 5], ["coconut", 3], ["cacao_barge", 1], ["banana_tree", 2], ["shrub", 2], ["cocoa_sacks", 1]],
 			"scenery_gap": [7, 18],
 			"scenery_offset": [1.7, 4.2],
 			"weather": [["rain", 4], ["clear", 3], ["cloudy", 3]]
@@ -98,7 +98,7 @@
 				"sky_top": "2a86da",
 				"sky_horizon": "c0e8f4"
 			},
-			"scenery": [["coconut", 5], ["ribbon_fence", 3], ["parasol", 2], ["house_blue", 1], ["house_yellow", 1], ["raft", 1]],
+			"scenery": [["coconut", 5], ["ribbon_fence", 3], ["parasol", 2], ["house_blue", 1], ["house_yellow", 1], ["fruit_stand", 1]],
 			"scenery_gap": [7, 18],
 			"scenery_offset": [1.7, 4.2],
 			"weather": [["clear", 5], ["rain", 3], ["cloudy", 1], ["night", 1]]
@@ -215,7 +215,7 @@
 			"weather": [["hot_sun", 5], ["clear", 3], ["storm", 1], ["night", 1]]
 		},
 		"canoa_quebrada": {
-			"_comment": "Falésias vermelhas sobre o mar; areia alaranjada, pedras e jangadas. Seco de agosto a dezembro: sol forte.",
+			"_comment": "Falésias vermelhas sobre o mar; areia alaranjada, pedras e garrafas de areia colorida. Seco de agosto a dezembro: sol forte.",
 			"backdrop": "falesia",
 			"period": "day",
 			"solid_near_grass": true,
@@ -231,13 +231,13 @@
 				"sky_top": "1f80dc",
 				"sky_horizon": "cdeef6"
 			},
-			"scenery": [["dune_buggy", 2], ["red_rock", 4], ["raft", 2], ["coconut", 2], ["shrub_dry", 2]],
+			"scenery": [["dune_buggy", 2], ["red_rock", 4], ["sand_bottles", 2], ["coconut", 2], ["shrub_dry", 2]],
 			"scenery_gap": [7, 18],
 			"scenery_offset": [1.7, 4.2],
 			"weather": [["hot_sun", 5], ["clear", 3], ["rain", 1], ["night", 1]]
 		},
 		"fortaleza": {
-			"_comment": "Paredão de torres atrás da praia; coqueiros, guarda-sóis e jangadas na areia.",
+			"_comment": "Paredão de torres atrás da praia; coqueiros, guarda-sóis e o caranguejo gigante na areia.",
 			"backdrop": "orla",
 			"solid_near_grass": true,
 			"bottom_bar": true,
@@ -253,13 +253,13 @@
 				"sky_horizon": "c8e8f2"
 			},
 			"street_props": [["craft_stall", 4], ["bus_stop", 3], ["phone_booth", 2], ["newsstand", 1], ["dumpster", 1], ["food_cart", 1], ["graffiti_wall", 1], ["traffic_light", 2], ["tree", 2]],
-			"scenery": [["craft_stall", 1], ["coconut", 4], ["parasol", 3], ["raft", 1], ["lamp", 2]],
+			"scenery": [["craft_stall", 1], ["coconut", 4], ["parasol", 3], ["giant_crab", 1], ["lamp", 2]],
 			"scenery_gap": [7, 18],
 			"scenery_offset": [1.7, 4.2],
 			"weather": [["night", 4], ["clear", 4], ["rain", 2]]
 		},
 		"jericoacoara": {
-			"_comment": "Dunas claras e lagoas; dunas baixas, carnaúbas e jangadas. Até 35 graus no segundo semestre.",
+			"_comment": "Dunas claras e lagoas; dunas baixas, carnaúbas e redes na lagoa. Até 35 graus no segundo semestre.",
 			"backdrop": "dunas",
 			"period": "day",
 			"solid_near_grass": true,
@@ -275,7 +275,7 @@
 				"sky_top": "2a80d8",
 				"sky_horizon": "d4ecf0"
 			},
-			"scenery": [["kite_sail", 2], ["dune", 4], ["carnauba", 2], ["raft", 1], ["coconut", 2]],
+			"scenery": [["kite_sail", 2], ["dune", 4], ["carnauba", 2], ["lagoon_hammock", 1], ["coconut", 2]],
 			"scenery_gap": [9, 22],
 			"scenery_offset": [2.0, 4.6],
 			"weather": [["hot_sun", 5], ["clear", 3], ["rain", 1], ["night", 1]]
@@ -497,7 +497,7 @@
 				"sky_top": "2682da",
 				"sky_horizon": "c8ecf4"
 			},
-			"scenery": [["stuck_car", 3], ["parasol", 4], ["coconut", 3], ["straw_hut", 2], ["raft", 1]],
+			"scenery": [["stuck_car", 3], ["parasol", 4], ["coconut", 3], ["straw_hut", 2], ["carimbo_drums", 1]],
 			"scenery_gap": [7, 18],
 			"scenery_offset": [1.7, 4.2],
 			"weather": [["hot_sun", 3], ["clear", 3], ["rain", 3], ["storm", 1]]
@@ -908,7 +908,7 @@
 			"weather": [["hot_sun", 4], ["clear", 2], ["storm", 2], ["night", 2]]
 		},
 		"canions_de_capitolio": {
-			"_comment": "Água verde da represa entre paredões e cascatas; pedras, barcos e mata rala. Inverno de sol com 11 mm em julho e verão de 280 mm.",
+			"_comment": "Água verde da represa entre paredões e cascatas; pedras, cascatas e mata rala. Inverno de sol com 11 mm em julho e verão de 280 mm.",
 			"backdrop": "canions",
 			"period": "day",
 			"solid_near_grass": true,
@@ -924,7 +924,7 @@
 				"sky_top": "2f88d8",
 				"sky_horizon": "d8e8e2"
 			},
-			"scenery": [["cheese_stall", 2], ["rock", 3], ["granite_rock", 1], ["cerrado_tree", 3], ["fishing_boat", 1], ["shrub", 3]],
+			"scenery": [["cheese_stall", 2], ["rock", 3], ["granite_rock", 1], ["cerrado_tree", 3], ["rock_cascade", 1], ["shrub", 3]],
 			"scenery_gap": [7, 18],
 			"scenery_offset": [1.7, 4.2],
 			"weather": [["clear", 7], ["storm", 2], ["cloudy", 1]]
@@ -997,7 +997,7 @@
 			"weather": [["clear", 6], ["storm", 2], ["night", 2]]
 		},
 		"arraial_do_cabo": {
-			"_comment": "Mar turquesa, dunas brancas e o farol da ilha; quiosques, barcos e cactos. É o trecho mais seco do litoral do Sudeste: a água fria do mar segura a chuva.",
+			"_comment": "Mar turquesa, dunas brancas e o farol da ilha; quiosques, montes de sal e cactos. É o trecho mais seco do litoral do Sudeste: a água fria do mar segura a chuva.",
 			"backdrop": "arraial",
 			"dirt_detail": true,
 			"period": "day",
@@ -1014,7 +1014,7 @@
 				"sky_top": "2288dc",
 				"sky_horizon": "d4f0f0"
 			},
-			"scenery": [["beach_stairs", 1.5], ["crown_cactus", 3], ["mandacaru", 2], ["kiosk", 1], ["parasol", 3], ["fishing_boat", 2], ["shrub_dry", 3]],
+			"scenery": [["beach_stairs", 1.5], ["crown_cactus", 3], ["mandacaru", 2], ["kiosk", 1], ["parasol", 3], ["salt_piles", 2], ["shrub_dry", 3]],
 			"scenery_gap": [8, 20],
 			"scenery_offset": [1.7, 4.2],
 			"weather": [["clear", 8], ["cloudy", 2], ["night", 1]]
@@ -1037,7 +1037,7 @@
 				"sky_top": "667f92",
 				"sky_horizon": "c4d0d0"
 			},
-			"scenery": [["colonial_house", 5], ["house_white", 3], ["fishing_boat", 2], ["coconut", 3], ["lantern", 2], ["banana_tree", 2]],
+			"scenery": [["colonial_house", 5], ["house_white", 3], ["cachaca_barrels", 2], ["coconut", 3], ["lantern", 2], ["banana_tree", 2]],
 			"scenery_gap": [6, 15],
 			"scenery_offset": [1.7, 4.2],
 			"weather": [["rain", 5], ["storm", 2], ["clear", 3], ["cloudy", 2]]
@@ -1341,7 +1341,7 @@
 			"weather": [["rain", 5], ["storm", 2], ["clear", 3], ["cloudy", 2]]
 		},
 		"noite_em_florianopolis": {
-			"_comment": "A ponte Hercílio Luz acesa sobre o mar e as torres do centro; coqueiros, barcos e postes. Noites frescas de vento sul e verão de 27 graus.",
+			"_comment": "A ponte Hercílio Luz acesa sobre o mar e as torres do centro; coqueiros, pranchas de surfe e postes. Noites frescas de vento sul e verão de 27 graus.",
 			"backdrop": "hercilio_luz",
 			"period": "night",
 			"solid_near_grass": true,
@@ -1358,7 +1358,7 @@
 				"sky_horizon": "f0d4b0"
 			},
 			"street_props": [["papaya_ox", 4], ["bus_stop", 3], ["phone_booth", 2], ["newsstand", 1], ["dumpster", 1], ["food_cart", 1], ["graffiti_wall", 1], ["traffic_light", 2], ["tree", 2]],
-			"scenery": [["papaya_ox", 1], ["coconut", 3], ["lamp", 4], ["fishing_boat", 1], ["kiosk", 1], ["bush", 2], ["jeriva", 1]],
+			"scenery": [["papaya_ox", 1], ["coconut", 3], ["lamp", 4], ["surfboard_rack", 1], ["kiosk", 1], ["bush", 2], ["jeriva", 1]],
 			"scenery_gap": [7, 18],
 			"scenery_offset": [1.7, 4.2],
 			"weather": [["night", 5], ["clear", 4], ["rain", 2], ["cloudy", 1]]
@@ -2188,7 +2188,7 @@
 					"length": 1900,
 					"hilliness": 0.3,
 					"laps": 4,
-					"landmarks": [["net_canoe", 0.93]],
+					"landmarks": [["salt_windmill", 0.93]],
 					"hazards": [["sand_drift", 5]]
 				},
 				{

@@ -1,5 +1,5 @@
 {
-	"_comment": "Os nomes combinam nomes e sobrenomes comuns em cada lugar (Censo 2022, IBGE: prenomes e sobrenomes entre os 300 primeiros do estado); ao trocar, evite pessoas famosas. Adversários de cada estado: seis pilotos fictícios da casa, que só correm no próprio estado, somados aos 13 primeiros de rivals.json, que disputam o campeonato inteiro. A chave do estado é o id da região em championship.json. slots = lugares dos seis no grid (0 = o mais forte), na ordem da lista; a potência vem do lugar, então a dificuldade é a mesma em todo estado. styles: skill = quão bem contorna curvas; nitro = vontade de usar nitro; block = vontade de fechar a porta; weave = velocidade do ziguezague; power multiplica a potência. strong = condição em que o piloto ganha strong_bonus de potência.",
+	"_comment": "Os nomes combinam nomes e sobrenomes comuns em cada lugar (Censo 2022, IBGE: prenomes e sobrenomes entre os 300 primeiros do estado); ao trocar, evite pessoas famosas. Adversários de cada estado: seis pilotos fictícios da casa, que só correm no próprio estado, somados aos 13 primeiros de rivals.json, que disputam o campeonato inteiro. A chave do estado é o id da região em championship.json. slots = lugares dos seis no grid (0 = o mais forte), na ordem da lista; a potência vem do lugar, então a dificuldade é a mesma em todo estado. color = cor do carro, só dele no jogo todo (veja rivals.json). styles: skill = quão bem contorna curvas; nitro = vontade de usar nitro; block = vontade de fechar a porta; weave = velocidade do ziguezague; power multiplica a potência. strong = condição em que o piloto ganha strong_bonus de potência.",
 	"slots": [0, 1, 3, 5, 8, 11],
 	"strong_bonus": 0.03,
 	"styles": {
@@ -12,132 +12,132 @@
 	"strengths": {"city": "Cidade", "rain": "Chuva", "dirt": "Terra e areia", "cobble": "Calçamento", "night": "Noite", "hot_sun": "Sol forte", "fog": "Neblina"},
 	"states": {
 		"ba": [
-			{"name": "Edvaldo Jesus", "city": "Salvador", "color": "b81830", "model": "sport", "style": "attack", "strong": "city"},
-			{"name": "Jamile Santos", "city": "Salvador", "color": "2c5ab4", "model": "wedge", "style": "technique", "strong": "rain"},
+			{"name": "Edvaldo Jesus", "city": "Salvador", "color": "b11427", "model": "sport", "style": "attack", "strong": "city"},
+			{"name": "Jamile Santos", "city": "Salvador", "color": "1462b1", "model": "wedge", "style": "technique", "strong": "rain"},
 			{"name": "Gilson Cerqueira", "city": "Ilhéus", "color": "7b4a2a", "model": "muscle", "style": "steady", "strong": "rain"},
-			{"name": "Marinalva Reis", "city": "Porto Seguro", "color": "7cc4f0", "model": "gt", "style": "straight", "strong": "dirt"},
-			{"name": "Eliene Souza", "city": "Lençóis", "color": "7a35c8", "model": "sport", "style": "technique", "strong": "cobble"},
-			{"name": "Gilmar Bispo", "city": "Salvador", "color": "ffc83c", "model": "muscle", "style": "block", "strong": "cobble"}
+			{"name": "Marinalva Reis", "city": "Porto Seguro", "color": "4ec4ff", "model": "gt", "style": "straight", "strong": "dirt"},
+			{"name": "Eliene Souza", "city": "Lençóis", "color": "7614c4", "model": "sport", "style": "technique", "strong": "cobble"},
+			{"name": "Gilmar Bispo", "city": "Salvador", "color": "c4eb9d", "model": "muscle", "style": "block", "strong": "cobble"}
 		],
 		"pe": [
-			{"name": "Severino Lima", "city": "Recife", "color": "ffc83c", "model": "wedge", "style": "attack", "strong": "rain"},
-			{"name": "Josefa Barbosa", "city": "Olinda", "color": "2c5ab4", "model": "sport", "style": "technique", "strong": "cobble"},
-			{"name": "Amaro Ferreira", "city": "Caruaru", "color": "f8901a", "model": "muscle", "style": "steady", "strong": "night"},
-			{"name": "Edjane Silva", "city": "Petrolina", "color": "f4f4f4", "model": "gt", "style": "block", "strong": "hot_sun"},
-			{"name": "Ednaldo Santos", "city": "Olinda", "color": "7a35c8", "model": "wedge", "style": "straight", "strong": "city"},
-			{"name": "Quitéria Melo", "city": "Caruaru", "color": "7b4a2a", "model": "muscle", "style": "technique", "strong": "night"}
+			{"name": "Severino Lima", "city": "Recife", "color": "b1eb89", "model": "wedge", "style": "attack", "strong": "rain"},
+			{"name": "Josefa Barbosa", "city": "Olinda", "color": "274eb1", "model": "sport", "style": "technique", "strong": "cobble"},
+			{"name": "Amaro Ferreira", "city": "Caruaru", "color": "b18989", "model": "muscle", "style": "steady", "strong": "night"},
+			{"name": "Edjane Silva", "city": "Petrolina", "color": "ebc4ff", "model": "gt", "style": "block", "strong": "hot_sun"},
+			{"name": "Ednaldo Santos", "city": "Olinda", "color": "7627b1", "model": "wedge", "style": "straight", "strong": "city"},
+			{"name": "Quitéria Melo", "city": "Caruaru", "color": "764e3b", "model": "muscle", "style": "technique", "strong": "night"}
 		],
 		"ce": [
-			{"name": "Francisco Sousa", "city": "Fortaleza", "color": "2a9a4a", "model": "gt", "style": "straight", "strong": "hot_sun"},
-			{"name": "Antônia Lima", "city": "Jericoacoara", "color": "d8b878", "model": "wedge", "style": "technique", "strong": "dirt"},
-			{"name": "Raimundo Alves", "city": "Canoa Quebrada", "color": "b81830", "model": "sport", "style": "attack", "strong": "hot_sun"},
-			{"name": "Socorro Silva", "city": "Juazeiro", "color": "f4f4f4", "model": "muscle", "style": "steady", "strong": "hot_sun"},
-			{"name": "Cícero Oliveira", "city": "Fortaleza", "color": "19b8b0", "model": "sport", "style": "block", "strong": "night"},
-			{"name": "Damião Mesquita", "city": "Aracati", "color": "f07ab0", "model": "gt", "style": "technique", "strong": "city"}
+			{"name": "Francisco Sousa", "city": "Fortaleza", "color": "27763b", "model": "gt", "style": "straight", "strong": "hot_sun"},
+			{"name": "Antônia Lima", "city": "Jericoacoara", "color": "9debb1", "model": "wedge", "style": "technique", "strong": "dirt"},
+			{"name": "Raimundo Alves", "city": "Canoa Quebrada", "color": "b1003b", "model": "sport", "style": "attack", "strong": "hot_sun"},
+			{"name": "Socorro Silva", "city": "Juazeiro", "color": "ffff9d", "model": "muscle", "style": "steady", "strong": "hot_sun"},
+			{"name": "Cícero Oliveira", "city": "Fortaleza", "color": "00d8eb", "model": "sport", "style": "block", "strong": "night"},
+			{"name": "Damião Mesquita", "city": "Aracati", "color": "d876eb", "model": "gt", "style": "technique", "strong": "city"}
 		],
 		"ma": [
 			{"name": "Wanderson Santos", "city": "São Luís", "color": "22222a", "model": "muscle", "style": "attack", "strong": "rain"},
-			{"name": "Raimunda Silva", "city": "Barreirinhas", "color": "7cc4f0", "model": "wedge", "style": "straight", "strong": "hot_sun"},
-			{"name": "Domingas Pereira", "city": "Imperatriz", "color": "1f5a34", "model": "gt", "style": "steady", "strong": "rain"},
-			{"name": "Benedito Ribeiro", "city": "São Luís", "color": "f4f4f4", "model": "sport", "style": "technique", "strong": "cobble"},
-			{"name": "Lucilene Costa", "city": "Carolina", "color": "b81830", "model": "sport", "style": "straight", "strong": "dirt"},
-			{"name": "Conceição Sousa", "city": "São Luís", "color": "ffc83c", "model": "muscle", "style": "block", "strong": "city"}
+			{"name": "Raimunda Silva", "city": "Barreirinhas", "color": "3bd8ff", "model": "wedge", "style": "straight", "strong": "hot_sun"},
+			{"name": "Domingas Pereira", "city": "Imperatriz", "color": "276227", "model": "gt", "style": "steady", "strong": "rain"},
+			{"name": "Benedito Ribeiro", "city": "São Luís", "color": "ebff9d", "model": "sport", "style": "technique", "strong": "cobble"},
+			{"name": "Lucilene Costa", "city": "Carolina", "color": "b11400", "model": "sport", "style": "straight", "strong": "dirt"},
+			{"name": "Conceição Sousa", "city": "São Luís", "color": "b1eb3b", "model": "muscle", "style": "block", "strong": "city"}
 		],
 		"to": [
-			{"name": "Joaquim Alves", "city": "Mateiros", "color": "d8b878", "model": "gt", "style": "technique", "strong": "dirt"},
-			{"name": "Luzia Pereira", "city": "Mateiros", "color": "f07ab0", "model": "wedge", "style": "steady", "strong": "hot_sun"},
-			{"name": "Domingos Sousa", "city": "Araguaína", "color": "7b4a2a", "model": "muscle", "style": "block", "strong": "dirt"},
-			{"name": "Cleonice Silva", "city": "Palmas", "color": "2c5ab4", "model": "sport", "style": "straight", "strong": "night"},
-			{"name": "Adão Santos", "city": "Natividade", "color": "22222a", "model": "gt", "style": "attack", "strong": "hot_sun"},
-			{"name": "Eva Barros", "city": "Palmas", "color": "a4e032", "model": "wedge", "style": "attack", "strong": "city"}
+			{"name": "Joaquim Alves", "city": "Mateiros", "color": "b1eb9d", "model": "gt", "style": "technique", "strong": "dirt"},
+			{"name": "Luzia Pereira", "city": "Mateiros", "color": "c489eb", "model": "wedge", "style": "steady", "strong": "hot_sun"},
+			{"name": "Domingos Sousa", "city": "Araguaína", "color": "764e14", "model": "muscle", "style": "block", "strong": "dirt"},
+			{"name": "Cleonice Silva", "city": "Palmas", "color": "004eb1", "model": "sport", "style": "straight", "strong": "night"},
+			{"name": "Adão Santos", "city": "Natividade", "color": "272727", "model": "gt", "style": "attack", "strong": "hot_sun"},
+			{"name": "Eva Barros", "city": "Palmas", "color": "89eb14", "model": "wedge", "style": "attack", "strong": "city"}
 		],
 		"pa": [
-			{"name": "Edinaldo Silva", "city": "Belém", "color": "b81830", "model": "sport", "style": "attack", "strong": "rain"},
-			{"name": "Nazaré Costa", "city": "Belém", "color": "f4f4f4", "model": "gt", "style": "technique", "strong": "city"},
-			{"name": "Manoel Sousa", "city": "Marabá", "color": "1f5a34", "model": "muscle", "style": "steady", "strong": "dirt"},
-			{"name": "Rosilene Santos", "city": "Belém", "color": "7a35c8", "model": "wedge", "style": "straight", "strong": "rain"},
-			{"name": "Moisés Oliveira", "city": "Santarém", "color": "19b8b0", "model": "sport", "style": "technique", "strong": "hot_sun"},
-			{"name": "Edilson Pantoja", "city": "Salinópolis", "color": "ffc83c", "model": "muscle", "style": "block", "strong": "dirt"}
+			{"name": "Edinaldo Silva", "city": "Belém", "color": "b1274e", "model": "sport", "style": "attack", "strong": "rain"},
+			{"name": "Nazaré Costa", "city": "Belém", "color": "89ffd8", "model": "gt", "style": "technique", "strong": "city"},
+			{"name": "Manoel Sousa", "city": "Marabá", "color": "274e14", "model": "muscle", "style": "steady", "strong": "dirt"},
+			{"name": "Rosilene Santos", "city": "Belém", "color": "8914c4", "model": "wedge", "style": "straight", "strong": "rain"},
+			{"name": "Moisés Oliveira", "city": "Santarém", "color": "3bb1ff", "model": "sport", "style": "technique", "strong": "hot_sun"},
+			{"name": "Edilson Pantoja", "city": "Salinópolis", "color": "ebff76", "model": "muscle", "style": "block", "strong": "dirt"}
 		],
 		"am": [
-			{"name": "Jonas Souza", "city": "Manaus", "color": "2a9a4a", "model": "wedge", "style": "technique", "strong": "rain"},
-			{"name": "Elias Oliveira", "city": "Parintins", "color": "b81830", "model": "muscle", "style": "attack", "strong": "night"},
-			{"name": "Francisca Pereira", "city": "Parintins", "color": "2c5ab4", "model": "muscle", "style": "block", "strong": "night"},
-			{"name": "Sebastião Silva", "city": "Manacapuru", "color": "7b4a2a", "model": "gt", "style": "steady", "strong": "dirt"},
-			{"name": "Raimunda Santos", "city": "Pres. Figueiredo", "color": "a0a8b4", "model": "sport", "style": "technique", "strong": "fog"},
-			{"name": "Mário Castro", "city": "Manaus", "color": "ffc83c", "model": "wedge", "style": "straight", "strong": "city"}
+			{"name": "Jonas Souza", "city": "Manaus", "color": "147627", "model": "wedge", "style": "technique", "strong": "rain"},
+			{"name": "Elias Oliveira", "city": "Parintins", "color": "b1004e", "model": "muscle", "style": "attack", "strong": "night"},
+			{"name": "Francisca Pereira", "city": "Parintins", "color": "144ec4", "model": "muscle", "style": "block", "strong": "night"},
+			{"name": "Sebastião Silva", "city": "Manacapuru", "color": "893b14", "model": "gt", "style": "steady", "strong": "dirt"},
+			{"name": "Raimunda Santos", "city": "Pres. Figueiredo", "color": "899dd8", "model": "sport", "style": "technique", "strong": "fog"},
+			{"name": "Mário Castro", "city": "Manaus", "color": "ffff76", "model": "wedge", "style": "straight", "strong": "city"}
 		],
 		"mt": [
-			{"name": "Murilo Amorim", "city": "Sinop", "color": "2a9a4a", "model": "muscle", "style": "straight", "strong": "dirt"},
-			{"name": "Luzia Santos", "city": "Poconé", "color": "f8901a", "model": "gt", "style": "steady", "strong": "rain"},
-			{"name": "Eliane Souza", "city": "Chapada", "color": "f4f4f4", "model": "sport", "style": "technique", "strong": "fog"},
-			{"name": "Elias Pereira", "city": "Cuiabá", "color": "ffc83c", "model": "wedge", "style": "attack", "strong": "night"},
-			{"name": "Benedito Arruda", "city": "Poconé", "color": "1f5a34", "model": "muscle", "style": "block", "strong": "dirt"},
-			{"name": "Aparecida Campos", "city": "Cuiabá", "color": "f07ab0", "model": "sport", "style": "straight", "strong": "city"}
+			{"name": "Murilo Amorim", "city": "Sinop", "color": "277600", "model": "muscle", "style": "straight", "strong": "dirt"},
+			{"name": "Luzia Santos", "city": "Poconé", "color": "b1899d", "model": "gt", "style": "steady", "strong": "rain"},
+			{"name": "Eliane Souza", "city": "Chapada", "color": "9dffc4", "model": "sport", "style": "technique", "strong": "fog"},
+			{"name": "Elias Pereira", "city": "Cuiabá", "color": "ffff4e", "model": "wedge", "style": "attack", "strong": "night"},
+			{"name": "Benedito Arruda", "city": "Poconé", "color": "3b4e00", "model": "muscle", "style": "block", "strong": "dirt"},
+			{"name": "Aparecida Campos", "city": "Cuiabá", "color": "eb89ff", "model": "sport", "style": "straight", "strong": "city"}
 		],
 		"ms": [
-			{"name": "Ramão Benites", "city": "Campo Grande", "color": "7a35c8", "model": "sport", "style": "attack", "strong": "city"},
-			{"name": "Ramona Vargas", "city": "Campo Grande", "color": "2a9a4a", "model": "gt", "style": "steady", "strong": "rain"},
-			{"name": "Roseli Oliveira", "city": "Bonito", "color": "7cc4f0", "model": "wedge", "style": "technique", "strong": "dirt"},
-			{"name": "Wilson Duarte", "city": "Corumbá", "color": "f4f4f4", "model": "gt", "style": "straight", "strong": "hot_sun"},
-			{"name": "Aparecido Souza", "city": "Corumbá", "color": "7b4a2a", "model": "muscle", "style": "block", "strong": "dirt"},
-			{"name": "Elza Nogueira", "city": "Três Lagoas", "color": "f8901a", "model": "sport", "style": "technique", "strong": "hot_sun"}
+			{"name": "Ramão Benites", "city": "Campo Grande", "color": "8900d8", "model": "sport", "style": "attack", "strong": "city"},
+			{"name": "Ramona Vargas", "city": "Campo Grande", "color": "3b764e", "model": "gt", "style": "steady", "strong": "rain"},
+			{"name": "Roseli Oliveira", "city": "Bonito", "color": "76b1ff", "model": "wedge", "style": "technique", "strong": "dirt"},
+			{"name": "Wilson Duarte", "city": "Corumbá", "color": "d8ff9d", "model": "gt", "style": "straight", "strong": "hot_sun"},
+			{"name": "Aparecido Souza", "city": "Corumbá", "color": "763b14", "model": "muscle", "style": "block", "strong": "dirt"},
+			{"name": "Elza Nogueira", "city": "Três Lagoas", "color": "ffb1d8", "model": "sport", "style": "technique", "strong": "hot_sun"}
 		],
 		"go": [
-			{"name": "Divino Rodrigues", "city": "Goiânia", "color": "ffc83c", "model": "muscle", "style": "attack", "strong": "hot_sun"},
-			{"name": "Divina Ferreira", "city": "Alto Paraíso", "color": "7a35c8", "model": "wedge", "style": "technique", "strong": "dirt"},
-			{"name": "Eurípedes Alves", "city": "Pirenópolis", "color": "b81830", "model": "sport", "style": "block", "strong": "cobble"},
-			{"name": "Luciene Pereira", "city": "Caldas Novas", "color": "19b8b0", "model": "gt", "style": "steady", "strong": "night"},
-			{"name": "Sebastião Borges", "city": "Goiânia", "color": "2c5ab4", "model": "muscle", "style": "straight", "strong": "city"},
-			{"name": "Wesley Oliveira", "city": "Pirenópolis", "color": "2a9a4a", "model": "sport", "style": "technique", "strong": "rain"}
+			{"name": "Divino Rodrigues", "city": "Goiânia", "color": "d8ff89", "model": "muscle", "style": "attack", "strong": "hot_sun"},
+			{"name": "Divina Ferreira", "city": "Alto Paraíso", "color": "7614b1", "model": "wedge", "style": "technique", "strong": "dirt"},
+			{"name": "Eurípedes Alves", "city": "Pirenópolis", "color": "9d273b", "model": "sport", "style": "block", "strong": "cobble"},
+			{"name": "Luciene Pereira", "city": "Caldas Novas", "color": "4e9deb", "model": "gt", "style": "steady", "strong": "night"},
+			{"name": "Sebastião Borges", "city": "Goiânia", "color": "4e629d", "model": "muscle", "style": "straight", "strong": "city"},
+			{"name": "Wesley Oliveira", "city": "Pirenópolis", "color": "14764e", "model": "sport", "style": "technique", "strong": "rain"}
 		],
 		"mg": [
-			{"name": "Geraldo Ferreira", "city": "Belo Horizonte", "color": "22222a", "model": "muscle", "style": "straight", "strong": "city"},
-			{"name": "Geralda Souza", "city": "Ouro Preto", "color": "ffc83c", "model": "gt", "style": "steady", "strong": "cobble"},
-			{"name": "Joaquim Pereira", "city": "Diamantina", "color": "b81830", "model": "sport", "style": "technique", "strong": "cobble"},
-			{"name": "Conceição Alves", "city": "Ouro Preto", "color": "f4f4f4", "model": "wedge", "style": "technique", "strong": "fog"},
-			{"name": "Terezinha Silva", "city": "Capitólio", "color": "19b8b0", "model": "sport", "style": "attack", "strong": "dirt"},
-			{"name": "Vicente Oliveira", "city": "Belo Horizonte", "color": "f8901a", "model": "muscle", "style": "block", "strong": "city"}
+			{"name": "Geraldo Ferreira", "city": "Belo Horizonte", "color": "142727", "model": "muscle", "style": "straight", "strong": "city"},
+			{"name": "Geralda Souza", "city": "Ouro Preto", "color": "ebff4e", "model": "gt", "style": "steady", "strong": "cobble"},
+			{"name": "Joaquim Pereira", "city": "Diamantina", "color": "9d2727", "model": "sport", "style": "technique", "strong": "cobble"},
+			{"name": "Conceição Alves", "city": "Ouro Preto", "color": "76ffeb", "model": "wedge", "style": "technique", "strong": "fog"},
+			{"name": "Terezinha Silva", "city": "Capitólio", "color": "0089b1", "model": "sport", "style": "attack", "strong": "dirt"},
+			{"name": "Vicente Oliveira", "city": "Belo Horizonte", "color": "898989", "model": "muscle", "style": "block", "strong": "city"}
 		],
 		"rj": [
-			{"name": "Jorge Nascimento", "city": "Rio de Janeiro", "color": "f4f4f4", "model": "sport", "style": "block", "strong": "city"},
-			{"name": "Marco Rangel", "city": "Rio de Janeiro", "color": "f07ab0", "model": "wedge", "style": "attack", "strong": "city"},
-			{"name": "Sônia Ferreira", "city": "Petrópolis", "color": "7a35c8", "model": "gt", "style": "steady", "strong": "fog"},
-			{"name": "Edson Azevedo", "city": "Arraial do Cabo", "color": "2c5ab4", "model": "muscle", "style": "straight", "strong": "city"},
-			{"name": "Regina Pacheco", "city": "Paraty", "color": "ffc83c", "model": "sport", "style": "technique", "strong": "cobble"},
-			{"name": "Robson Carvalho", "city": "Rio de Janeiro", "color": "2a9a4a", "model": "wedge", "style": "straight", "strong": "rain"}
+			{"name": "Jorge Nascimento", "city": "Rio de Janeiro", "color": "b1ffb1", "model": "sport", "style": "block", "strong": "city"},
+			{"name": "Marco Rangel", "city": "Rio de Janeiro", "color": "eb62eb", "model": "wedge", "style": "attack", "strong": "city"},
+			{"name": "Sônia Ferreira", "city": "Petrópolis", "color": "8900b1", "model": "gt", "style": "steady", "strong": "fog"},
+			{"name": "Edson Azevedo", "city": "Arraial do Cabo", "color": "3b3bb1", "model": "muscle", "style": "straight", "strong": "city"},
+			{"name": "Regina Pacheco", "city": "Paraty", "color": "ffff14", "model": "sport", "style": "technique", "strong": "cobble"},
+			{"name": "Robson Carvalho", "city": "Rio de Janeiro", "color": "3b7662", "model": "wedge", "style": "straight", "strong": "rain"}
 		],
 		"sp": [
-			{"name": "Claudinei Santos", "city": "São Paulo", "color": "b81830", "model": "wedge", "style": "attack", "strong": "city"},
-			{"name": "Benedito Camargo", "city": "São Paulo", "color": "a0a8b4", "model": "gt", "style": "technique", "strong": "night"},
-			{"name": "Aparecida Souza", "city": "Campinas", "color": "22222a", "model": "muscle", "style": "steady", "strong": "dirt"},
-			{"name": "Osvaldo Ramos", "city": "Santos", "color": "f8901a", "model": "muscle", "style": "block", "strong": "rain"},
-			{"name": "Neusa Oliveira", "city": "C. do Jordão", "color": "f4f4f4", "model": "sport", "style": "technique", "strong": "fog"},
-			{"name": "Sueli Prado", "city": "São Paulo", "color": "2c5ab4", "model": "sport", "style": "straight", "strong": "night"}
+			{"name": "Claudinei Santos", "city": "São Paulo", "color": "9d1427", "model": "wedge", "style": "attack", "strong": "city"},
+			{"name": "Benedito Camargo", "city": "São Paulo", "color": "9d9deb", "model": "gt", "style": "technique", "strong": "night"},
+			{"name": "Aparecida Souza", "city": "Campinas", "color": "14273b", "model": "muscle", "style": "steady", "strong": "dirt"},
+			{"name": "Osvaldo Ramos", "city": "Santos", "color": "ffb1eb", "model": "muscle", "style": "block", "strong": "rain"},
+			{"name": "Neusa Oliveira", "city": "C. do Jordão", "color": "62ffff", "model": "sport", "style": "technique", "strong": "fog"},
+			{"name": "Sueli Prado", "city": "São Paulo", "color": "3b3bc4", "model": "sport", "style": "straight", "strong": "night"}
 		],
 		"pr": [
-			{"name": "Marli Padilha", "city": "Curitiba", "color": "2a9a4a", "model": "gt", "style": "steady", "strong": "city"},
-			{"name": "Ademir Oliveira", "city": "Foz do Iguaçu", "color": "7cc4f0", "model": "wedge", "style": "attack", "strong": "rain"},
-			{"name": "Valdir Cordeiro", "city": "Londrina", "color": "b81830", "model": "muscle", "style": "straight", "strong": "dirt"},
-			{"name": "Roseli Martins", "city": "Morretes", "color": "f8901a", "model": "sport", "style": "technique", "strong": "cobble"},
-			{"name": "Celso Machado", "city": "Curitiba", "color": "1c2c6e", "model": "sport", "style": "technique", "strong": "city"},
-			{"name": "Juliano Ribeiro", "city": "Foz do Iguaçu", "color": "ffc83c", "model": "muscle", "style": "block", "strong": "rain"}
+			{"name": "Marli Padilha", "city": "Curitiba", "color": "147662", "model": "gt", "style": "steady", "strong": "city"},
+			{"name": "Ademir Oliveira", "city": "Foz do Iguaçu", "color": "62ebff", "model": "wedge", "style": "attack", "strong": "rain"},
+			{"name": "Valdir Cordeiro", "city": "Londrina", "color": "9d143b", "model": "muscle", "style": "straight", "strong": "dirt"},
+			{"name": "Roseli Martins", "city": "Morretes", "color": "9deb89", "model": "sport", "style": "technique", "strong": "cobble"},
+			{"name": "Celso Machado", "city": "Curitiba", "color": "142776", "model": "sport", "style": "technique", "strong": "city"},
+			{"name": "Juliano Ribeiro", "city": "Foz do Iguaçu", "color": "ebff14", "model": "muscle", "style": "block", "strong": "rain"}
 		],
 		"sc": [
-			{"name": "Vilmar Souza", "city": "Florianópolis", "color": "2c5ab4", "model": "sport", "style": "attack", "strong": "night"},
-			{"name": "Valmor Zanella", "city": "São Joaquim", "color": "f4f4f4", "model": "gt", "style": "technique", "strong": "night"},
-			{"name": "Jair Hoffmann", "city": "Joinville", "color": "ffc83c", "model": "muscle", "style": "steady", "strong": "rain"},
-			{"name": "Rosane Vieira", "city": "Baln. Camboriú", "color": "a0a8b4", "model": "wedge", "style": "straight", "strong": "city"},
-			{"name": "Salete Machado", "city": "Florianópolis", "color": "b81830", "model": "sport", "style": "block", "strong": "night"},
-			{"name": "Ivone Schmitz", "city": "Joinville", "color": "1f5a34", "model": "gt", "style": "technique", "strong": "rain"}
+			{"name": "Vilmar Souza", "city": "Florianópolis", "color": "273bb1", "model": "sport", "style": "attack", "strong": "night"},
+			{"name": "Valmor Zanella", "city": "São Joaquim", "color": "76ebeb", "model": "gt", "style": "technique", "strong": "night"},
+			{"name": "Jair Hoffmann", "city": "Joinville", "color": "d8ff62", "model": "muscle", "style": "steady", "strong": "rain"},
+			{"name": "Rosane Vieira", "city": "Baln. Camboriú", "color": "899deb", "model": "wedge", "style": "straight", "strong": "city"},
+			{"name": "Salete Machado", "city": "Florianópolis", "color": "9d3b4e", "model": "sport", "style": "block", "strong": "night"},
+			{"name": "Ivone Schmitz", "city": "Joinville", "color": "146214", "model": "gt", "style": "technique", "strong": "rain"}
 		],
 		"rs": [
-			{"name": "Vilson Machado", "city": "Porto Alegre", "color": "b81830", "model": "muscle", "style": "attack", "strong": "city"},
-			{"name": "Jussara Moraes", "city": "Pelotas", "color": "f4f4f4", "model": "gt", "style": "technique", "strong": "dirt"},
-			{"name": "Adão Becker", "city": "Torres", "color": "ffc83c", "model": "wedge", "style": "straight", "strong": "city"},
-			{"name": "Mara Müller", "city": "Gramado", "color": "7a35c8", "model": "sport", "style": "technique", "strong": "fog"},
-			{"name": "Darci Rodrigues", "city": "Pelotas", "color": "2a9a4a", "model": "muscle", "style": "steady", "strong": "dirt"},
-			{"name": "Marli Nunes", "city": "Porto Alegre", "color": "2c5ab4", "model": "sport", "style": "block", "strong": "cobble"}
+			{"name": "Vilson Machado", "city": "Porto Alegre", "color": "9d274e", "model": "muscle", "style": "attack", "strong": "city"},
+			{"name": "Jussara Moraes", "city": "Pelotas", "color": "76ebd8", "model": "gt", "style": "technique", "strong": "dirt"},
+			{"name": "Adão Becker", "city": "Torres", "color": "9deb76", "model": "wedge", "style": "straight", "strong": "city"},
+			{"name": "Mara Müller", "city": "Gramado", "color": "6227b1", "model": "sport", "style": "technique", "strong": "fog"},
+			{"name": "Darci Rodrigues", "city": "Pelotas", "color": "627662", "model": "muscle", "style": "steady", "strong": "dirt"},
+			{"name": "Marli Nunes", "city": "Porto Alegre", "color": "0076b1", "model": "sport", "style": "block", "strong": "cobble"}
 		]
 	}
 }

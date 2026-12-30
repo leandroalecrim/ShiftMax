@@ -1,6 +1,7 @@
 class_name RivalColors
 extends RefCounted
-## Garante que nenhum rival corra com uma cor parecida com a de um jogador.
+## Garante que nenhum rival corra com uma cor parecida com a de um jogador ou
+## com a de outro rival.
 ## A distância é medida no espaço Oklab, que segue a percepção humana: duas
 ## cores abaixo de [constant MIN_DISTANCE] são confundidas na pista.
 
@@ -21,18 +22,16 @@ static func is_too_close(color: Color, others: Array) -> bool:
 
 
 ## Cor do rival: a própria [param color] se ela se distingue de todos os
-## [param players]; senão, a primeira cor reserva ([param spares]) que se
-## distingue dos jogadores e das cores já usadas ([param used]). Sem reserva
-## adequada, fica a reserva mais distante dos jogadores.
+## [param players]; senão, a cor reserva ([param spares]) mais distante das
+## dos jogadores e das já usadas ([param used]).
 static func resolve(color: Color, players: Array, used: Array, spares: Array) -> Color:
 	if not is_too_close(color, players):
 		return color
+	var taken := players + used
 	var best := color
 	var best_gap := -1.0
-	for spare in spares:
-		if not is_too_close(spare, players) and not is_too_close(spare, used):
-			return spare
-		var gap := _min_distance(spare, players)
+	for spare: Color in spares:
+		var gap := _min_distance(spare, taken)
 		if gap > best_gap:
 			best_gap = gap
 			best = spare

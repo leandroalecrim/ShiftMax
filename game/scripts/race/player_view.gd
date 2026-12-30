@@ -223,6 +223,7 @@ func refresh(delta: float) -> void:
 	sky_notice.hold = _split and notice.kind != RaceNotice.Kind.NONE
 	notice.hold = _split and sky_notice.is_active()
 	notice.update_from(race, racer, delta)
+	sky_notice.wind = wind_fx.from
 	sky_notice.step(delta)
 	sky_notice.visible = not racer.finished  # O resultado cobre a tela.
 	if boost.update_from(car, delta):
