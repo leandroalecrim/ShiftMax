@@ -158,3 +158,11 @@ func test_folhas_de_batida_cabem_em_celulares() -> void:
 		assert_eq(sheet.get_size(), Vector2(m.frame[0] * m.columns, m.frame[1] * rows), kind)
 		for size in [sheet.get_size(), CarTumble.hd_sheet(kind, m.models[0]).get_size()]:
 			assert_true(size.x <= 4096 and size.y <= 4096, "%s: %s" % [kind, size])
+
+
+func test_construcao_no_morro_se_apoia_no_ponto_mais_baixo() -> void:
+	var edge := PackedFloat32Array([0.9, 0.7, 0.4, 0.8])
+	var region := BackdropRegion.new()
+	assert_eq(region._lowest(edge, 0, 2), edge[1])
+	assert_eq(region._lowest(edge, 1, 3), edge[2])
+	assert_eq(region._lowest(edge, 3, 2), edge[3], "dá a volta na borda")

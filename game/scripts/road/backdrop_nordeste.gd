@@ -159,7 +159,7 @@ func _upper_city() -> BackdropCanvas:
 
 ## Ladeira verde coberta de casas coloridas, com duas igrejas no alto.
 func _hill_town() -> BackdropCanvas:
-	var h := 54
+	var h := 58
 	var img := _image(h)
 	var edge := _wave([1, 2, 5])
 	for x: float in _span(0, W):
@@ -180,8 +180,8 @@ func _hill_town() -> BackdropCanvas:
 	for x in range(20, W - 40):
 		if edge[x] > edge[best]:
 			best = x
-	_church(img, best, 0, 24)
-	_church(img, (best + 190) % (W - 30), h - 44, 24)
+	for left: int in [best, (best + 190) % (W - 30)]:
+		_church(img, left, h - 12 - int(_lowest(edge, left, 20) * 24.0) - 21, 24)
 	return img
 
 

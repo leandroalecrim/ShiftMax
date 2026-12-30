@@ -277,6 +277,15 @@ func _tiles(img: BackdropCanvas, x: float, y: float, w: float, h: float, haze: f
 	_fill(img, x - _px, y + h - _px, w + 2.0 * _px, _px, groove)
 
 
+## Ponto mais baixo do relevo sob uma construção de [param w] pixels: é nele que
+## ela se apoia, para nenhum canto ficar no ar quando o morro desce.
+func _lowest(edge: PackedFloat32Array, x: int, w: int) -> float:
+	var low := edge[x]
+	for i in range(x, x + w):
+		low = minf(low, edge[i % edge.size()])
+	return low
+
+
 ## Igreja de duas torres, com [param tall] de altura.
 func _church(img: BackdropCanvas, x: int, y: int, tall: int) -> void:
 	var white := _look.tone(Color("f6f0e2"))
