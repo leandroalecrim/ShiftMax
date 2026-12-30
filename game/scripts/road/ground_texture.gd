@@ -34,9 +34,8 @@ const SURFACES := {
 
 static var _textures := {}
 
-var _points := {}
-var _uvs := {}
-var _colors := {}
+var _batches := {}  ## [Batch] de cada textura, guardado de um quadro para o outro.
+var _order: Array[Batch] = []  ## Os deste quadro, do que fica embaixo ao de cima.
 
 
 ## Junta o chão de um segmento entre [param p1] (perto) e [param p2] (longe).
@@ -51,108 +50,98 @@ func add(
 	from := -1.0,
 	to := 1.0
 ) -> void:
-	if not _points.has(kind):
-		_points[kind] = PackedVector2Array()
-		_uvs[kind] = PackedVector2Array()
-		_colors[kind] = PackedColorArray()
 	var p1: Dictionary = item.p1
 	var p2: Dictionary = item.p2
-	var points: PackedVector2Array = _points[kind]
-	var uvs: PackedVector2Array = _uvs[kind]
-	var slices := clampi(int((p1.y - p2.y) / SLICE), 1, MAX_SLICES)
+	var x1: float = p1.x
+	var y1: float = p1.y
+	var w1: float = p1.w
+	var x2: float = p2.x
+	var y2: float = p2.y
+	var w2: float = p2.w
+	var scale1: float = p1.scale
+	var scale2: float = p2.scale
+	var depth1: float = p1.depth
+	var slices := clampi(int((y1 - y2) / SLICE), 1, MAX_SLICES)
 	var start: float = float(item.seg.index % SEGMENTS)
-	var tint := Color(color.r / MEAN, color.g / MEAN, color.b / MEAN)
-	var near := PackedVector2Array()
+	var batch := _batch(kind)
+	var at := batch.grow(slices * 4, Color(color.r / MEAN, color.g / MEAN, color.b / MEAN))
+	var points := batch.points  # A mesma lista, não uma cópia.
+	var uvs := batch.uvs
 	for i in slices + 1:
 		var t := float(i) / slices
-		var y := roundf(lerpf(p1.y, p2.y, t))
-		var x := lerpf(p1.x, p2.x, t)
-		var w := maxf(lerpf(p1.w, p2.w, t), 1.0)
+		var y := roundf(lerpf(y1, y2, t))
+		var x := lerpf(x1, x2, t)
+		var w := maxf(lerpf(w1, w2, t), 1.0)
 		# Em linhas iguais na tela a profundidade não anda igual: sai da escala.
-		var depth := camera_depth / lerpf(p1.scale, p2.scale, t)
-		var v: float = -(start + (depth - p1.depth) / Track.SEGMENT_LENGTH) / SEGMENTS
+		var depth := camera_depth / lerpf(scale1, scale2, t)
+		var v: float = -(start + (depth - depth1) / Track.SEGMENT_LENGTH) / SEGMENTS
 		var left := x + w * from if full_width <= 0.0 else 0.0
 		var right := x + w * to if full_width <= 0.0 else full_width
-		var far := PackedVector2Array(
-			[
-				Vector2(left, y),
-				Vector2(right, y),
-				Vector2((left - x) / w * 0.5 + 0.5, v),
-				Vector2((right - x) / w * 0.5 + 0.5, v),
-			]
-		)
+		var a := Vector2(left, y)
+		var b := Vector2(right, y)
+		var a_uv := Vector2((left - x) / w * 0.5 + 0.5, v)
+		var b_uv := Vector2((right - x) / w * 0.5 + 0.5, v)
+		# A linha fecha a fatia de trás e abre a da frente.
 		if i > 0:
-			points.append_array([near[0], near[1], far[1], near[0], far[1], far[0]])
-			uvs.append_array([near[2], near[3], far[3], near[2], far[3], far[2]])
-		near = far
-	_points[kind] = points
-	_uvs[kind] = uvs
-	var colors: PackedColorArray = _colors[kind]
-	var first := colors.size()
-	colors.resize(points.size())
-	for i in range(first, colors.size()):
-		colors[i] = tint
-	_colors[kind] = colors
+			points[at + 2] = b
+			points[at + 3] = a
+			uvs[at + 2] = b_uv
+			uvs[at + 3] = a_uv
+			at += 4
+		if i < slices:
+			points[at] = a
+			points[at + 1] = b
+			uvs[at] = a_uv
+			uvs[at + 1] = b_uv
 
 
 ## Junta pedaços do chão de um segmento, por cima das outras texturas. Cada um é um
 ## quadrilátero de pontos com x em meias larguras da pista (±1 = bordas) e y em
 ## segmentos (0 a 1).
 func add_shapes(kind: String, item: Dictionary, color: Color, shapes: Array) -> void:
-	if not _points.has("patch"):
-		start_with("patch")  # Os remendos ficam embaixo.
-	kind = OVER + kind
-	if not _points.has(kind):
-		start_with(kind)
-	var points: PackedVector2Array = _points[kind]
-	var uvs: PackedVector2Array = _uvs[kind]
+	_batch("patch")  # Os remendos ficam embaixo.
+	var batch := _batch(OVER + kind)
 	var start := float(item.seg.index % SEGMENTS)
+	var tint := Color(color.r / MEAN, color.g / MEAN, color.b / MEAN)
+	var at := batch.grow(shapes.size() * 4, tint)
+	var points := batch.points
+	var uvs := batch.uvs
+	# Quase todos os pontos ficam em poucas linhas: guarda o chão da última.
+	var row := NAN
+	var ground := {}
 	for shape: Array in shapes:
-		var on_screen := []
-		var on_texture := []
-		for point: Vector2 in shape.slice(0, 4):
-			on_screen.append(SurfaceEdge.at(item, point))
-			on_texture.append(Vector2(point.x * 0.5 + 0.5, -(start + point.y) / SEGMENTS))
-		for i: int in [0, 1, 2, 0, 2, 3]:
-			points.append(on_screen[i])
-			uvs.append(on_texture[i])
-	_points[kind] = points
-	_uvs[kind] = uvs
-	var colors: PackedColorArray = _colors[kind]
-	var first := colors.size()
-	colors.resize(points.size())
-	for i in range(first, colors.size()):
-		colors[i] = Color(color.r / MEAN, color.g / MEAN, color.b / MEAN)
-	_colors[kind] = colors
+		for i in 4:
+			var point: Vector2 = shape[i]
+			if point.y != row:
+				row = point.y
+				ground = RoadPatches.point_at(item, row)
+			points[at] = Vector2(ground.x + ground.w * point.x, ground.y)
+			uvs[at] = Vector2(point.x * 0.5 + 0.5, -(start + point.y) / SEGMENTS)
+			at += 1
 
 
 ## Reserva o lugar de [param kind] embaixo das texturas pedidas depois: num túnel
 ## ou numa ponte a pista vem antes do gramado.
 func start_with(kind: String) -> void:
-	_points[kind] = PackedVector2Array()
-	_uvs[kind] = PackedVector2Array()
-	_colors[kind] = PackedColorArray()
+	_batch(kind)
+
+
+func _batch(kind: String) -> Batch:
+	var batch: Batch = _batches.get(kind)
+	if batch == null:
+		batch = Batch.new(kind)
+		_batches[kind] = batch
+	if not batch.waiting:
+		batch.waiting = true
+		_order.append(batch)
+	return batch
 
 
 ## Desenha o que foi juntado em [param ci] (que precisa repetir texturas).
 func flush(ci: CanvasItem) -> void:
-	for kind: String in _points:
-		var points: PackedVector2Array = _points[kind]
-		if points.is_empty():
-			continue
-		RenderingServer.canvas_item_add_triangle_array(
-			ci.get_canvas_item(),
-			PackedInt32Array(),
-			points,
-			_colors[kind],
-			_uvs[kind],
-			PackedInt32Array(),
-			PackedFloat32Array(),
-			texture(kind.trim_prefix(OVER)).get_rid()
-		)
-	_points.clear()
-	_uvs.clear()
-	_colors.clear()
+	for batch in _order:
+		batch.flush(ci.get_canvas_item())
+	_order.clear()
 
 
 static func texture(kind: String) -> Texture2D:
@@ -184,3 +173,50 @@ static func _with_mipmaps(img: Image, kind: String) -> Image:
 			small.adjust_bcs((0.5 + (mean - 0.5) / gain) / mean, gain, 1.0)
 		data.append_array(small.get_data())
 	return Image.create_from_data(img.get_width(), img.get_height(), true, img.get_format(), data)
+
+
+## Quadriláteros de uma textura, com espaço que só cresce: refazer as listas a cada
+## quadro custava caro.
+class Batch:
+	var points := PackedVector2Array()
+	var uvs := PackedVector2Array()
+	var waiting := false  ## Já está na fila deste quadro.
+	var _colors := PackedColorArray()
+	var _indices := PackedInt32Array()
+	var _count := 0
+	var _texture: String
+
+	func _init(kind: String) -> void:
+		_texture = kind.trim_prefix(OVER)
+
+	## Abre lugar para [param amount] pontos da cor [param tint]; devolve o primeiro.
+	func grow(amount: int, tint: Color) -> int:
+		var first := _count
+		_count += amount
+		if points.size() < _count:
+			var from := points.size()
+			var size := maxi(_count * 2, 256)
+			points.resize(size)
+			uvs.resize(size)
+			_colors.resize(size)
+			for k in range(from, size, 4):
+				_indices.append_array([k, k + 1, k + 2, k, k + 2, k + 3])
+		for k in range(first, _count):
+			_colors[k] = tint
+		return first
+
+	func flush(canvas: RID) -> void:
+		waiting = false
+		if _count == 0:
+			return
+		RenderingServer.canvas_item_add_triangle_array(
+			canvas,
+			_indices.slice(0, _count / 4 * 6),
+			points.slice(0, _count),
+			_colors.slice(0, _count),
+			uvs.slice(0, _count),
+			PackedInt32Array(),
+			PackedFloat32Array(),
+			GroundTexture.texture(_texture).get_rid()
+		)
+		_count = 0

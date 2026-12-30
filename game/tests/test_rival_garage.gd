@@ -168,3 +168,19 @@ func test_old_save_keeps_the_usual_rivals() -> void:
 	var names := RivalGarage.grid(s, c).map(func(e: Dictionary) -> String: return e.name)
 	assert_eq(names, Rivals.grid(c.route[3]).map(func(e: Dictionary) -> String: return e.name))
 	assert_true(not RivalGarage.levels_of(s, c, names[0]).is_empty(), "já trazem peças")
+
+
+## A tela RIVAIS guarda o que mostra, mas acompanha a campanha.
+func test_rivals_screen_follows_the_career() -> void:
+	var c := _champ()
+	var s := CareerState.new_career(c, 0)
+	RivalsView._field_of(s, c)
+	var field := RivalsView._field_of(s, c)
+	assert_true(is_same(field, RivalsView._field_of(s, c)), "nada mudou: não monta de novo")
+	assert_eq(field.faces.size(), field.grid.size())
+	_win_state(s, c)
+	var next := RivalsView._field_of(s, c)
+	assert_eq(next.grid, RivalGarage.grid(s, c), "estado novo, rivais novos")
+	assert_true(next.grid != field.grid)
+	for i in next.grid.size():
+		assert_eq(next.faces[i], Avatars.of(s, c, next.grid[i].name))

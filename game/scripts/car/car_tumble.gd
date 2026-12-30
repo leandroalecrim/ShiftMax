@@ -79,6 +79,20 @@ static func hd_sheet(kind: String, model_name: String) -> Texture2D:
 	return _hd_sheets[path]
 
 
+## Deixa prontas as folhas do rodopio e da capotagem, com as em dobro dos
+## [param models] dos jogadores, para a primeira batida não travar a corrida.
+static func prepare(models: Array) -> void:
+	spin_sheet()
+	flip_sheet()
+	if not PixelDetail.is_high():
+		return
+	var names: Array = spin_meta().get("models", [])
+	for model: int in models:
+		if model < names.size():
+			hd_sheet("spin", names[model])
+			hd_sheet("flip", names[model])
+
+
 static func _load_meta(path: String) -> Dictionary:
 	var data = JSON.parse_string(FileAccess.get_file_as_string(path))
 	return data if typeof(data) == TYPE_DICTIONARY else {"frames": 1}

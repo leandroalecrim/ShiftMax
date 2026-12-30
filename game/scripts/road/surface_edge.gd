@@ -203,19 +203,22 @@ static func draw(road: RoadRenderer, item: Dictionary, segments: Array, light: V
 		road.ground_texture.add_shapes(RoadSurface.texture_of(over), item, color, edge.shapes)
 		return
 	var mark := road.lit("cobble_mark", light.x, light.y)
+	# Quase todos os pontos ficam em poucas linhas: guarda o chão da última.
+	var row := NAN
+	var ground := {}
+	var corners := PackedVector2Array()
+	corners.resize(4)
 	for points: Array in edge.shapes:
 		var tone := color
 		if points.size() > 4:  # Um tom por bloco.
 			tone = color.lerp(mark, 0.12 + 0.17 * (absi(hash(Vector2i(points[4]))) % 4))
-		road.quad_points(
-			at(item, points[0]), at(item, points[1]), at(item, points[2]), at(item, points[3]), tone
-		)
-
-
-## Ponto da tela de [param point] (x em meias larguras, y em segmentos).
-static func at(item: Dictionary, point: Vector2) -> Vector2:
-	var p := RoadPatches.point_at(item, point.y)
-	return Vector2(p.x + p.w * point.x, p.y)
+		for i in 4:
+			var point: Vector2 = points[i]
+			if point.y != row:
+				row = point.y
+				ground = RoadPatches.point_at(item, row)
+			corners[i] = Vector2(ground.x + ground.w * point.x, ground.y)
+		road.quad_points(corners[0], corners[1], corners[2], corners[3], tone)
 
 
 static func _color(road: RoadRenderer, seg: Dictionary, piece: Dictionary, light: Vector2) -> Color:

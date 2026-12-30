@@ -7,6 +7,8 @@ extends RefCounted
 
 const MIN_DISTANCE := 0.12
 
+static var _known := {}  ## Cores já convertidas: são poucas e a conta é cara.
+
 
 ## Distância perceptual (Oklab) entre duas cores.
 static func distance(a: Color, b: Color) -> float:
@@ -46,6 +48,12 @@ static func _min_distance(color: Color, others: Array) -> float:
 
 
 static func _oklab(c: Color) -> Vector3:
+	if not _known.has(c):
+		_known[c] = _convert(c)
+	return _known[c]
+
+
+static func _convert(c: Color) -> Vector3:
 	var r := _linear(c.r)
 	var g := _linear(c.g)
 	var b := _linear(c.b)

@@ -37,6 +37,14 @@ func test_onde_ha_remendo_nao_ha_pintura() -> void:
 		assert_true(part.x > 0.0 and (part.y < 0.3 or part.x > 0.4), str(part))
 
 
+func test_atalho_da_pintura_combina_com_os_remendos() -> void:
+	for seg in _track().segments:
+		for k in 40:
+			var x := -1.0 + k * 0.05
+			if not RoadPatches.covers(seg, x, x + 0.02):
+				assert_eq(RoadPatches.uncovered(seg, x, x + 0.02), [Vector2(x, x + 0.02)])
+
+
 func test_remendos_interrompem_as_faixas() -> void:
 	var track := _track()
 	var cut := 0

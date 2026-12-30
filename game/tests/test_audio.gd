@@ -82,3 +82,11 @@ func test_versoes_de_clima_repetem_sem_cansar() -> void:
 		var stream: AudioStream = audio.load_stream(audio.music_path("race1_" + mood), true)
 		assert_true(stream.loop and stream.get_length() > 60.0, mood)
 	audio.free()
+
+
+## Tudo o que o motor e as batidas tocam já está carregado antes da largada.
+func test_race_sounds_are_loaded_before_the_start() -> void:
+	for sfx: String in Audio.RACE_SFX:
+		assert_true(ResourceLoader.exists(Audio.SFX_DIR + sfx + ".wav"), sfx)
+	for jolt: Array in EngineSound.JOLTS.values():
+		assert_true(jolt[0] in Audio.RACE_SFX, jolt[0])

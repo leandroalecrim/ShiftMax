@@ -184,6 +184,17 @@ static func _draw_end(
 		road.strip(slice, patch.from, patch.to, patch.from, patch.to, color)
 
 
+## Algum remendo do segmento, ou a terra de uma emenda, encosta entre [param from]
+## e [param to]?
+static func covers(seg: Dictionary, from: float, to: float) -> bool:
+	if seg.has("edge"):
+		return true
+	for patch: Dictionary in seg.get("patches", []):
+		if patch.from - SEAM_WIDTH / 2.0 < to and patch.to + SEAM_WIDTH / 2.0 > from:
+			return true
+	return false
+
+
 ## Pedaços de [param from] a [param to] (±1 = bordas da pista) que nenhum remendo
 ## do segmento, nem a terra de uma emenda ([SurfaceEdge]), cobre, da esquerda para a
 ## direita.
@@ -217,5 +228,7 @@ static func screen_share(item: Dictionary, t: float) -> float:
 static func point_at(item: Dictionary, t: float) -> Dictionary:
 	var p1: Dictionary = item.p1
 	var p2: Dictionary = item.p2
-	var k := screen_share(item, t)
+	# O mesmo que [method screen_share]: aqui são centenas de chamadas por quadro.
+	var far: float = p2.depth
+	var k := t * far / maxf(lerpf(p1.depth, far, t), 0.001)
 	return {"x": lerpf(p1.x, p2.x, k), "y": lerpf(p1.y, p2.y, k), "w": lerpf(p1.w, p2.w, k)}
