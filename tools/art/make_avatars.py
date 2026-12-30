@@ -35,6 +35,7 @@ HUMORES = ("friendly_won", "friendly_lost", "hostile_won", "hostile_lost")
 SKINS = {
     "clara": ("#fbdcc0", "#f0bf9b", "#c98f6c", "#a8564a"),
     "rosada": ("#f6cda6", "#e8b28a", "#c08560", "#9a4a3c"),
+    "dourada": ("#fbdcae", "#edbf8c", "#c28f5e", "#a05a48"),
     "morena": ("#dfa97c", "#c68a5e", "#9a6540", "#7a3a2a"),
     "parda": ("#bd8255", "#a06a45", "#784a2e", "#6a2e22"),
     "escura": ("#8f5f42", "#744a33", "#523122", "#3a1712"),
@@ -58,7 +59,7 @@ LOOKS = {
     "bigode": dict(skin="rosada", hair="castanho", style="side", beard="moustache"),
     "chanel": dict(skin="clara", hair="preto", style="bob", lips=1),
     "barba": dict(skin="clara", hair="ruivo", style="short", beard="full"),
-    "coques": dict(skin="retinta", hair="preto", style="puffs", lips=1, earring="#ffc726"),
+    "franjinha": dict(skin="dourada", hair="preto", style="textured", eyes="mono"),
     "careca": dict(skin="parda", hair="preto", style="bald", beard="goatee"),
     "loira": dict(skin="clara", hair="loiro", style="long", lips=1),
     "chapeu": dict(skin="morena", hair="preto", style="leather_hat", beard="moustache"),
@@ -130,10 +131,6 @@ def hair_back(d, style, colors):
             for y in range(18, 50, 4):
                 d.point((x, y), fill=hi)
                 d.point((x - 1, y + 1), fill=base)
-    elif style == "puffs":
-        for x in (10, 41):
-            curls(d, [(x - 3, 11), (x + 3, 11), (x, 7), (x, 14), (x, 10)], colors, 5)
-
 
 
 def crown(d, colors, line=17, side=26, top=6):
@@ -185,6 +182,16 @@ def hair_front(d, look, colors, skin):
         d.polygon([(11, 18), (13, 5), (24, 0), (38, 2), (41, 9), (38, 16), (26, 17), (18, 14)], fill=base)
         d.line([(16, 8), (25, 3), (36, 5)], fill=hi, width=2)
         d.line([(18, 13), (28, 15), (37, 14)], fill=lo)
+    elif style == "textured":  # Volume no alto e franja repicada de lado.
+        crown(d, colors, side=29)
+        forehead(17)
+        d.polygon([(10, 20), (10, 11), (15, 4), (22, 2), (25, 4), (31, 2), (38, 6), (41, 12), (41, 20), (38, 16)], fill=base)
+        for x, end in ((13, 22), (18, 23), (23, 22), (28, 20), (33, 19)):
+            d.polygon([(x, 12), (x + 6, 12), (x + 1, end)], fill=base)
+        for x in (15, 21, 27, 33):
+            d.line([(x, 13), (x + 4, 6)], fill=hi)
+        d.line([(18, 21), (22, 14)], fill=lo)
+        d.line([(28, 19), (32, 13)], fill=lo)
     elif style in ("long", "wavy"):
         crown(d, colors, side=30)
         forehead(15)
@@ -211,16 +218,12 @@ def hair_front(d, look, colors, skin):
         else:
             d.rectangle([10, 18, 13, 27], fill=base)
             d.rectangle([38, 18, 41, 27], fill=lo)
-    elif style in ("ponytail", "bun", "tied", "puffs"):
+    elif style in ("ponytail", "bun", "tied"):
         crown(d, colors, side=27)
         forehead(16, r=9)
         for x in (18, 23, 28, 33):
             d.line([(x, 14), (25 + (x - 25) // 2, 8)], fill=lo)
         d.line([(17, 11), (22, 8)], fill=hi)
-        if style == "puffs":  # Risca no meio e elásticos.
-            d.line([(26, 7), (26, 15)], fill=skin[2])
-            for x in (14, 37):
-                d.rectangle([x - 1, 12, x + 1, 15], fill="#e2571e")
         if look.get("band"):
             d.polygon([(11, 17), (14, 12), (37, 12), (40, 17), (37, 17), (14, 17)], fill=look["band"])
             d.line([(15, 13), (30, 13)], fill="#ffffff")
@@ -317,6 +320,18 @@ def eyes(d, look, skin, hostile, blink):
             d.rectangle([x, 31, x + 6, 31], fill=INK)
             continue
         top = 30 if hostile else 28
+        if look.get("eyes") == "mono":  # Pálpebra lisa, com o canto de fora fino.
+            top = max(top, 29)
+            inner, outer = (x + 6, x) if x < 26 else (x, x + 6)
+            d.rectangle([x, top, x + 6, 32], fill="#f6f4ee")
+            d.point((inner, top), fill=skin[1])
+            d.point((inner, 32), fill=skin[1])
+            d.point((outer, 32), fill=skin[1])
+            d.rectangle([x, top - 1, x + 6, top - 1], fill=INK)
+            d.point((outer + (-1 if x < 26 else 1), top), fill=INK)
+            d.rectangle([x + 2, top, x + 4, 32], fill=INK)
+            d.point((x + 2, top), fill="#ffffff")
+            continue
         d.rectangle([x, top, x + 6, 33], fill="#f6f4ee")
         d.rectangle([x, top - 1, x + 6, top - 1], fill=INK)
         d.rectangle([x + 2, top, x + 4, 33], fill="#3a2416")
