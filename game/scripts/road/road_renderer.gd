@@ -80,6 +80,8 @@ var keep_sky := false
 var storm: RainStorm
 ## Sol forte do clima (0 a 1); à noite não vale (veja [method heat_level]).
 var heat := 0.0
+## Quanto do céu as nuvens cobrem (0 a 1; veja [SkyClouds]).
+var clouds := 0.0
 
 ## Quanto o segmento em desenho está dentro de um túnel, e a luz de lá.
 var indoor := 0.0
@@ -114,6 +116,7 @@ var _cars_by_segment := {}
 var _backdrop := Backdrop.new()
 var _backdrop_to := Backdrop.new()
 var _backdrop_key := ""
+var _sky_clouds := SkyClouds.new()
 ## Visual completo (paleta, neblina etc.) do céu da largada e do da chegada.
 var _look_from := {}
 var _look_to := {}
@@ -168,6 +171,7 @@ func apply_weather(weather: Dictionary) -> void:
 	for key in blends:
 		palette[key] = palette[key].lerp(Color(str(blends[key][0])), float(blends[key][1]))
 	heat = float(weather.get("heat", 0.0))
+	clouds = float(weather.get("clouds", 0.0))
 	var fog: Dictionary = weather.get("fog", {})
 	fog_density = float(fog.get("density", 0.0))
 	fog_color = Color(str(fog.color)) if fog.has("color") else palette.sky_horizon
@@ -211,6 +215,7 @@ func set_time_blend(t: float) -> void:
 		fog_density = a.fog_density * pow(b.fog_density / a.fog_density, u)
 	sprite_dim = lerpf(a.sprite_dim, b.sprite_dim, u)
 	heat = lerpf(a.heat, b.heat, u)
+	clouds = lerpf(a.clouds, b.clouds, u)
 	night_level = lerpf(a.night, b.night, u)
 	stars = lerpf(a.stars, b.stars, u) > 0.01
 
@@ -294,6 +299,7 @@ func _compose(
 		"fog_density": fog_density,
 		"sprite_dim": 1.0 - (1.0 - sprite_dim) * (1.0 - amount),
 		"heat": heat,
+		"clouds": clouds,
 		"night": night,
 		"stars": star_glow if (bool(period.get("stars", false)) or stars) and clear_sky else 0.0,
 		"headlights": maxf(1.0 if bool(weather.get("headlights", false)) else 0.0, night),
@@ -528,9 +534,12 @@ func _draw_sky(size: Vector2) -> void:
 	if above > 0.0:
 		draw_rect(Rect2(0, -position.y, size.x, above), palette.sky_top)
 	if stars:
-		_draw_stars(size, horizon)
+		StarField.draw(
+			self, size, horizon, _sky_offset * size.x, _frame_pitch, _star_alpha(), position.y
+		)
 	if heat_level() > 0.0:
 		HotSun.draw_sun(self, sun_point(), horizon * HotSun.SUN_RADIUS, heat_level())
+	_sky_clouds.draw_on_road(self, at, Vector2(size.x, horizon), _sky_offset * size.x)
 	if storm:
 		storm.draw_lightning(self, Rect2(0, -position.y, size.x, horizon + pitch + position.y))
 	# Abaixo do horizonte fica o chão distante (visível ao descer de um morro).
@@ -563,6 +572,7 @@ func _ensure_backdrop(size: Vector2, horizon: float) -> void:
 		return
 	_backdrop_key = key
 	var seed_value := 7 if _track == null else hash(_track.track_name)
+	_sky_clouds.sow(seed_value)
 	if _look_from.is_empty():
 		_backdrop.build(
 			Vector2i(size),
@@ -604,20 +614,6 @@ func _fog_at(density: float, n: int) -> float:
 ## Neblina no fim do desenho (morros e chão distante).
 func _far_fog() -> float:
 	return fog_amount(draw_distance)
-
-
-func _draw_stars(size: Vector2, horizon: float) -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 4242
-	var shift := _sky_offset * 0.2 * size.x
-	var px := float(PixelDetail.factor)
-	for i in 60:
-		var sx := fposmod(rng.randf() * size.x * 2.0 - shift, size.x)
-		var sy := rng.randf() * horizon * 0.85 + _frame_pitch
-		var c := Color(1, 1, 1, rng.randf_range(0.3, 0.9) * _star_alpha())
-		draw_rect(Rect2(floorf(sx), floorf(sy), px, px), c)
-		if position.y + _frame_pitch > 0.0:
-			draw_rect(Rect2(floorf(sx), floorf(sy - horizon * 0.85), px, px), c)
 
 
 func _star_alpha() -> float:

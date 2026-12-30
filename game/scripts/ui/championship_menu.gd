@@ -97,6 +97,8 @@ var _time := 0.0
 var _screen_time := 0.0  ## Segundos desde a última troca de tela.
 var _pano := Backdrop.new()
 var _pano_key := ""
+var _pano_clouds := SkyClouds.new()
+var _pano_colors := {}
 var _pano_scenery: Array = []  ## [tipo, x, base, k] do panorama.
 var _track_path := PackedVector2Array()
 var _pit_rects: Array[Rect2] = []  ## Botões dos boxes, em coordenadas do conteúdo.
@@ -795,6 +797,9 @@ func _draw_panorama(rect: Rect2) -> void:
 	var ground_y := rect.end.y - 16
 	draw_texture(_pano.sky, rect.position)
 	var shift := _time * 4.0
+	var cover := float(Weather.get_weather(Session.current_weather()).get("clouds", 0.0))
+	var sky := Vector2(rect.size.x, ground_y - rect.position.y)
+	_pano_clouds.draw(self, rect.position, sky, cover, _pano_colors, shift, _time)
 	Backdrop.draw_layer(self, _pano.far, ground_y, shift * 0.5, rect.size.x)
 	Backdrop.draw_layer(self, _pano.near, ground_y, shift, rect.size.x)
 	var grass: Color = _pano_scenery[0] if not _pano_scenery.is_empty() else UiKit.GREEN
@@ -820,6 +825,8 @@ func _build_panorama(rect: Rect2, key: String) -> void:
 		Session.current_period()
 	)
 	var palette := road.palette
+	_pano_colors = palette
+	_pano_clouds.sow(hash(key))
 	var fog := road.fog_color
 	road.free()
 	var horizon := int(rect.size.y - 16)
