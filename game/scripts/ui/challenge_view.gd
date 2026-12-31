@@ -77,21 +77,22 @@ static func draw(
 static func _draw_rival(ci: CanvasItem, career: CareerState, middle: float) -> void:
 	var rival := String(career.challenge.rival)
 	var pilot := Rivals.find(rival)
-	_draw_car(ci, middle, CAR_Y, rival)
+	var pilot_x := _draw_pair(ci, middle, CAR_Y, rival)
 	var text := Challenge.line(career.challenge, "offer")
-	Showroom.speech(ci, Vector2(middle, 56), text, middle - 2.0, UiKit.INK, true)
+	Showroom.speech(ci, Vector2(middle, 56), text, pilot_x - 2.0, UiKit.INK, true)
 	UiKit.plate(ci, Vector2(middle, CAR_Y + 14), rival, 8)
 	var home := "%s (%s)" % [pilot.city, String(pilot.state).to_upper()]
 	UiKit.hint(ci, Vector2(middle, CAR_Y + 32), home)
 
 
-static func _draw_car(ci: CanvasItem, x: float, y: float, rival: String) -> void:
+## O desafiante ao lado do carro dele. Devolve o centro do piloto.
+static func _draw_pair(ci: CanvasItem, x: float, y: float, rival: String) -> float:
 	var pilot := Rivals.find(rival)
-	AvatarView.portrait(ci, x, y - 66, Avatars.of(Session.career, Session.championship, rival))
+	var face := Avatars.of(Session.career, Session.championship, rival)
 	# A mesma cor da pista, que nunca se confunde com a do jogador.
 	var color := Rivals.colors([pilot], [Dealer.car_color(Session.career)])[0]
 	var model := CarSprite.model_index(String(pilot.model))
-	CarSprite.draw(ci, x, y, 1.0, color, 0.0, false, -1.0, model)
+	return PilotSprite.beside_car(ci, x, y, 1.0, color, model, face)
 
 
 ## [param r] é o resultado de [method Challenge.settle].
@@ -121,11 +122,17 @@ static func draw_result(ci: CanvasItem, size: Vector2, r: Dictionary) -> void:
 		var values := [CarPicker.money(int(r.bonus)), balance]
 		balance = Lang.t("Moedas da pista: +%s   %s") % values
 	UiKit.plate(ci, Vector2(cx, 126), balance, 8, UiKit.Sign.BLUE)
-	if int(r.fine) > 0:
-		var fine := Lang.t("Multa por atropelamento: %s") % CarPicker.money(-int(r.fine))
-		UiKit.plate(ci, Vector2(cx, 143), fine, 8, UiKit.Sign.RED)
 	var car_x := roundf(size.x * 0.24)
-	_draw_car(ci, car_x, 206, rival)
+	if int(r.fine) > 0:
+		# À direita do piloto, que chega a esta altura; sem lugar, vai o texto curto.
+		var left := car_x + PilotSprite.PILOT_SHIFT + 16
+		var paid := CarPicker.money(-int(r.fine))
+		var fine := Lang.t("Multa por atropelamento: %s") % paid
+		if left + UiKit.text_width(fine, 8) + 16 > size.x - 4:
+			fine = Lang.t("Multa: %s") % paid
+		var fine_x := maxf(cx, left + UiKit.text_width(fine, 8) / 2.0 + 8)
+		UiKit.plate(ci, Vector2(fine_x, 143), fine, 8, UiKit.Sign.RED)
+	_draw_pair(ci, car_x, 204, rival)
 	var text := Challenge.line(r.challenge, "lost" if won else "won")
 	var half := UiKit.text_width(text, 8) / 2.0 + 8
 	var speech := Vector2(size.x * 0.66, 166)

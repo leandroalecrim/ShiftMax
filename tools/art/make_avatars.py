@@ -465,14 +465,16 @@ def head(look, humor, frame):
     return outlined(img)
 
 
-def small(face):
-    """Retrato com metade do tamanho, com a gola de um macacão cinza."""
+def small(face, collar=True):
+    """Retrato com metade do tamanho, com a gola de um macacão cinza ou só a
+    cabeça (os pilotos em pé de make_pilots.py)."""
     side = SMALL * 2
     img = Image.new("RGBA", (side, side), (0, 0, 0, 0))
     body = np.array(mi.body("rest"))
     for mark, tone in zip(mc.B, ("#f0f3f7", "#cfd6df", "#a7b1be", "#7c8796", "#566070")):
         body[(body[:, :, :3] == mark).all(axis=2), :3] = ImageColor(tone)
-    img.paste(Image.fromarray(body, "RGBA"), ((side - BODY[0]) // 2, 48))
+    if collar:
+        img.paste(Image.fromarray(body, "RGBA"), ((side - BODY[0]) // 2, 48))
     img.alpha_composite(face, ((side - HEAD[0]) // 2, 0))
     px = np.array(img).astype(float)
     px[:, :, :3] *= px[:, :, 3:] / 255

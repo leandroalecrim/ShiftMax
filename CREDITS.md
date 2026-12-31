@@ -15,6 +15,7 @@ Registre aqui todo asset (arte, áudio, fonte) com autor e licença.
 | Marcos das regiões (`game/assets/sprites/landmarks.png`) | Equipe Shift Max | Mesma licença do projeto | Pixel art gerada por `tools/art/make_landmarks.py` |
 | Carros e pilotos do pódio (`game/assets/sprites/podium_*.png`) | Equipe Shift Max | Mesma licença do projeto | Pixel art gerada por `tools/art/make_podium.py` |
 | Rostos dos pilotos (`game/assets/sprites/avatars*.png`) | Equipe Shift Max | Mesma licença do projeto | Pessoas inventadas; pixel art gerada por `tools/art/make_avatars.py` |
+| Pilotos em pé (`game/assets/sprites/pilot_*.png`) | Equipe Shift Max | Mesma licença do projeto | Pixel art gerada por `tools/art/make_pilots.py` |
 | Pilotos e microfone das entrevistas (`game/assets/sprites/interview_*.png`) | Equipe Shift Max | Mesma licença do projeto | Pixel art gerada por `tools/art/make_interview.py` |
 | Cenário, mecânica e carros da oficina (`game/assets/sprites/workshop_*.png`) | Equipe Shift Max | Mesma licença do projeto | Pixel art gerada por `tools/art/make_workshop.py` |
 | Carros e vendedor da concessionária (`game/assets/sprites/dealer_*.png`) | Equipe Shift Max | Mesma licença do projeto | Pixel art gerada por `tools/art/make_dealer.py` |
