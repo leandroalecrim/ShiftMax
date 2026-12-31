@@ -730,34 +730,27 @@ def finish():
 
 
 def intro():
-    """Abertura (IntroCutscene): cinema, 120 bpm, 11 s. Os cortes da cena, aos
-    2, 6, 7,5, 9 e 11 s, são as batidas 4, 12, 15, 18 e 22."""
-    s = Song(120, 22, tail=0)
-    note = functools.partial(ONE.note, bar=0, part="a", mode="minor", key=0)
+    """Abertura (IntroCutscene): cinema em maior, 80 bpm, 15,75 s. Três batidas
+    de mapa, uma por estado (16) e duas de arrancada até o clarão."""
+    s = Song(80, 21, tail=0)
     b = s.beat
-    s.play("sub", 0, 0.5, deep, 38, 4 * b, (0.4, 3, 0.9, 0.1), 0.35)
-    s.play("fx", 0, 0.35, riser, 4 * b)
-    cinema(s, ONE, "b", 4, 2, bright=0.7)  # Rodovia: a sequência dispara.
-    for beat, length, degree in ((4, 1.5, 2), (5.5, 1.5, 4), (7, 1, 7), (8, 3, 5), (11, 1, 6)):
-        for detune, pan in ((-7, -0.35), (7, 0.35)):
-            s.play("lead", beat, 0.2, filtered, note(degree), length * b, (0.05, 2, 0.9, 0.1), (2200, 0, 1), 1, False, detune, 0.05, pan=pan)
-    for beat, beats, low, chord in ((12, 3, -15, (-4, -1, 1, 3)), (15, 3, -17, (-3, -1, 1, 3)), (18, 4, -14, (-3, 0, 2, 4))):
-        notes = [note(d) + (1 if low == -17 and d % 7 == 6 else 0) for d in chord]
-        root = note(low)
-        strings(s, beat, beats, (root + 12, note(low + 4) + 12, *notes), 1.1, 1.3)
-        s.play("sub", beat, 0.45, deep, root, beats * b, (0.02, 3, 0.8, 0.1), 0.35)
-        horns(s, beat, root, 1.2)
-        s.kick(beat, BIG_KICK, 1.1)
-        s.play("drums", beat, 0.35, crash)
-        steps = 4 if beat < 18 else 0
-        for j in range(beats * steps):
-            s.play("arp", beat + j / 4, 0.3, filtered, notes[ONE.figure[j % 8]] + (12 if beat == 15 else 0), 0.24 * b, (0.003, 0.2, 0.6, 0.02),
-                   (900, 2600, 0.06), 3.5, drive=1.5, pan=0.35 * (-1) ** j)
-        if beat == 15:  # Conta-giros no vermelho: os tambores aceleram.
-            for j in range(12):
-                s.play("drums", 15 + j / 4, 0.35 + 0.04 * j, tom, 38 + j)
-    s.play("fx", 18, 0.7, riser, 4 * b)
-    s.play("drums", 4, 0.4, crash)
+    note = functools.partial(ONE.note, bar=0, part="a", mode="major", key=0)
+    strings(s, 0, 3, [note(d) for d in (-11, -7, -4, -2, 0, 3)], 0.7)
+    s.play("sub", 0, 0.45, deep, note(-18), 3 * b, (0.05, 3, 0.9, 0.1), 0.35)
+    s.play("fx", 0, 0.45, riser, 3 * b)
+    for j in range(8):  # A rota se acende: os tambores chamam.
+        s.play("drums", 1 + j / 4, 0.12 + 0.05 * j, tom, 38 + j // 2 * 2)
+    cinema(s, ONE, "a", 3, 4, "major", melody=True, bright=1.4)
+    chord, low = (-3, 0, 2, 4), -14
+    strings(s, 19, 2, (note(low) + 12, note(low + 4) + 12, *map(note, chord)), 1.2, 1.5)
+    s.play("sub", 19, 0.45, deep, note(low), 2 * b, (0.02, 3, 0.8, 0.1), 0.35)
+    horns(s, 19, note(low), 1.2)
+    s.kick(19, BIG_KICK, 1.1)
+    for j in range(8):
+        s.play("drums", 19 + j / 4, 0.3 + 0.05 * j, tom, 38 + j)
+    s.play("fx", 19, 0.7, riser, 2 * b)
+    for beat in (3, 19):
+        s.play("drums", beat, 0.4, crash)
     cinema_mix(s)
     return s, s.mix(kick=0.8), {}
 

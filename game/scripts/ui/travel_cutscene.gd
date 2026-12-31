@@ -76,18 +76,18 @@ func _init(from: String, championship: Championship, career: CareerState, sounds
 	_number = "%d/%d" % [to + 1, championship.region_count()]
 	_sounds = sounds
 	var id := String(region.id)
-	_card_src = _rect(_read(POSTCARDS_META).get(id, [0, 0, 256, 112]))
-	_landmark_src = _rect(_read(LANDMARKS_META).panels.get(id, [0, 0, 0, 0]))
+	_card_src = rect_of(read_json(POSTCARDS_META).get(id, [0, 0, 256, 112]))
+	_landmark_src = rect_of(read_json(LANDMARKS_META).panels.get(id, [0, 0, 0, 0]))
 	_to_id = id
 	_from_id = career.route[maxi(to - 1, 0)]
 	_done = career.route.slice(0, to)
 
 
-static func _read(path: String) -> Dictionary:
+static func read_json(path: String) -> Dictionary:
 	return JSON.parse_string(FileAccess.get_file_as_string(path))
 
 
-static func _rect(r: Array) -> Rect2:
+static func rect_of(r: Array) -> Rect2:
 	return Rect2(r[0], r[1], r[2], r[3])
 
 

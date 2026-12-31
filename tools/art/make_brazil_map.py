@@ -10,6 +10,9 @@ Saídas:
                                     direita, e a sombra dele
   game/assets/ui/brazil_regions.png contorno das cinco regiões, desenhado por
                                     cima dos estados tingidos
+  game/assets/ui/brazil_small.png   país inteiro e reduzido, sem fundo, para a
+                                    abertura (IntroCutscene); um ponto do mapa
+                                    vezes SMALL cai no mesmo lugar aqui
   game/data/brazil_map.json         por estado: src (recorte em
                                     brazil_states.png), at (canto no mapa) e
                                     center (ponto da rota no mapa)
@@ -35,6 +38,7 @@ SHAPES = json.loads((HERE / "brazil_states.json").read_text())
 SIZE = (800, 640)  # mapa com folga de mar para a câmera em tela larga
 AT = (150, 40)
 SCALE = 0.86
+SMALL = 0.3
 BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]
 
 REGIONS = {  # região: (estados, cor)
@@ -171,6 +175,41 @@ def make_regions(masks):
     out.save(UI / "brazil_regions.png", optimize=True)
 
 
+def make_small(masks):
+    """País inteiro numa tela só: um ponto do mapa grande por pixel, com as
+    divisas refeitas para continuarem com 1 px. Quem está fora do campeonato
+    fica apagado."""
+    w, h = (round(v * SMALL) for v in SIZE)
+    owner = {}
+    for region, (states, color) in REGIONS.items():
+        for uf in states.split():
+            m = masks[uf].load()
+            for y in range(h):
+                for x in range(w):
+                    if m[int((x + 0.5) / SMALL), int((y + 0.5) / SMALL)]:
+                        owner[x, y] = (uf, region, color)
+    out = Image.new("RGBA", (w, h))
+    px = out.load()
+    for y in range(h):
+        for x in range(w):
+            around = [owner.get(q) for q in ((x + 1, y), (x, y + 1), (x - 1, y), (x, y - 1))]
+            mine = owner.get((x, y))
+            if not mine:
+                if any(around):
+                    px[x, y] = INK + (255,)
+                continue
+            color = mine[2] if mine[0] in ROUTE else shade(mine[2], -0.4)
+            ahead = [q for q in around[:2] if q and q[0] != mine[0]]
+            if any(q[1] != mine[1] for q in ahead):
+                color = INK
+            elif ahead:
+                color = shade(mine[2], -0.5)
+            elif not around[3] or not around[2]:
+                color = shade(color, 0.3)
+            px[x, y] = color + (255,)
+    out.save(UI / "brazil_small.png", optimize=True)
+
+
 def make_states(masks):
     pieces = {uf: masks[uf].crop(masks[uf].getbbox()) for uf in ROUTE}
     sheet_w, x, y, shelf, meta = 512, 0, 0, 0, {}
@@ -284,7 +323,8 @@ def make_plane():
 if __name__ == "__main__":
     state_masks = make_map()
     make_regions(state_masks)
+    make_small(state_masks)
     make_states(state_masks)
     make_labels(state_masks)
     make_plane()
-    print("ok: brazil_map.png, brazil_regions.png, brazil_states.png e travel_plane.png")
+    print("ok: brazil_map.png, brazil_regions.png, brazil_small.png, brazil_states.png e travel_plane.png")

@@ -66,7 +66,7 @@ func _exit_tree() -> void:
 
 func _start_intro() -> void:
 	_intro_seen = true
-	_intro = IntroCutscene.new()
+	_intro = IntroCutscene.new(Session.championship)
 	_go(Screen.INTRO)
 	TouchControls.tap_anywhere = true
 	Audio.play_music("intro", false)
