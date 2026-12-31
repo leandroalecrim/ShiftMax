@@ -26,13 +26,13 @@ const MAP_SCALE := 0.3  ## Do [BrazilMap] para o mapa pequeno.
 
 ## Linha do tempo (segundos), nas batidas da trilha.
 const STATES := 16
-const STEP := 0.6  ## Tempo de cada estado: uma batida.
+const STEP := 0.75  ## Tempo de cada estado: uma batida.
 const ROAD_AT := STEP * 3.0
 const RUSH_AT := ROAD_AT + STEP * STATES
 const END := RUSH_AT + STEP * 2.0
-const SWEEP := 0.24  ## A divisa atravessa a tela, com a batida no meio.
+const SWEEP := 0.34  ## A divisa atravessa a tela, com a batida no meio.
 const ROUTE_FROM := 0.2  ## A rota se acende no mapa.
-const ROUTE_TO := 1.5
+const ROUTE_TO := 1.95
 const ARRIVAL := 1.3  ## Duração do clarão e das miras sobre o título.
 
 ## Som de cada momento: [tempo, efeito, tom, volume em dB].
@@ -46,7 +46,7 @@ const CUES := [
 ]
 
 ## Rivais que ficam para trás: [modelo, segundo da viagem, segundos na tela].
-const RIVALS := [["trovao", 2.2, 1.3], ["faisca", 4.6, 1.3], ["vento", 7.0, 1.3]]
+const RIVALS := [["trovao", 2.75, 1.7], ["faisca", 5.75, 1.7], ["vento", 8.75, 1.7]]
 
 const LINES: Array[String] = ["16 ESTADOS. 64 CORRIDAS.", "UM CAMPEÃO BRASILEIRO."]
 
@@ -55,7 +55,7 @@ const BAR_H := 22.0  ## Tarja de cinema, dentro da faixa.
 const ROAD_Y := 142.0
 const FAR_LANE := 164.0
 const NEAR_LANE := 190.0
-const SCROLL := 620.0  ## Velocidade do chão, em pixels por segundo.
+const SCROLL := 500.0  ## Velocidade do chão, em pixels por segundo.
 const EDGE := 100.0  ## Pontas do cartão que se repetem em telas largas (sem o sol).
 const LANDMARK_HALF := 160.0  ## Metade do painel: um marco em cada ponta.
 const CREEP := 36.0  ## Quanto os marcos andam enquanto o estado está na tela.
@@ -379,7 +379,7 @@ func _draw_car(ci: CanvasItem, id: String, at: Vector2, top: float, nitro := fal
 		var flame := 16.0 + 8.0 * float(int(time * 30.0) % 2)
 		ci.draw_rect(Rect2(24, bob - 10, flame, 4), Color("4fb4ff"))
 		ci.draw_rect(Rect2(24, bob - 9, flame * 0.6, 2), Color.WHITE)
-	var phase := posmod(int(time * 48.0), CAR_PHASES)
+	var phase := posmod(int(time * 39.0), CAR_PHASES)
 	var src := Rect2(Vector2(phase, Cars.model_of(id)) * CAR_FRAME, CAR_FRAME)
 	var dest := Rect2(Vector2(0, bob) - CAR_ANCHOR, CAR_FRAME)
 	var paint := Color(Cars.color_of(id), CarSprite.CAR_ALPHA)

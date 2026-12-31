@@ -730,9 +730,9 @@ def finish():
 
 
 def intro():
-    """Abertura (IntroCutscene): cinema em maior, 100 bpm, 12,6 s. Três batidas
+    """Abertura (IntroCutscene): cinema em maior, 80 bpm, 15,75 s. Três batidas
     de mapa, uma por estado (16) e duas de arrancada até o clarão."""
-    s = Song(100, 21, tail=0)
+    s = Song(80, 21, tail=0)
     b = s.beat
     note = functools.partial(ONE.note, bar=0, part="a", mode="major", key=0)
     strings(s, 0, 3, [note(d) for d in (-11, -7, -4, -2, 0, 3)], 0.7)
