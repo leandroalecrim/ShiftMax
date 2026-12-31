@@ -45,8 +45,8 @@ func test_aviao_voa_entre_as_capitais() -> void:
 
 func test_todo_estado_tem_cartao_postal() -> void:
 	var c := Championship.load_file()
-	var cards := TravelCutscene._read(TravelCutscene.POSTCARDS_META)
-	var marks: Dictionary = TravelCutscene._read(TravelCutscene.LANDMARKS_META).panels
+	var cards := TravelCutscene.read_json(TravelCutscene.POSTCARDS_META)
+	var marks: Dictionary = TravelCutscene.read_json(TravelCutscene.LANDMARKS_META).panels
 	var card_sheet := load(TravelCutscene.POSTCARDS_PATH) as Texture2D
 	var area := Rect2(Vector2.ZERO, card_sheet.get_size())
 	for i in c.region_count():
@@ -54,7 +54,7 @@ func test_todo_estado_tem_cartao_postal() -> void:
 		assert_true(cards.has(region.id), "sem cartão: %s" % region.id)
 		assert_true(marks.has(region.id), "sem marco: %s" % region.id)
 		assert_true(BrazilMap.meta().has(region.id), "fora do mapa: %s" % region.id)
-		assert_true(area.encloses(TravelCutscene._rect(cards[region.id])), str(region.id))
+		assert_true(area.encloses(TravelCutscene.rect_of(cards[region.id])), str(region.id))
 		var upper := String(region.name).to_upper()
 		var title := UiKit.text_width(upper, TravelCutscene.title_size(upper))
 		assert_true(title <= TravelCutscene.CARD_SIZE.x - 8, "nome não cabe: %s" % region.name)
