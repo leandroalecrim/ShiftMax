@@ -3,7 +3,7 @@
 	"CORRIDA RÁPIDA": {"en": "QUICK RACE", "es": "CARRERA RÁPIDA"},
 	"OPÇÕES": {"en": "OPTIONS", "es": "OPCIONES"},
 	"SAIR": {"en": "EXIT", "es": "SALIR"},
-	"JOGO ORIGINAL DE CÓDIGO ABERTO, FEITO COM GODOT": {"en": "AN ORIGINAL OPEN SOURCE GAME, MADE WITH GODOT", "es": "JUEGO ORIGINAL DE CÓDIGO ABIERTO, HECHO CON GODOT"},
+	"JOGO ORIGINAL, FEITO COM GODOT": {"en": "AN ORIGINAL GAME, MADE WITH GODOT", "es": "JUEGO ORIGINAL, HECHO CON GODOT"},
 	"PRESSIONE START": {"en": "PRESS START", "es": "PULSA START"},
 	"↑↓ escolhe   ENTER confirma": {"en": "↑↓ select   ENTER confirm", "es": "↑↓ elige   ENTER confirma"},
 	"JOGADOR %d - ESCOLHA O CARRO": {"en": "PLAYER %d - CHOOSE YOUR CAR", "es": "JUGADOR %d - ELIGE EL COCHE"},

@@ -22,7 +22,7 @@ const LOGO_HALF := 38.0  ## Do topo da placa ao meio dela.
 const CAR_BASE := 208.0  ## Chão do carro no título e no menu.
 const MAIN_LIST := Rect2(12, 92, 164, 22)  ## Primeira placa do menu.
 const MAIN_STEP := 28.0
-const CREDITS := "JOGO ORIGINAL DE CÓDIGO ABERTO, FEITO COM GODOT"
+const CREDITS := "JOGO ORIGINAL, FEITO COM GODOT"
 const HEADS: Array[String] = ["TECLADO", "CONTROLE"]  ## Colunas dos controles.
 const ACTION_NAMES := {
 	"accelerate": "Acelerar",

@@ -4,7 +4,17 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 
 ## [Não lançado]
 
+## [1.3.1] - 2026-12-31
+
+### Alterado
+- A tela de título deixou de dizer "de código aberto": o projeto não tem licença que confirme isso. Agora diz "Jogo original, feito com Godot".
+
+## [1.3.0] - 2026-12-31 — Campeonato brasileiro
+
 ### Adicionado
+- Tela de carregamento própria: a placa do Shift Max sobre a rodovia ao entardecer, no lugar do logotipo do Godot, com a barra de progresso em amarelo na versão web. Arte em `tools/art/make_splash.py`.
+- O executável de Windows mostra o ícone do jogo, o nome e a versão.
+- `LEIA-ME.txt` nos pacotes de Windows, Linux e Web, em português e inglês, com os controles, os créditos e a licença do Godot.
 - Nome do jogador: depois do rosto, um teclado na tela pede o nome, que serve ao controle, ao mouse e ao toque; no computador também dá para digitar. São até 12 letras, com acentos, e o nome sai com iniciais maiúsculas, como o dos rivais. Aparece no resultado da corrida, na classificação, no pódio, nos boxes, nos jogos salvos e na cena de campeão. Troca-se em PILOTO, nos boxes. Sem nome, continua "VOCÊ", como nos jogos salvos antigos. Código em `PlayerName` e `NameView`.
 - Fundos das cidades e texturas do chão com mais definição, na opção ALTA. Os 60 fundos deixaram de ser o desenho clássico ampliado e agora são desenhados ponto a ponto: prédios com peitoris e platibandas, casas com telhas, molduras e venezianas, igrejas com cruzes e sineiras, copas com tufos de folhas, coqueiros e araucárias com folhagem fina, serras com mata e ondas mais finas no mar e nos rios. O asfalto ganhou brita, manchas de óleo e emendas de piche; grama, terra, areia e calçamento foram refeitos com o dobro de colunas e não se apagam mais logo à frente do carro. Tufos e pedrinhas dos lados também ficaram mais finos. Na CLÁSSICA nada muda, fora a igreja do casario do Nordeste (Olinda, entre outras), que parecia flutuar acima do morro e agora se apoia nele nas duas opções. Código em `BackdropCanvas`, `BackdropRegion`, `GroundTexture` e `VergeTufts`; texturas em `tools/art/make_ground.py`.
 - Carros com animação mais fluida na corrida: 33 ângulos de curva no lugar de 17 (de 1,25 em 1,25 grau) e 8 fases de giro das rodas no lugar de 4. Os carros de lado da abertura e do fim de campanha também têm 8 fases. As folhas passaram a guardar o número da cor em vez da cor, e com isso a corrida gasta menos memória de vídeo do que antes, mesmo com quatro vezes mais quadros. Sumiu também a franja magenta em volta dos carros distantes. Código em `CarSheet` e `car_recolor.gdshader`; arte em `tools/art/make_cars.py`.

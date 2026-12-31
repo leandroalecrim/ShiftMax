@@ -1,0 +1,68 @@
+SHIFT MAX
+=========
+
+Corrida arcade pelo Brasil, em pixel art: 16 estados, 64 corridas.
+Arcade racing across Brazil, in pixel art: 16 states, 64 races.
+
+
+COMO ABRIR / HOW TO START
+-------------------------
+Windows: descompacte a pasta e abra ShiftMax.exe. Se o Windows mostrar "O Windows
+protegeu o computador", clique em "Mais informacoes" e em "Executar assim mesmo":
+o aviso aparece porque o programa nao tem assinatura digital paga.
+
+Windows: unzip the folder and open ShiftMax.exe. If "Windows protected your PC"
+shows up, click "More info" and then "Run anyway": the warning appears because
+the program has no paid digital signature.
+
+Linux: chmod +x ShiftMax.x86_64 && ./ShiftMax.x86_64
+
+
+CONTROLES / CONTROLS
+--------------------
+                      Jogador 1 / Player 1        Jogador 2 / Player 2
+Acelerar / Gas        Seta cima / Up              W
+Frear / Brake         Seta baixo / Down           S
+Volante / Steer       Setas / Left, Right         A, D
+Nitro                 Espaco / Space              Shift esq. / Left Shift
+Marcha + / Gear up    .                           E
+Marcha - / Gear down  ,                           Q
+
+Controles de Xbox, PlayStation e Nintendo tambem funcionam. Tudo pode ser trocado
+em OPCOES. / Xbox, PlayStation and Nintendo gamepads work too. Everything can be
+remapped in OPTIONS.
+
+
+CREDITOS / CREDITS
+------------------
+Jogo, arte, musica e sons: Equipe Shift Max.
+Game, art, music and sound: Shift Max team.
+
+Mapa do Brasil / Map of Brazil: Victor Cazanave (svg-maps, @svg-maps/brazil),
+CC BY 4.0 - https://creativecommons.org/licenses/by/4.0/
+https://github.com/VictorCazanave/svg-maps
+Adaptado: contornos simplificados e redesenhados em pixel art.
+Adapted: outlines simplified and redrawn as pixel art.
+
+Feito com Godot Engine / Made with Godot Engine - https://godotengine.org/license
+
+  Copyright (c) 2014-present Godot Engine contributors.
+  Copyright (c) 2007-2014 Juan Linietsky, Ariel Manzur.
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy
+  of this software and associated documentation files (the "Software"), to deal
+  in the Software without restriction, including without limitation the rights
+  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+  copies of the Software, and to permit persons to whom the Software is
+  furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in all
+  copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+  SOFTWARE.

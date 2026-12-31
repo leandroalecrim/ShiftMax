@@ -26,4 +26,6 @@ Registre aqui todo asset (arte, áudio, fonte) com autor e licença.
 | Garagem e cidade do fim de campanha (`game/assets/sprites/garage*.png`) | Equipe Shift Max | Mesma licença do projeto | Pixel art gerada por `tools/art/make_garage.py` |
 | Carro de dano e velocímetro do HUD (`game/assets/ui/damage_car.png`, `rev_bar.png`, `speed_digits.png`) | Equipe Shift Max | Mesma licença do projeto | Pixel art gerada por `tools/art/make_damage_car.py` e `make_speedometer.py` |
 | Logotipo, placas e fundos dos menus, taça e ícones (`game/assets/ui/`) | Equipe Shift Max | Mesma licença do projeto | Pixel art gerada por `tools/art/make_signs.py` e `tools/art/make_ui.py` |
+| Tela de carregamento (`game/boot_splash.png`) | Equipe Shift Max | Mesma licença do projeto | Pixel art gerada por `tools/art/make_splash.py` |
 | Estrada, céu, serras e HUD | Equipe Shift Max | Mesma licença do projeto | Desenhados em código no jogo |
+| Motor de jogo | [Godot Engine](https://godotengine.org/license) | MIT | O aviso de licença vai em `LEIA-ME.txt`, dentro de cada pacote |
