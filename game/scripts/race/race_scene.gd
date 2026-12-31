@@ -62,7 +62,7 @@ func _ready() -> void:
 		weather_id = Session.quick_resolve_weather()
 		period = DayTime.for_theme(Session.quick_theme(), randi(), weather_id)
 	_update_detail()
-	Display.size_changed.connect(_layout)
+	Display.size_changed.connect(_on_screen_changed)
 	start_race()
 	_start_cutscene()
 
@@ -316,6 +316,14 @@ func _exit_tree() -> void:
 	TouchControls.race_rect = Rect2()
 
 
+## Em pausa nada é desenhado de novo: sem isto a pista ficaria com o tamanho antigo.
+func _on_screen_changed(screen: Vector2i) -> void:
+	_layout(screen)
+	if get_tree().paused:
+		for view in views:
+			view.render(0.0, 1.0)
+
+
 ## Num desafio, a opção de sair diz quanto custa desistir.
 func _open_pause() -> void:
 	var leave := "SAIR"
@@ -505,6 +513,10 @@ func _process(delta: float) -> void:
 			_cutscene_canvas.queue_redraw()
 			return
 		_end_cutscene()
+	# O aviso de deitar o celular cobre a pista: a corrida espera.
+	if Display.turn_asked and race.state != Race.State.FINISHED:
+		_open_pause()
+		return
 	var started := Time.get_ticks_usec()
 	var alpha := Engine.get_physics_interpolation_fraction()
 	for view in views:

@@ -15,6 +15,8 @@ O jogo está em português, inglês e espanhol. O português é o texto original
 ## Texto novo
 Acrescente a linha em `translations.json` com `en` e `es`. Os testes de `test_lang.gd` falham se um texto do código ou dos dados não tiver tradução, se faltar um valor ou se a fonte não tiver alguma letra. Confira a tela 4:3 (320x224), onde o espaço é menor.
 
+O aviso de deitar o celular na versão web aparece antes de o jogo carregar, então os textos dele ficam na página: `TEXTS`, no `head_include` do preset Web (`game/export_presets.cfg`).
+
 ## Idioma novo
 1. Acrescente o código e o nome em `Lang.NAMES`.
 2. Acrescente a tradução em cada linha de `translations.json` e o código nas listas de `test_lang.gd`.

@@ -108,6 +108,7 @@ func save() -> void:
 ## Aplica idioma, volume, vibração e tela cheia.
 func apply() -> void:
 	Lang.code = language
+	Display.set_page_language(language)
 	_set_bus_volume("Music", music_volume)
 	_set_bus_volume("SFX", sfx_volume)
 	InputSetup.rumble_enabled = rumble
@@ -118,7 +119,7 @@ func apply() -> void:
 	ScreenFx.set_mode(screen_fx)
 	Display.high_detail = high_detail
 	Display.set_mode(screen_format)
-	if DisplayServer.get_name() == "headless":
+	if DisplayServer.get_name() == "headless" or Display.page_fullscreen():
 		return
 	var mode := window_mode(fullscreen, always_fullscreen())
 	if DisplayServer.window_get_mode() != mode:
@@ -126,9 +127,10 @@ func apply() -> void:
 
 
 ## No app de Android a tela cheia não é opção: sem ela o sistema mostra os
-## botões dele ao lado do jogo, e um toque fora do lugar sai da corrida.
+## botões dele ao lado do jogo, e um toque fora do lugar sai da corrida. Na web
+## do celular também não: sem ela o navegador não mantém a tela deitada.
 static func always_fullscreen() -> bool:
-	return OS.has_feature("android")
+	return OS.has_feature("android") or Display.page_fullscreen()
 
 
 static func window_mode(wanted: bool, always: bool) -> DisplayServer.WindowMode:

@@ -14,6 +14,8 @@ Para testar a versão em desenvolvimento (atualização automática pausada até
 
 Abra o link do APK no celular, baixe e toque no arquivo para instalar. Na primeira vez o Android pede para permitir a instalação de apps daquela fonte (o navegador ou o gerenciador de arquivos). Os botões de toque aparecem sozinhos: direcional (volante e marchas), ACEL, FREIO, NITRO e PAUSA. O botão/gesto "voltar" do Android pausa a corrida e volta nos menus. O jogo fica sempre com a tela deitada, mesmo com o aparelho em pé, e pode ser virado para qualquer um dos dois lados. Fica também sempre em tela cheia, com os botões do sistema escondidos: para sair, deslize a partir da borda e repita o gesto. O Android não deixa nenhum app bloquear esse gesto; para travar de vez, use "Fixar app" nas configurações de segurança do aparelho.
 
+**No navegador do celular:** o primeiro toque põe o jogo em tela cheia e deita a tela, mesmo com o aparelho em pé. Onde o navegador não permite isso (iPhone), um aviso pede para girar o aparelho e deixa jogar em pé.
+
 **iPhone:** não há instalação direta de arquivos no iOS. As opções são a versão Web (no Safari) ou, no futuro, a App Store/TestFlight, que exigem conta de desenvolvedor da Apple (US$ 99/ano) e um Mac para gerar o build.
 
 ## Documentação
