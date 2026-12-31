@@ -32,6 +32,11 @@ func test_art_and_list_match() -> void:
 	assert_eq(sheet, grid * AvatarView.HEAD)
 	var small := (load(AvatarView.SMALL_PATH) as Texture2D).get_size()
 	assert_eq(small, Vector2(AvatarView.SMALL.x * count, AvatarView.SMALL.y))
+	var heads := (load(PilotSprite.HEADS_PATH) as Texture2D).get_size()
+	assert_eq(heads, Vector2(PilotSprite.HEAD.x * count, PilotSprite.HEAD.y))
+	var bodies := (load(PilotSprite.BODIES_PATH) as Texture2D).get_size()
+	var poses := PilotSprite.Pose.size()
+	assert_eq(bodies, Vector2(PilotSprite.BODY.x * poses, PilotSprite.BODY.y))
 
 
 ## Em qualquer escolha do jogador, ninguém repete rosto e todos combinam.

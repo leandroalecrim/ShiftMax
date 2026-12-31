@@ -14,7 +14,9 @@ const CARD_H := 52.0
 const GAP := Vector2(8, 8)
 const SIDE := 6.0
 const CAR_SCALE := 0.5  ## Metade exata: outra escala mistura as cores-marcador
-const CAR_X := 28.0  ## Centro do carro no cartão.
+const CAR_X := 32.0  ## Centro do carro no cartão.
+const PILOT_X := 19.0
+const PILOT_TALL := 41.0  ## Até a cintura.
 const TEXT_X := 58.0
 const TABLE_W := 304.0
 const TABLE_TOP := 30.0
@@ -121,8 +123,6 @@ static func _card(
 	ci: CanvasItem, rect: Rect2, pilot: Dictionary, face: String, color: Color, ready: bool
 ) -> void:
 	UiKit.board(ci, rect)
-	# O piloto aparece atrás do carro.
-	AvatarView.portrait(ci, rect.position.x + CAR_X, rect.position.y + 1, face)
 	CarSprite.draw(
 		ci,
 		rect.position.x + CAR_X,
@@ -134,6 +134,9 @@ static func _card(
 		-1.0,
 		CarSprite.model_index(pilot.model)
 	)
+	# O piloto à frente do carro, da cintura para cima.
+	var at := rect.position + Vector2(PILOT_X, 2)
+	PilotSprite.draw(ci, at.x, at.y, face, color, PilotSprite.Pose.CROSSED, PILOT_TALL)
 	var x := rect.position.x + TEXT_X
 	var y := rect.position.y
 	UiKit.label(ci, Vector2(x, y + 13), pilot.name, 8, UiKit.ICE)

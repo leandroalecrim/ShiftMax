@@ -859,7 +859,7 @@ func _draw_hub(size: Vector2) -> void:
 
 
 ## Boxes: entre a classificação e a próxima corrida. À esquerda, a placa da
-## próxima corrida (estado, clima e dano) sobre o carro do jogador; à direita,
+## próxima corrida (estado, clima e dano) sobre o carro e o piloto; à direita,
 ## uma placa de destino para cada opção.
 func _draw_pits(size: Vector2) -> void:
 	var c := Session.career
@@ -869,7 +869,7 @@ func _draw_pits(size: Vector2) -> void:
 	var bar_x := size.x - PIT_BAR.x - 12
 	var board := Rect2(9, 38, bar_x - 9 - 14, 84)
 	var middle := board.get_center().x
-	MenuBackdrop.parking(self, middle - 56, middle + 56, LOT_FLOORS[Screen.PITS] + 4, 206)
+	MenuBackdrop.parking(self, middle - 64, middle + 64, LOT_FLOORS[Screen.PITS] + 4, 206)
 	for x: float in [board.position.x + 14, board.end.x - 18]:
 		MenuBackdrop.post(self, x, board.end.y - 4, LOT_FLOORS[Screen.PITS])
 	UiKit.board(self, board)
@@ -895,10 +895,8 @@ func _draw_pits(size: Vector2) -> void:
 		var y := 101.0 + i * 12
 		UiKit.label(self, Vector2(board.position.x + 10, y), rows[i][0], 8, UiKit.MIST)
 		UiKit.label(self, Vector2(board.end.x - 10, y), rows[i][1], 8, TEXT, 1)
-	AvatarView.portrait(self, middle, 125, c.avatar)
-	CarSprite.draw(
-		self, middle, 196, 1.1, Dealer.car_color(c), 0.0, false, -1.0, Cars.model_of(c.car_id)
-	)
+	var model := Cars.model_of(c.car_id)
+	PilotSprite.beside_car(self, middle, 194, 1.0, Dealer.car_color(c), model, c.avatar)
 	UiKit.plate(self, Vector2(middle, 205), PlayerName.of(c, c.player_name), 8)
 	_pit_rects.clear()
 	var last := PIT_TOP + PIT_OPTIONS.size() * PIT_STEP
