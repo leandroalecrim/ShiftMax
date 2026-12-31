@@ -5,8 +5,10 @@ extends Node
 ## 224 px; a largura acompanha a proporção da tela, de 4:3 até ultrawide
 ## 21:9, e a altura cresce um pouco em telas mais altas (ex.: 1080p = 480x270).
 ## O app de Android fica sempre deitado (ver `window/handheld/orientation`). Na
-## versão web, com o celular em pé, a altura cresce mais: os menus ficam no meio
-## e, na corrida, a estrada fica em cima e os controles de toque embaixo. Fora
+## versão web, a página deita a tela no primeiro toque ou pede para girar o
+## aparelho (`smPhone`, no `head_include` do preset Web). Quem escolhe jogar em
+## pé tem uma altura maior: os menus ficam no meio e, na corrida, a estrada fica
+## em cima e os controles de toque embaixo. Fora
 ## desses limites sobram faixas pretas, mas o jogo nunca estica nem corta.
 ## Modos fixos: 4:3 clássico (320x224) e 16:9 (400x224).
 
@@ -30,18 +32,45 @@ var mode := Mode.AUTO
 var size := BASE  ## Resolução interna atual.
 var zoom := 1  ## Quantas vezes a resolução interna é ampliada na janela.
 var high_detail := true  ## Opção "Definição": corrida em definição alta.
+## Web: o aviso de deitar o celular está cobrindo o jogo.
+var turn_asked := false
+
+var _phone: JavaScriptObject  ## `smPhone` da página; nulo fora da web.
+var _phone_callback: JavaScriptObject  ## Precisa ficar guardado para valer.
 
 
 func _ready() -> void:
 	if OS.has_feature("web"):
 		Engine.max_physics_steps_per_frame = WEB_MAX_TICKS
-	get_tree().root.size_changed.connect(_refresh)
+		_phone = JavaScriptBridge.get_interface("smPhone")
+		if _phone:
+			_phone_callback = JavaScriptBridge.create_callback(_on_turn_asked)
+			_phone.listen(_phone_callback)
+	# Adiado: o sinal sai no meio do redimensionamento, e trocar a resolução ali
+	# deixa a imagem esticada com as medidas antigas (celular que gira).
+	get_tree().root.size_changed.connect(_refresh, CONNECT_DEFERRED)
 	_refresh()
 
 
 func set_mode(value: int) -> void:
 	mode = clampi(value, Mode.AUTO, Mode.WIDE) as Mode
 	_refresh()
+
+
+## Web no celular: quem cuida da tela cheia é a página, que precisa dela para
+## manter a tela deitada.
+func page_fullscreen() -> bool:
+	return _phone != null and bool(_phone.canLock)
+
+
+## Passa o idioma do jogo para o aviso da página.
+func set_page_language(code: String) -> void:
+	if _phone:
+		_phone.setLang(code)
+
+
+func _on_turn_asked(args: Array) -> void:
+	turn_asked = bool(args[0])
 
 
 ## Resolução interna para uma janela de [param window] pixels.
