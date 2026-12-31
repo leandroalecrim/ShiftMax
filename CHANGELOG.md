@@ -4,6 +4,11 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 
 ## [Não lançado]
 
+## [1.3.1] - 2026-12-31
+
+### Alterado
+- A tela de título deixou de dizer "de código aberto": o projeto não tem licença que confirme isso. Agora diz "Jogo original, feito com Godot".
+
 ## [1.3.0] - 2026-12-31 — Campeonato brasileiro
 
 ### Adicionado

@@ -39,6 +39,6 @@ Abra o link do APK no celular, baixe e toque no arquivo para instalar. Na primei
 
 ## Status
 
-**v1.3.0**: campeonato brasileiro com 16 estados e 64 corridas, 11 pistas de desafio, 1 ou 2 jogadores, clima que muda durante a corrida, 4 carros, oficina e pintura, três idiomas (português, inglês e espanhol), controles configuráveis e versões para Windows, Linux, Web e Android.
+**v1.3.1**: campeonato brasileiro com 16 estados e 64 corridas, 11 pistas de desafio, 1 ou 2 jogadores, clima que muda durante a corrida, 4 carros, oficina e pintura, três idiomas (português, inglês e espanhol), controles configuráveis e versões para Windows, Linux, Web e Android.
 
 ![Shift Max v1.0.0](docs/img/m5-climas.png)
