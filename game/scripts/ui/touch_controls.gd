@@ -23,8 +23,9 @@ const HIT_SLACK_RACE := 1.6  ## Na corrida ninguém olha para o dedo: vale mais.
 const EDGE := 14.0
 const EDGE_MENU := 6.0  ## Nos menus toca-se com calma e falta espaço.
 const MENU_WIDTH := 352.0  ## Placa das listas, com uma folga.
-const RACE_SIZE := 0.105  ## Raio dos botões na corrida / altura da tela.
+const RACE_SIZE := 0.085  ## Raio dos botões na corrida / altura da tela.
 const MENU_SIZE := 0.065  ## Raio mínimo nos menus / altura da tela.
+const MENU_SIZE_MAX := 0.075  ## Raio máximo nos menus / altura da tela.
 const PAD_REACH := 2.55  ## Meia largura do direcional, em raios.
 const ACT_REACH := 2.32  ## Do centro dos botões de ação até a ponta do ACEL.
 
@@ -151,7 +152,7 @@ func layout(screen: Vector2, racing: bool) -> void:
 		if not racing:
 			# Nos menus o direcional cresce até encostar na lista do meio.
 			var side := (screen.x - MENU_WIDTH) / 2.0 - edge - maxf(insets.x, insets.y)
-			r = clampf(side / (PAD_REACH * 2.0), screen.y * MENU_SIZE, r)
+			r = clampf(side / (PAD_REACH * 2.0), screen.y * MENU_SIZE, screen.y * MENU_SIZE_MAX)
 		var cy := screen.y * 0.58
 		pad = Vector2(insets.x + edge + r * PAD_REACH, cy)
 		act = Vector2(screen.x - insets.y - edge - r * ACT_REACH, cy)
