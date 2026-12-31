@@ -71,8 +71,10 @@ func test_botoes_da_corrida_sao_grandes_e_longe_das_bordas() -> void:
 		touch.insets = insets
 		for screen in [Vector2(480, 270), Vector2(600, 270), Vector2(640, 272)]:
 			touch.layout(screen, true)
-			# O direcional tem mais de um décimo da altura da tela de raio.
-			assert_true(touch.buttons.left.r > screen.y * 0.1, "direcional em %s" % screen)
+			# Maior que o primeiro (6,5% da altura), que era pequeno, e menor que
+			# o segundo (10,5%), que era grande demais no celular.
+			var ratio: float = touch.buttons.left.r / screen.y
+			assert_true(ratio > 0.075 and ratio < 0.095, "direcional em %s" % screen)
 			var free := Rect2(insets.x, 0, screen.x - insets.x - insets.y, screen.y - 28)
 			for id in touch.buttons:
 				var b: Dictionary = touch.buttons[id]

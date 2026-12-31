@@ -124,7 +124,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 
 ### Alterado
 - Versão web no celular: o primeiro toque põe o jogo em tela cheia e trava a tela deitada, mesmo com o aparelho em pé. Quem sair da tela cheia volta a ela no toque seguinte. Onde o navegador não deixa travar (iPhone), um aviso pede para girar o aparelho, com a opção de jogar em pé. A corrida pausa enquanto o aviso está na tela. O aviso sai em português, inglês e espanhol. Código no `head_include` do preset Web e em `Display`.
-- Botões de toque maiores na corrida com a tela deitada: o direcional, o ACEL, o FREIO e o NITRO crescem 60%, aceitam toques mais longe do centro e ficam afastados das bordas de lado e da câmera do aparelho. Nos menus eles crescem até onde a lista deixa.
+- Botões de toque maiores na corrida com a tela deitada: o direcional, o ACEL, o FREIO e o NITRO crescem 30%, aceitam toques mais longe do centro e ficam afastados das bordas de lado e da câmera do aparelho. Nos menus eles crescem até onde a lista deixa.
 - A versão Web da develop é publicada no GitHub Pages a cada merge, se o Pages estiver ligado no repositório.
 - Android: o jogo fica sempre com a tela deitada, mesmo com o aparelho em pé, e aceita os dois lados. O app também passou a se declarar como jogo (estava como "acessibilidade"), o que mantém a tela deitada em tablets e dobráveis com Android 16. A versão web não muda.
 - Carro novo não herda o dano do antigo: ao comprar, o custo de reparo começa em zero. Cada carro passa a guardar o próprio dano, então voltar ao antigo traz de volta o que faltava consertar nele.
