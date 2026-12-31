@@ -8,7 +8,7 @@ As mecânicas são inspiradas nos clássicos de corrida dos consoles 16-bit (ref
 
 Os executáveis de **Windows**, **Linux** e **Web** ficam anexados a cada [release](https://github.com/tjsp-lalecrim/ShiftMax/releases). Baixe o `.zip` da sua plataforma, descompacte e rode `ShiftMax.exe` (Windows) ou `ShiftMax.x86_64` (Linux). A versão Web é uma pasta com `index.html`; sirva-a por um servidor HTTP (não abre direto do disco).
 
-Para testar a versão em desenvolvimento (atualização automática pausada até todas as cutscenes entrarem), use o pré-lançamento [dev-latest](https://github.com/tjsp-lalecrim/ShiftMax/releases/tag/dev-latest): [Windows](https://github.com/tjsp-lalecrim/ShiftMax/releases/download/dev-latest/ShiftMax-dev-windows.zip) · [Linux](https://github.com/tjsp-lalecrim/ShiftMax/releases/download/dev-latest/ShiftMax-dev-linux.zip) · [Web](https://github.com/tjsp-lalecrim/ShiftMax/releases/download/dev-latest/ShiftMax-dev-web.zip) · [Android (APK)](https://github.com/tjsp-lalecrim/ShiftMax/releases/download/dev-latest/ShiftMax-dev-android.apk).
+Para testar a versão em desenvolvimento (atualizada a cada merge), use o pré-lançamento [dev-latest](https://github.com/tjsp-lalecrim/ShiftMax/releases/tag/dev-latest): [Windows](https://github.com/tjsp-lalecrim/ShiftMax/releases/download/dev-latest/ShiftMax-dev-windows.zip) · [Linux](https://github.com/tjsp-lalecrim/ShiftMax/releases/download/dev-latest/ShiftMax-dev-linux.zip) · [Web](https://github.com/tjsp-lalecrim/ShiftMax/releases/download/dev-latest/ShiftMax-dev-web.zip) · [Android (APK)](https://github.com/tjsp-lalecrim/ShiftMax/releases/download/dev-latest/ShiftMax-dev-android.apk).
 
 ### Celular (Android)
 
@@ -39,6 +39,6 @@ Abra o link do APK no celular, baixe e toque no arquivo para instalar. Na primei
 
 ## Status
 
-**v1.0.0** (M6 – Lançamento concluído): campeonato com 16 regiões e 64 corridas, 1 ou 2 jogadores, 7 climas, 3 carros, oficina, checkpoints, música e efeitos originais, controles configuráveis e builds para Windows, Linux e Web.
+**v1.3.0**: campeonato brasileiro com 16 estados e 64 corridas, 11 pistas de desafio, 1 ou 2 jogadores, clima que muda durante a corrida, 4 carros, oficina e pintura, três idiomas (português, inglês e espanhol), controles configuráveis e versões para Windows, Linux, Web e Android.
 
 ![Shift Max v1.0.0](docs/img/m5-climas.png)

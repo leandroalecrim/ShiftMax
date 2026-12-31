@@ -135,6 +135,8 @@ jobs:
             echo "ZIP=ShiftMax-v${version}-android.apk" >> "$GITHUB_ENV"
             exit 0
           fi
+          # Controles, créditos (o mapa é CC BY 4.0) e a licença do Godot vão junto.
+          cp tools/release/LEIA-ME.txt build/${{ matrix.dir }}/
           cd build/${{ matrix.dir }}
           zip -qr "../../ShiftMax-v${version}-${{ matrix.dir }}.zip" .
           echo "ZIP=ShiftMax-v${version}-${{ matrix.dir }}.zip" >> "$GITHUB_ENV"
