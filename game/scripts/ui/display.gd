@@ -35,6 +35,7 @@ var high_detail := true  ## Opção "Definição": corrida em definição alta.
 ## Web: o aviso de deitar o celular está cobrindo o jogo.
 var turn_asked := false
 
+var _window_size := Vector2i.ZERO  ## Janela na última conta.
 var _phone: JavaScriptObject  ## `smPhone` da página; nulo fora da web.
 var _phone_callback: JavaScriptObject  ## Precisa ficar guardado para valer.
 
@@ -46,10 +47,16 @@ func _ready() -> void:
 		if _phone:
 			_phone_callback = JavaScriptBridge.create_callback(_on_turn_asked)
 			_phone.listen(_phone_callback)
-	# Adiado: o sinal sai no meio do redimensionamento, e trocar a resolução ali
-	# deixa a imagem esticada com as medidas antigas (celular que gira).
-	get_tree().root.size_changed.connect(_refresh, CONNECT_DEFERRED)
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	_refresh()
+
+
+## A janela é conferida a cada quadro. O sinal `size_changed` da raiz não serve: com a
+## resolução interna fixa ele nem sempre sai quando o celular gira, e quando sai é no
+## meio do redimensionamento, o que deixa a imagem esticada.
+func _process(_delta: float) -> void:
+	if get_window().size != _window_size:
+		_refresh()
 
 
 func set_mode(value: int) -> void:
@@ -131,6 +138,7 @@ func _refresh() -> void:
 	var window := get_window()
 	if window == null:
 		return
+	_window_size = window.size
 	var new_size := size_for(window.size, mode)
 	window.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_KEEP
 	if window.content_scale_size != new_size:

@@ -175,6 +175,8 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 - Volante e inclinação do carro levam ~0,53 s (32 quadros) para ir do centro ao fim e para voltar, como na referência (antes ~0,33 s).
 
 ### Corrigido
+- Versão web no celular: o jogo às vezes continuava desenhado em pé, pequeno, no meio da tela deitada. O tamanho da janela agora é conferido a cada quadro, sem depender de um aviso do Godot que nem sempre chega.
+- Versão web no celular: quem saía do jogo e voltava podia ficar com a tela em pé, e tocar no aviso não adiantava, porque a tela cheia continuava ligada sem a trava. Agora o jogo deita sozinho na volta ou no toque, e o aviso deixa tentar de novo.
 - Versão web: a imagem não fica mais esticada ou cortada depois de girar o celular ou mudar o tamanho da janela de uma vez.
 - O rosto do piloto não aparece mais solto atrás do teto do carro: nos boxes e no desafio do rival ele fica em pé ao lado do carro, de corpo inteiro, com o macacão na cor do carro e o capacete debaixo do braço; nas fichas de RIVAIS aparece da cintura para cima, de braços cruzados, à frente do carro. No resultado do desafio, a multa não fica mais atrás do piloto. Código em `PilotSprite`; arte em `tools/art/make_pilots.py`.
 - Travadinha na primeira batida da corrida: as imagens do rodopio e da capotagem e os sons das pancadas eram lidos na hora; agora ficam prontos antes da largada. A tela RIVAIS não refaz mais a conta dos adversários a cada quadro, e túneis, pontes, calçadas, texturas do chão, tufos e pintura custam menos na corrida, sem mudar o visual. Vale para todas as versões.
